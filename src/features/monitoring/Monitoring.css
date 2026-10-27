@@ -302,8 +302,8 @@
   text-align: left;
 }
 
-.readings-table thead,
-.readings-table tbody {
+/* Only thead is reset here; tbody is a flex column below so its row gap applies. */
+.readings-table thead {
   display: block;
 }
 
@@ -375,11 +375,8 @@
   font-weight: 600;
 }
 
-.readings-row__number {
-  min-width: 3rem;
-}
-
 .readings-row__unit {
+  margin-left: 0.25rem;
   font-size: 0.53125rem;
   font-weight: 500;
   color: var(--color-text-secondary);

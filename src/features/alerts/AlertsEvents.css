@@ -25,8 +25,8 @@
   text-align: left;
 }
 
-.events-table thead,
-.events-table tbody {
+/* Only thead is reset here; tbody is a flex column below so its row gap applies. */
+.events-table thead {
   display: block;
 }
 
