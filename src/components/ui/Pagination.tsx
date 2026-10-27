@@ -6,9 +6,11 @@ type PaginationProps = {
   pageCount: number
   onChange: (page: number) => void
   label: string
+  // Optional trailing text such as "6 / page".
+  meta?: string
 }
 
-export function Pagination({ page, pageCount, onChange, label }: PaginationProps) {
+export function Pagination({ page, pageCount, onChange, label, meta }: PaginationProps) {
   const pages = Array.from({ length: pageCount }, (_, index) => index + 1)
 
   return (
@@ -43,6 +45,7 @@ export function Pagination({ page, pageCount, onChange, label }: PaginationProps
       >
         <ChevronIcon className="pagination__chevron" />
       </button>
+      {meta && <span className="pagination__meta">{meta}</span>}
     </nav>
   )
 }

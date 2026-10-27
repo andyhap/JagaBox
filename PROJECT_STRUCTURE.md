@@ -28,18 +28,23 @@ JagaBox/
 │   ├── index.css                      # Global styles, design tokens, viewport scaling
 │   ├── main.tsx                       # React entry point
 │   ├── components/                    # Shared reusable UI components
-│   │   ├── ui/                        # Icons, preview banner, metric cards
-│   │   └── layout/                    # Sidebar, page header, shared Page.css
+│   │   ├── ui/                        # Icons, banner, metric cards, filter controls, pagination
+│   │   └── layout/                    # Sidebar, page header, shared Page.css (incl. buttons)
 │   ├── lib/
 │   │   ├── router.ts                  # Minimal History API router (no dependency)
+│   │   ├── dateRanges.ts              # Relative date-range filters
+│   │   ├── paginate.ts                # List pagination
+│   │   ├── formatTime.ts              # WIB timestamp formatting
+│   │   ├── lib.test.ts                # bun test for the helpers above
 │   │   └── demoMetrics.ts             # Shared illustrative metric placeholders
 │   └── features/                      # Design previews with static demo data
 │       ├── dashboard/                 # Route "/"
 │       ├── monitoring/                # Route "/monitoring"
-│       └── alerts/                    # Route "/alerts-events" (search/filter/pagination + *.test.ts)
+│       ├── alerts/                    # Route "/alerts-events" (filters + *.test.ts)
+│       └── camera/                    # Route "/camera-evidence" (filters + *.test.ts)
 │   # Planned as features are implemented:
 │   # ├── features/
-│   # │   ├── camera-evidence/
+│   # │   ├── auth/                     # Login, Forgot Password
 │   # │   └── settings/
 │   # ├── lib/api/                      # API client
 │   # └── types/                        # Shared frontend types
@@ -82,6 +87,6 @@ The root is the Vite frontend package and declares `api/` as a Bun workspace. Th
 
 ## Current versus planned
 
-**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, four system-design documents, Dashboard reference screenshot/specification, Dashboard, Monitoring, and Alerts & Events UIs as static design previews with clearly labeled demo data.
+**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, four system-design documents, Dashboard reference screenshot/specification, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence UIs as static design previews with clearly labeled demo data.
 
-**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events connected to real API data, other pages (Camera & Evidence, Settings, Login, Forgot Password), production SPA route fallback, database engine/migrations, authentication, final API routes beyond smoke tests, notification delivery, evidence storage, firmware code, CI/CD, and verified Vercel deployment. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, other pages (Settings, Login, Forgot Password), production SPA route fallback, database engine/migrations, authentication, final API routes beyond smoke tests, notification delivery, evidence storage, firmware code, CI/CD, and verified Vercel deployment. Empty planned folders need not be created until work begins.

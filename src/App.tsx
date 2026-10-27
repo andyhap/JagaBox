@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import type { ComponentType } from 'react'
 import { Sidebar } from './components/layout/Sidebar'
 import { AlertsEventsPage } from './features/alerts/AlertsEventsPage'
+import { CameraEvidencePage } from './features/camera/CameraEvidencePage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { MonitoringPage } from './features/monitoring/MonitoringPage'
 import { useCurrentPath } from './lib/router'
@@ -16,6 +17,7 @@ const routes: Record<string, Route> = {
   '/': { title: 'Dashboard', Page: DashboardPage },
   '/monitoring': { title: 'Monitoring', Page: MonitoringPage },
   '/alerts-events': { title: 'Alerts & Events', Page: AlertsEventsPage },
+  '/camera-evidence': { title: 'Camera & Evidence', Page: CameraEvidencePage },
 }
 
 function App() {

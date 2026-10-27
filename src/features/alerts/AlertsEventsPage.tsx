@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Pagination } from '../../components/ui/Pagination'
+import { paginate } from '../../lib/paginate'
 import { EventTable } from './components/EventTable'
 import { EventToolbar } from './components/EventToolbar'
 import { demoLogEvents } from './demoData'
-import { defaultFilters, filterEvents, isDefaultFilters, paginate } from './eventFilters'
+import { defaultFilters, filterEvents, isDefaultFilters } from './eventFilters'
 import type { EventFilters } from './eventFilters'
 import './AlertsEvents.css'
 
@@ -13,8 +14,14 @@ const PAGE_SIZE = 9
 
 const sources = [...new Set(demoLogEvents.map((event) => event.source))].sort()
 
+// Other pages can link here with ?q=<search text> to open a pre-filtered log.
+function getInitialFilters(): EventFilters {
+  const query = new URLSearchParams(window.location.search).get('q')?.slice(0, 100) ?? ''
+  return { ...defaultFilters, query }
+}
+
 export function AlertsEventsPage() {
-  const [filters, setFilters] = useState<EventFilters>(defaultFilters)
+  const [filters, setFilters] = useState<EventFilters>(getInitialFilters)
   const [page, setPage] = useState(1)
   // Relative date ranges are evaluated against the time the page was opened.
   const [now] = useState(() => Date.now())

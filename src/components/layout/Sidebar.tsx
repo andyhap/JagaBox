@@ -17,7 +17,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
       { label: 'Dashboard', path: '/' },
       { label: 'Monitoring', path: '/monitoring' },
       { label: 'Alerts & Events', path: '/alerts-events' },
-      { label: 'Camera & Evidence' },
+      { label: 'Camera & Evidence', path: '/camera-evidence' },
     ],
   },
   {

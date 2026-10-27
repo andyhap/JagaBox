@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
 import { CheckIcon } from '../../../components/ui/icons'
+import { formatWibDateTime } from '../../../lib/formatTime'
 import { severityLabels } from '../demoData'
 import type { DemoLogEvent, EventSeverity } from '../demoData'
-import { formatEventTime } from '../eventFilters'
 
 function SeverityIcon({ severity }: { severity: EventSeverity }) {
   return (
@@ -68,7 +68,7 @@ export function EventTable({ events, viewKey, onClearFilters }: EventTableProps)
                 </span>
               </td>
               <td className="events-row__time" role="cell">
-                <time dateTime={event.occurredAt}>{formatEventTime(event.occurredAt)}</time>
+                <time dateTime={event.occurredAt}>{formatWibDateTime(event.occurredAt)}</time>
               </td>
               <td className="events-row__evidence" role="cell">
                 {event.hasEvidence ? (

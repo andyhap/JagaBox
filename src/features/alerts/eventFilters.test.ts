@@ -1,12 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { demoLogEvents } from './demoData'
-import {
-  defaultFilters,
-  filterEvents,
-  formatEventTime,
-  isDefaultFilters,
-  paginate,
-} from './eventFilters'
+import { defaultFilters, filterEvents, isDefaultFilters } from './eventFilters'
 
 const now = Date.parse('2026-10-27T12:00:00+07:00')
 
@@ -56,27 +50,5 @@ describe('isDefaultFilters', () => {
   test('detects changes from the defaults', () => {
     expect(isDefaultFilters(defaultFilters)).toBe(true)
     expect(isDefaultFilters({ ...defaultFilters, severity: 'info' })).toBe(false)
-  })
-})
-
-describe('paginate', () => {
-  const items = Array.from({ length: 20 }, (_, index) => index + 1)
-
-  test('slices pages and reports the page count', () => {
-    expect(paginate(items, 1, 9)).toEqual({ items: [1, 2, 3, 4, 5, 6, 7, 8, 9], page: 1, pageCount: 3 })
-    expect(paginate(items, 3, 9)).toEqual({ items: [19, 20], page: 3, pageCount: 3 })
-  })
-
-  test('clamps out-of-range pages and keeps one page for empty lists', () => {
-    expect(paginate(items, 9, 9).page).toBe(3)
-    expect(paginate(items, 0, 9).page).toBe(1)
-    expect(paginate([], 2, 9)).toEqual({ items: [], page: 1, pageCount: 1 })
-  })
-})
-
-describe('formatEventTime', () => {
-  test('formats in WIB regardless of the input offset', () => {
-    expect(formatEventTime('2026-10-14T21:14:09+07:00')).toBe('14 Oct 2026 · 21:14:09 WIB')
-    expect(formatEventTime('2026-10-15T01:42:12Z')).toBe('15 Oct 2026 · 08:42:12 WIB')
   })
 })

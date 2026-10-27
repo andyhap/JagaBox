@@ -1,28 +1,9 @@
-import type { ReactNode } from 'react'
-import { ChevronIcon, SearchIcon } from '../../../components/ui/icons'
+import { ClearFiltersButton, SearchField, SelectField } from '../../../components/ui/FilterControls'
+import { dateRanges } from '../../../lib/dateRanges'
+import type { DateRangeId } from '../../../lib/dateRanges'
 import { eventTypeLabels, severityLabels } from '../demoData'
 import type { EventSeverity, EventType } from '../demoData'
-import { dateRanges } from '../eventFilters'
-import type { DateRangeId, EventFilters } from '../eventFilters'
-
-type SelectFieldProps = {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  children: ReactNode
-}
-
-function SelectField({ label, value, onChange, children }: SelectFieldProps) {
-  return (
-    <label className="filter-field">
-      <span className="filter-field__label">{label}</span>
-      <select className="filter-field__select" value={value} onChange={(event) => onChange(event.target.value)}>
-        {children}
-      </select>
-      <ChevronIcon className="filter-field__chevron" />
-    </label>
-  )
-}
+import type { EventFilters } from '../eventFilters'
 
 type EventToolbarProps = {
   filters: EventFilters
@@ -34,19 +15,13 @@ type EventToolbarProps = {
 
 export function EventToolbar({ filters, sources, canClear, onChange, onClear }: EventToolbarProps) {
   return (
-    <section className="events-toolbar" aria-label="Filter events">
-      <label className="search-field">
-        <SearchIcon className="search-field__icon" />
-        <span className="visually-hidden">Search events</span>
-        <input
-          className="search-field__input"
-          type="search"
-          placeholder="Search events, source, or message…"
-          value={filters.query}
-          onChange={(event) => onChange({ query: event.target.value })}
-          autoComplete="off"
-        />
-      </label>
+    <section className="filter-toolbar events-toolbar" aria-label="Filter events">
+      <SearchField
+        label="Search events"
+        placeholder="Search events, source, or message…"
+        value={filters.query}
+        onChange={(query) => onChange({ query })}
+      />
 
       <SelectField
         label="Date range"
@@ -95,9 +70,7 @@ export function EventToolbar({ filters, sources, canClear, onChange, onClear }: 
         ))}
       </SelectField>
 
-      <button type="button" className="events-toolbar__clear" onClick={onClear} disabled={!canClear}>
-        Clear filters
-      </button>
+      <ClearFiltersButton disabled={!canClear} onClick={onClear} />
     </section>
   )
 }
