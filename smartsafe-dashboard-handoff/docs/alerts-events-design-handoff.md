@@ -1,0 +1,78 @@
+# Alerts & Events — Design Handoff
+
+## 1. Referensi
+
+- Figma page: `04 Dashboard Desktop`
+- Frame: `Alerts & Events / Desktop — 1440`
+- Node ID: `19:1114`
+- Ukuran frame: `1440 × 1080 px`
+- Screenshot manual: `../reference/alerts-events-reference.png`.
+
+## 2. Tujuan halaman
+
+Menampilkan riwayat event keamanan/perangkat beserta source, severity, timestamp, dan evidence terkait jika ada. Semua event yang ada di frame adalah contoh desain, bukan catatan dari perangkat yang sudah terkoneksi.
+
+## 3. Shell dan header
+
+- Sidebar bersama; menu `Alerts & Events` aktif.
+- Device chip: `SmartSafe 01`, `Demo device`, avatar `H`.
+- Title: `Events`.
+- Subtitle: `Complete history of access attempts, sensor alerts, alarms, and device activity.`
+- Footer: `SmartSafe dashboard · Design preview`.
+
+## 4. Toolbar filter
+
+Toolbar kira-kira pada x=`270px`, y=`112px`, lebar `1100px`, tinggi `66px`.
+
+- Search placeholder: `Search events, source, or message…`
+- Date range: `Last 30 days`
+- Event type filter (nilai default tampil sebagai semua tipe event).
+- Severity filter: `All severities`
+- Source filter: `All sources`
+- Aksi `Clear filters`.
+
+Komponen menggunakan input/filter surface berwarna soft-lilac, tanpa outline tegas. Ini adalah tampilan desain; fungsi search, filter, sorting, dan pagination harus diimplementasikan dan diuji secara nyata sebelum dianggap berfungsi.
+
+## 5. Event log
+
+Kolom:
+
+- `EVENT`
+- `SOURCE`
+- `SEVERITY`
+- `TIMESTAMP`
+- `EVIDENCE`
+
+Frame memperlihatkan baris contoh berikut:
+
+| Event | Source | Severity contoh | Timestamp contoh | Evidence |
+|---|---|---|---|---|
+| RFID access granted | RFID reader | Success | `14 Oct 2026 · 21:14:09 WIB` | `—` |
+| Solenoid unlock command sent | ESP32 controller | Info | `14 Oct 2026 · 21:14:12 WIB` | `—` |
+| Door opened | Reed switch | Warning | `14 Oct 2026 · 21:15:02 WIB` | `—` |
+| Door closed | Reed switch | Success | `14 Oct 2026 · 21:16:41 WIB` | `—` |
+| Unexpected movement detected | MPU6050 | perlu cek varian di Figma | timestamp contoh | `View photo ↗` pada mock |
+| Camera evidence uploaded | ESP32-CAM | Info | `15 Oct 2026 · 08:42:16 WIB` | `View photo ↗` |
+| Temperature alert triggered | SHT31 | Warning | `15 Oct 2026 · 09:12:05 WIB` | `—` |
+| RFID access denied | RFID reader | Warning | `15 Oct 2026 · 10:28:42 WIB` | `—` |
+
+Metadata untuk event `Unexpected movement detected` belum terbaca sejelas baris lain dari context yang diekstrak; ambil detail akhirnya dari frame Figma terbaru sebelum implementasi. Metadata pada seluruh baris adalah data ilustratif.
+
+Catatan visual: frame Figma memuat baris `RFID access denied` yang tampak berulang pada posisi akhir daftar. Periksa apakah ini memang disengaja atau duplikasi sebelum menetapkan final data list.
+
+## 6. Pagination dan behavior
+
+- Kontrol pagination menampilkan contoh halaman `1`, `2`, `3`, tombol previous/next.
+- Filter/search perlu memiliki state yang jelas, empty state, dan reset behavior ketika `Clear filters` dipilih.
+- Event severity harus disertai label teks; jangan mengandalkan warna saja.
+- Aksi `View photo` hanya boleh membuka evidence yang benar-benar tersedia dan diotorisasi API. Jangan membuat link yang berpura-pura berfungsi.
+
+## 7. Data integrity / safety
+
+- Timestamp harus memakai kebijakan timezone yang jelas (mock Figma memakai `WIB` pada contoh tertentu).
+- Event code dan severity final belum dikunci di design handoff. Cocokkan dengan kontrak API dan aturan tetap tim, jangan menurunkannya hanya dari judul bahasa Inggris.
+- Jangan masukkan RFID UID mentah atau data sensitif jika tidak dibutuhkan.
+
+## 8. Validasi
+
+Implementasikan pola search field, filter controls, event rows, severity badges, dan pagination yang terlihat di frame ini. Tidak diperlukan ekspor component-library terpisah. Jalankan `bun run build` serta `bun run lint`; periksa search/filter/pagination dengan data demo yang secara eksplisit diberi label sample.

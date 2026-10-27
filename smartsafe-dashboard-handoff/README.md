@@ -1,24 +1,50 @@
-# SmartSafe Dashboard — Design Handoff
+# SmartSafe Dashboard — Screen Handoff
 
-This folder keeps the local reference material for a future implementation of the SmartSafe Dashboard. It is design reference material, not an implementation prompt and not evidence that the UI is already built.
+Folder ini berisi dokumentasi Markdown untuk **frame web yang akan diimplementasikan**. Dokumentasi untuk Foundations, Components, UI States, dan halaman Settings tidak disertakan karena saat ini tidak diperlukan/masih dalam revisi.
 
-## Contents
+## Struktur
 
-- `reference/dashboard-reference.png` — visual reference screenshot. Use it as a comparison target; do not use the screenshot as a background or as a substitute for real UI components.
-- `docs/dashboard-design-handoff.md` — design dimensions, content, colors, component layout, and implementation constraints.
+```text
+smartsafe-dashboard-handoff/
+├── README.md
+├── reference/
+│   └── (screenshot frame diekspor manual)
+└── docs/
+    ├── dashboard-design-handoff.md
+    ├── monitoring-design-handoff.md
+    ├── alerts-events-design-handoff.md
+    ├── camera-evidence-design-handoff.md
+    ├── login-design-handoff.md
+    └── forgot-password-design-handoff.md
+```
 
-## Use when implementation begins
+## Frame yang didokumentasikan
 
-1. Start the coding agent from the repository root.
-2. Ensure it reads root `AGENTS.md`, `docs/frontend.md`, and relevant `docs/system-design/` documents.
-3. Provide `docs/dashboard-design-handoff.md` and the screenshot as Dashboard-specific design references.
-4. Implement with the existing root React + TypeScript + Vite setup and Bun commands (`bun run dev`, `bun run build`, and `bun run lint`).
-5. Keep demo sensor values and event rows explicitly illustrative until a real API/device contract is implemented.
+| Dokumen | Frame Figma | Node ID |
+|---|---|---|
+| `dashboard-design-handoff.md` | Dashboard / Desktop — 1440 | `4:2` |
+| `monitoring-design-handoff.md` | Monitoring / Desktop — 1440 | `28:2214` |
+| `alerts-events-design-handoff.md` | Alerts & Events / Desktop — 1440 | `19:1114` |
+| `camera-evidence-design-handoff.md` | Camera & Evidence / Desktop — 1440 | `25:1485` |
+| `login-design-handoff.md` | Login / Desktop — 1440 | `109:535` |
+| `forgot-password-design-handoff.md` | Forgot Password / Desktop — 1440 | `109:610` |
 
-## Figma source
+Sumber Figma: [SmartSafe Dashboard — Desktop](https://www.figma.com/design/dY7HjncxRnpJky5C4LCD3X/SmartSafe-Dashboard--Desktop).
 
-- File: SmartSafe Dashboard — Desktop
-- Page: `04 Dashboard Desktop`
-- Frame: `Dashboard / Desktop — 1440`
-- Node ID: `4:2`
-- URL: https://www.figma.com/design/dY7HjncxRnpJky5C4LCD3X/SmartSafe-Dashboard-%E2%80%94-Desktop?node-id=2-3&t=XYfcUxzBIqadtGMO-1
+## Stack dan instruksi agent
+
+- Frontend: React + TypeScript + Vite di root repository `JagaBox/`.
+- Package manager: Bun.
+- Backend: Bun + Elysia di `api/`.
+- Instruksi coding agent: root `AGENTS.md`. Tidak menggunakan `CLAUDE.md` sebagai file instruksi proyek.
+
+## Referensi gambar
+
+Paket Markdown ini tidak menyertakan gambar. Ekspor screenshot untuk enam frame di atas secara manual dari Figma ke `reference/`, dengan nama file yang dirujuk dalam masing-masing dokumen. Jika sudah punya gambar referensi di folder tersebut, pertahankan; ekstrak paket ini dengan menimpa Markdown yang sesuai, jangan menghapus folder `reference/` yang ada.
+
+## Batasan dokumentasi
+
+- Nilai sensor, event, timestamp, dan status yang tampak di desain adalah contoh/mockup kecuali dinyatakan sebagai data nyata oleh backend.
+- Halaman Settings sengaja belum didokumentasikan karena desainnya masih akan diperbaiki.
+- Tidak ada dokumen Foundations, Component Library, UI States, Design Review Notes terpisah, atau prompt khusus Claude dalam paket ini.
+- Jika Figma berisi teks lama yang menyebut Laravel, sesuaikan saat implementasi dengan stack yang dipilih, Bun + Elysia.

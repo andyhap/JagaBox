@@ -23,17 +23,21 @@ JagaBox/
 │   └── icons.svg
 │
 ├── src/                               # Frontend: React + TypeScript
-│   ├── assets/                        # Current imported assets (Vite starter assets for now)
-│   ├── App.tsx                        # Current root application component
-│   ├── App.css                        # Current app styles
-│   ├── index.css                      # Global styles
-│   └── main.tsx                       # React entry point
+│   ├── App.tsx                        # App shell: sidebar + Dashboard page
+│   ├── App.css                        # App shell layout
+│   ├── index.css                      # Global styles and design tokens (CSS variables)
+│   ├── main.tsx                       # React entry point
+│   ├── components/                    # Shared reusable UI components
+│   │   ├── ui/icons.tsx               # Inline SVG icons
+│   │   └── layout/Sidebar.tsx(.css)   # Sidebar navigation
+│   └── features/
+│       └── dashboard/                 # Dashboard design preview (static demo data)
+│           ├── DashboardPage.tsx
+│           ├── Dashboard.css
+│           ├── demoData.ts            # Illustrative placeholders, not live telemetry
+│           └── components/            # Header, banner, metric cards, panels
 │   # Planned as features are implemented:
-│   # ├── components/                  # Shared reusable UI components
-│   # │   ├── ui/
-│   # │   └── layout/
-│   # ├── features/                    # Feature-focused screens and components
-│   # │   ├── dashboard/
+│   # ├── features/
 │   # │   ├── monitoring/
 │   # │   ├── alerts/
 │   # │   ├── camera-evidence/
@@ -79,6 +83,6 @@ The root is the Vite frontend package and declares `api/` as a Bun workspace. Th
 
 ## Current versus planned
 
-**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, four system-design documents, Dashboard reference screenshot/specification.
+**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, four system-design documents, Dashboard reference screenshot/specification, Dashboard UI as a static design preview with clearly labeled demo data.
 
-**Planned, not yet implemented:** Dashboard UI, database engine/migrations, authentication, final API routes beyond smoke tests, notification delivery, evidence storage, firmware code, CI/CD, and verified Vercel deployment. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** Dashboard connected to real API data, other pages (Monitoring, Alerts & Events, Camera & Evidence, Settings, Login), database engine/migrations, authentication, final API routes beyond smoke tests, notification delivery, evidence storage, firmware code, CI/CD, and verified Vercel deployment. Empty planned folders need not be created until work begins.

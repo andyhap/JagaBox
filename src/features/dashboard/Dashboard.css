@@ -1,0 +1,709 @@
+/*
+ * Sizes are rem-based design units from the 1440 × 1080 reference frame
+ * (1rem = 16 design px); see the root font-size rule in index.css.
+ */
+
+.dashboard {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Header */
+
+.dashboard-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.dashboard-header__title {
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.dashboard-header__subtitle {
+  margin-top: 0.375rem;
+  font-size: 0.84375rem;
+  color: var(--color-text-secondary);
+}
+
+.device-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.3125rem;
+  padding: 0.4375rem 0.4375rem 0.4375rem 0.9375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.device-chip__text {
+  text-align: right;
+}
+
+.device-chip__name {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.device-chip__meta {
+  font-size: 0.5625rem;
+  color: var(--color-text-secondary);
+}
+
+.device-chip__avatar {
+  display: grid;
+  place-items: center;
+  width: 2.375rem;
+  height: 2.375rem;
+  border-radius: 50%;
+  background: var(--color-brand-deep);
+  color: var(--color-surface);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* Preview banner */
+
+.preview-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.125rem;
+  margin-top: 1.25rem;
+  padding: 0.5rem 0.625rem 0.5rem 0.875rem;
+  border-radius: var(--radius-row);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.preview-banner__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 50%;
+  background: var(--color-info-soft);
+  color: var(--color-info);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.preview-banner__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.preview-banner__title {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.preview-banner__description {
+  font-size: 0.625rem;
+  color: var(--color-text-secondary);
+}
+
+.status-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0 0.875rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-soft-strong);
+  font-size: 0.6875rem;
+}
+
+.status-pill__dot {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: 50%;
+  background: var(--color-neutral);
+}
+
+.status-pill__label {
+  font-weight: 600;
+  color: var(--color-brand-deep);
+}
+
+.status-pill__meta {
+  font-size: 0.625rem;
+  color: var(--color-text-secondary);
+}
+
+/* Metric cards */
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.375rem;
+}
+
+.metric-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 8.875rem;
+  padding: 1rem 2.0625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.metric-card__label {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.metric-card__value {
+  margin-top: 0.25rem;
+  font-size: 2.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.metric-card__unit {
+  margin-left: 0.5rem;
+  vertical-align: 1.0625rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+}
+
+.metric-card__caption {
+  margin-top: 0.5rem;
+  font-size: 1.0625rem;
+  color: var(--color-text-tertiary);
+}
+
+/* Panel grid: rows share the remaining viewport height in the frame's 368:270 ratio. */
+
+.dashboard-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 710fr) minmax(0, 370fr);
+  grid-template-rows: minmax(min-content, 368fr) minmax(min-content, 270fr);
+  gap: 1.375rem 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.375rem 1.375rem 1.25rem;
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.panel__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.panel__title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.panel__subtitle {
+  margin-top: 0.375rem;
+  font-size: 0.625rem;
+  color: var(--color-text-secondary);
+}
+
+.tag {
+  flex: none;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-soft-strong);
+  font-size: 0.53125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-brand-deep);
+}
+
+.count-badge {
+  flex: none;
+  min-width: 2.5rem;
+  padding: 0.3125rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-critical-soft);
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--color-critical);
+}
+
+/* Device map */
+
+.device-map__figure {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.device-map__canvas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17.375rem minmax(0, 1fr);
+  grid-template-areas:
+    '.    cam  .'
+    'rfid safe sht'
+    'reed safe mpu';
+  width: 100%;
+}
+
+.map-marker {
+  display: flex;
+  align-items: center;
+}
+
+.map-marker--cam {
+  grid-area: cam;
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  margin: 0 0 -1rem -1.125rem;
+}
+
+.map-marker--rfid {
+  grid-area: rfid;
+  align-self: start;
+  margin-top: 1.1rem;
+}
+
+.map-marker--reed {
+  grid-area: reed;
+  align-self: end;
+  margin-bottom: 2.2rem;
+}
+
+.map-marker--sht {
+  grid-area: sht;
+  align-self: start;
+  margin-top: 0.6rem;
+  padding-left: 2.1875rem;
+}
+
+.map-marker--mpu {
+  grid-area: mpu;
+  align-self: end;
+  margin-bottom: 2.1rem;
+  padding-left: 2.1875rem;
+}
+
+.map-marker__pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.625rem;
+  width: 9.375rem;
+  max-width: 100%;
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: 0 0.125rem 0.625rem rgba(73, 64, 84, 0.07);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.map-marker__dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-brand);
+}
+
+.map-marker__line {
+  flex: 1;
+  min-width: 1rem;
+  height: 1px;
+  background: var(--color-text-tertiary);
+  opacity: 0.6;
+}
+
+.safe {
+  grid-area: safe;
+  padding: 1rem;
+  border-radius: var(--radius-sidebar);
+  background: var(--color-soft-strong);
+}
+
+.safe__body {
+  padding: 0.9375rem;
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.safe__door {
+  position: relative;
+  height: 9.8125rem;
+  border-radius: var(--radius-nav);
+  background: var(--color-soft);
+}
+
+.safe__keypad {
+  position: absolute;
+  top: 1.0625rem;
+  right: 0.9375rem;
+  display: grid;
+  grid-template-columns: repeat(2, 0.3125rem);
+  gap: 0.375rem 0.4375rem;
+  padding: 0.625rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--color-brand-deep);
+}
+
+.safe__key {
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+/* Handle: a white dial with a lavender cross bar. */
+.safe__handle {
+  position: absolute;
+  top: 3.375rem;
+  left: 7.125rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.safe__handle::before,
+.safe__handle::after {
+  content: '';
+  position: absolute;
+  border-radius: 0.125rem;
+  background: var(--color-brand);
+}
+
+.safe__handle::before {
+  top: 1rem;
+  left: 0.625rem;
+  width: 4.0625rem;
+  height: 0.4375rem;
+}
+
+.safe__handle::after {
+  top: 0.375rem;
+  left: 2.5rem;
+  width: 0.4375rem;
+  height: 1.75rem;
+}
+
+.safe__label {
+  position: absolute;
+  bottom: 1.125rem;
+  left: 2.75rem;
+  font-size: 0.59375rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.safe__caption {
+  position: absolute;
+  bottom: 0.0625rem;
+  left: 2.875rem;
+  font-size: 0.5rem;
+  color: var(--color-text-tertiary);
+}
+
+/* Alerts */
+
+.event-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0 -0.5rem;
+}
+
+.event-row {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.625rem;
+  padding: 0.8125rem 0.875rem;
+  border-radius: var(--radius-row);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.event-row__icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.event-row__icon--critical {
+  background: var(--color-critical-soft);
+  color: var(--color-critical);
+}
+
+.event-row__icon--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.event-row__icon--info {
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}
+
+.event-row__title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.event-row__source {
+  margin-top: 0.125rem;
+  font-size: 0.625rem;
+  color: var(--color-text-secondary);
+}
+
+.event-row__time {
+  margin-top: 0.5rem;
+  font-size: 0.5625rem;
+  color: var(--color-text-tertiary);
+}
+
+/* Inventory */
+
+.inventory {
+  padding: 1.875rem 1.875rem 1.5rem;
+}
+
+.inventory .panel__title,
+.evidence .panel__title {
+  font-size: 1.1875rem;
+}
+
+.inventory-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: space-evenly;
+  gap: 0.75rem 1.875rem;
+  margin-top: 1rem;
+}
+
+.inventory-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.inventory-item__tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: var(--radius-nav);
+  background: var(--color-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.inventory-item__name {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.inventory-item__description,
+.inventory-item__status {
+  margin-top: 0.125rem;
+  font-size: 0.5625rem;
+  color: var(--color-text-secondary);
+}
+
+.inventory-item__status {
+  color: var(--color-brand);
+}
+
+/* Evidence */
+
+.evidence {
+  padding: 1.875rem 1.25rem 0.875rem;
+}
+
+.evidence__empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 8rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: var(--radius-row);
+  background: var(--color-soft);
+  box-shadow: var(--shadow-soft);
+  text-align: center;
+}
+
+.evidence__icon {
+  display: grid;
+  place-items: center;
+  width: 2.875rem;
+  height: 2.875rem;
+  border-radius: 50%;
+  background: var(--color-soft-strong);
+  color: var(--color-brand-deep);
+}
+
+.evidence__icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.evidence__title {
+  margin-top: 1.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.evidence__text {
+  margin-top: 0.375rem;
+  font-size: 0.5625rem;
+  color: var(--color-text-secondary);
+}
+
+.evidence__note {
+  margin-top: 1rem;
+  font-size: 0.53125rem;
+  color: var(--color-text-tertiary);
+}
+
+.dashboard-footer {
+  margin-top: 1.5rem;
+  font-size: 0.59375rem;
+  color: var(--color-text-tertiary);
+}
+
+/* Tablet and mobile: stacked layout with natural page scrolling. */
+
+@media (max-width: 1023px) {
+  .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .metric-card__caption {
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-header__title {
+    font-size: 1.5rem;
+  }
+
+  .preview-banner {
+    flex-wrap: wrap;
+  }
+
+  .status-pill {
+    margin-left: 2.375rem;
+  }
+
+  .metric-card {
+    min-height: 0;
+    padding: 1rem 1.25rem;
+  }
+
+  .metric-card__value {
+    font-size: 1.75rem;
+  }
+
+  .panel__header {
+    flex-wrap: wrap;
+  }
+
+  .device-map__canvas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'cam  cam'
+      'safe safe'
+      'rfid sht'
+      'reed mpu';
+    gap: 0.75rem;
+  }
+
+  .map-marker--cam,
+  .map-marker--rfid,
+  .map-marker--reed,
+  .map-marker--sht,
+  .map-marker--mpu {
+    align-self: center;
+    margin: 0;
+    padding: 0;
+  }
+
+  .map-marker--cam {
+    margin-bottom: -1.75rem;
+  }
+
+  .map-marker__pill {
+    width: auto;
+    padding-right: 1rem;
+  }
+
+  .map-marker__line {
+    display: none;
+  }
+
+  .safe {
+    justify-self: center;
+    width: min(100%, 17.375rem);
+  }
+
+  .inventory-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .metric-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,75 +1,64 @@
-# React + TypeScript + Vite
+# SmartSafe (JagaBox)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button access, door, movement, and temperature/humidity sensing, local alarm outputs, and a separate ESP32-CAM for photo evidence. This repository holds the web dashboard, the backend API, and the project's design documentation.
 
-Currently, two official plugins are available:
+> **Status:** early scaffold. The dashboard UI, authentication, database, device communication, notifications, and evidence storage are not implemented yet. Any sensor values or events shown in the UI are illustrative placeholders, not live device data.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Stack
 
-## React Compiler
+| Part | Technology | Location |
+|---|---|---|
+| Frontend | React + TypeScript + Vite SPA | repository root (`src/`, `public/`, `index.html`) |
+| Backend/API | Bun + Elysia | `api/` (Bun workspace) |
+| Firmware | ESP32 / ESP32-CAM | planned, not created yet |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Database engine, device transport, and deployment are not decided yet. Vercel is the preferred hosting candidate but is not configured. See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
 
-## Expanding the ESLint configuration
+## Requirements
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- [Bun](https://bun.com/) (used for installs, scripts, and the API runtime)
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Getting started
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+Install dependencies for the root frontend and the `api/` workspace:
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+bun install
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+### Frontend
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Run from the repository root:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+bun run dev      # start the Vite dev server
+bun run build    # type-check and build to dist/
+bun run lint     # run ESLint
+bun run preview  # preview the production build
 ```
+
+### API
+
+Run from `api/`:
+
+```sh
+cd api
+bun run dev      # start the API with watch mode on http://localhost:3000
+bun run start    # start the API without watch mode
+bun run build    # bundle to api/dist/
+bun run test     # run bun test
+```
+
+Only the local smoke-test routes `GET /` and `GET /health` exist today. Routes in [`docs/system-design/api-contracts.md`](./docs/system-design/api-contracts.md) are proposals until implemented.
+
+## Configuration and secrets
+
+Never commit real credentials (Telegram bot tokens, Discord webhooks, device secrets, database credentials). `.env` files are ignored by Git; if an example file is needed, add `.env.example` with clearly fake placeholder values.
+
+## Documentation
+
+- [`AGENTS.md`](./AGENTS.md) — shared rules for coding agents.
+- [`PROJECT_STRUCTURE.md`](./PROJECT_STRUCTURE.md) — repository map, current versus planned.
+- [`docs/frontend.md`](./docs/frontend.md) and [`docs/backend.md`](./docs/backend.md) — general engineering and security guidelines.
+- [`docs/system-design/`](./docs/system-design/) — architecture, data flow, conceptual database, and proposed API contracts.
+- [`smartsafe-dashboard-handoff/`](./smartsafe-dashboard-handoff/) — Dashboard design reference; `reference/dashboard-reference.png` is the visual target.
