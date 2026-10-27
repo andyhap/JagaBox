@@ -34,6 +34,7 @@ Run from the repository root:
 bun run dev      # start the Vite dev server
 bun run build    # type-check and build to dist/
 bun run lint     # run ESLint
+bun run test     # run frontend unit tests (bun test, *.test.ts under src/)
 bun run preview  # preview the production build
 ```
 

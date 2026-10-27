@@ -1,0 +1,72 @@
+import { useMemo, useState } from 'react'
+import { PageHeader } from '../../components/layout/PageHeader'
+import { Pagination } from '../../components/ui/Pagination'
+import { EventTable } from './components/EventTable'
+import { EventToolbar } from './components/EventToolbar'
+import { demoLogEvents } from './demoData'
+import { defaultFilters, filterEvents, isDefaultFilters, paginate } from './eventFilters'
+import type { EventFilters } from './eventFilters'
+import './AlertsEvents.css'
+
+// Matches the nine rows visible in the 1440 × 1080 reference frame.
+const PAGE_SIZE = 9
+
+const sources = [...new Set(demoLogEvents.map((event) => event.source))].sort()
+
+export function AlertsEventsPage() {
+  const [filters, setFilters] = useState<EventFilters>(defaultFilters)
+  const [page, setPage] = useState(1)
+  // Relative date ranges are evaluated against the time the page was opened.
+  const [now] = useState(() => Date.now())
+
+  const matches = useMemo(() => filterEvents(demoLogEvents, filters, now), [filters, now])
+  const current = paginate(matches, page, PAGE_SIZE)
+
+  const updateFilters = (patch: Partial<EventFilters>) => {
+    setFilters((previous) => ({ ...previous, ...patch }))
+    setPage(1)
+  }
+
+  const clearFilters = () => {
+    setFilters(defaultFilters)
+    setPage(1)
+  }
+
+  return (
+    <div className="page events">
+      <PageHeader
+        title="Events"
+        subtitle="Complete history of access attempts, sensor alerts, alarms, and device activity."
+      />
+
+      <EventToolbar
+        filters={filters}
+        sources={sources}
+        canClear={!isDefaultFilters(filters)}
+        onChange={updateFilters}
+        onClear={clearFilters}
+      />
+
+      <p className="visually-hidden" aria-live="polite">
+        {matches.length} of {demoLogEvents.length} sample events shown. Page {current.page} of{' '}
+        {current.pageCount}.
+      </p>
+
+      <EventTable
+        events={current.items}
+        viewKey={`${JSON.stringify(filters)}:${current.page}`}
+        onClearFilters={clearFilters}
+      />
+
+      <div className="events-bottom">
+        <footer className="page-footer">SmartSafe dashboard · Design preview</footer>
+        <Pagination
+          page={current.page}
+          pageCount={current.pageCount}
+          onChange={setPage}
+          label="Event log pages"
+        />
+      </div>
+    </div>
+  )
+}
