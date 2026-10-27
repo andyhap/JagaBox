@@ -26,7 +26,28 @@ export function CameraIcon({ className }: IconProps) {
         d="M2.5 6.25c0-.83.67-1.5 1.5-1.5h1.6l1.1-1.6c.19-.28.5-.4.83-.4h2.94c.33 0 .64.12.83.4l1.1 1.6H14c.83 0 1.5.67 1.5 1.5v6.5c0 .83-.67 1.5-1.5 1.5H4c-.83 0-1.5-.67-1.5-1.5v-6.5Z"
         fill="currentColor"
       />
-      <circle cx="9" cy="9.4" r="2.4" fill="var(--color-surface)" />
+      <circle cx="9" cy="9.4" r="2.4" fill="var(--color-soft-strong)" />
+    </svg>
+  )
+}
+
+// Sun and moon share one SVG; Page.css cross-rotates them based on <html data-theme>.
+export function ThemeIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="20" height="20" viewBox="0 0 24 24" {...svgProps}>
+      <g className="theme-icon__sun">
+        <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8" />
+        <g className="theme-icon__rays" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <path d="M12 2.5v2M12 19.5v2M21.5 12h-2M4.5 12h-2M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4M18.7 18.7l-1.4-1.4M6.7 6.7 5.3 5.3" />
+        </g>
+      </g>
+      <path
+        className="theme-icon__moon"
+        d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
     </svg>
   )
 }

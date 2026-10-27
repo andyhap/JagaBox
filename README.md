@@ -60,6 +60,7 @@ Never commit real credentials (Telegram bot tokens, Discord webhooks, device sec
 
 - [`AGENTS.md`](./AGENTS.md) — shared rules for coding agents.
 - [`PROJECT_STRUCTURE.md`](./PROJECT_STRUCTURE.md) — repository map, current versus planned.
+- [`CHECKLIST.md`](./CHECKLIST.md) — progress for frontend and backend: done, fixes, items to verify, and decisions waiting for team approval.
 - [`docs/frontend.md`](./docs/frontend.md) and [`docs/backend.md`](./docs/backend.md) — general engineering and security guidelines.
 - [`docs/system-design/`](./docs/system-design/) — architecture, data flow, conceptual database, and proposed API contracts.
-- [`smartsafe-dashboard-handoff/`](./smartsafe-dashboard-handoff/) — Dashboard design reference; `reference/dashboard-reference.png` is the visual target.
+- [`smartsafe-dashboard-handoff/`](./smartsafe-dashboard-handoff/) — design handoffs and reference screenshots for each screen (`reference/*.png` are the visual targets).

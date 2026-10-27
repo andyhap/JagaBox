@@ -100,7 +100,7 @@
   padding: 0 0.75rem;
   border-radius: var(--radius-pill);
   background: var(--color-surface);
-  box-shadow: 0 0.125rem 0.625rem rgba(73, 64, 84, 0.07);
+  box-shadow: var(--shadow-marker);
   font-size: 0.6875rem;
   font-weight: 600;
   white-space: nowrap;
@@ -151,14 +151,14 @@
   gap: 0.375rem 0.4375rem;
   padding: 0.625rem 0.5rem;
   border-radius: 0.375rem;
-  background: var(--color-brand-deep);
+  background: var(--color-brand-fill);
 }
 
 .safe__key {
   width: 0.3125rem;
   height: 0.3125rem;
   border-radius: 50%;
-  background: var(--color-surface);
+  background: var(--color-on-brand);
 }
 
 /* Handle: a white dial with a lavender cross bar. */

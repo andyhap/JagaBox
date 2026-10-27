@@ -9,6 +9,7 @@ JagaBox/
 ├── AGENTS.md                          # Single shared coding-agent instruction file
 ├── README.md                          # Project overview and run commands
 ├── PROJECT_STRUCTURE.md               # This repository map
+├── CHECKLIST.md                       # Progress: done, fixes, to verify, pending team decisions (FE/BE)
 ├── package.json                       # Root React/Vite scripts and Bun workspace declaration
 ├── bun.lock                           # Bun lockfile for root/workspaces
 ├── index.html                         # Vite HTML entry

@@ -1,0 +1,262 @@
+# Checklist Proyek — SmartSafe (JagaBox)
+
+Status pekerjaan, perbaikan, hal yang perlu diverifikasi, dan keputusan yang masih menunggu persetujuan tim.
+Terakhir diperbarui: **27 Oct 2026** · branch `new-features` (dark mode, belum di-commit) · commit terakhir di `main`: `a43b9b6`.
+
+**Legenda**
+
+| Tanda | Arti |
+|---|---|
+| `[x]` | Selesai dan sudah dicek (build/lint/test) |
+| `[ ]` | Belum dikerjakan |
+| 🔍 | Sudah dibuat, tetapi **belum diverifikasi manual di browser/perangkat** |
+| ⏸️ | Ditunda: **menunggu persetujuan tim** (lihat [Bagian 4](#4-keputusan-tim-yang-tertunda)) |
+| ⚠️ | Catatan/risiko yang perlu diketahui |
+
+**Daftar isi**
+
+1. [Ringkasan](#1-ringkasan)
+2. [Frontend](#2-frontend)
+3. [Backend](#3-backend)
+4. [Keputusan tim yang tertunda](#4-keputusan-tim-yang-tertunda)
+5. [Repo, dokumentasi, dan tooling](#5-repo-dokumentasi-dan-tooling)
+6. [Cara mengecek](#6-cara-mengecek)
+
+---
+
+## 1. Ringkasan
+
+| Area | Selesai | Perlu verifikasi | Belum / tertunda |
+|---|---|---|---|
+| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + navigasi + animasi + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode | Login, Forgot Password, Settings, koneksi ke API nyata |
+| Backend | Scaffold `GET /` dan `GET /health` | Menjalankan API lokal | **Semua fitur** — menunggu keputusan database & auth |
+| Tim | — | — | 8 keputusan akun + keputusan P0/P1 lainnya |
+
+> ⚠️ Semua data di UI adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat atau API.
+
+---
+
+## 2. Frontend
+
+Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
+
+### 2.1 Selesai
+
+**Fondasi**
+
+- [x] Layout pas di setiap layar: semua ukuran pakai `rem` yang diskalakan dari frame 1440×1080 (`src/index.css`).
+- [x] Token desain sebagai CSS variables (warna, radius, shadow, easing).
+- [x] Font Inter dimuat dari Google Fonts (`index.html`), judul tab per halaman.
+- [x] Router kecil tanpa dependency (`src/lib/router.ts`); tombol Back/Forward browser berfungsi.
+- [x] Route: `/` Dashboard · `/monitoring` · `/alerts-events` · `/camera-evidence`. Path tak dikenal → Dashboard.
+- [x] Animasi masuk halaman bertahap (stagger); dimatikan otomatis untuk pengguna *reduced motion*.
+
+**Tema: dark mode / light mode** (branch `new-features`)
+
+- [x] Tombol tema bulat di **kiri chip akun** (kanan atas), tampil di semua halaman.
+- [x] Ikon **matahari** (light) ↔ **bulan** (dark), berputar dan bertukar saat ditekan; label pembaca layar ikut berubah.
+- [x] Transisi lingkaran dari **pojok kiri atas**: ke dark = gelap meluas sampai kanan bawah; ke light = gelap menyusut kembali ke kiri atas (*rollback*). Durasi 0,9 detik, tanpa library (View Transitions API).
+- [x] Fallback: browser tanpa View Transitions API atau *reduced motion* → tema berganti instan.
+- [x] Pilihan tema disimpan di browser; default mengikuti tema sistem.
+- [x] Tema dipasang sebelum halaman tampil (script di `index.html`) → tanpa kedip putih saat refresh.
+- [x] Palet dark (lavender/plum, tanpa neon) di `src/index.css` → `:root[data-theme='dark']`.
+- [x] Semua warna hard-coded di CSS halaman diganti token, plus token baru: `--color-on-brand`, `--color-brand-fill`, `--color-hover`, `--color-ring`, `--color-dot-muted`, `--shadow-sidebar`, `--shadow-marker`.
+- File: `src/lib/theme.ts`, `src/components/ui/ThemeToggle.tsx`, `src/components/ui/icons.tsx` (`ThemeIcon`), `src/components/layout/PageHeader.tsx`, `Page.css`, `index.html`.
+
+**Komponen bersama** (`src/components`, `src/lib`)
+
+- [x] Sidebar: highlight yang meluncur antar menu + ikon titik → lingkaran ungu dengan belah ketupat.
+- [x] Menu yang belum punya halaman (Settings) tetap tampil, nonaktif.
+- [x] `PageHeader`, `PreviewBanner`, `MetricCard`/`MetricGrid`, tombol `.button`.
+- [x] `FilterControls` (search, select, Clear filters) dan `Pagination`.
+- [x] Helper: rentang tanggal relatif, pagination, format waktu WIB, metrik demo bersama.
+
+**Halaman**
+
+- [x] **Dashboard** — header, banner preview, 4 metrik, device map (ilustrasi CSS), alerts, inventaris, camera empty state.
+- [x] **Monitoring** — 2 grafik tren (garis tergambar animasi), device health (status Unknown), tabel sensor readings, actuator status.
+- [x] **Alerts & Events** — search + 4 filter + Clear filters yang benar-benar bekerja, tabel event, severity berlabel teks, pagination, empty state, deep link `?q=`.
+- [x] **Camera & Evidence** — 3 kartu ringkasan (dihitung dari data), filter, galeri 3×2 dengan thumbnail ilustrasi, panel detail, *View event log*, *Copy reference*.
+
+**Tes otomatis**
+
+- [x] `bun run test` — 17 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB).
+
+### 2.2 Perbaikan yang sudah dilakukan
+
+- [x] Layout diubah dari lebar tetap (max 1440px) menjadi **pas mengisi layar** (termasuk 1920×1080).
+- [x] Dashboard disesuaikan dengan referensi baru (sidebar menempel ke kiri, ukuran kartu/panel baru).
+- [x] Animasi highlight sidebar sempat terpotong oleh `ResizeObserver` → sekarang hanya bereaksi pada perubahan ukuran nyata.
+- [x] Urutan CSS: gaya bersama (`Page.css`) dimuat dari `main.tsx` agar gaya halaman bisa menimpanya.
+- [x] **Jarak antar baris tabel tidak muncul** (Sensor readings & Alerts & Events) karena `tbody { display: block }` lebih spesifik → diperbaiki, gap 0.625rem sekarang berlaku.
+- [x] Satuan °C / % di Sensor readings terlalu jauh dari angka → dirapatkan (jarak 0.25rem).
+- [x] Jarak vertikal dikencangkan agar tidak muncul scrollbar kecil di desktop.
+- [x] Toolbar filter, rentang tanggal, pagination, dan format WIB dipindah ke kode bersama (dipakai Alerts & Camera).
+- [x] Aset bawaan template Vite dihapus; `README.md` ditulis ulang untuk proyek ini.
+- [x] **Dark mode berkedip hitam sesaat** sebelum animasi lingkaran mulai → animasi dipindah dari JavaScript (dimulai setelah `transition.ready`, terlambat 1–2 frame) ke CSS keyframes yang aktif sejak frame pertama.
+- [x] Klik tombol tema berkali-kali dengan cepat tidak lagi meninggalkan sisa kelas animasi dari klik sebelumnya.
+
+### 2.3 Perlu verifikasi manual 🔍
+
+Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
+
+**Tampilan**
+
+- [ ] 🔍 Bandingkan tiap halaman dengan `smartsafe-dashboard-handoff/reference/*.png` di viewport **1440×1080** dan **1920×1080**.
+- [ ] 🔍 Tidak ada scrollbar di desktop; halaman terisi sampai bawah.
+- [ ] 🔍 Teks terkecil masih terbaca di layar 1080p (skala ±88%). Jika terlalu kecil: naikkan font kecil (risiko sedikit scroll).
+- [ ] 🔍 Posisi penanda sensor di device map (Dashboard).
+- [ ] 🔍 Responsif: < 1024px (panel bertumpuk) dan < 640px (HP), tanpa scroll horizontal.
+
+**Interaksi & animasi**
+
+- [ ] 🔍 Highlight sidebar meluncur + ikon berubah saat pindah halaman.
+- [ ] 🔍 Animasi masuk halaman, garis grafik Monitoring, baris tabel & kartu galeri bergantian.
+- [ ] 🔍 Mode *reduced motion* di OS → semua tampil tanpa animasi.
+- [ ] 🔍 Filter, search, Clear filters, pagination di Alerts & Events dan Camera & Evidence.
+- [ ] 🔍 Camera: klik kartu → panel detail berganti; *View event log* membuka Alerts terfilter; *Copy reference* menyalin ID.
+- [ ] 🔍 Refresh langsung di `/monitoring` dll. saat `bun run dev`.
+
+**Dark / light mode**
+
+- [ ] 🔍 Ke dark mode: **tidak ada kilatan hitam** sebelum lingkaran mulai (dicoba berkali-kali).
+- [ ] 🔍 Lingkaran menyebar dari kiri atas → kanan bawah; ke light mode menyusut balik ke kiri atas.
+- [ ] 🔍 Ikon matahari ↔ bulan berputar saat ditekan.
+- [ ] 🔍 Klik tombol tema berkali-kali dengan cepat → tidak macet / tidak tersisa layar setengah gelap.
+- [ ] 🔍 Kontras & keterbacaan semua halaman di dark mode (warna gelap dirancang agent, belum ada referensi Figma).
+- [ ] 🔍 Refresh halaman di dark mode → langsung gelap tanpa kedip putih.
+- [ ] 🔍 Browser tanpa View Transitions API (mis. Firefox versi lama) → tema berganti instan tanpa error.
+
+**Aksesibilitas**
+
+- [ ] 🔍 Navigasi dengan keyboard (Tab) — fokus terlihat di semua kontrol.
+- [ ] 🔍 Label pembaca layar (severity, status, data sample).
+
+### 2.4 Belum dikerjakan
+
+- [ ] **Login** — handoff sudah ada. ⏸️ Butuh keputusan skema sesi (lihat 4.1 #2).
+- [ ] **Forgot Password** — handoff sudah ada. ⏸️ Butuh penyedia email & desain layar password baru.
+- [ ] **Settings** (Profile, Notifications, Device Connection) — desain masih direvisi.
+- [ ] Halaman 404 (sekarang path tak dikenal menampilkan Dashboard).
+- [ ] API client (`src/lib/api/`) dan tipe bersama — setelah kontrak API disepakati.
+- [ ] Mengganti data demo dengan data API di semua halaman.
+
+### 2.5 Catatan desain yang perlu dikonfirmasi ⚠️
+
+- [ ] Baris `RFID access denied` di referensi Alerts tampil **dua kali** dengan timestamp sama → dianggap duplikasi (data dipakai 8 event). Disengaja?
+- [ ] Pagination di referensi menampilkan 3 halaman (Alerts) / 2 halaman (Camera), tetapi data contoh hanya 1 halaman. Perlu tambah data sample?
+- [ ] Data contoh antar halaman tidak sinkron (mis. EV-0269 dan EV-0262 tidak punya event yang cocok di log) → tombol *View event log* nonaktif untuk item itu.
+- [ ] Badge **Normal** di Sensor readings untuk data sample — dipertahankan sesuai desain, ditandai "sample data".
+- [ ] Kategori event (Access, Door, …), severity, dan label trigger hanya kategori contoh — perlu katalog event resmi.
+- [ ] Font dari Google Fonts (butuh internet). Self-host (`@fontsource/inter`) jika perlu offline.
+- [ ] Palet dark mode belum ada di Figma — perlu disetujui tim/desainer (token ada di `src/index.css`, `:root[data-theme='dark']`).
+- [ ] Filter default "Last 30 days" akan **kosong mulai ±13 Nov 2026** karena data contoh bertanggal 14–15 Oct 2026 (perilaku benar, bukan bug).
+
+---
+
+## 3. Backend
+
+Stack: Bun + Elysia di `api/` (Bun workspace).
+
+### 3.1 Selesai
+
+- [x] Scaffold API: `GET /` dan `GET /health` (`api/src/index.ts`) — hanya smoke test, bukan kontrak produksi.
+
+### 3.2 Perlu verifikasi 🔍
+
+- [ ] 🔍 `cd api && bun run dev` berjalan dan `GET /health` merespons (belum dijalankan oleh agent).
+
+### 3.3 Belum dikerjakan — persiapan teknis
+
+Bisa dimulai setelah keputusan di [Bagian 4](#4-keputusan-tim-yang-tertunda) disetujui:
+
+- [ ] `tsconfig` untuk `api/` dan setup `bun test`.
+- [ ] Konfigurasi env dengan validasi (server menolak jalan jika secret wajib tidak ada) + `.env.example` berisi placeholder.
+- [ ] Bentuk error yang aman dan konsisten (400/401/403/404/409/422/429/5xx).
+- [ ] CORS dibatasi ke origin frontend.
+- [ ] Batas ukuran request dan rate limit (terutama login).
+
+### 3.4 Belum dikerjakan — fitur ⏸️
+
+| Fitur | Endpoint usulan (PROPOSAL) | Terblokir oleh |
+|---|---|---|
+| Auth | `POST /api/v1/auth/login`, `logout`, `GET /me` | Database, skema sesi |
+| Kelola akun master/member | `GET`/`POST /api/v1/accounts`, `DELETE /api/v1/accounts/{id}` | Database, jumlah master, provisioning, arti hapus |
+| Pemulihan password | `request-code`, `verify-code`, `reset` | Penyedia email, kebijakan OTP, desain layar password baru |
+| Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Database, katalog event |
+| Ingest perangkat | `/api/v1/device/telemetry`, `events`, `evidence` | Protokol & autentikasi perangkat |
+| Notifikasi | `/api/v1/settings/notifications/...` | Katalog event, penyimpanan secret |
+| Evidence storage | (belum ada) | Penyedia storage, retensi, akses privat |
+
+---
+
+## 4. Keputusan tim yang tertunda
+
+Semua item di sini **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, catat di `docs/system-design/` dan ubah statusnya dari TBD → CONFIRMED.
+
+### 4.1 Akun & database — prioritas utama
+
+| # | Keputusan | Pilihan | Rekomendasi sementara | Status |
+|---|---|---|---|---|
+| 1 | **Database** | PostgreSQL (Supabase/Neon/Vercel Postgres), MySQL (PlanetScale), SQLite/libSQL | PostgreSQL ter-hosting jika deploy ke Vercel (file SQLite lokal tidak bertahan di serverless) | ⏸️ Menunggu tim |
+| 2 | Skema sesi | Cookie sesi httpOnly, atau token (JWT) | Cookie sesi httpOnly + perlindungan CSRF | ⏸️ Menunggu tim |
+| 3 | Jumlah master & cara membuat master pertama | Satu / lebih dari satu; seed / script CLI | Satu master, dibuat lewat script satu kali (bukan endpoint publik) | ⏸️ Menunggu tim |
+| 4 | Cara membuat member | Password sementara, undangan email, lainnya | Password sementara + wajib ganti saat login pertama | ⏸️ Menunggu tim |
+| 5 | Arti "hapus member" | Nonaktif (soft delete) / hapus permanen | Nonaktifkan, agar riwayat tetap utuh | ⏸️ Menunggu tim |
+| 6 | Hak akses member | Apa yang boleh/tidak | Lihat data saja; tidak ubah notifikasi & akun | ⏸️ Menunggu tim |
+| 7 | Email unik | Ya / tidak | Ya, unik | ⏸️ Menunggu tim |
+| 8 | Pemulihan password | Penyedia email, umur kode, batas percobaan, cooldown, layar password baru | Tunda; kerjakan login & kelola akun dulu | ⏸️ Menunggu tim |
+
+### 4.2 Keputusan lain dari design docs
+
+**P0 — keamanan & perilaku fisik**
+
+- [ ] ⏸️ Tabel alarm resmi (sensor, kondisi, nilai, severity, aksi lokal, event notifikasi).
+- [ ] ⏸️ Perilaku tombol fisik.
+- [ ] ⏸️ Arti catatan `SHT31 125°C`.
+- [ ] ⏸️ Apakah solenoid punya sensor posisi kunci.
+- [ ] ⏸️ Kebijakan pemicu kamera & akses evidence.
+
+**P1 — implementasi menyeluruh**
+
+- [ ] ⏸️ Protokol & autentikasi ESP32 → API dan ESP32 → ESP32-CAM.
+- [ ] ⏸️ Polling / SSE / WebSocket, interval heartbeat, batas stale/offline.
+- [ ] ⏸️ Deploy Vercel: root monorepo, instalasi workspace Bun, entrypoint Elysia, env, **rewrite SPA** (agar refresh `/monitoring` tidak 404).
+- [ ] ⏸️ Kredensial Telegram/Discord, katalog routing, format pesan, retry.
+- [ ] ⏸️ Penyedia storage gambar, format key, batas ukuran, retensi, signed URL.
+
+---
+
+## 5. Repo, dokumentasi, dan tooling
+
+### Selesai
+
+- [x] Repo git terhubung ke `github.com/andyhap/JagaBox`.
+- [x] `.gitignore` mengabaikan `.env` dan `.env.*` (kecuali `.env.example`).
+- [x] `README.md` berisi ringkasan proyek dan perintah menjalankan.
+- [x] `PROJECT_STRUCTURE.md` mengikuti struktur terbaru.
+- [x] Handoff desain: path `frontend/` → root, `npm` → Bun (diperbaiki oleh pemilik proyek).
+- [x] Script root: `dev`, `build`, `lint`, `test`, `preview`; file `*.test.ts` dikecualikan dari build.
+
+### Catatan
+
+- [ ] ⚠️ Branch `main` belum terlihat terhubung ke upstream `origin/main` dari sisi agent — pastikan sudah di-push.
+- [ ] ⚠️ Teks Figma yang masih menyebut Laravel harus diganti netral ("backend") saat diimplementasikan.
+
+---
+
+## 6. Cara mengecek
+
+```sh
+# Frontend (dari root repo)
+bun run build    # type-check + build
+bun run lint     # ESLint
+bun run test     # unit test (bun test)
+bun run dev      # buka di browser untuk verifikasi manual 🔍
+
+# Backend
+cd api
+bun run dev      # API di http://localhost:3000
+```
+
+Saat memperbarui file ini: pindahkan item dari 🔍/⏸️ ke `[x]` hanya setelah benar-benar dicek atau disetujui, lalu perbarui tanggal di atas.

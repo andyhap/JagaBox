@@ -33,6 +33,80 @@
   color: var(--color-text-secondary);
 }
 
+.page-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Theme toggle: sun in light mode, moon in dark mode, cross-rotating on switch. */
+.theme-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.3125rem;
+  height: 3.3125rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+  color: var(--color-brand-deep);
+  cursor: pointer;
+  transition:
+    transform 0.35s var(--ease-out),
+    box-shadow 0.35s var(--ease-out);
+}
+
+.theme-toggle:hover {
+  transform: translateY(-0.0625rem);
+  box-shadow: var(--shadow-panel);
+}
+
+.theme-toggle:active {
+  transform: scale(0.94);
+}
+
+.theme-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  overflow: visible;
+}
+
+.theme-icon__sun,
+.theme-icon__moon,
+.theme-icon__rays {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+/* Kept animating even while other transitions pause during the theme switch. */
+:root .theme-icon__sun,
+:root .theme-icon__moon,
+:root .theme-icon__rays {
+  transition:
+    transform 0.7s var(--ease-out),
+    opacity 0.45s ease !important;
+}
+
+.theme-icon__moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.4);
+}
+
+:root[data-theme='dark'] .theme-icon__sun {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.4);
+}
+
+:root[data-theme='dark'] .theme-icon__rays {
+  transform: scale(0.6);
+}
+
+:root[data-theme='dark'] .theme-icon__moon {
+  opacity: 1;
+  transform: none;
+}
+
 .device-chip {
   display: flex;
   align-items: center;
@@ -65,8 +139,8 @@
   width: 2.375rem;
   height: 2.375rem;
   border-radius: 50%;
-  background: var(--color-brand-deep);
-  color: var(--color-surface);
+  background: var(--color-brand-fill);
+  color: var(--color-on-brand);
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -265,11 +339,11 @@
 
 .button--primary {
   background: var(--color-brand);
-  color: var(--color-surface);
+  color: var(--color-on-brand);
 }
 
 .button--primary:hover:not(:disabled) {
-  background: var(--color-brand-deep);
+  background: var(--color-brand-fill);
 }
 
 .button--primary:active:not(:disabled) {

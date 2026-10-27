@@ -37,7 +37,7 @@
   width: 0.5625rem;
   height: 0.5625rem;
   border-radius: 50%;
-  background: #bdb8c3;
+  background: var(--color-dot-muted);
 }
 
 .state-dot--normal {
@@ -246,7 +246,7 @@
   height: 0.5625rem;
   margin-top: 0.1875rem;
   border-radius: 50%;
-  background: #bdb8c3;
+  background: var(--color-dot-muted);
 }
 
 .health-row__text {

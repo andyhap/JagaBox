@@ -22,6 +22,12 @@
   --color-success: #6f9a86;
   --color-success-strong: #5a8570;
   --color-success-soft: #e6f0ea;
+  /* Solid plum fills (avatar, keypad, button hover) and text/icons drawn on brand fills. */
+  --color-brand-fill: #51475f;
+  --color-on-brand: #ffffff;
+  --color-hover: rgba(241, 237, 245, 0.55);
+  --color-ring: rgba(136, 123, 166, 0.55);
+  --color-dot-muted: #bdb8c3;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -35,6 +41,8 @@
 
   --shadow-soft: 0 0.1875rem 0.4375rem rgba(73, 64, 84, 0.05);
   --shadow-panel: 0 0.375rem 0.75rem rgba(73, 64, 84, 0.08);
+  --shadow-sidebar: 0.375rem 0 1rem rgba(73, 64, 84, 0.04);
+  --shadow-marker: 0 0.125rem 0.625rem rgba(73, 64, 84, 0.07);
 
   --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
 
@@ -49,6 +57,104 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/*
+ * Dark theme: the same muted lavender/plum language on deep plum-grey surfaces.
+ * The theme is set on <html data-theme> before first paint (inline script in
+ * index.html) and switched from the header toggle (lib/theme.ts).
+ */
+:root[data-theme='dark'] {
+  --color-canvas: #16141a;
+  --color-surface: #211e27;
+  --color-soft: #2c2834;
+  --color-soft-strong: #363141;
+  --color-muted-surface: #1c1a21;
+  --color-chart-surface: #1d1a22;
+  --color-frame: #3a3346;
+  --color-brand: #a597c4;
+  --color-brand-deep: #d8cfe8;
+  --color-text: #ece8f1;
+  --color-text-secondary: #aaa3b5;
+  --color-text-tertiary: #7d7688;
+  --color-info: #96a8c6;
+  --color-info-soft: #262c37;
+  --color-warning: #cba574;
+  --color-warning-soft: #33291e;
+  --color-critical: #d494a2;
+  --color-critical-soft: #382329;
+  --color-neutral: #8f8999;
+  --color-success: #82b39c;
+  --color-success-strong: #98c6af;
+  --color-success-soft: #1f3029;
+  --color-brand-fill: #6c5f86;
+  --color-on-brand: #ffffff;
+  --color-hover: rgba(54, 49, 65, 0.6);
+  --color-ring: rgba(165, 151, 196, 0.6);
+  --color-dot-muted: #5f5969;
+
+  --shadow-soft: 0 0.1875rem 0.4375rem rgba(0, 0, 0, 0.3);
+  --shadow-panel: 0 0.375rem 0.75rem rgba(0, 0, 0, 0.38);
+  --shadow-sidebar: 0.375rem 0 1rem rgba(0, 0, 0, 0.3);
+  --shadow-marker: 0 0.125rem 0.625rem rgba(0, 0, 0, 0.35);
+
+  color-scheme: dark;
+}
+
+/*
+ * Theme switch animation (View Transitions API, started from lib/theme.ts):
+ * going dark (.theme-reveal), the new dark view is revealed by a circle growing
+ * from the top-left corner; going back to light (.theme-rollback), the old dark
+ * view sits on top and its circle shrinks back into the top-left corner.
+ * The animations are CSS keyframes on the pseudo-elements so the circle is
+ * already clipped on the very first frame (starting them from JS after
+ * `transition.ready` let the full dark view flash for a frame).
+ * 142vmax covers the viewport diagonal from a corner on any aspect ratio.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@keyframes theme-circle-grow {
+  from {
+    clip-path: circle(0 at 0 0);
+  }
+
+  to {
+    clip-path: circle(142vmax at 0 0);
+  }
+}
+
+@keyframes theme-circle-shrink {
+  from {
+    clip-path: circle(142vmax at 0 0);
+  }
+
+  to {
+    clip-path: circle(0 at 0 0);
+  }
+}
+
+:root.theme-reveal::view-transition-new(root) {
+  animation: theme-circle-grow 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+:root.theme-rollback::view-transition-old(root) {
+  z-index: 2;
+  animation: theme-circle-shrink 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+:root.theme-rollback::view-transition-new(root) {
+  z-index: 1;
+}
+
+/* Colour transitions would smear inside the reveal, so they pause while switching. */
+:root.theme-switching *,
+:root.theme-switching *::before,
+:root.theme-switching *::after {
+  transition: none !important;
 }
 
 /*
