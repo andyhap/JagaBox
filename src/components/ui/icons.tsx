@@ -2,19 +2,13 @@ type IconProps = {
   className?: string
 }
 
-export function DashboardIcon({ className }: IconProps) {
+// Navigation marker: a ring that, on the active item, fills in and gains a
+// diamond outline (animated in Sidebar.css via the parent's .is-active class).
+export function NavIcon({ className }: IconProps) {
   return (
     <svg className={className} width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-      <path d="M8 1.5 14.5 8 8 14.5 1.5 8 8 1.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-      <path d="M8 5.5 10.5 8 8 10.5 5.5 8 8 5.5Z" fill="currentColor" />
-    </svg>
-  )
-}
-
-export function NavDotIcon({ className }: IconProps) {
-  return (
-    <svg className={className} width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-      <circle cx="8" cy="8" r="2.25" stroke="currentColor" strokeWidth="1.3" />
+      <path className="nav-icon__diamond" d="M8 1.5 14.5 8 8 14.5 1.5 8 8 1.5Z" pathLength={1} />
+      <circle className="nav-icon__dot" cx="8" cy="8" r="2.25" />
     </svg>
   )
 }

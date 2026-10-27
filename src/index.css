@@ -5,6 +5,7 @@
   --color-soft: #f1edf5;
   --color-soft-strong: #e9e4ef;
   --color-muted-surface: #faf9fb;
+  --color-chart-surface: #f5f3f7;
   --color-brand: #887ba6;
   --color-brand-deep: #51475f;
   --color-text: #302d36;
@@ -17,6 +18,12 @@
   --color-critical: #be7d8b;
   --color-critical-soft: #f7ecef;
   --color-neutral: #8c8693;
+  --color-success: #6f9a86;
+  --color-success-strong: #5a8570;
+  --color-success-soft: #e6f0ea;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
   --radius-sidebar: 1.375rem;
   --radius-panel: 1.125rem;

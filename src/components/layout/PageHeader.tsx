@@ -1,11 +1,14 @@
-export function DashboardHeader() {
+type PageHeaderProps = {
+  title: string
+  subtitle: string
+}
+
+export function PageHeader({ title, subtitle }: PageHeaderProps) {
   return (
-    <header className="dashboard-header">
+    <header className="page-header">
       <div>
-        <h1 className="dashboard-header__title">Dashboard overview</h1>
-        <p className="dashboard-header__subtitle">
-          Monitor your SmartSafe device and review recent activity.
-        </p>
+        <h1 className="page-header__title">{title}</h1>
+        <p className="page-header__subtitle">{subtitle}</p>
       </div>
 
       <div className="device-chip">

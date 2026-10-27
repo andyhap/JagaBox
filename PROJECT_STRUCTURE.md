@@ -23,26 +23,25 @@ JagaBox/
 │   └── icons.svg
 │
 ├── src/                               # Frontend: React + TypeScript
-│   ├── App.tsx                        # App shell: sidebar + Dashboard page
+│   ├── App.tsx                        # App shell: sidebar + routed page
 │   ├── App.css                        # App shell layout
-│   ├── index.css                      # Global styles and design tokens (CSS variables)
+│   ├── index.css                      # Global styles, design tokens, viewport scaling
 │   ├── main.tsx                       # React entry point
 │   ├── components/                    # Shared reusable UI components
-│   │   ├── ui/icons.tsx               # Inline SVG icons
-│   │   └── layout/Sidebar.tsx(.css)   # Sidebar navigation
-│   └── features/
-│       └── dashboard/                 # Dashboard design preview (static demo data)
-│           ├── DashboardPage.tsx
-│           ├── Dashboard.css
-│           ├── demoData.ts            # Illustrative placeholders, not live telemetry
-│           └── components/            # Header, banner, metric cards, panels
+│   │   ├── ui/                        # Icons, preview banner, metric cards
+│   │   └── layout/                    # Sidebar, page header, shared Page.css
+│   ├── lib/
+│   │   ├── router.ts                  # Minimal History API router (no dependency)
+│   │   └── demoMetrics.ts             # Shared illustrative metric placeholders
+│   └── features/                      # Design previews with static demo data
+│       ├── dashboard/                 # Route "/"
+│       └── monitoring/                # Route "/monitoring"
 │   # Planned as features are implemented:
 │   # ├── features/
-│   # │   ├── monitoring/
 │   # │   ├── alerts/
 │   # │   ├── camera-evidence/
 │   # │   └── settings/
-│   # ├── lib/                          # API client and shared utilities
+│   # ├── lib/api/                      # API client
 │   # └── types/                        # Shared frontend types
 │
 ├── api/                               # Backend: Bun + Elysia workspace
@@ -83,6 +82,6 @@ The root is the Vite frontend package and declares `api/` as a Bun workspace. Th
 
 ## Current versus planned
 
-**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, four system-design documents, Dashboard reference screenshot/specification, Dashboard UI as a static design preview with clearly labeled demo data.
+**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, four system-design documents, Dashboard reference screenshot/specification, Dashboard and Monitoring UIs as static design previews with clearly labeled demo data.
 
-**Planned, not yet implemented:** Dashboard connected to real API data, other pages (Monitoring, Alerts & Events, Camera & Evidence, Settings, Login), database engine/migrations, authentication, final API routes beyond smoke tests, notification delivery, evidence storage, firmware code, CI/CD, and verified Vercel deployment. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** Dashboard/Monitoring connected to real API data, other pages (Alerts & Events, Camera & Evidence, Settings, Login, Forgot Password), production SPA route fallback, database engine/migrations, authentication, final API routes beyond smoke tests, notification delivery, evidence storage, firmware code, CI/CD, and verified Vercel deployment. Empty planned folders need not be created until work begins.

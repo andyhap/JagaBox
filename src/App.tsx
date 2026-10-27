@@ -1,13 +1,37 @@
+import { useEffect } from 'react'
+import type { ComponentType } from 'react'
 import { Sidebar } from './components/layout/Sidebar'
 import { DashboardPage } from './features/dashboard/DashboardPage'
+import { MonitoringPage } from './features/monitoring/MonitoringPage'
+import { useCurrentPath } from './lib/router'
 import './App.css'
 
+type Route = {
+  title: string
+  Page: ComponentType
+}
+
+const routes: Record<string, Route> = {
+  '/': { title: 'Dashboard', Page: DashboardPage },
+  '/monitoring': { title: 'Monitoring', Page: MonitoringPage },
+}
+
 function App() {
+  const currentPath = useCurrentPath()
+  // Unknown paths fall back to the Dashboard until a not-found page is designed.
+  const path = currentPath in routes ? currentPath : '/'
+  const { title, Page } = routes[path]
+
+  useEffect(() => {
+    document.title = `${title} · SmartSafe`
+  }, [title])
+
   return (
     <div className="app-shell">
-      <Sidebar />
+      <Sidebar activePath={path} />
       <main className="app-main">
-        <DashboardPage />
+        {/* Re-keying remounts the page so its entrance animation replays. */}
+        <Page key={path} />
       </main>
     </div>
   )

@@ -1,4 +1,4 @@
-import type { DemoMetric } from '../demoData'
+import type { DemoMetric } from '../../lib/demoMetrics'
 
 type MetricCardProps = {
   metric: DemoMetric

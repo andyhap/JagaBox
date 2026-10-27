@@ -1,15 +1,7 @@
 // Static placeholders copied from the Dashboard design reference.
 // None of these values come from a device or the API. Replace them with real
 // API data once the backend contract exists; do not treat them as live telemetry
-// or as alarm thresholds.
-
-export type DemoMetric = {
-  id: string
-  label: string
-  value: string
-  unit?: string
-  caption: string
-}
+// or as alarm thresholds. Metric cards shared with Monitoring live in lib/demoMetrics.ts.
 
 // Visual tone of the reference rows only; the real event/severity catalogue is TBD.
 export type DemoEventTone = 'critical' | 'warning' | 'info'
@@ -29,13 +21,6 @@ export type DemoInventoryItem = {
   description: string
   status: string
 }
-
-export const demoMetrics: DemoMetric[] = [
-  { id: 'door', label: 'Door status', value: 'Closed', caption: 'Demo state · Reed switch' },
-  { id: 'temperature', label: 'Temperature', value: '27.4', unit: '°C', caption: 'Demo value · SHT31' },
-  { id: 'humidity', label: 'Humidity', value: '58', unit: '%', caption: 'Demo value · SHT31' },
-  { id: 'movement', label: 'Movement', value: 'Stable', caption: 'Demo state · MPU6050' },
-]
 
 export const demoEvents: DemoEvent[] = [
   {
