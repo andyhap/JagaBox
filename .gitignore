@@ -17,6 +17,15 @@ dist-ssr
 .env.*
 !.env.example
 
+# Local databases (if SQLite/libSQL is used for development)
+*.db
+*.sqlite
+*.sqlite3
+
+# Deployment and test artifacts
+.vercel
+coverage
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
