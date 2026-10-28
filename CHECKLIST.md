@@ -1,7 +1,7 @@
 # Checklist Proyek — SmartSafe (JagaBox)
 
 Status pekerjaan, perbaikan, hal yang perlu diverifikasi, dan keputusan yang masih menunggu persetujuan tim.
-Terakhir diperbarui: **27 Oct 2026** · branch `new-features` (dark mode, belum di-commit) · commit terakhir di `main`: `a43b9b6`.
+Terakhir diperbarui: **28 Oct 2026** · branch `main` · commit terakhir: `08c2ae4` (halaman Login belum di-commit).
 
 **Legenda**
 
@@ -28,7 +28,7 @@ Terakhir diperbarui: **27 Oct 2026** · branch `new-features` (dark mode, belum 
 
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
-| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + navigasi + animasi + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode | Login, Forgot Password, Settings, koneksi ke API nyata |
+| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + UI Login + navigasi + animasi + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, halaman Login | Login ke backend, Forgot Password, Settings, koneksi ke API nyata |
 | Backend | Scaffold `GET /` dan `GET /health` | Menjalankan API lokal | **Semua fitur** — menunggu keputusan database & auth |
 | Tim | — | — | 8 keputusan akun + keputusan P0/P1 lainnya |
 
@@ -48,7 +48,7 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
 - [x] Token desain sebagai CSS variables (warna, radius, shadow, easing).
 - [x] Font Inter dimuat dari Google Fonts (`index.html`), judul tab per halaman.
 - [x] Router kecil tanpa dependency (`src/lib/router.ts`); tombol Back/Forward browser berfungsi.
-- [x] Route: `/` Dashboard · `/monitoring` · `/alerts-events` · `/camera-evidence`. Path tak dikenal → Dashboard.
+- [x] Route: `/` Dashboard · `/monitoring` · `/alerts-events` · `/camera-evidence` · `/login` (tanpa sidebar). Path tak dikenal → Dashboard.
 - [x] Animasi masuk halaman bertahap (stagger); dimatikan otomatis untuk pengguna *reduced motion*.
 
 **Tema: dark mode / light mode** (branch `new-features`)
@@ -77,10 +77,20 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
 - [x] **Monitoring** — 2 grafik tren (garis tergambar animasi), device health (status Unknown), tabel sensor readings, actuator status.
 - [x] **Alerts & Events** — search + 4 filter + Clear filters yang benar-benar bekerja, tabel event, severity berlabel teks, pagination, empty state, deep link `?q=`.
 - [x] **Camera & Evidence** — 3 kartu ringkasan (dihitung dari data), filter, galeri 3×2 dengan thumbnail ilustrasi, panel detail, *View event log*, *Copy reference*.
+- [x] **Login** (UI saja, `/login`) — sesuai `login-design-handoff.md`:
+  - [x] Layout dua area: panel brand kiri (logo `S`, *Your valuables, kept safe.*) dan kartu form kanan, latar gradien lavender.
+  - [x] Field email & password asli dengan label, ikon, dan `autocomplete` (`username` / `current-password`).
+  - [x] Tombol show/hide password yang berfungsi (`aria-pressed`, label berubah).
+  - [x] Checkbox *Remember me* dengan state jelas (belum disimpan ke mana pun — tergantung skema sesi).
+  - [x] Validasi di UI: email wajib & formatnya benar, password wajib; pesan error per field + fokus ke field pertama yang salah.
+  - [x] Submit **tidak** masuk ke Dashboard: menampilkan pesan "Sign-in is not connected yet…" karena API auth belum ada.
+  - [x] *Forgot password?* tampil tetapi nonaktif (halaman Forgot Password belum dibuat).
+  - [x] Mendukung dark mode lewat token, animasi masuk, dan layout bertumpuk di < 1024px / < 640px.
+  - File: `src/features/auth/LoginPage.tsx`, `Login.css`, `loginForm.ts` (+ tes), ikon `MailIcon`/`LockIcon`/`EyeIcon` di `src/components/ui/icons.tsx`, route di `src/App.tsx`.
 
 **Tes otomatis**
 
-- [x] `bun run test` — 17 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB).
+- [x] `bun run test` — 20 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login).
 
 ### 2.2 Perbaikan yang sudah dilakukan
 
@@ -127,6 +137,15 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 - [ ] 🔍 Refresh halaman di dark mode → langsung gelap tanpa kedip putih.
 - [ ] 🔍 Browser tanpa View Transitions API (mis. Firefox versi lama) → tema berganti instan tanpa error.
 
+**Login (`/login`)**
+
+- [ ] 🔍 Bandingkan dengan `smartsafe-dashboard-handoff/reference/login-reference.png` di 1440×1080 dan 1920×1080.
+- [ ] 🔍 Submit kosong / email salah → pesan error muncul, field ditandai, fokus pindah ke field pertama yang salah.
+- [ ] 🔍 Submit valid → pesan "not connected yet" muncul dan halaman **tidak** pindah ke Dashboard.
+- [ ] 🔍 Show/hide password, centang *Remember me* (mouse & keyboard).
+- [ ] 🔍 Tampilan dark mode (gradien & kartu) dan responsif di HP.
+- [ ] 🔍 Password manager browser mengenali field email/password.
+
 **Aksesibilitas**
 
 - [ ] 🔍 Navigasi dengan keyboard (Tab) — fokus terlihat di semua kontrol.
@@ -134,7 +153,9 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 ### 2.4 Belum dikerjakan
 
-- [ ] **Login** — handoff sudah ada. ⏸️ Butuh keputusan skema sesi (lihat 4.1 #2).
+- [ ] **Login ke backend** — UI sudah ada (lihat 2.1). ⏸️ Butuh keputusan skema sesi (lihat 4.1 #2) dan endpoint `POST /api/v1/auth/login`. Setelah itu: kirim kredensial ke API, state loading/gagal/rate-limit, navigasi ke Dashboard **hanya** setelah API sukses, arti *Remember me*, dan proteksi route dashboard.
+- [ ] Tautan *Forgot password?* di Login diaktifkan setelah halaman Forgot Password dibuat.
+- [ ] Jalan masuk ke `/login` (mis. tombol Sign out / redirect saat belum login) — tergantung auth.
 - [ ] **Forgot Password** — handoff sudah ada. ⏸️ Butuh penyedia email & desain layar password baru.
 - [ ] **Settings** (Profile, Notifications, Device Connection) — desain masih direvisi.
 - [ ] Halaman 404 (sekarang path tak dikenal menampilkan Dashboard).
@@ -149,7 +170,9 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 - [ ] Badge **Normal** di Sensor readings untuk data sample — dipertahankan sesuai desain, ditandai "sample data".
 - [ ] Kategori event (Access, Door, …), severity, dan label trigger hanya kategori contoh — perlu katalog event resmi.
 - [ ] Font dari Google Fonts (butuh internet). Self-host (`@fontsource/inter`) jika perlu offline.
-- [ ] Palet dark mode belum ada di Figma — perlu disetujui tim/desainer (token ada di `src/index.css`, `:root[data-theme='dark']`).
+- [ ] Palet dark mode belum ada di Figma — perlu disetujui tim/desainer (token ada di `src/index.css`, `:root[data-theme='dark']`). Berlaku juga untuk halaman Login.
+- [ ] Login: ikon show/hide di referensi berupa titik bulat; diganti ikon mata agar maknanya jelas. Teks pesan error dan pesan "not connected yet" dibuat agent (tidak ada di Figma).
+- [ ] Login tidak punya tombol tema (tidak ada di desain); tema mengikuti pilihan terakhir / sistem.
 - [ ] Filter default "Last 30 days" akan **kosong mulai ±13 Nov 2026** karena data contoh bertanggal 14–15 Oct 2026 (perilaku benar, bukan bug).
 
 ---

@@ -42,10 +42,11 @@ JagaBox/
 │       ├── dashboard/                 # Route "/"
 │       ├── monitoring/                # Route "/monitoring"
 │       ├── alerts/                    # Route "/alerts-events" (filters + *.test.ts)
-│       └── camera/                    # Route "/camera-evidence" (filters + *.test.ts)
+│       ├── camera/                    # Route "/camera-evidence" (filters + *.test.ts)
+│       └── auth/                      # Route "/login" (UI only, no backend yet; validation + *.test.ts)
 │   # Planned as features are implemented:
 │   # ├── features/
-│   # │   ├── auth/                     # Login, Forgot Password
+│   # │   ├── auth/                     # Forgot Password
 │   # │   └── settings/
 │   # ├── lib/api/                      # API client
 │   # └── types/                        # Shared frontend types
@@ -90,4 +91,4 @@ The root is the Vite frontend package and declares `api/` as a Bun workspace. Th
 
 **Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, four system-design documents, Dashboard reference screenshot/specification, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence UIs as static design previews with clearly labeled demo data.
 
-**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, other pages (Settings, Login, Forgot Password), production SPA route fallback, database engine/migrations, authentication, final API routes beyond smoke tests, notification delivery, evidence storage, firmware code, CI/CD, and verified Vercel deployment. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, Login connected to real authentication, other pages (Settings, Forgot Password), production SPA route fallback, database engine/migrations, authentication, final API routes beyond smoke tests, notification delivery, evidence storage, firmware code, CI/CD, and verified Vercel deployment. Empty planned folders need not be created until work begins.

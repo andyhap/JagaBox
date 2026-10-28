@@ -1,0 +1,351 @@
+/*
+ * Login / Desktop — 1440 (Figma 109:535). Sizes are rem-based design units from
+ * the 1440 × 1080 reference frame; see the root font-size rule in index.css.
+ */
+
+.auth-page {
+  display: grid;
+  grid-template-columns: minmax(0, 550fr) minmax(0, 570fr);
+  align-items: center;
+  gap: 4.375rem;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 2rem 7.8125rem;
+  background: linear-gradient(
+    160deg,
+    var(--color-soft-strong) 0%,
+    var(--color-canvas) 55%,
+    var(--color-muted-surface) 100%
+  );
+}
+
+/* Brand panel */
+
+.auth-brand__identity {
+  display: flex;
+  align-items: center;
+  gap: 0.9375rem;
+}
+
+.auth-brand__logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-nav);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.auth-brand__name {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.auth-brand__tagline {
+  margin-top: 0.0625rem;
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-brand-deep);
+}
+
+.auth-brand__headline {
+  margin-top: 4.875rem;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+}
+
+.auth-brand__copy {
+  margin-top: 1.25rem;
+  font-size: 1rem;
+  line-height: 1.25;
+  color: var(--color-text-secondary);
+}
+
+/* Form card */
+
+.login-card {
+  padding: 3.5rem 2.5rem 3rem;
+  border-radius: 1.625rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.login-card__title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.login-card__subtitle {
+  margin-top: 0.875rem;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.login-form {
+  margin-top: 2.75rem;
+}
+
+.login-field + .login-field {
+  margin-top: 1.75rem;
+}
+
+.login-field__label {
+  display: block;
+  font-size: 0.5625rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.login-field__control {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 3.25rem;
+  margin-top: 0.75rem;
+  padding: 0 0.75rem 0 1rem;
+  border-radius: var(--radius-nav);
+  background: var(--color-soft);
+  transition: box-shadow 0.25s ease;
+}
+
+.login-field__control:focus-within {
+  box-shadow: 0 0 0 2px var(--color-brand);
+}
+
+.login-field__control.is-invalid {
+  box-shadow: 0 0 0 2px var(--color-critical);
+}
+
+.login-field__icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-text-secondary);
+}
+
+.login-field__input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--color-text);
+  outline: none;
+}
+
+.login-field__input::placeholder {
+  color: var(--color-text-secondary);
+}
+
+.login-field__toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.login-field__toggle:hover {
+  background: var(--color-soft-strong);
+  color: var(--color-brand-deep);
+}
+
+.login-field__toggle-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.login-field__error {
+  margin-top: 0.5rem;
+  font-size: 0.6875rem;
+  color: var(--color-critical);
+}
+
+/* Remember me + Forgot password */
+
+.login-form__options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.login-checkbox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5625rem;
+  font-size: 0.625rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+/* The native checkbox stays in place (invisible) so it keeps keyboard and screen-reader behaviour. */
+.login-checkbox__input {
+  position: absolute;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.login-checkbox__box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 0.25rem;
+  background: var(--color-soft);
+  transition: background-color 0.2s ease;
+}
+
+.login-checkbox__box::after {
+  content: '';
+  width: 0.3125rem;
+  height: 0.5625rem;
+  margin-top: -0.125rem;
+  border: solid var(--color-on-brand);
+  border-width: 0 0.125rem 0.125rem 0;
+  opacity: 0;
+  transform: rotate(45deg);
+}
+
+.login-checkbox__input:checked + .login-checkbox__box {
+  background: var(--color-brand);
+}
+
+.login-checkbox__input:checked + .login-checkbox__box::after {
+  opacity: 1;
+}
+
+.login-checkbox__input:focus-visible + .login-checkbox__box {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.login-form__link {
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--color-brand);
+}
+
+.login-form__link.is-disabled {
+  cursor: not-allowed;
+}
+
+.login-form__submit {
+  width: 100%;
+  min-height: 3.375rem;
+  margin-top: 1.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.login-form__notice {
+  font-size: 0.6875rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.login-form__notice:not(:empty) {
+  margin-top: 1rem;
+}
+
+/* Entrance, matching the dashboard pages (page-rise lives in Page.css). */
+
+.auth-brand,
+.login-card {
+  animation: page-rise 0.75s var(--ease-out) both;
+}
+
+.login-card {
+  animation-delay: 140ms;
+}
+
+/* Tablet and mobile: brand above the form, no horizontal overflow. */
+
+@media (max-width: 1023px) {
+  .auth-page {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    gap: 2.5rem;
+    padding: 2.5rem 1.5rem;
+  }
+
+  .auth-brand,
+  .login-card {
+    width: 100%;
+    max-width: 36rem;
+  }
+
+  .auth-brand__headline {
+    margin-top: 2rem;
+    font-size: 2.5rem;
+  }
+
+  .login-card__subtitle,
+  .login-field__input,
+  .login-checkbox,
+  .login-form__link {
+    font-size: 0.8125rem;
+  }
+
+  .login-field__label {
+    font-size: 0.6875rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .auth-page {
+    padding: 1.5rem 1rem;
+  }
+
+  .auth-brand__headline {
+    font-size: 2rem;
+  }
+
+  .auth-brand__copy br {
+    display: none;
+  }
+
+  .login-card {
+    padding: 2rem 1.25rem;
+    border-radius: var(--radius-panel);
+  }
+
+  .login-card__title {
+    font-size: 1.5rem;
+  }
+
+  .login-form {
+    margin-top: 2rem;
+  }
+}
