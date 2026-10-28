@@ -1,7 +1,7 @@
 # Checklist Proyek — SmartSafe (JagaBox)
 
 Status pekerjaan, perbaikan, hal yang perlu diverifikasi, dan keputusan yang masih menunggu persetujuan tim.
-Terakhir diperbarui: **28 Oct 2026** · branch `main` · commit terakhir: `08c2ae4` (halaman Login belum di-commit).
+Terakhir diperbarui: **28 Oct 2026** · branch `main` · commit terakhir: `a3e41a1` (halaman Forgot Password belum di-commit).
 
 **Legenda**
 
@@ -28,7 +28,7 @@ Terakhir diperbarui: **28 Oct 2026** · branch `main` · commit terakhir: `08c2a
 
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
-| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + UI Login + navigasi + animasi + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, halaman Login | Login ke backend, Forgot Password, Settings, koneksi ke API nyata |
+| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + UI Login & Forgot Password + navigasi + animasi + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, halaman Login & Forgot Password | Login & pemulihan password ke backend, layar password baru, Settings, koneksi ke API nyata |
 | Backend | Scaffold `GET /` dan `GET /health` | Menjalankan API lokal | **Semua fitur** — menunggu keputusan database & auth |
 | Tim | — | — | 8 keputusan akun + keputusan P0/P1 lainnya |
 
@@ -48,7 +48,7 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
 - [x] Token desain sebagai CSS variables (warna, radius, shadow, easing).
 - [x] Font Inter dimuat dari Google Fonts (`index.html`), judul tab per halaman.
 - [x] Router kecil tanpa dependency (`src/lib/router.ts`); tombol Back/Forward browser berfungsi.
-- [x] Route: `/` Dashboard · `/monitoring` · `/alerts-events` · `/camera-evidence` · `/login` (tanpa sidebar). Path tak dikenal → Dashboard.
+- [x] Route: `/` Dashboard · `/monitoring` · `/alerts-events` · `/camera-evidence` · `/login` · `/forgot-password` (keduanya tanpa sidebar). Path tak dikenal → Dashboard.
 - [x] Animasi masuk halaman bertahap (stagger); dimatikan otomatis untuk pengguna *reduced motion*.
 
 **Tema: dark mode / light mode** (branch `new-features`)
@@ -84,13 +84,24 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
   - [x] Checkbox *Remember me* dengan state jelas (belum disimpan ke mana pun — tergantung skema sesi).
   - [x] Validasi di UI: email wajib & formatnya benar, password wajib; pesan error per field + fokus ke field pertama yang salah.
   - [x] Submit **tidak** masuk ke Dashboard: menampilkan pesan "Sign-in is not connected yet…" karena API auth belum ada.
-  - [x] *Forgot password?* tampil tetapi nonaktif (halaman Forgot Password belum dibuat).
+  - [x] *Forgot password?* menuju `/forgot-password`.
   - [x] Mendukung dark mode lewat token, animasi masuk, dan layout bertumpuk di < 1024px / < 640px.
-  - File: `src/features/auth/LoginPage.tsx`, `Login.css`, `loginForm.ts` (+ tes), ikon `MailIcon`/`LockIcon`/`EyeIcon` di `src/components/ui/icons.tsx`, route di `src/App.tsx`.
+  - File: `src/features/auth/LoginPage.tsx`, `loginForm.ts` (+ tes), ikon `MailIcon`/`LockIcon`/`EyeIcon` di `src/components/ui/icons.tsx`, route di `src/App.tsx`.
+- [x] **Forgot Password** (UI saja, `/forgot-password`) — sesuai `forgot-password-design-handoff.md`:
+  - [x] Panel brand kiri sama dengan Login (kini komponen bersama `AuthBrand`), kartu form kanan dengan logo kecil, eyebrow *Account recovery*, judul *Forgot password?*, footer halaman *SmartSafe · Account recovery*.
+  - [x] Field *Full name*, *Email address*, *Verification code* — terpisah secara data; `autocomplete` `name` / `email` / `one-time-code`.
+  - [x] Tombol *Send verification code* berada **di dalam container visual field kode**, tetapi merupakan aksi terpisah (`type="button"`), bukan bagian nilai kode.
+  - [x] Field kode hanya menerima angka (spasi/tanda hubung dari tempelan dibuang), maksimal 6 digit, `inputMode="numeric"`. Kode hanya ada di state komponen: tidak di-log, tidak masuk URL.
+  - [x] Validasi per aksi: *Send* memeriksa nama & email; *Verify code* memeriksa kode 6 digit. Pesan error per field + fokus ke field yang salah.
+  - [x] Tidak mengklaim berhasil: *Send* → "Sending verification codes is not connected yet. No email was sent."; *Verify* → "Code verification is not connected yet. Your password has not been changed."
+  - [x] *Back to sign in* menuju `/login`; *Forgot password?* di Login menuju halaman ini.
+  - [x] Teks Figma yang menyebut Laravel diganti netral: "Verification and password recovery will be connected to the backend."
+  - [x] Dark mode lewat token, animasi masuk, layout bertumpuk di < 1024px; di < 640px tombol *Send* turun ke bawah input kode.
+  - File: `src/features/auth/ForgotPasswordPage.tsx`, `forgotPasswordForm.ts` (+ tes), `AuthBrand.tsx`, `Auth.css` (gaya bersama Login & Forgot Password, dulu `Login.css`), ikon `UserIcon`/`CodeIcon`/`ArrowLeftIcon`, route di `src/App.tsx`.
 
 **Tes otomatis**
 
-- [x] `bun run test` — 20 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login).
+- [x] `bun run test` — 24 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login & forgot password).
 
 ### 2.2 Perbaikan yang sudah dilakukan
 
@@ -105,6 +116,8 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
 - [x] Aset bawaan template Vite dihapus; `README.md` ditulis ulang untuk proyek ini.
 - [x] **Dark mode berkedip hitam sesaat** sebelum animasi lingkaran mulai → animasi dipindah dari JavaScript (dimulai setelah `transition.ready`, terlambat 1–2 frame) ke CSS keyframes yang aktif sejak frame pertama.
 - [x] Klik tombol tema berkali-kali dengan cepat tidak lagi meninggalkan sisa kelas animasi dari klik sebelumnya.
+- [x] Panel brand dan gaya form Login dipindah ke kode bersama (`AuthBrand.tsx`, `Auth.css`, kelas `auth-*`) agar dipakai juga oleh Forgot Password; validasi email dipakai bersama (`emailError`).
+- [x] Handler klik tautan internal dipindah ke `followLink` di `src/lib/router.ts` (dipakai Sidebar dan halaman auth).
 
 ### 2.3 Perlu verifikasi manual 🔍
 
@@ -145,6 +158,17 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 - [ ] 🔍 Show/hide password, centang *Remember me* (mouse & keyboard).
 - [ ] 🔍 Tampilan dark mode (gradien & kartu) dan responsif di HP.
 - [ ] 🔍 Password manager browser mengenali field email/password.
+- [ ] 🔍 Login tetap sama seperti sebelumnya setelah gaya dipindah ke `Auth.css` (cek regresi).
+
+**Forgot Password (`/forgot-password`)**
+
+- [ ] 🔍 Bandingkan dengan `smartsafe-dashboard-handoff/reference/forgot-password-reference.png` di 1440×1080 dan 1920×1080 (termasuk posisi footer kiri bawah).
+- [ ] 🔍 *Send verification code* dengan nama/email kosong atau salah → error di field itu; valid → pesan "not connected yet… No email was sent."
+- [ ] 🔍 *Verify code* dengan kode kosong / < 6 digit → error; 6 digit → pesan "not connected yet", password tidak diklaim berubah.
+- [ ] 🔍 Ketik/tempel huruf atau `123-456` di field kode → hanya angka tersimpan, maksimal 6.
+- [ ] 🔍 Enter di field kode menjalankan *Verify*, bukan *Send*.
+- [ ] 🔍 *Back to sign in* ↔ *Forgot password?* berpindah halaman; tombol Back browser bekerja.
+- [ ] 🔍 HP (< 640px): tombol *Send* di bawah input kode, kartu muat tanpa scroll horizontal; dark mode terbaca.
 
 **Aksesibilitas**
 
@@ -154,9 +178,12 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 ### 2.4 Belum dikerjakan
 
 - [ ] **Login ke backend** — UI sudah ada (lihat 2.1). ⏸️ Butuh keputusan skema sesi (lihat 4.1 #2) dan endpoint `POST /api/v1/auth/login`. Setelah itu: kirim kredensial ke API, state loading/gagal/rate-limit, navigasi ke Dashboard **hanya** setelah API sukses, arti *Remember me*, dan proteksi route dashboard.
-- [ ] Tautan *Forgot password?* di Login diaktifkan setelah halaman Forgot Password dibuat.
 - [ ] Jalan masuk ke `/login` (mis. tombol Sign out / redirect saat belum login) — tergantung auth.
-- [ ] **Forgot Password** — handoff sudah ada. ⏸️ Butuh penyedia email & desain layar password baru.
+- [ ] **Forgot Password ke backend** — UI sudah ada (lihat 2.1). ⏸️ Butuh penyedia email, kebijakan OTP (umur kode, batas percobaan, cooldown kirim ulang, rate limit) — lihat 4.1 #8 — dan endpoint `request-code` / `verify-code`. Setelah itu:
+  - [ ] State UI dari respons API: idle, sending, terkirim, kode salah, kode kedaluwarsa, rate limit, gagal.
+  - [ ] Respons *Send* yang sama untuk email terdaftar maupun tidak (enumeration-safe).
+  - [ ] Cooldown pada tombol *Send* sesuai kebijakan yang disepakati.
+- [ ] **Layar password baru** setelah kode terverifikasi — ⏸️ belum dirancang di Figma (lihat 4.1 #8, architecture P0 #6). Recovery belum boleh dianggap selesai sebelum layar ini dan endpoint `reset` ada.
 - [ ] **Settings** (Profile, Notifications, Device Connection) — desain masih direvisi.
 - [ ] Halaman 404 (sekarang path tak dikenal menampilkan Dashboard).
 - [ ] API client (`src/lib/api/`) dan tipe bersama — setelah kontrak API disepakati.
@@ -172,7 +199,10 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 - [ ] Font dari Google Fonts (butuh internet). Self-host (`@fontsource/inter`) jika perlu offline.
 - [ ] Palet dark mode belum ada di Figma — perlu disetujui tim/desainer (token ada di `src/index.css`, `:root[data-theme='dark']`). Berlaku juga untuk halaman Login.
 - [ ] Login: ikon show/hide di referensi berupa titik bulat; diganti ikon mata agar maknanya jelas. Teks pesan error dan pesan "not connected yet" dibuat agent (tidak ada di Figma).
-- [ ] Login tidak punya tombol tema (tidak ada di desain); tema mengikuti pilihan terakhir / sistem.
+- [ ] Login dan Forgot Password tidak punya tombol tema (tidak ada di desain); tema mengikuti pilihan terakhir / sistem.
+- [ ] Forgot Password: pesan error dan pesan "not connected yet" dibuat agent (tidak ada di Figma).
+- [ ] Forgot Password: teks panel brand di referensi sedikit lebih kecil daripada di Login; dibuat sama (komponen bersama). Perlu dibedakan?
+- [ ] Forgot Password: *Verify code* hanya memeriksa kode; apakah verifikasi juga wajib menyertakan email/nama tergantung kontrak `verify-code` (TBD).
 - [ ] Filter default "Last 30 days" akan **kosong mulai ±13 Nov 2026** karena data contoh bertanggal 14–15 Oct 2026 (perilaku benar, bukan bug).
 
 ---

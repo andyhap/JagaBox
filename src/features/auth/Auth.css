@@ -1,9 +1,11 @@
 /*
- * Login / Desktop — 1440 (Figma 109:535). Sizes are rem-based design units from
- * the 1440 × 1080 reference frame; see the root font-size rule in index.css.
+ * Auth screens: Login / Desktop — 1440 (Figma 109:535) and Forgot Password /
+ * Desktop — 1440 (Figma 109:610). Sizes are rem-based design units from the
+ * 1440 × 1080 reference frames; see the root font-size rule in index.css.
  */
 
 .auth-page {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 550fr) minmax(0, 570fr);
   align-items: center;
@@ -72,35 +74,35 @@
 
 /* Form card */
 
-.login-card {
+.auth-card {
   padding: 3.5rem 2.5rem 3rem;
   border-radius: 1.625rem;
   background: var(--color-surface);
   box-shadow: var(--shadow-panel);
 }
 
-.login-card__title {
+.auth-card__title {
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
 
-.login-card__subtitle {
+.auth-card__subtitle {
   margin-top: 0.875rem;
   font-size: 0.75rem;
   color: var(--color-text-secondary);
 }
 
-.login-form {
+.auth-form {
   margin-top: 2.75rem;
 }
 
-.login-field + .login-field {
+.auth-field + .auth-field {
   margin-top: 1.75rem;
 }
 
-.login-field__label {
+.auth-field__label {
   display: block;
   font-size: 0.5625rem;
   font-weight: 600;
@@ -109,7 +111,7 @@
   color: var(--color-text-secondary);
 }
 
-.login-field__control {
+.auth-field__control {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -121,22 +123,22 @@
   transition: box-shadow 0.25s ease;
 }
 
-.login-field__control:focus-within {
+.auth-field__control:focus-within {
   box-shadow: 0 0 0 2px var(--color-brand);
 }
 
-.login-field__control.is-invalid {
+.auth-field__control.is-invalid {
   box-shadow: 0 0 0 2px var(--color-critical);
 }
 
-.login-field__icon {
+.auth-field__icon {
   flex: none;
   width: 1rem;
   height: 1rem;
   color: var(--color-text-secondary);
 }
 
-.login-field__input {
+.auth-field__input {
   flex: 1;
   width: 100%;
   min-width: 0;
@@ -148,11 +150,11 @@
   outline: none;
 }
 
-.login-field__input::placeholder {
+.auth-field__input::placeholder {
   color: var(--color-text-secondary);
 }
 
-.login-field__toggle {
+.auth-field__toggle {
   display: grid;
   flex: none;
   place-items: center;
@@ -168,17 +170,17 @@
     color 0.25s ease;
 }
 
-.login-field__toggle:hover {
+.auth-field__toggle:hover {
   background: var(--color-soft-strong);
   color: var(--color-brand-deep);
 }
 
-.login-field__toggle-icon {
+.auth-field__toggle-icon {
   width: 1rem;
   height: 1rem;
 }
 
-.login-field__error {
+.auth-field__error {
   margin-top: 0.5rem;
   font-size: 0.6875rem;
   color: var(--color-critical);
@@ -250,17 +252,27 @@
   outline-offset: 2px;
 }
 
-.login-form__link {
+.auth-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 0.25rem;
   font-size: 0.625rem;
   font-weight: 600;
   color: var(--color-brand);
+  text-decoration: none;
 }
 
-.login-form__link.is-disabled {
-  cursor: not-allowed;
+.auth-link:hover {
+  text-decoration: underline;
 }
 
-.login-form__submit {
+.auth-link__icon {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.auth-form__submit {
   width: 100%;
   min-height: 3.375rem;
   margin-top: 1.75rem;
@@ -268,24 +280,119 @@
   font-size: 0.8125rem;
 }
 
-.login-form__notice {
+.auth-form__notice {
   font-size: 0.6875rem;
   color: var(--color-text-secondary);
   text-align: center;
 }
 
-.login-form__notice:not(:empty) {
+.auth-form__notice:not(:empty) {
   margin-top: 1rem;
+}
+
+/* Forgot Password card: tighter field rhythm than Login, per its frame. */
+
+.auth-card--recovery {
+  padding: 2.125rem 2.5rem 3.5rem;
+}
+
+.auth-card__logo {
+  display: grid;
+  place-items: center;
+  width: 2.375rem;
+  height: 2.375rem;
+  border-radius: var(--radius-nav);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+.auth-card__eyebrow {
+  margin-top: 1.25rem;
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-brand);
+}
+
+.auth-card--recovery .auth-card__title {
+  margin-top: 0.5rem;
+}
+
+.auth-card--recovery .auth-card__subtitle {
+  margin-top: 0.75rem;
+  font-size: 0.6875rem;
+}
+
+.auth-card--recovery .auth-form {
+  margin-top: 2rem;
+}
+
+.auth-card--recovery .auth-field + .auth-field {
+  margin-top: 0.625rem;
+}
+
+.auth-card--recovery .auth-field__control {
+  height: 3rem;
+  margin-top: 0.5rem;
+}
+
+/* The send button sits inside the code field's container but is a separate action. */
+.auth-card--recovery .recovery-code {
+  height: 3.375rem;
+  padding-right: 0.4375rem;
+}
+
+.recovery-code__send {
+  flex: none;
+  min-height: 2.5rem;
+  padding: 0 2.125rem;
+  font-size: 0.625rem;
+}
+
+.recovery-code__help {
+  margin-top: 0.75rem;
+  font-size: 0.5625rem;
+  color: var(--color-text-tertiary);
+}
+
+.auth-card--recovery .auth-form__submit {
+  min-height: 3rem;
+  margin-top: 1.5rem;
+}
+
+.recovery-back {
+  margin-top: 1.25rem;
+  font-size: 0.6875rem;
+}
+
+.recovery-note {
+  margin-top: 2.25rem;
+  font-size: 0.5rem;
+  color: var(--color-text-tertiary);
+}
+
+.auth-page__footer {
+  position: absolute;
+  bottom: 3.5rem;
+  left: 7.8125rem;
+  font-size: 0.5625rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
 }
 
 /* Entrance, matching the dashboard pages (page-rise lives in Page.css). */
 
 .auth-brand,
-.login-card {
+.auth-card {
   animation: page-rise 0.75s var(--ease-out) both;
 }
 
-.login-card {
+.auth-card {
   animation-delay: 140ms;
 }
 
@@ -301,7 +408,7 @@
   }
 
   .auth-brand,
-  .login-card {
+  .auth-card {
     width: 100%;
     max-width: 36rem;
   }
@@ -311,15 +418,28 @@
     font-size: 2.5rem;
   }
 
-  .login-card__subtitle,
-  .login-field__input,
+  .auth-card__subtitle,
+  .auth-field__input,
   .login-checkbox,
-  .login-form__link {
+  .auth-link,
+  .recovery-code__send {
     font-size: 0.8125rem;
   }
 
-  .login-field__label {
+  .auth-field__label {
     font-size: 0.6875rem;
+  }
+
+  .recovery-code__help,
+  .recovery-note,
+  .auth-page__footer {
+    font-size: 0.75rem;
+  }
+
+  .auth-page__footer {
+    position: static;
+    width: 100%;
+    max-width: 36rem;
   }
 }
 
@@ -336,16 +456,31 @@
     display: none;
   }
 
-  .login-card {
+  .auth-card {
     padding: 2rem 1.25rem;
     border-radius: var(--radius-panel);
   }
 
-  .login-card__title {
+  .auth-card__title {
     font-size: 1.5rem;
   }
 
-  .login-form {
+  .auth-form {
     margin-top: 2rem;
+  }
+
+  /* Stack the send button under the code input so neither gets squeezed. */
+  .auth-card--recovery .recovery-code {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 0.4375rem 0.4375rem 0.4375rem 1rem;
+  }
+
+  .recovery-code .auth-field__input {
+    min-height: 2.5rem;
+  }
+
+  .recovery-code__send {
+    flex: 1 1 100%;
   }
 }

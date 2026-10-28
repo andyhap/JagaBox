@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import type { ComponentType } from 'react'
 import { Sidebar } from './components/layout/Sidebar'
 import { AlertsEventsPage } from './features/alerts/AlertsEventsPage'
+import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage'
 import { LoginPage } from './features/auth/LoginPage'
 import { CameraEvidencePage } from './features/camera/CameraEvidencePage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
@@ -22,6 +23,7 @@ const routes: Record<string, Route> = {
   '/alerts-events': { title: 'Alerts & Events', Page: AlertsEventsPage },
   '/camera-evidence': { title: 'Camera & Evidence', Page: CameraEvidencePage },
   '/login': { title: 'Sign in', Page: LoginPage, standalone: true },
+  '/forgot-password': { title: 'Forgot password', Page: ForgotPasswordPage, standalone: true },
 }
 
 function App() {

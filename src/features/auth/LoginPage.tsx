@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { EyeIcon, LockIcon, MailIcon } from '../../components/ui/icons'
+import { followLink } from '../../lib/router'
+import { AuthBrand } from './AuthBrand'
 import { validateLogin } from './loginForm'
 import type { LoginErrors } from './loginForm'
-import './Login.css'
+import './Auth.css'
 
 export function LoginPage() {
   const [email, setEmail] = useState('')
@@ -32,44 +34,24 @@ export function LoginPage() {
 
   return (
     <main className="auth-page">
-      <section className="auth-brand" aria-labelledby="auth-headline">
-        <div className="auth-brand__identity">
-          <span className="auth-brand__logo" aria-hidden="true">
-            S
-          </span>
-          <div>
-            <p className="auth-brand__name">SmartSafe</p>
-            <p className="auth-brand__tagline">Secure device monitoring</p>
-          </div>
-        </div>
-        <h1 className="auth-brand__headline" id="auth-headline">
-          Your valuables,
-          <br />
-          kept safe.
-        </h1>
-        <p className="auth-brand__copy">
-          Monitor your SmartSafe, keep track of important events,
-          <br />
-          and protect what matters most.
-        </p>
-      </section>
+      <AuthBrand />
 
-      <section className="login-card" aria-labelledby="login-title">
-        <h2 className="login-card__title" id="login-title">
+      <section className="auth-card" aria-labelledby="login-title">
+        <h1 className="auth-card__title" id="login-title">
           Sign in to SmartSafe
-        </h2>
-        <p className="login-card__subtitle">Enter your account details to continue to your dashboard.</p>
+        </h1>
+        <p className="auth-card__subtitle">Enter your account details to continue to your dashboard.</p>
 
-        <form className="login-form" onSubmit={handleSubmit} noValidate>
-          <div className="login-field">
-            <label className="login-field__label" htmlFor="login-email">
+        <form className="auth-form" onSubmit={handleSubmit} noValidate>
+          <div className="auth-field">
+            <label className="auth-field__label" htmlFor="login-email">
               Email address
             </label>
-            <div className={`login-field__control${errors.email ? ' is-invalid' : ''}`}>
-              <MailIcon className="login-field__icon" />
+            <div className={`auth-field__control${errors.email ? ' is-invalid' : ''}`}>
+              <MailIcon className="auth-field__icon" />
               <input
                 id="login-email"
-                className="login-field__input"
+                className="auth-field__input"
                 type="email"
                 name="email"
                 autoComplete="username"
@@ -81,21 +63,21 @@ export function LoginPage() {
               />
             </div>
             {errors.email && (
-              <p className="login-field__error" id="login-email-error">
+              <p className="auth-field__error" id="login-email-error">
                 {errors.email}
               </p>
             )}
           </div>
 
-          <div className="login-field">
-            <label className="login-field__label" htmlFor="login-password">
+          <div className="auth-field">
+            <label className="auth-field__label" htmlFor="login-password">
               Password
             </label>
-            <div className={`login-field__control${errors.password ? ' is-invalid' : ''}`}>
-              <LockIcon className="login-field__icon" />
+            <div className={`auth-field__control${errors.password ? ' is-invalid' : ''}`}>
+              <LockIcon className="auth-field__icon" />
               <input
                 id="login-password"
-                className="login-field__input"
+                className="auth-field__input"
                 type={showPassword ? 'text' : 'password'}
                 name="password"
                 autoComplete="current-password"
@@ -107,17 +89,17 @@ export function LoginPage() {
               />
               <button
                 type="button"
-                className="login-field__toggle"
+                className="auth-field__toggle"
                 onClick={() => setShowPassword((shown) => !shown)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 aria-pressed={showPassword}
                 aria-controls="login-password"
               >
-                <EyeIcon className="login-field__toggle-icon" crossed={showPassword} />
+                <EyeIcon className="auth-field__toggle-icon" crossed={showPassword} />
               </button>
             </div>
             {errors.password && (
-              <p className="login-field__error" id="login-password-error">
+              <p className="auth-field__error" id="login-password-error">
                 {errors.password}
               </p>
             )}
@@ -135,18 +117,16 @@ export function LoginPage() {
               <span className="login-checkbox__box" aria-hidden="true" />
               Remember me
             </label>
-            {/* The Forgot Password page is not built yet, so this stays visible but unavailable. */}
-            <span className="login-form__link is-disabled" aria-disabled="true" title="Not available in this preview">
+            <a className="auth-link" href="/forgot-password" onClick={(event) => followLink(event, '/forgot-password')}>
               Forgot password?
-              <span className="visually-hidden"> (not available in this preview)</span>
-            </span>
+            </a>
           </div>
 
-          <button type="submit" className="button button--primary login-form__submit">
+          <button type="submit" className="button button--primary auth-form__submit">
             Sign in
           </button>
 
-          <p className="login-form__notice" role="status">
+          <p className="auth-form__notice" role="status">
             {notice}
           </p>
         </form>

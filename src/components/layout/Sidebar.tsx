@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import type { MouseEvent } from 'react'
-import { navigate } from '../../lib/router'
+import { followLink } from '../../lib/router'
 import { NavIcon } from '../ui/icons'
 import './Sidebar.css'
 
@@ -28,13 +27,6 @@ const navGroups: { title: string; items: NavItem[] }[] = [
 
 type SidebarProps = {
   activePath: string
-}
-
-function handleNavClick(event: MouseEvent<HTMLAnchorElement>, path: string) {
-  // Let modified clicks (new tab/window) behave like normal links.
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  event.preventDefault()
-  navigate(path)
 }
 
 export function Sidebar({ activePath }: SidebarProps) {
@@ -120,7 +112,7 @@ export function Sidebar({ activePath }: SidebarProps) {
                       className={`sidebar__item${isActive ? ' is-active' : ''}`}
                       href={path}
                       aria-current={isActive ? 'page' : undefined}
-                      onClick={(event) => handleNavClick(event, path)}
+                      onClick={(event) => followLink(event, path)}
                     >
                       <NavIcon className="sidebar__icon" />
                       {item.label}

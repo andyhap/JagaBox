@@ -8,12 +8,17 @@ export type LoginErrors = Partial<Record<keyof LoginValues, string>>
 // A usability check only; the backend remains the authority on credentials.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+export function emailError(email: string): string | undefined {
+  const trimmed = email.trim()
+  if (!trimmed) return 'Enter your email address.'
+  if (!EMAIL_PATTERN.test(trimmed)) return 'Enter a valid email address, like you@example.com.'
+}
+
 export function validateLogin({ email, password }: LoginValues): LoginErrors {
   const errors: LoginErrors = {}
-  const trimmedEmail = email.trim()
 
-  if (!trimmedEmail) errors.email = 'Enter your email address.'
-  else if (!EMAIL_PATTERN.test(trimmedEmail)) errors.email = 'Enter a valid email address, like you@example.com.'
+  const emailMessage = emailError(email)
+  if (emailMessage) errors.email = emailMessage
 
   if (!password) errors.password = 'Enter your password.'
 
