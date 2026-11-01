@@ -18,6 +18,7 @@ Shared instructions remain separate:
 - Root `AGENTS.md` defines the shared agent workflow, change discipline, and baseline security.
 - `docs/frontend.md` defines general frontend engineering principles.
 - `docs/backend.md` defines general backend/API principles.
+- Root `CHECKLIST.md` tracks progress, items to verify, and decisions waiting for team approval. It does not replace these design documents.
 
 For implementation, read the shared instructions first, then the relevant project-specific design. If a material design gap remains, do not fill it with an unapproved assumption.
 
@@ -30,6 +31,8 @@ The repository uses this layout by design:
 - Root `bun.lock`: Bun dependency lockfile for the repository/workspaces.
 - `docs/`: shared engineering guidance and these project-specific system-design documents.
 - `AGENTS.md`: the single shared coding-agent instruction file.
+
+The frontend implements the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Login, and Forgot Password screens, with light and dark themes. Their data is static, labeled sample data; no screen calls the API yet. Login and Forgot Password validate input locally and state that the backend is not connected. Settings screens are not implemented.
 
 The current API scaffold implements only `GET /` and `GET /health` in `api/src/index.ts`. The remaining API routes, persistence, authentication, notifications, device communication, and evidence storage are not implemented merely because they appear in this design.
 
@@ -134,7 +137,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 
 | Area | Current decision | Status / notes |
 |---|---|---|
-| Frontend | React + TypeScript + Vite SPA at repository root | CONFIRMED technology choice; scaffold builds locally |
+| Frontend | React + TypeScript + Vite SPA at repository root | CONFIRMED technology choice; screens listed in section 1.1 build locally with sample data |
 | Backend | Bun + Elysia API in `api/` | CONFIRMED technology choice; only local `GET /` and `GET /health` smoke-test routes are implemented |
 | Main controller | ESP32 | CONFIRMED |
 | Camera board | ESP32-CAM, separate device | CONFIRMED |
@@ -142,7 +145,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 | Device-to-server transport | Not selected | TBD; HTTP(S)/REST may be evaluated but is not final |
 | ESP32-to-CAM transport | Not selected | TBD |
 | Live updates | Polling/SSE/WebSocket not selected | TBD |
-| Hosting / deployment | Vercel is the preferred candidate for the static frontend and Elysia API | Preferred, not deployed; configure and verify each Vercel project, workspace installs, runtime, environment variables, and production behavior before release |
+| Hosting / deployment | Vercel is the preferred candidate for the static frontend and Elysia API | Preferred, not deployed; configure and verify each Vercel project, workspace installs, runtime, environment variables, the SPA route fallback to `index.html`, and production behavior before release |
 | Evidence storage | Private object storage/bucket is a candidate | TBD |
 | Email service for password recovery | Not selected | TBD |
 
@@ -184,15 +187,15 @@ The primary consolidated design page is `04 Dashboard Desktop`. Supporting pages
 
 | Frame/page | Intended content | Implementation status |
 |---|---|---|
-| `Login / Desktop — 1440` | Email/password sign-in; Remember me; Forgot password; Sign in | Figma prototype only; Bun + Elysia authentication TBD |
-| `Forgot Password / Desktop — 1440` | Name, registered email, verification-code input with `Send verification code` inside the same field, Verify, Back to Sign in | UI designed; email/OTP and the post-verification new-password step TBD |
-| `Dashboard / Desktop — 1440` | Door/security overview, key sensor summaries, recent events, camera evidence where available | UI designed; sample metrics are not live data |
-| `Monitoring / Desktop — 1440` | Sensor charts/readings, device health, actuator status | UI designed; sample chart/readings are illustrative |
-| `Alerts & Events / Desktop — 1440` | Timestamped event log, source/severity, search/sort/filter | UI designed; log and filters need backend/frontend implementation |
-| `Camera & Evidence / Desktop — 1440` | Evidence gallery, timestamp, trigger, upload status, related event | UI designed; thumbnails are illustrative until real camera uploads exist |
-| `Settings / Profile / Desktop - 1440` | Profile, account security, master/member account list, Add account, Remove member | UI designed; Bun + Elysia account lifecycle TBD |
-| `Settings / Notifications / Desktop - 1440` | Telegram/Discord setup and event-to-channel routing | UI designed; server integration and delivery status TBD |
-| `Settings / Device Connection / Desktop - 1440` | ESP32/ESP32-CAM status, registration/setup, endpoint/heartbeat placeholder | UI designed; transport and enrollment TBD |
+| `Login / Desktop — 1440` | Email/password sign-in; Remember me; Forgot password; Sign in | Frontend UI at `/login`, no backend connection; Bun + Elysia authentication TBD |
+| `Forgot Password / Desktop — 1440` | Name, registered email, verification-code input with `Send verification code` inside the same field, Verify, Back to Sign in | Frontend UI at `/forgot-password`, no backend connection; email/OTP and the post-verification new-password step TBD |
+| `Dashboard / Desktop — 1440` | Door/security overview, key sensor summaries, recent events, camera evidence where available | Frontend UI at `/`; sample metrics are not live data |
+| `Monitoring / Desktop — 1440` | Sensor charts/readings, device health, actuator status | Frontend UI at `/monitoring`; sample chart/readings are illustrative |
+| `Alerts & Events / Desktop — 1440` | Timestamped event log, source/severity, search/sort/filter | Frontend UI at `/alerts-events`; search, filters, and pagination work on sample rows; backend TBD |
+| `Camera & Evidence / Desktop — 1440` | Evidence gallery, timestamp, trigger, upload status, related event | Frontend UI at `/camera-evidence`; thumbnails are illustrative until real camera uploads exist |
+| `Settings / Profile / Desktop - 1440` | Profile, account security, master/member account list, Add account, Remove member | Figma design only, under revision; Bun + Elysia account lifecycle TBD |
+| `Settings / Notifications / Desktop - 1440` | Telegram/Discord setup and event-to-channel routing | Figma design only, under revision; server integration and delivery status TBD |
+| `Settings / Device Connection / Desktop - 1440` | ESP32/ESP32-CAM status, registration/setup, endpoint/heartbeat placeholder | Figma design only, under revision; transport and enrollment TBD |
 
 Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and **Device Connection** only. Manage accounts stays in Profile; there is no Alert Rules tab because thresholds are fixed for dashboard users.
 
@@ -203,6 +206,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 - Borderless surfaces, separated with subtle elevation/shadows rather than visible card strokes.
 - No neon/glow style.
 - Color is secondary to textual status labels and meaningful icons.
+- Light theme follows the Figma frames. The dark theme in `src/index.css` is implemented without a Figma reference; its palette still needs team/designer approval.
 - Design tokens currently include canvas `#F7F5F8`, surface `#FFFFFF`, soft surface `#F1EDF5`, brand primary `#887BA6`, deep plum `#51475F`, and muted status colors. These are visual tokens, not alarm thresholds.
 - Reusable Figma components include `MetricCard/Minimal`, `EventLogRow`, `EvidenceCard`, `SensorReadingRow`, `DeviceHealthRow`, `SettingsField`, `SettingsPreferenceRow`, `SettingsTopNavItem`, `IntegrationChannelCard`, `ManagedAccountRow`, and `AccountDropdown`. The presence of a Figma component does not imply a corresponding frontend component has been implemented.
 
@@ -231,7 +235,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 1. Database engine/schema and migrations.
 2. ESP32-to-Bun + Elysia API and ESP32-to-ESP32-CAM transport and authentication.
 3. Polling/SSE/WebSocket choice, sampling interval, heartbeat cadence, and stale/offline cutoffs.
-4. Validate the Vercel deployment arrangement, including monorepo root directory, Bun workspace installation, Elysia entrypoint/runtime, environment variables, and production behavior.
+4. Validate the Vercel deployment arrangement, including monorepo root directory, Bun workspace installation, Elysia entrypoint/runtime, environment variables, SPA route fallback, and production behavior.
 5. Master/member permissions, account invitation/credential provisioning, and whether member removal means deactivation or hard deletion.
 6. Telegram/Discord credentials, event routing catalogue, message format, retries, and delivery status.
 7. Email provider and recovery-code lifetime, attempt limit, resend cooldown, and rate limiting.

@@ -2,7 +2,7 @@
 
 SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button access, door, movement, and temperature/humidity sensing, local alarm outputs, and a separate ESP32-CAM for photo evidence. This repository holds the web dashboard, the backend API, and the project's design documentation.
 
-> **Status:** early scaffold. The dashboard UI, authentication, database, device communication, notifications, and evidence storage are not implemented yet. Any sensor values or events shown in the UI are illustrative placeholders, not live device data.
+> **Status:** frontend design preview. The Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Login, and Forgot Password screens exist, with dark and light themes. Authentication, the database, device communication, notifications, and evidence storage are not implemented yet, and the Settings screens are not built. Sensor values, events, and evidence shown in the UI are illustrative placeholders, not live device data. Sign-in and password recovery are not connected to a backend.
 
 ## Stack
 
@@ -38,6 +38,17 @@ bun run test     # run frontend unit tests (bun test, *.test.ts under src/)
 bun run preview  # preview the production build
 ```
 
+| Route | Screen |
+|---|---|
+| `/` | Dashboard |
+| `/monitoring` | Monitoring |
+| `/alerts-events` | Alerts & Events |
+| `/camera-evidence` | Camera & Evidence |
+| `/login` | Login (UI only; not linked from the app yet) |
+| `/forgot-password` | Forgot Password (UI only) |
+
+Client-side routes need a production fallback to `index.html`. This is not configured yet.
+
 ### API
 
 Run from `api/`:
@@ -47,7 +58,7 @@ cd api
 bun run dev      # start the API with watch mode on http://localhost:3000
 bun run start    # start the API without watch mode
 bun run build    # bundle to api/dist/
-bun run test     # run bun test
+bun run test     # run bun test (no API test files exist yet, so this currently reports an error)
 ```
 
 Only the local smoke-test routes `GET /` and `GET /health` exist today. Routes in [`docs/system-design/api-contracts.md`](./docs/system-design/api-contracts.md) are proposals until implemented.

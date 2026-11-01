@@ -1,7 +1,7 @@
 # Checklist Proyek — SmartSafe (JagaBox)
 
 Status pekerjaan, perbaikan, hal yang perlu diverifikasi, dan keputusan yang masih menunggu persetujuan tim.
-Terakhir diperbarui: **28 Oct 2026** · branch `main` · commit terakhir: `a3e41a1` (halaman Forgot Password belum di-commit).
+Terakhir diperbarui: **1 Nov 2026** · status untuk branch `main`. Riwayat commit ada di `git log`.
 
 **Legenda**
 
@@ -51,9 +51,9 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
 - [x] Route: `/` Dashboard · `/monitoring` · `/alerts-events` · `/camera-evidence` · `/login` · `/forgot-password` (keduanya tanpa sidebar). Path tak dikenal → Dashboard.
 - [x] Animasi masuk halaman bertahap (stagger); dimatikan otomatis untuk pengguna *reduced motion*.
 
-**Tema: dark mode / light mode** (branch `new-features`)
+**Tema: dark mode / light mode**
 
-- [x] Tombol tema bulat di **kiri chip akun** (kanan atas), tampil di semua halaman.
+- [x] Tombol tema bulat di **kiri chip akun** (kanan atas), tampil di semua halaman ber-sidebar (Login dan Forgot Password tidak punya tombol ini).
 - [x] Ikon **matahari** (light) ↔ **bulan** (dark), berputar dan bertukar saat ditekan; label pembaca layar ikut berubah.
 - [x] Transisi lingkaran dari **pojok kiri atas**: ke dark = gelap meluas sampai kanan bawah; ke light = gelap menyusut kembali ke kiri atas (*rollback*). Durasi 0,9 detik, tanpa library (View Transitions API).
 - [x] Fallback: browser tanpa View Transitions API atau *reduced motion* → tema berganti instan.
@@ -197,13 +197,13 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 - [ ] Badge **Normal** di Sensor readings untuk data sample — dipertahankan sesuai desain, ditandai "sample data".
 - [ ] Kategori event (Access, Door, …), severity, dan label trigger hanya kategori contoh — perlu katalog event resmi.
 - [ ] Font dari Google Fonts (butuh internet). Self-host (`@fontsource/inter`) jika perlu offline.
-- [ ] Palet dark mode belum ada di Figma — perlu disetujui tim/desainer (token ada di `src/index.css`, `:root[data-theme='dark']`). Berlaku juga untuk halaman Login.
+- [ ] Palet dark mode belum ada di Figma — perlu disetujui tim/desainer (token ada di `src/index.css`, `:root[data-theme='dark']`). Berlaku juga untuk halaman Login dan Forgot Password.
 - [ ] Login: ikon show/hide di referensi berupa titik bulat; diganti ikon mata agar maknanya jelas. Teks pesan error dan pesan "not connected yet" dibuat agent (tidak ada di Figma).
 - [ ] Login dan Forgot Password tidak punya tombol tema (tidak ada di desain); tema mengikuti pilihan terakhir / sistem.
 - [ ] Forgot Password: pesan error dan pesan "not connected yet" dibuat agent (tidak ada di Figma).
 - [ ] Forgot Password: teks panel brand di referensi sedikit lebih kecil daripada di Login; dibuat sama (komponen bersama). Perlu dibedakan?
 - [ ] Forgot Password: *Verify code* hanya memeriksa kode; apakah verifikasi juga wajib menyertakan email/nama tergantung kontrak `verify-code` (TBD).
-- [ ] Filter default "Last 30 days" akan **kosong mulai ±13 Nov 2026** karena data contoh bertanggal 14–15 Oct 2026 (perilaku benar, bukan bug).
+- [ ] Filter default "Last 30 days" di Alerts & Events dan Camera & Evidence mulai **berkurang 13 Nov 2026 dan kosong ±14 Nov 2026** karena data contoh bertanggal 14–15 Oct 2026 (perilaku benar, bukan bug). Pilih "All time" atau perbarui tanggal data contoh jika ada demo setelah itu.
 
 ---
 
@@ -285,16 +285,19 @@ Semua item di sini **⏸️ menunggu persetujuan anggota tim**. Setelah disepaka
 ### Selesai
 
 - [x] Repo git terhubung ke `github.com/andyhap/JagaBox`.
-- [x] `.gitignore` mengabaikan `.env` dan `.env.*` (kecuali `.env.example`).
-- [x] `README.md` berisi ringkasan proyek dan perintah menjalankan.
+- [x] `.gitignore` mengabaikan `.env` dan `.env.*` (kecuali `.env.example`), database lokal (`*.db`, `*.sqlite`, `*.sqlite3`), `.vercel`, dan `coverage`.
+- [x] `README.md` berisi ringkasan proyek, daftar halaman, dan perintah menjalankan.
 - [x] `PROJECT_STRUCTURE.md` mengikuti struktur terbaru.
+- [x] Dokumen arahan disinkronkan dengan kondisi kode per 1 Nov 2026 (status implementasi saja; keputusan TBD/PROPOSAL tidak diubah).
 - [x] Handoff desain: path `frontend/` → root, `npm` → Bun (diperbaiki oleh pemilik proyek).
 - [x] Script root: `dev`, `build`, `lint`, `test`, `preview`; file `*.test.ts` dikecualikan dari build.
+- [x] Pemindaian sebelum repo publik: tidak ada secret atau file `.env` di file maupun riwayat commit.
 
 ### Catatan
 
-- [ ] ⚠️ Branch `main` belum terlihat terhubung ke upstream `origin/main` dari sisi agent — pastikan sudah di-push.
-- [ ] ⚠️ Teks Figma yang masih menyebut Laravel harus diganti netral ("backend") saat diimplementasikan.
+- [ ] ⚠️ `main` lokal belum punya upstream, dan per 1 Nov 2026 lebih maju 2 commit dari `origin/main`. Pastikan sudah di-push (`git push -u origin main`).
+- [ ] ⚠️ Sebelum repo publik: email pribadi terlihat di metadata commit, dan akses file Figma harus dibatasi ke orang yang diundang.
+- [ ] ⚠️ Teks Figma yang masih menyebut Laravel harus diganti netral ("backend") saat halaman berikutnya diimplementasikan. Kode saat ini sudah bersih dari kata Laravel.
 
 ---
 
@@ -311,5 +314,7 @@ bun run dev      # buka di browser untuk verifikasi manual 🔍
 cd api
 bun run dev      # API di http://localhost:3000
 ```
+
+`bun run test` di dalam `api/` saat ini berakhir dengan pesan error karena belum ada file tes API.
 
 Saat memperbarui file ini: pindahkan item dari 🔍/⏸️ ke `[x]` hanya setelah benar-benar dicek atau disetujui, lalu perbarui tanggal di atas.

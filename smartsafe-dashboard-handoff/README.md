@@ -1,6 +1,6 @@
 # SmartSafe Dashboard — Screen Handoff
 
-Folder ini berisi dokumentasi Markdown untuk **frame web yang akan diimplementasikan**. Dokumentasi untuk Foundations, Components, UI States, dan halaman Settings tidak disertakan karena saat ini tidak diperlukan/masih dalam revisi.
+Folder ini berisi dokumentasi Markdown dan screenshot acuan untuk **frame web SmartSafe**. Keenam frame di bawah sudah diimplementasikan sebagai UI frontend; status terbarunya ada di root `CHECKLIST.md`. Dokumentasi untuk Foundations, Components, UI States, dan halaman Settings tidak disertakan karena saat ini tidak diperlukan/masih dalam revisi.
 
 ## Struktur
 
@@ -8,7 +8,12 @@ Folder ini berisi dokumentasi Markdown untuk **frame web yang akan diimplementas
 smartsafe-dashboard-handoff/
 ├── README.md
 ├── reference/
-│   └── (screenshot frame diekspor manual)
+│   ├── dashboard-reference.png
+│   ├── monitoring-reference.png
+│   ├── alerts-events-reference.png
+│   ├── camera-evidence-reference.png
+│   ├── login-reference.png
+│   └── forgot-password-reference.png
 └── docs/
     ├── dashboard-design-handoff.md
     ├── monitoring-design-handoff.md
@@ -40,7 +45,7 @@ Sumber Figma: [SmartSafe Dashboard — Desktop](https://www.figma.com/design/dY7
 
 ## Referensi gambar
 
-Paket Markdown ini tidak menyertakan gambar. Ekspor screenshot untuk enam frame di atas secara manual dari Figma ke `reference/`, dengan nama file yang dirujuk dalam masing-masing dokumen. Jika sudah punya gambar referensi di folder tersebut, pertahankan; ekstrak paket ini dengan menimpa Markdown yang sesuai, jangan menghapus folder `reference/` yang ada.
+Screenshot keenam frame ada di `reference/` dan berukuran 1440 × 1080 px. Jika desain Figma berubah, ekspor ulang frame terkait secara manual dengan nama file yang sama.
 
 ## Batasan dokumentasi
 

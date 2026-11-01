@@ -24,7 +24,7 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - **PROPOSAL** — candidate route/operation for implementation review.
 - **TBD** — request/response details or policies are not yet decided.
 
-All candidate routes below are PROPOSAL unless explicitly found in the actual `api/` source code and verified. The two local smoke-test routes listed above are the only routes currently known to be implemented.
+All candidate routes below are PROPOSAL unless explicitly found in the actual `api/` source code and verified. The two local smoke-test routes in section 2.1 are the only routes currently known to be implemented. No frontend screen calls them or any other API route yet.
 
 ## 2.1 Routes currently implemented in the repository
 

@@ -6,7 +6,7 @@
 - Frame: `Monitoring / Desktop — 1440`
 - Node ID: `28:2214`
 - Ukuran frame: `1440 × 1080 px`
-- Screenshot manual: `../reference/monitoring-reference.png` (ekspor sendiri dari Figma).
+- Screenshot manual: `../reference/monitoring-reference.png`.
 
 ## 2. Tujuan halaman
 

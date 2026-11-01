@@ -7,7 +7,7 @@
 - Frame: `Dashboard / Desktop — 1440`
 - Node ID: `4:2`
 - Target frame: `1440 × 1080 px`
-- Screenshot manual: `../reference/dashboard-reference.png` (tambahkan sendiri setelah mengekspor dari Figma).
+- Screenshot manual: `../reference/dashboard-reference.png`.
 
 ## 2. Arah visual
 

@@ -5,14 +5,14 @@ This tree distinguishes the files and folders currently established from planned
 ```text
 JagaBox/
 ├── .git/                              # Git metadata (local)
-├── .gitignore                         # Ignore dependencies, build outputs, and secrets
+├── .gitignore                         # Ignore dependencies, build outputs, secrets, local databases
 ├── AGENTS.md                          # Single shared coding-agent instruction file
 ├── README.md                          # Project overview and run commands
 ├── PROJECT_STRUCTURE.md               # This repository map
 ├── CHECKLIST.md                       # Progress: done, fixes, to verify, pending team decisions (FE/BE)
 ├── package.json                       # Root React/Vite scripts and Bun workspace declaration
 ├── bun.lock                           # Bun lockfile for root/workspaces
-├── index.html                         # Vite HTML entry
+├── index.html                         # Vite HTML entry; applies the saved theme before first paint
 ├── vite.config.ts                     # Vite configuration
 ├── tsconfig.json                      # TypeScript project references/config
 ├── tsconfig.app.json                  # App TypeScript config
@@ -24,15 +24,16 @@ JagaBox/
 │   └── icons.svg
 │
 ├── src/                               # Frontend: React + TypeScript
-│   ├── App.tsx                        # App shell: sidebar + routed page
+│   ├── App.tsx                        # Routes; app shell with sidebar, or standalone auth pages
 │   ├── App.css                        # App shell layout
-│   ├── index.css                      # Global styles, design tokens, viewport scaling
+│   ├── index.css                      # Global styles, light/dark tokens, theme transition, viewport scaling
 │   ├── main.tsx                       # React entry point
 │   ├── components/                    # Shared reusable UI components
-│   │   ├── ui/                        # Icons, banner, metric cards, filter controls, pagination
+│   │   ├── ui/                        # Icons, banner, metric cards, filter controls, pagination, theme toggle
 │   │   └── layout/                    # Sidebar, page header, shared Page.css (incl. buttons)
 │   ├── lib/
 │   │   ├── router.ts                  # Minimal History API router (no dependency)
+│   │   ├── theme.ts                   # Light/dark theme state and circular transition
 │   │   ├── dateRanges.ts              # Relative date-range filters
 │   │   ├── paginate.ts                # List pagination
 │   │   ├── formatTime.ts              # WIB timestamp formatting
@@ -70,12 +71,10 @@ JagaBox/
 │       ├── database.md                 # Conceptual entities and persistence questions
 │       └── api-contracts.md             # Proposed API operations/contracts
 │
-└── smartsafe-dashboard-handoff/       # Local Figma design handoff for later UI implementation
+└── smartsafe-dashboard-handoff/       # Local Figma design handoff for each screen
     ├── README.md                      # How to use the design references
-    ├── reference/
-    │   └── dashboard-reference.png     # Visual target screenshot
-    └── docs/
-        └── dashboard-design-handoff.md # Design tokens, layout, content, and constraints
+    ├── reference/                     # Visual target screenshots, one *-reference.png per screen
+    └── docs/                          # One *-design-handoff.md per screen: layout, content, constraints
 ```
 
 ## Root package and workspace
@@ -88,6 +87,6 @@ The root is the Vite frontend package and declares `api/` as a Bun workspace. Th
 
 ## Current versus planned
 
-**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, four system-design documents, Dashboard reference screenshot/specification, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence UIs as static design previews with clearly labeled demo data.
+**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, four system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence UIs as static design previews with clearly labeled demo data, Login and Forgot Password UIs without a backend connection, and light/dark themes.
 
 **Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, Login and Forgot Password connected to real authentication/recovery, the post-verification new-password screen, Settings, production SPA route fallback, database engine/migrations, authentication, final API routes beyond smoke tests, notification delivery, evidence storage, firmware code, CI/CD, and verified Vercel deployment. Empty planned folders need not be created until work begins.

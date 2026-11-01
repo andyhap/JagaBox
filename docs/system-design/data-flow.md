@@ -130,6 +130,8 @@ The UI should display a clear empty state if no evidence exists, and a failed/pe
 
 In the current Figma prototype, Sign in navigates to Dashboard for demonstration. That prototype behavior is not production authentication and must not be copied as an unconditional production route.
 
+The current frontend at `/login` validates input locally, sends no request, and stays on the page with a "not connected yet" message.
+
 ### 6.2 Forgot password
 
 1. User supplies full name and registered email.
@@ -140,6 +142,8 @@ In the current Figma prototype, Sign in navigates to Dashboard for demonstration
 6. **Post-verification new-password step is not yet designed/confirmed.** Do not declare recovery complete until the team defines and implements the reset-password step.
 
 The frontend must display requested/sent/invalid/expired/rate-limited/failure states based on backend responses. Never log or expose the verification code.
+
+The current frontend at `/forgot-password` validates input locally, sends no request or email, and states that sending and verification are not connected yet.
 
 ## 7. Master/member account management flow
 
@@ -161,7 +165,7 @@ flowchart TD
 - Master account itself cannot be removed through that control.
 - Exact member permissions, number of master accounts, invitation/temporary-password/reset flow, and hard-delete versus deactivation policy remain TBD.
 - A hidden/disabled Remove button is not an authorization boundary. The Elysia backend must authorize the actor and target account server-side.
-- The current UI shows sample rows; no account is created or deleted merely by interacting with the Figma design.
+- The Figma design shows sample rows; no account is created or deleted merely by interacting with it. Settings / Profile is not implemented in the frontend yet.
 
 ## 8. Device registration and connection flow
 

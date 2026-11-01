@@ -51,12 +51,12 @@ Frame memperlihatkan baris contoh berikut:
 | Solenoid unlock command sent | ESP32 controller | Info | `14 Oct 2026 · 21:14:12 WIB` | `—` |
 | Door opened | Reed switch | Warning | `14 Oct 2026 · 21:15:02 WIB` | `—` |
 | Door closed | Reed switch | Success | `14 Oct 2026 · 21:16:41 WIB` | `—` |
-| Unexpected movement detected | MPU6050 | perlu cek varian di Figma | timestamp contoh | `View photo ↗` pada mock |
+| Unexpected movement detected | MPU6050 | Critical | `15 Oct 2026 · 08:42:12 WIB` | `View photo ↗` pada mock |
 | Camera evidence uploaded | ESP32-CAM | Info | `15 Oct 2026 · 08:42:16 WIB` | `View photo ↗` |
 | Temperature alert triggered | SHT31 | Warning | `15 Oct 2026 · 09:12:05 WIB` | `—` |
 | RFID access denied | RFID reader | Warning | `15 Oct 2026 · 10:28:42 WIB` | `—` |
 
-Metadata untuk event `Unexpected movement detected` belum terbaca sejelas baris lain dari context yang diekstrak; ambil detail akhirnya dari frame Figma terbaru sebelum implementasi. Metadata pada seluruh baris adalah data ilustratif.
+Metadata event `Unexpected movement detected` diambil dari `../reference/alerts-events-reference.png`. Metadata pada seluruh baris adalah data ilustratif.
 
 Catatan visual: frame Figma memuat baris `RFID access denied` yang tampak berulang pada posisi akhir daftar. Periksa apakah ini memang disengaja atau duplikasi sebelum menetapkan final data list.
 
