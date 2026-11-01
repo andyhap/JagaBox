@@ -2,7 +2,7 @@
 
 SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button access, door, movement, and temperature/humidity sensing, local alarm outputs, and a separate ESP32-CAM for photo evidence. This repository holds the web dashboard, the backend API, and the project's design documentation.
 
-> **Status:** frontend design preview. The Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Login, and Forgot Password screens exist, with dark and light themes. Authentication, the database, device communication, notifications, and evidence storage are not implemented yet, and the Settings screens are not built. Sensor values, events, and evidence shown in the UI are illustrative placeholders, not live device data. Sign-in and password recovery are not connected to a backend.
+> **Status:** frontend design preview. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Login, and Forgot Password screens exist, with dark and light themes. Settings / Profile (Account) has an accepted reference and a design handoff, but is not implemented yet. Settings / Notifications and Device Connection remain under design revision. PostgreSQL with Prisma and hybrid Web/Mobile authentication are selected, but database migrations, authentication, account management, device communication, notifications, and evidence storage are not implemented. Sensor values, events, and evidence shown in the UI are illustrative placeholders, not live device data.
 
 ## Stack
 
@@ -12,7 +12,7 @@ SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button acce
 | Backend/API | Bun + Elysia | `api/` (Bun workspace) |
 | Firmware | ESP32 / ESP32-CAM | planned, not created yet |
 
-Database engine, device transport, and deployment are not decided yet. Vercel is the preferred hosting candidate but is not configured. See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
+Database: PostgreSQL with Prisma (selected; not installed yet). Web authentication: HttpOnly Cookie; React Native CLI mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Device transport is not decided yet. See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
 
 ## Requirements
 
@@ -46,6 +46,7 @@ bun run preview  # preview the production build
 | `/camera-evidence` | Camera & Evidence |
 | `/login` | Login (UI only; not linked from the app yet) |
 | `/forgot-password` | Forgot Password (UI only) |
+| Settings / Profile | Account Settings (handoff documented; UI not implemented) |
 
 Client-side routes need a production fallback to `index.html`. This is not configured yet.
 
@@ -73,5 +74,5 @@ Never commit real credentials (Telegram bot tokens, Discord webhooks, device sec
 - [`PROJECT_STRUCTURE.md`](./PROJECT_STRUCTURE.md) — repository map, current versus planned.
 - [`CHECKLIST.md`](./CHECKLIST.md) — progress for frontend and backend: done, fixes, items to verify, and decisions waiting for team approval.
 - [`docs/frontend.md`](./docs/frontend.md) and [`docs/backend.md`](./docs/backend.md) — general engineering and security guidelines.
-- [`docs/system-design/`](./docs/system-design/) — architecture, data flow, conceptual database, and proposed API contracts.
+- [`docs/system-design/`](./docs/system-design/) — architecture, data flow, PostgreSQL conceptual schema, hybrid authentication, authorization, and proposed API contracts.
 - [`smartsafe-dashboard-handoff/`](./smartsafe-dashboard-handoff/) — design handoffs and reference screenshots for each screen (`reference/*.png` are the visual targets).

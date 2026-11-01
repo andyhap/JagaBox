@@ -1,6 +1,6 @@
 # SmartSafe Data Flow
 
-**Status:** Describes confirmed conceptual flows and marks unresolved links as TBD. It is not a final wiring, protocol, retry, or event-rule specification. The selected backend is Bun + Elysia; Vercel is the preferred hosting candidate, but deployment configuration has not been validated. The database, authentication model, and device transport remain undecided.
+**Status:** Describes confirmed conceptual flows and marks unresolved links as TBD. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed. This is not a final wiring, device protocol, retry, or event-rule specification. The web, API, and PostgreSQL will be hosted on one VPS, but deployment has not been configured.
 
 See [`architecture.md`](./architecture.md) for component responsibilities and [`api-contracts.md`](./api-contracts.md) for proposed API operations. Shared engineering/security rules are in [`../frontend.md`](../frontend.md) and [`../backend.md`](../backend.md); repository-wide agent workflow is defined by root `AGENTS.md`.
 
@@ -12,12 +12,14 @@ flowchart TD
   ESP --> LOCAL[Local outputs: solenoid, buzzer, RGB LED, TFT]
   ESP -. "telemetry/event transport TBD" .-> ELYSIA[Bun + Elysia API]
   CAM[ESP32-CAM] -. "trigger and upload path TBD" .-> ELYSIA
-  ELYSIA --> DB[(Database TBD)]
+  ELYSIA --> DB[(PostgreSQL)]
   ELYSIA -. "evidence file storage TBD" .-> OBJ[(Private object storage TBD)]
-  WEB[React + TypeScript + Vite dashboard] -->|API requests, method TBD per endpoint| ELYSIA
+  WEB[React + TypeScript + Vite dashboard] -->|HTTPS + HttpOnly Cookie session| ELYSIA
+  MOBILE[React Native CLI app] -->|HTTPS + Bearer opaque session token| ELYSIA
   ELYSIA -->|server-side delivery| TG[Telegram]
   ELYSIA -->|server-side delivery| DC[Discord]
-  EMAIL[Email provider TBD] -. "recovery code" .-> USER[User inbox]
+  ELYSIA -->|HTTPS API, server-side| EMAIL[Resend]
+  EMAIL -. "recovery code" .-> USER[User inbox]
 ```
 
 ## 2. Physical access flow
@@ -64,7 +66,7 @@ sequenceDiagram
   participant S as Sensors (SHT31, MPU6050, reed switch)
   participant E as ESP32
   participant API as Bun + Elysia API
-  participant DB as Database TBD
+  participant DB as PostgreSQL
   participant UI as Dashboard SPA
   S->>E: Sensor readings/state change
   E->>E: Apply approved local fixed rules
@@ -103,7 +105,7 @@ sequenceDiagram
   participant C as ESP32-CAM
   participant API as Bun + Elysia API
   participant OBJ as Object storage TBD
-  participant DB as Database TBD
+  participant DB as PostgreSQL
   participant UI as Camera & Evidence page
   E-->>C: Capture trigger or coordination (mechanism TBD)
   C->>C: Capture image
@@ -123,10 +125,18 @@ The UI should display a clear empty state if no evidence exists, and a failed/pe
 
 ### 6.1 Login
 
-1. User enters email and password in the Login screen.
-2. Frontend sends credentials to the agreed Elysia API auth endpoint (method/session scheme TBD).
-3. Backend validates credentials and applies rate limiting/session policy.
-4. Frontend navigates into the application only after an actual success response.
+1. User enters email and password in the Web or Mobile Login screen.
+2. Client sends credentials over HTTPS to the Elysia login endpoint.
+3. Backend validates credentials, applies rate limiting, and creates a server-side session in PostgreSQL.
+4. Web receives the opaque session token in an HttpOnly cookie; React Native CLI receives an opaque token in the response body and stores it in platform secure storage.
+5. Both clients use the same session validation and authorization service. Web requests carry the cookie; Mobile requests carry `Authorization: Bearer <token>`.
+6. Backend checks token/session hash, expiry, revocation, and account active status.
+7. Client navigates into the authenticated application only after actual success.
+8. Logout revokes the current session on the server and clears the corresponding client credential.
+
+The token is an opaque cryptographically random value, not a JWT. Only its hash is stored in PostgreSQL. Web state-changing requests require a CSRF token in a request header. Sessions last 7 days, or 30 days with Remember me, and multiple concurrent sessions are allowed. Token rotation remains TBD.
+
+If the backend reports `must_change_password`, the web client stays on `/login` and shows a required overlay. No protected page or data loads until the backend confirms the password change. See [`authentication.md`](./authentication.md) section 5.1.
 
 In the current Figma prototype, Sign in navigates to Dashboard for demonstration. That prototype behavior is not production authentication and must not be copied as an unconditional production route.
 
@@ -136,7 +146,7 @@ The current frontend at `/login` validates input locally, sends no request, and 
 
 1. User supplies full name and registered email.
 2. User clicks `Send verification code`, which shares the same visual field/container as the six-digit verification code input.
-3. Backend should request/send a verification code via the chosen email provider and apply enumeration-safe responses, resend cooldown, rate limit, expiry, and attempt limits. Those policies/provider are TBD.
+3. Backend sends a verification code through Resend from `mapl.web.id` and applies enumeration-safe responses, a rate limit, a 60-second resend cooldown, a 10-minute expiry, and a limit of 5 attempts. The rate limit value is TBD.
 4. User enters the received six-digit code and clicks Verify.
 5. Backend verifies the code and returns a result.
 6. **Post-verification new-password step is not yet designed/confirmed.** Do not declare recovery complete until the team defines and implements the reset-password step.
@@ -150,20 +160,25 @@ The current frontend at `/forgot-password` validates input locally, sends no req
 ```mermaid
 flowchart TD
   M[Authenticated master account] --> LIST[View accounts in Settings / Profile]
-  LIST --> ADD[Add account form - not yet defined]
+  LIST --> ADD[Add account modal]
   LIST --> REMOVE[Choose member to remove]
   ADD --> AUTHZ[The Elysia backend authorizes master role]
-  REMOVE --> CONFIRM[Confirm removal UI - not yet defined]
+  REMOVE --> CONFIRM[Confirm removal dialog]
   CONFIRM --> AUTHZ2[The Elysia backend authorizes master role and target]
-  AUTHZ --> CREATE[Create member account using approved provisioning flow]
-  AUTHZ2 --> DELETE[Remove/deactivate member using approved lifecycle policy]
-  CREATE --> REFRESH[Refresh account list]
+  AUTHZ --> CREATE[Create member account with a generated temporary password]
+  AUTHZ2 --> DELETE[Soft-delete member and revoke its sessions]
+  CREATE --> SHOW[Show the temporary password once to the Master]
+  SHOW --> REFRESH[Refresh account list]
   DELETE --> REFRESH
 ```
 
-- Master account can create/remove member accounts from the Manage accounts section in Profile.
-- Master account itself cannot be removed through that control.
-- Exact member permissions, number of master accounts, invitation/temporary-password/reset flow, and hard-delete versus deactivation policy remain TBD.
+- Exactly one Master account exists per SmartSafe installation/workspace.
+- Master can create Member accounts with a temporary password; Member must change it on first login before normal use.
+- Member permissions are read-only.
+- Master can deactivate Member accounts using soft delete; historical records/audit relationships are preserved.
+- The sole Master cannot be removed through account-management operations.
+- The first Master is created by a one-time protected CLI command.
+- The server generates each temporary password and returns it once to the Master, who hands it to the Member. It expires after 24 hours.
 - A hidden/disabled Remove button is not an authorization boundary. The Elysia backend must authorize the actor and target account server-side.
 - The Figma design shows sample rows; no account is created or deleted merely by interacting with it. Settings / Profile is not implemented in the frontend yet.
 

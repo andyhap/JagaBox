@@ -1,8 +1,8 @@
 # SmartSafe API Contracts
 
-**Status:** API outline and candidate routes only. Except for the two local smoke-test routes noted below, routes and payloads in this document are **PROPOSAL**, not evidence that endpoints exist. Review them against the Bun + Elysia API conventions and the chosen authentication/session, database, device transport, and deployment setup before implementation. The team has selected Bun + Elysia for the backend; database, auth model, device transport, and final deployment configuration remain TBD. Vercel is a preferred hosting candidate, not a deployment already configured.
+**Status:** API outline and candidate routes only. Except for the two local smoke-test routes noted below, routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport, the recovery rate limit, and final deployment configuration remain TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
 
-Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-flow.md), and [`database.md`](./database.md).
+Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-flow.md), [`database.md`](./database.md), [`authentication.md`](./authentication.md), and [`authorization.md`](./authorization.md).
 
 ## 1. Contract principles
 
@@ -14,7 +14,12 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - Return safe, consistent validation/auth/not-found/rate-limit/service errors. Do not return stack traces or provider secrets.
 - Bound request sizes and result counts. Paginate event/evidence collections where needed.
 - Consider device retries, duplicate payloads, request timeouts, idempotency, and out-of-order event timestamps.
-- Use HTTPS/TLS and certificate verification in production. Device authentication mechanism remains TBD.
+- Use HTTPS/TLS and certificate verification in production.
+- Web authentication uses a server-side session token in an HttpOnly cookie; state-changing cookie-authenticated requests require CSRF protection.
+- React Native CLI uses an opaque random session token in `Authorization: Bearer`; store it in platform secure storage backed by Android Keystore/iOS Keychain.
+- Store only a hash of opaque session tokens in PostgreSQL. Do not use JWT as an implicit substitute for the agreed opaque token.
+- Web and Mobile share the same user identity, session table, expiry/revocation checks, and authorization service.
+- Device authentication mechanism remains TBD.
 - Route notification delivery from the server. Never send a Telegram token or Discord webhook to a browser client to deliver a message directly.
 - Do not create a remote solenoid-unlock endpoint unless the team explicitly approves remote control scope and threat model.
 
@@ -98,39 +103,91 @@ This example only illustrates shape. The real device identity, auth header, sens
 
 The event code and severity are illustrative. The final event catalogue must match the official group alarm table and device behavior. Do not infer severity from the event name or hard-code this example as a confirmed trigger.
 
+## 4.3 Profile and account-security operations (PROPOSAL)
+
+These operations support the accepted Settings / Profile (Account) handoff. The paths are proposed and must be checked against actual Elysia routes before frontend integration.
+
+| Method | Candidate endpoint | Purpose | Important safeguards / policy |
+|---|---|---|---|
+| `GET` | `/api/v1/profile` | Read the authenticated user's own profile for the Settings form | Return only safe profile fields; derive user identity from the validated session |
+| `PATCH` | `/api/v1/profile` | Update the authenticated user's name | Master only; validate name; email is read-only until a verification flow exists; never accept user ID/role as authority from the client |
+| `POST` | `/api/v1/profile/change-password` | Change the authenticated user's password | Master and Member; require current or temporary password, validate new password (minimum 12 characters) and confirmation, hash with Argon2id; revoke all other sessions of that user and keep the current one |
+
+The accepted Account Settings reference includes profile information, Manage accounts, and Account security. The visual handoff is `smartsafe-dashboard-handoff/docs/settings-account-design-handoff.md`. This does not mean these endpoints or the Settings UI are implemented.
+
 ## 5. Authentication and password recovery (PROPOSAL)
+
+The authentication architecture is **CONFIRMED**; the route list below remains a proposed API contract until implemented and verified in `api/`.
+
+### 5.1 Confirmed authentication model
+
+| Client | Transport | Client storage | Server authority |
+|---|---|---|---|
+| Web (React + Vite) | HTTPS + HttpOnly Cookie | Browser-managed cookie; JavaScript cannot read HttpOnly cookie | PostgreSQL-backed server-side session |
+| Mobile (React Native CLI) | HTTPS + `Authorization: Bearer <opaque-token>` | Platform secure storage backed by Android Keystore / iOS Keychain | Same PostgreSQL-backed server-side session |
+
+- Use cryptographically secure random opaque tokens, not JWT by default.
+- Store only token hashes in `sessions`.
+- Check expiry, revocation, and user active status for every protected request.
+- Web cookie uses `HttpOnly`, `Secure` in production, `SameSite=Lax`, host-only scope, and `Path=/api`.
+- Cookie-authenticated state-changing requests require a session-bound CSRF token in a request header (name PROPOSAL: `X-CSRF-Token`). The token is issued with the login and `GET /api/v1/auth/me` responses.
+- Web and API share one origin, so the web client needs no CORS. If a cross-origin client is added later, use an explicit allowlist.
+- Mobile token must not be stored in ordinary AsyncStorage, localStorage, URLs, or logs.
+- Logout revokes the current server-side session and clears the corresponding client credential.
+- Sessions last 7 days, or 30 days with Remember me, with no idle timeout. Concurrent sessions are allowed.
+- Token rotation remains TBD.
+- While `must_change_password` is true, only `GET /api/v1/auth/me`, `POST /api/v1/profile/change-password`, and `POST /api/v1/auth/logout` are available. Other protected routes return `403`.
+
+### 5.2 Candidate routes
 
 | Method | Candidate endpoint | Purpose | Important safeguards / unresolved policy |
 |---|---|---|---|
-| `POST` | `/api/v1/auth/login` | Authenticate a user | Auth/session scheme, validation, rate limit, and response design TBD |
-| `POST` | `/api/v1/auth/logout` | End the current session | CSRF/session invalidation rules depend on the selected cookie/session or token-based auth setup |
-| `GET` | `/api/v1/auth/me` | Return current user/profile-safe fields | Must return only permitted non-secret fields |
-| `POST` | `/api/v1/auth/password-recovery/request-code` | Request a recovery code | Name + registered email are part of the designed UX; email provider, expiry, resend cooldown, rate limiting, and enumeration-safe response TBD |
-| `POST` | `/api/v1/auth/password-recovery/verify-code` | Verify the six-digit code | Attempts, expiry, one-time use, challenge identity, and response body TBD |
-| `POST` | `/api/v1/auth/password-recovery/reset` | Set a new password after successful verification | New-password screen/flow not yet designed; define a secure short-lived recovery grant or equivalent before implementing |
+| `POST` | `/api/v1/auth/login` | Authenticate a user and create a session | Body includes `client_type` (`web`, `android`, `ios`; omitted means `web`) and Remember me; validate credentials, rate-limit, create server-side session; web response sets HttpOnly cookie; mobile response returns opaque token; response reports `must_change_password` |
+| `POST` | `/api/v1/auth/logout` | Revoke the current session | Identify current session via cookie or Bearer token; apply CSRF protection for cookie-authenticated requests |
+| `GET` | `/api/v1/auth/me` | Return current session state | Return identity, role, `must_change_password`, and the CSRF token for web sessions; profile form data comes from `/api/v1/profile` |
+| `POST` | `/api/v1/auth/password-recovery/request-code` | Request a recovery code | Backend sends through Resend; code expires after 10 minutes; 60-second resend cooldown; rate limit and enumeration-safe response TBD |
+| `POST` | `/api/v1/auth/password-recovery/verify-code` | Verify the six-digit code | 5 attempts per code, 10-minute expiry, one-time use; challenge identity and response body TBD |
+| `POST` | `/api/v1/auth/password-recovery/reset` | Set a new password after successful verification | New-password screen/flow exists as a documentation requirement but still needs a visual design; define a secure short-lived recovery grant or equivalent |
 
-The Forgot Password UI combines the six-digit code input and `Send verification code` action in one visual field/container. That layout does not imply that the send action is part of the code input payload. Name, email, and code should be sent to the appropriate separate operations according to the final contract.
+The Login screen's `Remember me` selects the 30-day server-side session; it must not be implemented as storing credentials or a raw token in browser storage.
 
-Do not reveal whether an email is registered through visibly different recovery-request responses. Never log or return the code. Do not consider the flow complete until the verified user can securely set a new password and the recovery grant/challenge is invalidated appropriately.
+The Forgot Password UI combines the six-digit code input and `Send verification code` action in one visual field/container. That layout does not imply that the send action is part of the code input payload. Name, email, and code are sent to their appropriate separate operations.
 
-## 6. Master/member account management (PROPOSAL)
+Do not reveal whether an email is registered through visibly different recovery-request responses. Never log or return the code. Do not consider recovery complete until the user can securely set a new password and the recovery grant/challenge is invalidated appropriately. The recovery request rate limit remains TBD.
+
+## 6. Master/member account management (CONFIRMED REQUIREMENTS; ROUTES PROPOSED)
+
+### 6.1 Confirmed account rules
+
+| Area | Decision |
+|---|---|
+| Master cardinality | Exactly one Master account per SmartSafe installation/workspace |
+| Member provisioning | Master creates Member with a temporary password |
+| First login | Member must change temporary password before normal application use |
+| Member permissions | Read-only |
+| Member removal | Soft delete / deactivate; preserve required history |
+| Master protection | Sole Master cannot be removed through account management |
+| Master bootstrap | One-time protected CLI command |
+| Temporary password | Generated by the server, returned once in the create response, expires after 24 hours |
+| Email | Unique among active accounts; a deactivated account's email can be used again |
+
+Do not create a public Master-registration endpoint. Do not log generated passwords or expose them after the create response.
+
+### 6.2 Candidate routes
 
 | Method | Candidate endpoint | Purpose | Authorization requirement |
 |---|---|---|---|
-| `GET` | `/api/v1/accounts` | List accounts visible to current user/master | Apply account-scoped permissions; response contains no password/secret material |
-| `POST` | `/api/v1/accounts` | Master creates a member account | The Elysia backend must verify master permissions and the approved provisioning flow |
-| `DELETE` | `/api/v1/accounts/{accountId}` | Master removes a member account | Must reject master self-removal and unauthorized/invalid targets; soft-delete vs hard-delete TBD |
+| `GET` | `/api/v1/accounts` | List accounts | Master only unless a later product decision defines a narrower Member view |
+| `POST` | `/api/v1/accounts` | Create Member account | Master only; backend assigns `member` role and temporary-password/first-login policy; the response carries the temporary password once and must not be cached |
+| `DELETE` | `/api/v1/accounts/{accountId}` | Deactivate Member account | Master only; reject Master target, self-target, inactive/invalid target as appropriate; perform soft delete/deactivation |
 
-The UI lives inside `Settings / Profile`, not a separate Settings tab. The master row must not have a Remove action; member rows may display it. This is only a UX rule: The Elysia backend must enforce the same constraint even if a client calls the endpoint directly.
-
-TBD before locking the contract:
-
-- Whether there is exactly one master account or multiple.
-- Member role capabilities.
-- Email invitation versus temporary password versus another provisioning approach.
-- First-login password setup and email verification requirements.
-- Whether `DELETE` means deactivation, soft deletion, or hard deletion and how event/audit records retain ownership.
-- Add/Remove success, conflict, last-master protection, and validation responses.
+- Never accept a client-supplied role as authority to create a Master.
+- Member must not create, remove, or modify other accounts.
+- Backend authorization is mandatory; hiding controls in the UI is not sufficient.
+- Deactivated accounts cannot authenticate.
+- Preserve historical ownership and audit references; do not hard-delete records as part of normal Member removal.
+- Enforce email uniqueness among active accounts at the database and service layers. A duplicate active email returns `409`.
+- Define conflict/error behavior for already-deactivated target, invalid target, and unauthorized actor before implementation.
 
 ## 7. Notification settings and delivery (PROPOSAL)
 

@@ -29,8 +29,8 @@ Terakhir diperbarui: **1 Nov 2026** · status untuk branch `main`. Riwayat commi
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
 | Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + UI Login & Forgot Password + navigasi + animasi + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, halaman Login & Forgot Password | Login & pemulihan password ke backend, layar password baru, Settings, koneksi ke API nyata |
-| Backend | Scaffold `GET /` dan `GET /health` | Menjalankan API lokal | **Semua fitur** — menunggu keputusan database & auth |
-| Tim | — | — | 8 keputusan akun + keputusan P0/P1 lainnya |
+| Backend | Scaffold `GET /` dan `GET /health` | Menjalankan API lokal | **Semua fitur** — fitur akun siap dikerjakan setelah PostgreSQL lokal terpasang |
+| Tim | Keputusan akun, session, dan hosting (1 Nov 2026) | — | Pemulihan password + keputusan P0/P1 lainnya |
 
 > ⚠️ Semua data di UI adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat atau API.
 
@@ -177,14 +177,16 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 ### 2.4 Belum dikerjakan
 
-- [ ] **Login ke backend** — UI sudah ada (lihat 2.1). ⏸️ Butuh keputusan skema sesi (lihat 4.1 #2) dan endpoint `POST /api/v1/auth/login`. Setelah itu: kirim kredensial ke API, state loading/gagal/rate-limit, navigasi ke Dashboard **hanya** setelah API sukses, arti *Remember me*, dan proteksi route dashboard.
+- [ ] **Login ke backend** — UI sudah ada (lihat 2.1). Implementasikan `POST /api/v1/auth/login`, state loading/gagal/rate-limit, dan proteksi route. *Remember me* memilih session 30 hari; tanpa centang 7 hari.
+- [ ] **Overlay wajib ganti password** di `/login` untuk login pertama Member: tidak bisa ditutup dan belum ada desain Figma (lihat `authentication.md` bagian 5.1).
 - [ ] Jalan masuk ke `/login` (mis. tombol Sign out / redirect saat belum login) — tergantung auth.
-- [ ] **Forgot Password ke backend** — UI sudah ada (lihat 2.1). ⏸️ Butuh penyedia email, kebijakan OTP (umur kode, batas percobaan, cooldown kirim ulang, rate limit) — lihat 4.1 #8 — dan endpoint `request-code` / `verify-code`. Setelah itu:
+- [ ] **Forgot Password ke backend** — UI sudah ada (lihat 2.1). Email dikirim lewat Resend dari `mapl.web.id`. Kode berlaku 10 menit, maksimal 5 percobaan, kirim ulang setelah 60 detik. ⏸️ Butuh nilai rate limit — lihat 4.1 #8 — dan endpoint `request-code` / `verify-code`. Setelah itu:
   - [ ] State UI dari respons API: idle, sending, terkirim, kode salah, kode kedaluwarsa, rate limit, gagal.
   - [ ] Respons *Send* yang sama untuk email terdaftar maupun tidak (enumeration-safe).
   - [ ] Cooldown pada tombol *Send* sesuai kebijakan yang disepakati.
 - [ ] **Layar password baru** setelah kode terverifikasi — ⏸️ belum dirancang di Figma (lihat 4.1 #8, architecture P0 #6). Recovery belum boleh dianggap selesai sebelum layar ini dan endpoint `reset` ada.
-- [ ] **Settings** (Profile, Notifications, Device Connection) — desain masih direvisi.
+- [ ] **Settings / Profile (Account)** — referensi desain sudah tersedia dan handoff dibuat di `smartsafe-dashboard-handoff/docs/settings-account-design-handoff.md`; implementasi frontend/backend belum dikerjakan. Add account dan Change password berupa modal, tanpa pindah halaman.
+- [ ] **Settings / Notifications dan Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
 - [ ] Halaman 404 (sekarang path tak dikenal menampilkan Dashboard).
 - [ ] API client (`src/lib/api/`) dan tipe bersama — setelah kontrak API disepakati.
 - [ ] Mengganti data demo dengan data API di semua halaman.
@@ -221,21 +223,37 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 
 ### 3.3 Belum dikerjakan — persiapan teknis
 
-Bisa dimulai setelah keputusan di [Bagian 4](#4-keputusan-tim-yang-tertunda) disetujui:
+Bisa dimulai setelah PostgreSQL lokal terpasang:
 
+- [ ] Pasang PostgreSQL lokal di laptop dan buat database khusus dev (dikerjakan pemilik proyek).
 - [ ] `tsconfig` untuk `api/` dan setup `bun test`.
 - [ ] Konfigurasi env dengan validasi (server menolak jalan jika secret wajib tidak ada) + `.env.example` berisi placeholder.
 - [ ] Bentuk error yang aman dan konsisten (400/401/403/404/409/422/429/5xx).
-- [ ] CORS dibatasi ke origin frontend.
+- [ ] Proxy `/api` di Vite dev server agar web dan API tetap satu origin.
 - [ ] Batas ukuran request dan rate limit (terutama login).
+
+### 3.3.1 Account implementation scope — requirements confirmed
+
+- [ ] Prisma setup in `api/`, PostgreSQL connection, and first migration.
+- [ ] `users` and `sessions` schema with constraints/indexes reviewed, including partial unique indexes for active email and the single Master.
+- [ ] One-time protected CLI command to create the single Master.
+- [ ] Hybrid login: HttpOnly Cookie for Web; Bearer opaque token for React Native CLI.
+- [ ] Store only token hashes; mobile token uses Android Keystore/iOS Keychain-backed secure storage.
+- [ ] Server-side session validation, expiry/revocation, logout, and CSRF protection for cookie-authenticated state-changing requests.
+- [ ] Master-only account listing and Member creation.
+- [ ] Server-generated temporary Member password shown once, 24-hour expiry, and mandatory first-login password change.
+- [ ] Member read-only authorization enforced by backend.
+- [ ] Master-only Member soft-delete/deactivation; reject Master target and revoke sessions for deactivated Member.
+- [ ] Profile read/update and password-change contracts aligned with `settings-account-design-handoff.md`.
+- [ ] Tests for unauthenticated access, role boundaries, Master protection, deactivated account login, session revocation, and first-login password-change gate.
 
 ### 3.4 Belum dikerjakan — fitur ⏸️
 
 | Fitur | Endpoint usulan (PROPOSAL) | Terblokir oleh |
 |---|---|---|
-| Auth | `POST /api/v1/auth/login`, `logout`, `GET /me` | Database, skema sesi |
-| Kelola akun master/member | `GET`/`POST /api/v1/accounts`, `DELETE /api/v1/accounts/{id}` | Database, jumlah master, provisioning, arti hapus |
-| Pemulihan password | `request-code`, `verify-code`, `reset` | Penyedia email, kebijakan OTP, desain layar password baru |
+| Auth | `POST /api/v1/auth/login`, `logout`, `GET /me` | PostgreSQL lokal dan setup Prisma |
+| Kelola akun master/member | `GET`/`POST /api/v1/accounts`, `DELETE /api/v1/accounts/{id}` | PostgreSQL lokal dan setup Prisma |
+| Pemulihan password | `request-code`, `verify-code`, `reset` | Nilai rate limit, langkah password baru setelah kode terverifikasi |
 | Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Database, katalog event |
 | Ingest perangkat | `/api/v1/device/telemetry`, `events`, `evidence` | Protokol & autentikasi perangkat |
 | Notifikasi | `/api/v1/settings/notifications/...` | Katalog event, penyimpanan secret |
@@ -245,20 +263,28 @@ Bisa dimulai setelah keputusan di [Bagian 4](#4-keputusan-tim-yang-tertunda) dis
 
 ## 4. Keputusan tim yang tertunda
 
-Semua item di sini **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, catat di `docs/system-design/` dan ubah statusnya dari TBD → CONFIRMED.
+Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, catat di `docs/system-design/` dan ubah statusnya dari TBD → CONFIRMED.
 
-### 4.1 Akun & database — prioritas utama
+### 4.1 Akun & database — keputusan yang sudah disepakati
 
-| # | Keputusan | Pilihan | Rekomendasi sementara | Status |
-|---|---|---|---|---|
-| 1 | **Database** | PostgreSQL (Supabase/Neon/Vercel Postgres), MySQL (PlanetScale), SQLite/libSQL | PostgreSQL ter-hosting jika deploy ke Vercel (file SQLite lokal tidak bertahan di serverless) | ⏸️ Menunggu tim |
-| 2 | Skema sesi | Cookie sesi httpOnly, atau token (JWT) | Cookie sesi httpOnly + perlindungan CSRF | ⏸️ Menunggu tim |
-| 3 | Jumlah master & cara membuat master pertama | Satu / lebih dari satu; seed / script CLI | Satu master, dibuat lewat script satu kali (bukan endpoint publik) | ⏸️ Menunggu tim |
-| 4 | Cara membuat member | Password sementara, undangan email, lainnya | Password sementara + wajib ganti saat login pertama | ⏸️ Menunggu tim |
-| 5 | Arti "hapus member" | Nonaktif (soft delete) / hapus permanen | Nonaktifkan, agar riwayat tetap utuh | ⏸️ Menunggu tim |
-| 6 | Hak akses member | Apa yang boleh/tidak | Lihat data saja; tidak ubah notifikasi & akun | ⏸️ Menunggu tim |
-| 7 | Email unik | Ya / tidak | Ya, unik | ⏸️ Menunggu tim |
-| 8 | Pemulihan password | Penyedia email, umur kode, batas percobaan, cooldown, layar password baru | Tunda; kerjakan login & kelola akun dulu | ⏸️ Menunggu tim |
+| # | Keputusan | Pilihan yang disepakati | Status |
+|---|---|---|---|
+| 1 | **Database** | PostgreSQL di VPS proyek, diakses lewat Prisma. Development memakai PostgreSQL lokal terpisah. | **CONFIRMED** |
+| 2 | **Authentication/session** | Hybrid: Web menggunakan HTTPS + HttpOnly Cookie; React Native CLI menggunakan HTTPS + Bearer opaque token. Keduanya memakai server-side session di PostgreSQL. | **CONFIRMED** |
+| 3 | Jumlah Master Account | Tepat satu Master per instalasi/workspace SmartSafe, dibuat lewat perintah CLI sekali jalan. Tidak ada endpoint publik. | **CONFIRMED** |
+| 4 | Cara membuat Member | Server membuat password sementara, tampil sekali ke Master, berlaku 24 jam. Member wajib menggantinya saat login pertama lewat overlay di `/login`. | **CONFIRMED** |
+| 5 | Penghapusan Member | Soft delete / deactivate; pertahankan riwayat dan audit yang diperlukan. | **CONFIRMED** |
+| 6 | Hak akses Member | Read-only. Tidak dapat mengelola akun, mengubah konfigurasi, atau mengubah nama dan email. Boleh mengganti password sendiri kapan saja. | **CONFIRMED** |
+| 7 | Email unik | Unik di antara akun aktif, jadi email akun nonaktif bisa dipakai lagi. Email hanya-baca sampai ada proses verifikasi. | **CONFIRMED** |
+| 8 | Pemulihan password | **CONFIRMED:** Resend lewat HTTP API dari `mapl.web.id`; kode berlaku 10 menit, 5 percobaan, kirim ulang setelah 60 detik. Rate limit dan langkah password baru masih TBD. | ⏸️ Sebagian TBD |
+| 9 | Session | 7 hari, atau 30 hari dengan Remember me, tanpa idle timeout. Login multi-perangkat boleh. Ganti password mencabut session lain. | **CONFIRMED** |
+| 10 | Password | Minimal 12 karakter. | **CONFIRMED** |
+| 11 | Cookie dan CSRF | `SameSite=Lax`, ditambah token CSRF di header. | **CONFIRMED** |
+| 12 | Hosting | Web, API, dan PostgreSQL di satu VPS. Satu domain: web di `/`, API di `/api`. | **CONFIRMED** |
+
+**Detail authentication yang masih perlu diputuskan:** token rotation.
+
+**Catatan penting:** Bearer token mobile adalah opaque random token, bukan JWT. Server menyimpan hash token di tabel `sessions`. Token mobile harus disimpan melalui secure storage yang menggunakan Android Keystore/iOS Keychain, bukan AsyncStorage biasa.
 
 ### 4.2 Keputusan lain dari design docs
 
@@ -274,7 +300,7 @@ Semua item di sini **⏸️ menunggu persetujuan anggota tim**. Setelah disepaka
 
 - [ ] ⏸️ Protokol & autentikasi ESP32 → API dan ESP32 → ESP32-CAM.
 - [ ] ⏸️ Polling / SSE / WebSocket, interval heartbeat, batas stale/offline.
-- [ ] ⏸️ Deploy Vercel: root monorepo, instalasi workspace Bun, entrypoint Elysia, env, **rewrite SPA** (agar refresh `/monitoring` tidak 404).
+- [ ] ⏸️ Deploy VPS: domain, HTTPS, software reverse proxy, process manager API, env, backup PostgreSQL, migrasi Prisma produksi, **fallback SPA** (agar refresh `/monitoring` tidak 404).
 - [ ] ⏸️ Kredensial Telegram/Discord, katalog routing, format pesan, retry.
 - [ ] ⏸️ Penyedia storage gambar, format key, batas ukuran, retensi, signed URL.
 
@@ -288,14 +314,14 @@ Semua item di sini **⏸️ menunggu persetujuan anggota tim**. Setelah disepaka
 - [x] `.gitignore` mengabaikan `.env` dan `.env.*` (kecuali `.env.example`), database lokal (`*.db`, `*.sqlite`, `*.sqlite3`), `.vercel`, dan `coverage`.
 - [x] `README.md` berisi ringkasan proyek, daftar halaman, dan perintah menjalankan.
 - [x] `PROJECT_STRUCTURE.md` mengikuti struktur terbaru.
-- [x] Dokumen arahan disinkronkan dengan kondisi kode per 1 Nov 2026 (status implementasi saja; keputusan TBD/PROPOSAL tidak diubah).
+- [x] Dokumen arahan disinkronkan dengan kondisi kode dan keputusan Account terbaru per 1 Nov 2026; status implementasi tetap dibedakan dari keputusan desain.
 - [x] Handoff desain: path `frontend/` → root, `npm` → Bun (diperbaiki oleh pemilik proyek).
 - [x] Script root: `dev`, `build`, `lint`, `test`, `preview`; file `*.test.ts` dikecualikan dari build.
 - [x] Pemindaian sebelum repo publik: tidak ada secret atau file `.env` di file maupun riwayat commit.
 
 ### Catatan
 
-- [ ] ⚠️ `main` lokal belum punya upstream, dan per 1 Nov 2026 lebih maju 2 commit dari `origin/main`. Pastikan sudah di-push (`git push -u origin main`).
+- [ ] ⚠️ `main` lokal belum punya upstream. Atur sekali dengan `git push -u origin main`.
 - [ ] ⚠️ Sebelum repo publik: email pribadi terlihat di metadata commit, dan akses file Figma harus dibatasi ke orang yang diundang.
 - [ ] ⚠️ Teks Figma yang masih menyebut Laravel harus diganti netral ("backend") saat halaman berikutnya diimplementasikan. Kode saat ini sudah bersih dari kata Laravel.
 

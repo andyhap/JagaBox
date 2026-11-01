@@ -1,0 +1,153 @@
+# Authentication Design — SmartSafe / JagaBox
+
+## Status
+
+**CONFIRMED:** PostgreSQL accessed through Prisma, Bun + Elysia backend, hybrid Web/Mobile authentication, server-side sessions, opaque random session tokens, session lifetime, multi-device sessions, password policy, cookie and CSRF approach, and the first-login flow. Decisions from 1 Nov 2026 are recorded in the sections below.
+
+**TBD:** token rotation and the recovery request rate limit. Session tokens are not rotated unless a later decision adds it.
+
+## 1. Goals
+
+- One identity system for the React + Vite web client and planned React Native CLI mobile client.
+- No WebView requirement for mobile; React Native uses native UI and the same API.
+- Server-side revocation and logout.
+- Least-privilege credential handling.
+- Avoid storing raw session tokens in the database.
+
+## 2. Client authentication transports
+
+### 2.1 Web
+
+1. Client sends credentials to the API over HTTPS.
+2. Backend verifies the password and creates a session.
+3. Backend sends the opaque session token in a cookie configured with:
+   - `HttpOnly`.
+   - `Secure` in production.
+   - `SameSite=Lax`.
+   - Host-only scope (no `Domain` attribute) and `Path=/api`.
+4. Browser sends the cookie automatically to matching API requests.
+5. JavaScript cannot read an HttpOnly cookie.
+6. State-changing cookie-authenticated requests require a session-bound CSRF token in a request header. The header name is PROPOSAL: `X-CSRF-Token`. Bearer-authenticated requests do not use it.
+7. Web and API share one origin (`/` for the web, `/api` for the API), so the web client needs no CORS. If CORS is ever added, restrict it to explicit trusted origins. Local development uses the Vite dev-server proxy to keep the same origin.
+
+Do not store web session credentials in localStorage or sessionStorage.
+
+### 2.2 Mobile (React Native CLI)
+
+1. Client sends credentials over HTTPS.
+2. Backend verifies the password and creates a server-side session.
+3. Backend returns the opaque token in the login response body.
+4. Mobile stores the token using platform secure storage backed by Android Keystore / iOS Keychain.
+5. Protected requests include `Authorization: Bearer <opaque-token>`.
+6. Logout revokes the session server-side and clears the local secure-storage value.
+
+Do not store the session token in ordinary AsyncStorage, embed it in a URL, or write it to logs. The app must not assume that Bearer tokens are JWTs.
+
+## 3. Shared session authority
+
+Proposed `sessions` fields:
+
+- `id` UUID.
+- `user_id` FK.
+- `token_hash`.
+- `client_type` (`web`, `android`, `ios`).
+- Optional safe `device_name`.
+- `created_at`, `last_activity_at`, `expires_at`, `revoked_at`.
+
+For each protected request:
+
+1. Extract the credential from the approved transport.
+2. Hash the presented opaque token using the selected secure token-hashing approach.
+3. Find the matching session.
+4. Reject missing, expired, revoked, or malformed sessions.
+5. Confirm the owning user is active and not soft-deleted.
+6. Attach trusted user/session identity to the request context.
+7. Apply authorization for the requested operation.
+
+Store only token hashes. Use a cryptographically secure random generator for token creation. Do not invent cryptographic primitives.
+
+## 4. Login and logout
+
+Candidate routes:
+
+- `POST /api/v1/auth/login`
+- `POST /api/v1/auth/logout`
+- `GET /api/v1/auth/me`
+
+The login request body carries `client_type` with the value `web`, `android`, or `ios`. An omitted value means `web`. This field only selects how the credential is delivered and grants no authority.
+
+The login response must differ by client transport only where necessary: web sets the HttpOnly cookie; mobile receives the opaque token in the response body. Both should expose the same safe user identity fields and session metadata.
+
+`GET /api/v1/auth/me` returns session state: identity, role, and `must_change_password`. `GET /api/v1/profile` returns the data used by the Settings form.
+
+Logout must revoke the current session in PostgreSQL. A client-only logout is insufficient. The web client also expires/clears its cookie; mobile deletes its secure-storage token.
+
+## 5. Password handling
+
+- Hash passwords using Argon2id with a maintained implementation and reviewed parameters. `Bun.password` is the planned implementation because the API runs on Bun.
+- Never store or log plaintext passwords.
+- Verify current password for authenticated password change.
+- User-chosen passwords have a minimum length of 12 characters. The backend also sets a maximum length as an input bound, and the web client uses the same limits.
+- Newly provisioned Member accounts set `must_change_password = true`.
+- Temporary passwords expire 24 hours after creation. An expired temporary password fails with the same generic login error. The Master then deactivates the account and creates it again, because a separate reissue action is out of scope.
+- Member must complete password change before normal protected application use. Only the minimal endpoints needed to complete that flow may be available while the flag is set: read session state, change password, and logout.
+- A successful password change revokes all other sessions of that user. The current session stays active.
+
+### 5.1 First-login password change on the web
+
+1. Member signs in with the temporary password at `/login`.
+2. The backend creates a session and reports `must_change_password = true`.
+3. The web client stays on `/login` and shows a required overlay that cannot be dismissed. It contains temporary password, new password, and confirmation fields, plus a sign-out action.
+4. No protected page or data loads behind the overlay.
+5. After the backend confirms the change, the flag is cleared and the client enters the application.
+
+The backend gate is the security boundary; the overlay is only the user interface. This form has no Figma design yet, so it follows the existing auth styling.
+
+## 6. Remember me and session lifetime
+
+The existing web UI contains a Remember me checkbox. It must not be implemented by storing passwords or raw tokens in browser storage.
+
+| Policy | Decision |
+|---|---|
+| Session without Remember me | 7 days from login |
+| Session with Remember me | 30 days from login |
+| Idle timeout | None |
+| Concurrent sessions | Allowed on multiple devices, with no session limit |
+
+The mobile login screen is not designed yet, so its Remember me behavior is decided with that screen.
+
+## 7. Recovery
+
+Password recovery requires:
+- Request code.
+- Verify code.
+- Reset password with a short-lived recovery grant or equivalent.
+- Enumeration-safe request responses.
+- Rate limit, expiry, attempt limit, resend cooldown, one-time use, and challenge invalidation.
+
+Recovery email is sent by Resend through its HTTP API from the backend, so no SMTP port is required on the VPS. `RESEND_API_KEY` stays in server environment configuration only. The sender address uses the domain `mapl.web.id`, verified in Resend.
+
+| Recovery code policy | Decision |
+|---|---|
+| Code lifetime | 10 minutes |
+| Attempt limit | 5 attempts per code, then the user must request a new code |
+| Resend cooldown | 60 seconds |
+
+The recovery request rate limit is TBD. The code must not be stored/logged in plaintext. Recovery is not complete at code verification alone.
+
+## 8. Required security behavior
+
+- HTTPS in production.
+- Explicit CORS allowlist if any cross-origin client is added.
+- CSRF protection for cookie-authenticated state-changing requests.
+- Rate limiting for login and recovery operations.
+- Safe generic authentication errors that do not reveal account existence.
+- No token/password/OTP in logs, URLs, analytics, or client-visible errors.
+- Revoke sessions for deactivated accounts.
+- Test invalid, expired, revoked, and cross-user session cases.
+
+## 9. Open decisions
+
+1. Token rotation strategy.
+2. Recovery request rate limit and the new-password step after code verification.
+3. Remember-me behavior on the mobile login screen.

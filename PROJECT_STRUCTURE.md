@@ -55,8 +55,7 @@ JagaBox/
 │   ├── package.json                   # Current backend dependencies/scripts
 │   └── src/
 │       └── index.ts                   # Current GET / and GET /health scaffold
-│   # Planned later: routes/, services/, plugins/, lib/, types/, tests/
-│   # Planned for Vercel only after adapter/deployment is validated: vercel.json
+│   # Planned later: prisma/, routes/, services/, plugins/, lib/, types/, tests/
 │
 ├── firmware/                          # Planned: embedded code; not created yet
 │   ├── esp32-controller/              # Planned: main ESP32 firmware
@@ -69,12 +68,15 @@ JagaBox/
 │       ├── architecture.md             # System architecture and decisions
 │       ├── data-flow.md                # Conceptual device/API/user flows
 │       ├── database.md                 # Conceptual entities and persistence questions
+│       ├── authentication.md           # Hybrid authentication, session, and password policies
+│       ├── authorization.md            # Master/Member roles and account lifecycle
 │       └── api-contracts.md             # Proposed API operations/contracts
 │
 └── smartsafe-dashboard-handoff/       # Local Figma design handoff for each screen
     ├── README.md                      # How to use the design references
     ├── reference/                     # Visual target screenshots, one *-reference.png per screen
     └── docs/                          # One *-design-handoff.md per screen: layout, content, constraints
+        └── settings-account-design-handoff.md # Accepted Settings / Profile (Account) handoff
 ```
 
 ## Root package and workspace
@@ -87,6 +89,6 @@ The root is the Vite frontend package and declares `api/` as a Bun workspace. Th
 
 ## Current versus planned
 
-**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, four system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence UIs as static design previews with clearly labeled demo data, Login and Forgot Password UIs without a backend connection, and light/dark themes.
+**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, system-design documents including PostgreSQL, hybrid authentication and authorization designs, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence UIs as static design previews with clearly labeled demo data, Login and Forgot Password UIs without a backend connection, Account Settings handoff (Profile tab only), and light/dark themes.
 
-**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, Login and Forgot Password connected to real authentication/recovery, the post-verification new-password screen, Settings, production SPA route fallback, database engine/migrations, authentication, final API routes beyond smoke tests, notification delivery, evidence storage, firmware code, CI/CD, and verified Vercel deployment. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, Login and Forgot Password connected to real authentication/recovery, Account Settings Profile UI and backend integration, password recovery/reset UI, production SPA route fallback, PostgreSQL connection and Prisma migrations, authentication/session implementation, final API routes beyond smoke tests, notification delivery, evidence storage, firmware code, CI/CD, and verified VPS deployment. Settings Notifications and Device Connection designs remain under revision. Empty planned folders need not be created until work begins.
