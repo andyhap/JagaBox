@@ -40,7 +40,7 @@ Menggunakan brand panel kiri yang sama dengan Login dan form card di kanan. Pane
 - Send verification code memicu operasi request code; tombol ini bukan bagian dari nilai input kode.
 - Kode enam digit tidak boleh dicatat ke log atau tampil dalam URL.
 - UI harus membedakan state idle, sending, request success, invalid code, expired code, rate limit, dan failure bila backend mendukungnya.
-- Setelah code berhasil diverifikasi, flow pengaturan password baru belum dirancang dalam screen ini. Jangan mengklaim recovery selesai sebelum proses reset password aman dirancang dan diimplementasikan.
+- Setelah code berhasil diverifikasi, password baru diisi lewat overlay di `/forgot-password` dengan field New password dan Confirm password. Overlay ini belum punya desain Figma, jadi mengikuti gaya auth yang ada. Setelah berhasil, semua session akun dicabut dan pengguna kembali ke `/login`. Jangan mengklaim recovery selesai sebelum proses ini diimplementasikan.
 - Hindari mengungkap apakah alamat email terdaftar melalui perbedaan pesan yang sensitif.
 
 ## 4. Integrasi

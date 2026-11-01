@@ -79,6 +79,35 @@ export function UserIcon({ className }: IconProps) {
   )
 }
 
+export function BellIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <path
+        d="M3.5 11.25c.75-.75 1-1.75 1-3V7a3.5 3.5 0 0 1 7 0v1.25c0 1.25.25 2.25 1 3h-9Z"
+        stroke="currentColor"
+        strokeWidth="1"
+        strokeLinejoin="round"
+      />
+      <path d="M6.75 13.25a1.35 1.35 0 0 0 2.5 0" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function ChipIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <rect x="4" y="4" width="8" height="8" rx="1" stroke="currentColor" strokeWidth="1" />
+      <rect x="6.5" y="6.5" width="3" height="3" stroke="currentColor" strokeWidth="1" />
+      <path
+        d="M6 1.75V4M8 1.75V4M10 1.75V4M6 12v2.25M8 12v2.25M10 12v2.25M1.75 6H4M1.75 8H4M1.75 10H4M12 6h2.25M12 8h2.25M12 10h2.25"
+        stroke="currentColor"
+        strokeWidth="1"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 export function CodeIcon({ className }: IconProps) {
   return (
     <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>

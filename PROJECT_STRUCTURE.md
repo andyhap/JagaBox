@@ -29,7 +29,7 @@ JagaBox/
 │   ├── index.css                      # Global styles, light/dark tokens, theme transition, viewport scaling
 │   ├── main.tsx                       # React entry point
 │   ├── components/                    # Shared reusable UI components
-│   │   ├── ui/                        # Icons, banner, metric cards, filter controls, pagination, theme toggle
+│   │   ├── ui/                        # Icons, banner, metric cards, filter controls, pagination, modal, theme toggle
 │   │   └── layout/                    # Sidebar, page header, shared Page.css (incl. buttons)
 │   ├── lib/
 │   │   ├── router.ts                  # Minimal History API router (no dependency)
@@ -44,10 +44,9 @@ JagaBox/
 │       ├── monitoring/                # Route "/monitoring"
 │       ├── alerts/                    # Route "/alerts-events" (filters + *.test.ts)
 │       ├── camera/                    # Route "/camera-evidence" (filters + *.test.ts)
+│       ├── settings/                  # Route "/settings", Profile tab (UI only, no backend yet; validation + *.test.ts)
 │       └── auth/                      # Routes "/login", "/forgot-password" (UI only, no backend yet; validation + *.test.ts)
 │   # Planned as features are implemented:
-│   # ├── features/
-│   # │   └── settings/
 │   # ├── lib/api/                      # API client
 │   # └── types/                        # Shared frontend types
 │
@@ -91,4 +90,4 @@ The root is the Vite frontend package and declares `api/` as a Bun workspace. Th
 
 **Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, system-design documents including PostgreSQL, hybrid authentication and authorization designs, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence UIs as static design previews with clearly labeled demo data, Login and Forgot Password UIs without a backend connection, Account Settings handoff (Profile tab only), and light/dark themes.
 
-**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, Login and Forgot Password connected to real authentication/recovery, Account Settings Profile UI and backend integration, password recovery/reset UI, production SPA route fallback, PostgreSQL connection and Prisma migrations, authentication/session implementation, final API routes beyond smoke tests, notification delivery, evidence storage, firmware code, CI/CD, and verified VPS deployment. Settings Notifications and Device Connection designs remain under revision. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, Login and Forgot Password connected to real authentication/recovery, Account Settings Profile backend integration, the new-password overlay for recovery, production SPA route fallback, PostgreSQL connection and Prisma migrations, authentication/session implementation, final API routes beyond smoke tests, notification delivery, evidence storage, firmware code, CI/CD, and verified VPS deployment. Settings Notifications and Device Connection designs remain under revision. Empty planned folders need not be created until work begins.

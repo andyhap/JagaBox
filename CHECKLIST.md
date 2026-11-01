@@ -28,7 +28,7 @@ Terakhir diperbarui: **1 Nov 2026** · status untuk branch `main`. Riwayat commi
 
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
-| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + UI Login & Forgot Password + navigasi + animasi + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, halaman Login & Forgot Password | Login & pemulihan password ke backend, layar password baru, Settings, koneksi ke API nyata |
+| Frontend | 5 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile) + UI Login & Forgot Password + navigasi + animasi + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, halaman Login, Forgot Password, dan Settings | Login, Settings, & pemulihan password ke backend, overlay password baru, koneksi ke API nyata |
 | Backend | Scaffold `GET /` dan `GET /health` | Menjalankan API lokal | **Semua fitur** — fitur akun siap dikerjakan setelah PostgreSQL lokal terpasang |
 | Tim | Keputusan akun, session, dan hosting (1 Nov 2026) | — | Pemulihan password + keputusan P0/P1 lainnya |
 
@@ -66,8 +66,7 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
 **Komponen bersama** (`src/components`, `src/lib`)
 
 - [x] Sidebar: highlight yang meluncur antar menu + ikon titik → lingkaran ungu dengan belah ketupat.
-- [x] Menu yang belum punya halaman (Settings) tetap tampil, nonaktif.
-- [x] `PageHeader`, `PreviewBanner`, `MetricCard`/`MetricGrid`, tombol `.button`.
+- [x] `PageHeader`, `PreviewBanner`, `MetricCard`/`MetricGrid`, tombol `.button`, `Modal` (berbasis `<dialog>` native).
 - [x] `FilterControls` (search, select, Clear filters) dan `Pagination`.
 - [x] Helper: rentang tanggal relatif, pagination, format waktu WIB, metrik demo bersama.
 
@@ -98,10 +97,19 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
   - [x] Teks Figma yang menyebut Laravel diganti netral: "Verification and password recovery will be connected to the backend."
   - [x] Dark mode lewat token, animasi masuk, layout bertumpuk di < 1024px; di < 640px tombol *Send* turun ke bawah input kode.
   - File: `src/features/auth/ForgotPasswordPage.tsx`, `forgotPasswordForm.ts` (+ tes), `AuthBrand.tsx`, `Auth.css` (gaya bersama Login & Forgot Password, dulu `Login.css`), ikon `UserIcon`/`CodeIcon`/`ArrowLeftIcon`, route di `src/App.tsx`.
+- [x] **Settings / Profile** (UI saja, data contoh, `/settings`) — sesuai `settings-account-design-handoff.md`:
+  - [x] Tab Profile aktif; Notifications dan Device connection tampil tetapi nonaktif.
+  - [x] Profile information: nama bisa diedit Master, hanya-baca untuk Member; email hanya-baca untuk semua role; *Save profile* aktif hanya jika ada perubahan.
+  - [x] Manage accounts: daftar akun contoh, role tertulis sebagai teks, *Remove* hanya pada Member. Card disembunyikan untuk Member.
+  - [x] Modal Add account, Remove account, dan Change password: bisa dipakai keyboard, Esc menutup modal, fokus kembali ke tombol pembuka.
+  - [x] Validasi di UI: nama, email, password minimal 12 karakter, konfirmasi harus sama.
+  - [x] Tidak mengklaim berhasil: semua aksi menampilkan pesan belum terhubung dan tidak mengubah data contoh. Tidak ada password sementara palsu.
+  - [x] Teks Laravel diganti netral. Banner memakai kalimat "will be connected" sampai backend benar-benar terhubung.
+  - File: `src/features/settings/`, `src/components/ui/Modal.tsx`, ikon `BellIcon`/`ChipIcon`, tombol `.button--secondary`/`--danger`/`--danger-soft`, token `--color-danger`.
 
 **Tes otomatis**
 
-- [x] `bun run test` — 24 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login & forgot password).
+- [x] `bun run test` — 34 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login, forgot password, dan Settings).
 
 ### 2.2 Perbaikan yang sudah dilakukan
 
@@ -180,12 +188,12 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 - [ ] **Login ke backend** — UI sudah ada (lihat 2.1). Implementasikan `POST /api/v1/auth/login`, state loading/gagal/rate-limit, dan proteksi route. *Remember me* memilih session 30 hari; tanpa centang 7 hari.
 - [ ] **Overlay wajib ganti password** di `/login` untuk login pertama Member: tidak bisa ditutup dan belum ada desain Figma (lihat `authentication.md` bagian 5.1).
 - [ ] Jalan masuk ke `/login` (mis. tombol Sign out / redirect saat belum login) — tergantung auth.
-- [ ] **Forgot Password ke backend** — UI sudah ada (lihat 2.1). Email dikirim lewat Resend dari `mapl.web.id`. Kode berlaku 10 menit, maksimal 5 percobaan, kirim ulang setelah 60 detik. ⏸️ Butuh nilai rate limit — lihat 4.1 #8 — dan endpoint `request-code` / `verify-code`. Setelah itu:
+- [ ] **Forgot Password ke backend** — UI sudah ada (lihat 2.1). Email dikirim lewat Resend dari `no-reply@mapl.web.id`. Kode berlaku 10 menit, maksimal 5 percobaan, kirim ulang setelah 60 detik, dan maksimal 5 permintaan per jam per email dan per IP (lihat 4.1 #8). Butuh endpoint `request-code` / `verify-code`. Setelah itu:
   - [ ] State UI dari respons API: idle, sending, terkirim, kode salah, kode kedaluwarsa, rate limit, gagal.
   - [ ] Respons *Send* yang sama untuk email terdaftar maupun tidak (enumeration-safe).
   - [ ] Cooldown pada tombol *Send* sesuai kebijakan yang disepakati.
-- [ ] **Layar password baru** setelah kode terverifikasi — ⏸️ belum dirancang di Figma (lihat 4.1 #8, architecture P0 #6). Recovery belum boleh dianggap selesai sebelum layar ini dan endpoint `reset` ada.
-- [ ] **Settings / Profile (Account)** — referensi desain sudah tersedia dan handoff dibuat di `smartsafe-dashboard-handoff/docs/settings-account-design-handoff.md`; implementasi frontend/backend belum dikerjakan. Add account dan Change password berupa modal, tanpa pindah halaman.
+- [ ] **Overlay password baru** di `/forgot-password` setelah kode terverifikasi: field New password dan Confirm password, belum ada desain Figma (lihat `authentication.md` bagian 7.1). Setelah berhasil, semua session akun dicabut dan pengguna kembali ke `/login`. Recovery belum boleh dianggap selesai sebelum overlay ini dan endpoint `reset` ada.
+- [ ] **Settings / Profile ke backend** — UI sudah ada (lihat 2.1). Hubungkan profil, daftar akun, Add account (termasuk tampilan password sementara satu kali), Remove, Change password, dan Sign out ke API. Ganti data contoh dengan data pengguna yang login.
 - [ ] **Settings / Notifications dan Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
 - [ ] Halaman 404 (sekarang path tak dikenal menampilkan Dashboard).
 - [ ] API client (`src/lib/api/`) dan tipe bersama — setelah kontrak API disepakati.
@@ -253,7 +261,7 @@ Bisa dimulai setelah PostgreSQL lokal terpasang:
 |---|---|---|
 | Auth | `POST /api/v1/auth/login`, `logout`, `GET /me` | PostgreSQL lokal dan setup Prisma |
 | Kelola akun master/member | `GET`/`POST /api/v1/accounts`, `DELETE /api/v1/accounts/{id}` | PostgreSQL lokal dan setup Prisma |
-| Pemulihan password | `request-code`, `verify-code`, `reset` | Nilai rate limit, langkah password baru setelah kode terverifikasi |
+| Pemulihan password | `request-code`, `verify-code`, `reset` | PostgreSQL lokal, setup Prisma, dan `RESEND_API_KEY` di server |
 | Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Database, katalog event |
 | Ingest perangkat | `/api/v1/device/telemetry`, `events`, `evidence` | Protokol & autentikasi perangkat |
 | Notifikasi | `/api/v1/settings/notifications/...` | Katalog event, penyimpanan secret |
@@ -276,7 +284,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 | 5 | Penghapusan Member | Soft delete / deactivate; pertahankan riwayat dan audit yang diperlukan. | **CONFIRMED** |
 | 6 | Hak akses Member | Read-only. Tidak dapat mengelola akun, mengubah konfigurasi, atau mengubah nama dan email. Boleh mengganti password sendiri kapan saja. | **CONFIRMED** |
 | 7 | Email unik | Unik di antara akun aktif, jadi email akun nonaktif bisa dipakai lagi. Email hanya-baca sampai ada proses verifikasi. | **CONFIRMED** |
-| 8 | Pemulihan password | **CONFIRMED:** Resend lewat HTTP API dari `mapl.web.id`; kode berlaku 10 menit, 5 percobaan, kirim ulang setelah 60 detik. Rate limit dan langkah password baru masih TBD. | ⏸️ Sebagian TBD |
+| 8 | Pemulihan password | Resend lewat HTTP API dari `no-reply@mapl.web.id`. Kode berlaku 10 menit, 5 percobaan, kirim ulang setelah 60 detik. Maksimal 5 permintaan per jam per email dan per IP. Password baru diisi lewat overlay di `/forgot-password`, lalu semua session dicabut dan pengguna kembali ke `/login`. Masa berlaku recovery grant dan pemulihan untuk akun berpassword sementara masih terbuka. | **CONFIRMED** |
 | 9 | Session | 7 hari, atau 30 hari dengan Remember me, tanpa idle timeout. Login multi-perangkat boleh. Ganti password mencabut session lain. | **CONFIRMED** |
 | 10 | Password | Minimal 12 karakter. | **CONFIRMED** |
 | 11 | Cookie dan CSRF | `SameSite=Lax`, ditambah token CSRF di header. | **CONFIRMED** |

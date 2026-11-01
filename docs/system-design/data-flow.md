@@ -146,10 +146,14 @@ The current frontend at `/login` validates input locally, sends no request, and 
 
 1. User supplies full name and registered email.
 2. User clicks `Send verification code`, which shares the same visual field/container as the six-digit verification code input.
-3. Backend sends a verification code through Resend from `mapl.web.id` and applies enumeration-safe responses, a rate limit, a 60-second resend cooldown, a 10-minute expiry, and a limit of 5 attempts. The rate limit value is TBD.
+3. Backend sends a verification code through Resend from `no-reply@mapl.web.id` and applies enumeration-safe responses, a limit of 5 requests per hour per email and per IP, a 60-second resend cooldown, a 10-minute expiry, and a limit of 5 attempts.
 4. User enters the received six-digit code and clicks Verify.
-5. Backend verifies the code and returns a result.
-6. **Post-verification new-password step is not yet designed/confirmed.** Do not declare recovery complete until the team defines and implements the reset-password step.
+5. Backend verifies the code and returns a short-lived, one-time recovery grant.
+6. The client stays on `/forgot-password` and shows an overlay with new password and confirmation fields.
+7. Backend updates the password with the grant, revokes all sessions of that user, and creates no new session.
+8. Client redirects to `/login`.
+
+Recovery is not complete until step 7 succeeds. The overlay has no Figma design yet. See [`authentication.md`](./authentication.md) section 7.1.
 
 The frontend must display requested/sent/invalid/expired/rate-limited/failure states based on backend responses. Never log or expose the verification code.
 
@@ -180,7 +184,7 @@ flowchart TD
 - The first Master is created by a one-time protected CLI command.
 - The server generates each temporary password and returns it once to the Master, who hands it to the Member. It expires after 24 hours.
 - A hidden/disabled Remove button is not an authorization boundary. The Elysia backend must authorize the actor and target account server-side.
-- The Figma design shows sample rows; no account is created or deleted merely by interacting with it. Settings / Profile is not implemented in the frontend yet.
+- The Figma design shows sample rows; no account is created or deleted merely by interacting with it. The frontend at `/settings` uses sample data and sends no request.
 
 ## 8. Device registration and connection flow
 

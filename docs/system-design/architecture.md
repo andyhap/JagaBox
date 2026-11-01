@@ -34,7 +34,7 @@ The repository uses this layout by design:
 - `docs/`: shared engineering guidance and these project-specific system-design documents.
 - `AGENTS.md`: the single shared coding-agent instruction file.
 
-The frontend implements the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Login, and Forgot Password screens, with light and dark themes. Their data is static, labeled sample data; no screen calls the API yet. Login and Forgot Password validate input locally and state that the backend is not connected. Settings screens are not implemented.
+The frontend implements the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile, Login, and Forgot Password screens, with light and dark themes. Their data is static, labeled sample data; no screen calls the API yet. Login, Forgot Password, and Settings validate input locally and state that the backend is not connected. Settings / Notifications and Device Connection are not implemented.
 
 The current API scaffold implements only `GET /` and `GET /health` in `api/src/index.ts`. The remaining API routes, persistence, authentication, notifications, device communication, and evidence storage are not implemented merely because they appear in this design.
 
@@ -151,7 +151,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 | Live updates | Polling/SSE/WebSocket not selected | TBD |
 | Hosting / deployment | One VPS for the web, API, and PostgreSQL; one domain with the web at `/` and the API at `/api` behind a reverse proxy | CONFIRMED direction, not deployed; domain name, reverse-proxy software, process manager, HTTPS certificate, and backups still need decisions |
 | Evidence storage | Private object storage/bucket is a candidate | TBD |
-| Email service for password recovery | Resend, called through its HTTP API from the backend | CONFIRMED by project owner; sends from the verified domain `mapl.web.id`; recovery code policy is in [`authentication.md`](./authentication.md) |
+| Email service for password recovery | Resend, called through its HTTP API from the backend | CONFIRMED by project owner; sends from `no-reply@mapl.web.id` on the verified domain; recovery policy is in [`authentication.md`](./authentication.md) |
 
 The initial Vite SPA decision avoids introducing a separate Next.js runtime without an established need. It does not guarantee low memory usage by itself; charting libraries, polling frequency, bundle size, and retained data still need to be controlled.
 
@@ -232,12 +232,12 @@ The primary consolidated design page is `04 Dashboard Desktop`. Supporting pages
 | Frame/page | Intended content | Implementation status |
 |---|---|---|
 | `Login / Desktop — 1440` | Email/password sign-in; Remember me; Forgot password; Sign in | Frontend UI at `/login`, no backend connection; Bun + Elysia authentication TBD |
-| `Forgot Password / Desktop — 1440` | Name, registered email, verification-code input with `Send verification code` inside the same field, Verify, Back to Sign in | Frontend UI at `/forgot-password`, no backend connection; email/OTP and the post-verification new-password step TBD |
+| `Forgot Password / Desktop — 1440` | Name, registered email, verification-code input with `Send verification code` inside the same field, Verify, Back to Sign in | Frontend UI at `/forgot-password`, no backend connection; the new-password overlay after verification is confirmed but has no design yet |
 | `Dashboard / Desktop — 1440` | Door/security overview, key sensor summaries, recent events, camera evidence where available | Frontend UI at `/`; sample metrics are not live data |
 | `Monitoring / Desktop — 1440` | Sensor charts/readings, device health, actuator status | Frontend UI at `/monitoring`; sample chart/readings are illustrative |
 | `Alerts & Events / Desktop — 1440` | Timestamped event log, source/severity, search/sort/filter | Frontend UI at `/alerts-events`; search, filters, and pagination work on sample rows; backend TBD |
 | `Camera & Evidence / Desktop — 1440` | Evidence gallery, timestamp, trigger, upload status, related event | Frontend UI at `/camera-evidence`; thumbnails are illustrative until real camera uploads exist |
-| `Settings / Profile / Desktop - 1440` | Profile, account security, master/member account list, Add account, Remove member | Reference accepted for Account scope; implementation handoff: `settings-account-design-handoff.md`; backend not implemented |
+| `Settings / Profile / Desktop - 1440` | Profile, account security, master/member account list, Add account, Remove member | Frontend UI at `/settings` with sample data; handoff: `settings-account-design-handoff.md`; backend not implemented |
 | `Settings / Notifications / Desktop - 1440` | Telegram/Discord setup and event-to-channel routing | Figma design only, under revision; server integration and delivery status TBD |
 | `Settings / Device Connection / Desktop - 1440` | ESP32/ESP32-CAM status, registration/setup, endpoint/heartbeat placeholder | Figma design only, under revision; transport and enrollment TBD |
 
@@ -272,7 +272,6 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 3. Clarify the note `SHT31 125°C`.
 4. Decide whether the solenoid has feedback proving the actual lock state.
 5. Define the camera trigger policy and evidence-access requirements.
-6. Define the post-OTP screen/process where the user sets a new password.
 
 ### Priority P1 — end-to-end implementation
 
@@ -282,8 +281,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 4. Set up the VPS deployment, including the domain, HTTPS, reverse proxy, API process manager, environment variables, Prisma production migrations, SPA route fallback, and production behavior.
 5. Account decisions are confirmed in [`authentication.md`](./authentication.md) and [`authorization.md`](./authorization.md). Remaining account items are listed in their open-decisions sections.
 6. Telegram/Discord credentials, event routing catalogue, message format, retries, and delivery status.
-7. Recovery request rate limit, which remains TBD.
-8. Image storage provider, object key structure, size limits, retention, private access, and signed URLs.
+7. Image storage provider, object key structure, size limits, retention, private access, and signed URLs.
 
 ## 10. Change control
 

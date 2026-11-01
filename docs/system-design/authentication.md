@@ -2,9 +2,9 @@
 
 ## Status
 
-**CONFIRMED:** PostgreSQL accessed through Prisma, Bun + Elysia backend, hybrid Web/Mobile authentication, server-side sessions, opaque random session tokens, session lifetime, multi-device sessions, password policy, cookie and CSRF approach, and the first-login flow. Decisions from 1 Nov 2026 are recorded in the sections below.
+**CONFIRMED:** PostgreSQL accessed through Prisma, Bun + Elysia backend, hybrid Web/Mobile authentication, server-side sessions, opaque random session tokens, session lifetime, multi-device sessions, password policy, cookie and CSRF approach, the first-login flow, and the password recovery flow. Decisions from 1 Nov 2026 are recorded in the sections below.
 
-**TBD:** token rotation and the recovery request rate limit. Session tokens are not rotated unless a later decision adds it.
+**TBD:** token rotation. Session tokens are not rotated unless a later decision adds it.
 
 ## 1. Goals
 
@@ -121,19 +121,30 @@ The mobile login screen is not designed yet, so its Remember me behavior is deci
 Password recovery requires:
 - Request code.
 - Verify code.
-- Reset password with a short-lived recovery grant or equivalent.
+- Reset password with a short-lived, one-time recovery grant issued after the code is verified.
 - Enumeration-safe request responses.
 - Rate limit, expiry, attempt limit, resend cooldown, one-time use, and challenge invalidation.
 
-Recovery email is sent by Resend through its HTTP API from the backend, so no SMTP port is required on the VPS. `RESEND_API_KEY` stays in server environment configuration only. The sender address uses the domain `mapl.web.id`, verified in Resend.
+Recovery email is sent by Resend through its HTTP API from the backend, so no SMTP port is required on the VPS. `RESEND_API_KEY` stays in server environment configuration only. The sender address is `no-reply@mapl.web.id`, on the domain verified in Resend.
 
 | Recovery code policy | Decision |
 |---|---|
 | Code lifetime | 10 minutes |
 | Attempt limit | 5 attempts per code, then the user must request a new code |
 | Resend cooldown | 60 seconds |
+| Request rate limit | 5 code requests per hour, per email and per IP address |
 
-The recovery request rate limit is TBD. The code must not be stored/logged in plaintext. Recovery is not complete at code verification alone.
+The rate limit counts every request, whether or not the email is registered, so a `429` does not reveal account existence. Behind the reverse proxy, the client IP is taken only from a header set by that trusted proxy. The code must not be stored/logged in plaintext. Recovery is not complete at code verification alone.
+
+### 7.1 New-password step on the web
+
+1. After the code is verified, the client stays on `/forgot-password` and shows an overlay with new password and confirmation fields.
+2. The new password follows the policy in section 5. The client keeps the recovery grant in memory only, never in a URL or browser storage.
+3. The client sends the new password and grant to the reset endpoint.
+4. The backend updates the password, revokes all sessions of that user, and invalidates the grant and challenge. It does not create a new session.
+5. The client redirects to `/login`.
+
+All sessions are revoked, unlike an authenticated password change, because recovery may mean someone else is using the account. This overlay has no Figma design yet, so it follows the existing auth styling.
 
 ## 8. Required security behavior
 
@@ -149,5 +160,6 @@ The recovery request rate limit is TBD. The code must not be stored/logged in pl
 ## 9. Open decisions
 
 1. Token rotation strategy.
-2. Recovery request rate limit and the new-password step after code verification.
-3. Remember-me behavior on the mobile login screen.
+2. Remember-me behavior on the mobile login screen.
+3. Recovery grant lifetime.
+4. Whether recovery is allowed for a Member who still has a temporary password, including an expired one.

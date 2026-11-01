@@ -45,13 +45,15 @@ Additional contract coverage: proposed profile read/update and change-password e
 - Member can change their own password at any time, but cannot edit their name or email.
 - Change password is a modal in Settings. The required first-login form is an overlay on `/login`.
 - Login uses `client_type`; `/auth/me` holds session state and `/profile` holds form data.
-- Recovery email provider: Resend, called through its HTTP API from the backend, sending from `mapl.web.id`.
+- Recovery email provider: Resend, called through its HTTP API from the backend, sending from `no-reply@mapl.web.id`.
 - Recovery code: 10-minute lifetime, 5 attempts, 60-second resend cooldown.
+- Recovery request rate limit: 5 per hour, per email and per IP.
+- New-password step: overlay on `/forgot-password`. A completed reset revokes all sessions and returns the user to `/login`.
 
 ## Explicitly left unresolved
 - PostgreSQL version, backups, domain name, reverse-proxy software, and API process manager.
 - Token rotation.
-- Recovery request rate limit and the new-password step after code verification.
+- Recovery grant lifetime and recovery for a Member who still has a temporary password.
 - Email-change verification flow and Member reactivation.
 - Settings Notifications and Device Connection designs.
 - All previously TBD IoT/device/firmware/notification/evidence/deployment decisions.

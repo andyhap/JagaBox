@@ -38,7 +38,6 @@ Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow
 - Which high-frequency readings need durable history versus latest-state storage.
 - Event/alert separation and exact catalogue/severity vocabulary.
 - Session token rotation.
-- Recovery request rate limit. The email provider is Resend, and the code lifetime is 10 minutes.
 - Evidence storage provider, retention, object key, signed URL/access policy, size limits.
 - Notification delivery attempts/history and audit requirements.
 - Device heartbeat retention and sensor sampling/retention schedules.
@@ -136,7 +135,7 @@ Conceptual fields:
 - `created_at`, `expires_at`, `attempt_count`, `used_at`, and a status/revocation marker if useful.
 - Optional delivery correlation/provider status without storing the code in logs.
 
-Confirmed: the code lasts 10 minutes, allows 5 attempts, and has a 60-second resend cooldown. Policy TBD: rate limit, invalidation rules, enumeration-safe response, and the reset-password operation after verification. Do not assume a verified code alone means the password is changed.
+Confirmed: the code lasts 10 minutes, allows 5 attempts, and has a 60-second resend cooldown. Requests are limited to 5 per hour, per email and per IP. This limit also covers unregistered emails, so it cannot rely on this table alone. A successful reset uses a one-time recovery grant and revokes all sessions of that user. TBD: invalidation rules, grant storage, and the enumeration-safe response body. Do not assume a verified code alone means the password is changed.
 
 ### 2.3 `Device`
 
@@ -277,7 +276,6 @@ These are design recommendations to review after the DB engine and query pattern
 3. What is the canonical event catalogue and which fields must every event contain?
 4. Are Alert and Event different persisted entities or two views of the same event model?
 5. What retention/audit rules apply to deactivated Member accounts and their historical records?
-6. What is the recovery request rate limit?
-7. Where are evidence files stored, with which privacy/retention/size rules?
-8. Are notification deliveries and device heartbeat histories persisted, and for how long?
-9. Which physical/access events are logged and how are credential identifiers minimized?
+6. Where are evidence files stored, with which privacy/retention/size rules?
+7. Are notification deliveries and device heartbeat histories persisted, and for how long?
+8. Which physical/access events are logged and how are credential identifiers minimized?

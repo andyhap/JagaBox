@@ -2,7 +2,7 @@
 
 SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button access, door, movement, and temperature/humidity sensing, local alarm outputs, and a separate ESP32-CAM for photo evidence. This repository holds the web dashboard, the backend API, and the project's design documentation.
 
-> **Status:** frontend design preview. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Login, and Forgot Password screens exist, with dark and light themes. Settings / Profile (Account) has an accepted reference and a design handoff, but is not implemented yet. Settings / Notifications and Device Connection remain under design revision. PostgreSQL with Prisma and hybrid Web/Mobile authentication are selected, but database migrations, authentication, account management, device communication, notifications, and evidence storage are not implemented. Sensor values, events, and evidence shown in the UI are illustrative placeholders, not live device data.
+> **Status:** frontend design preview. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Login, and Forgot Password screens exist, with dark and light themes. Settings / Notifications and Device Connection remain under design revision. PostgreSQL with Prisma and hybrid Web/Mobile authentication are selected, but database migrations, authentication, account management, device communication, notifications, and evidence storage are not implemented. Sensor values, events, evidence, and accounts shown in the UI are illustrative placeholders, not live data.
 
 ## Stack
 
@@ -46,7 +46,7 @@ bun run preview  # preview the production build
 | `/camera-evidence` | Camera & Evidence |
 | `/login` | Login (UI only; not linked from the app yet) |
 | `/forgot-password` | Forgot Password (UI only) |
-| Settings / Profile | Account Settings (handoff documented; UI not implemented) |
+| Settings / Profile | Account Settings (frontend preview at `/settings`, no backend yet) |
 
 Client-side routes need a production fallback to `index.html`. This is not configured yet.
 

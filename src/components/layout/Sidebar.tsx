@@ -21,7 +21,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
   },
   {
     title: 'System',
-    items: [{ label: 'Settings' }],
+    items: [{ label: 'Settings', path: '/settings' }],
   },
 ]
 

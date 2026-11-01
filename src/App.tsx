@@ -7,6 +7,7 @@ import { LoginPage } from './features/auth/LoginPage'
 import { CameraEvidencePage } from './features/camera/CameraEvidencePage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { MonitoringPage } from './features/monitoring/MonitoringPage'
+import { SettingsPage } from './features/settings/SettingsPage'
 import { useCurrentPath } from './lib/router'
 import './App.css'
 
@@ -22,6 +23,7 @@ const routes: Record<string, Route> = {
   '/monitoring': { title: 'Monitoring', Page: MonitoringPage },
   '/alerts-events': { title: 'Alerts & Events', Page: AlertsEventsPage },
   '/camera-evidence': { title: 'Camera & Evidence', Page: CameraEvidencePage },
+  '/settings': { title: 'Settings', Page: SettingsPage },
   '/login': { title: 'Sign in', Page: LoginPage, standalone: true },
   '/forgot-password': { title: 'Forgot password', Page: ForgotPasswordPage, standalone: true },
 }

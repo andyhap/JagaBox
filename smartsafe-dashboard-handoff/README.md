@@ -1,6 +1,6 @@
 # SmartSafe Dashboard — Screen Handoff
 
-Folder ini berisi dokumentasi Markdown dan screenshot acuan untuk **frame web SmartSafe**. Enam frame utama sudah diimplementasikan sebagai UI frontend; Settings / Profile (Account) kini memiliki handoff khusus tetapi UI-nya belum diimplementasikan. Settings / Notifications dan Device Connection masih direvisi dan sengaja tidak dibuatkan handoff.
+Folder ini berisi dokumentasi Markdown dan screenshot acuan untuk **frame web SmartSafe**. Enam frame utama dan Settings / Profile (Account) sudah diimplementasikan sebagai UI frontend dengan data contoh. Settings / Notifications dan Device Connection masih direvisi dan sengaja tidak dibuatkan handoff.
 
 ## Struktur
 

@@ -1,6 +1,6 @@
 # SmartSafe API Contracts
 
-**Status:** API outline and candidate routes only. Except for the two local smoke-test routes noted below, routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport, the recovery rate limit, and final deployment configuration remain TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
+**Status:** API outline and candidate routes only. Except for the two local smoke-test routes noted below, routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport and final deployment configuration remain TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
 
 Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-flow.md), [`database.md`](./database.md), [`authentication.md`](./authentication.md), and [`authorization.md`](./authorization.md).
 
@@ -113,7 +113,7 @@ These operations support the accepted Settings / Profile (Account) handoff. The 
 | `PATCH` | `/api/v1/profile` | Update the authenticated user's name | Master only; validate name; email is read-only until a verification flow exists; never accept user ID/role as authority from the client |
 | `POST` | `/api/v1/profile/change-password` | Change the authenticated user's password | Master and Member; require current or temporary password, validate new password (minimum 12 characters) and confirmation, hash with Argon2id; revoke all other sessions of that user and keep the current one |
 
-The accepted Account Settings reference includes profile information, Manage accounts, and Account security. The visual handoff is `smartsafe-dashboard-handoff/docs/settings-account-design-handoff.md`. This does not mean these endpoints or the Settings UI are implemented.
+The accepted Account Settings reference includes profile information, Manage accounts, and Account security. The visual handoff is `smartsafe-dashboard-handoff/docs/settings-account-design-handoff.md`. The Settings UI exists with sample data, but these endpoints are not implemented.
 
 ## 5. Authentication and password recovery (PROPOSAL)
 
@@ -145,15 +145,15 @@ The authentication architecture is **CONFIRMED**; the route list below remains a
 | `POST` | `/api/v1/auth/login` | Authenticate a user and create a session | Body includes `client_type` (`web`, `android`, `ios`; omitted means `web`) and Remember me; validate credentials, rate-limit, create server-side session; web response sets HttpOnly cookie; mobile response returns opaque token; response reports `must_change_password` |
 | `POST` | `/api/v1/auth/logout` | Revoke the current session | Identify current session via cookie or Bearer token; apply CSRF protection for cookie-authenticated requests |
 | `GET` | `/api/v1/auth/me` | Return current session state | Return identity, role, `must_change_password`, and the CSRF token for web sessions; profile form data comes from `/api/v1/profile` |
-| `POST` | `/api/v1/auth/password-recovery/request-code` | Request a recovery code | Backend sends through Resend; code expires after 10 minutes; 60-second resend cooldown; rate limit and enumeration-safe response TBD |
-| `POST` | `/api/v1/auth/password-recovery/verify-code` | Verify the six-digit code | 5 attempts per code, 10-minute expiry, one-time use; challenge identity and response body TBD |
-| `POST` | `/api/v1/auth/password-recovery/reset` | Set a new password after successful verification | New-password screen/flow exists as a documentation requirement but still needs a visual design; define a secure short-lived recovery grant or equivalent |
+| `POST` | `/api/v1/auth/password-recovery/request-code` | Request a recovery code | Backend sends through Resend from `no-reply@mapl.web.id`; code expires after 10 minutes; 60-second resend cooldown; 5 requests per hour, per email and per IP; enumeration-safe response body TBD |
+| `POST` | `/api/v1/auth/password-recovery/verify-code` | Verify the six-digit code | 5 attempts per code, 10-minute expiry, one-time use; success returns a short-lived, one-time recovery grant; challenge identity TBD |
+| `POST` | `/api/v1/auth/password-recovery/reset` | Set a new password after successful verification | Called from the new-password overlay on `/forgot-password` with the recovery grant; revokes all sessions of that user, invalidates the grant and challenge, creates no session; the client then redirects to `/login` |
 
 The Login screen's `Remember me` selects the 30-day server-side session; it must not be implemented as storing credentials or a raw token in browser storage.
 
 The Forgot Password UI combines the six-digit code input and `Send verification code` action in one visual field/container. That layout does not imply that the send action is part of the code input payload. Name, email, and code are sent to their appropriate separate operations.
 
-Do not reveal whether an email is registered through visibly different recovery-request responses. Never log or return the code. Do not consider recovery complete until the user can securely set a new password and the recovery grant/challenge is invalidated appropriately. The recovery request rate limit remains TBD.
+Do not reveal whether an email is registered through visibly different recovery-request responses. Never log or return the code. Do not consider recovery complete until the user can securely set a new password and the recovery grant/challenge is invalidated appropriately.
 
 ## 6. Master/member account management (CONFIRMED REQUIREMENTS; ROUTES PROPOSED)
 
