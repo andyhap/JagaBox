@@ -1,0 +1,12 @@
+export const MIN_PASSWORD_LENGTH = 12
+// An input bound, so a huge value cannot tie up the Argon2id hasher.
+export const MAX_PASSWORD_LENGTH = 128
+
+export function passwordError(password: string): string | undefined {
+  if (password.length < MIN_PASSWORD_LENGTH) return `Use at least ${MIN_PASSWORD_LENGTH} characters.`
+  if (password.length > MAX_PASSWORD_LENGTH) return `Use at most ${MAX_PASSWORD_LENGTH} characters.`
+}
+
+export function hashPassword(password: string): Promise<string> {
+  return Bun.password.hash(password, { algorithm: 'argon2id', memoryCost: 65536, timeCost: 2 })
+}

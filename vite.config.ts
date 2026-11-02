@@ -4,4 +4,8 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // Keeps the browser on one origin in development, as the reverse proxy does in production.
+  server: {
+    proxy: { '/api': 'http://127.0.0.1:3000' },
+  },
 })

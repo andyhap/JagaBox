@@ -12,7 +12,7 @@ SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button acce
 | Backend/API | Bun + Elysia | `api/` (Bun workspace) |
 | Firmware | ESP32 / ESP32-CAM | planned, not created yet |
 
-Database: PostgreSQL with Prisma (selected; not installed yet). Web authentication: HttpOnly Cookie; React Native CLI mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Device transport is not decided yet. See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
+Database: PostgreSQL with Prisma (the `users` and `sessions` migration exists; login is not implemented). Web authentication: HttpOnly Cookie; React Native CLI mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Device transport is not decided yet. See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
 
 ## Requirements
 
@@ -52,14 +52,19 @@ Client-side routes need a production fallback to `index.html`. This is not confi
 
 ### API
 
-Run from `api/`:
+The API needs PostgreSQL and `api/.env`; copy `api/.env.example` and replace its placeholders. Run from `api/`:
 
 ```sh
 cd api
-bun run dev      # start the API with watch mode on http://localhost:3000
-bun run start    # start the API without watch mode
-bun run build    # bundle to api/dist/
-bun run test     # run bun test (no API test files exist yet, so this currently reports an error)
+bun run db:generate        # generate the Prisma client after cloning or changing the schema
+bun run db:migrate:deploy  # apply migrations
+bun run db:migrate:dev     # create a new migration during development
+bun run master:create --name "Full Name" --email you@example.com  # one-time: create the Master
+bun run dev                # start the API with watch mode on http://localhost:3000
+bun run start              # start the API without watch mode
+bun run build              # bundle to api/dist/
+bun run typecheck          # type-check the API
+bun run test               # run API unit tests
 ```
 
 Only the local smoke-test routes `GET /` and `GET /health` exist today. Routes in [`docs/system-design/api-contracts.md`](./docs/system-design/api-contracts.md) are proposals until implemented.

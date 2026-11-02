@@ -33,7 +33,7 @@ All candidate routes below are PROPOSAL unless explicitly found in the actual `a
 
 ## 2.1 Routes currently implemented in the repository
 
-The current local scaffold in `api/src/index.ts` implements only these routes:
+The current local scaffold in `api/src/app.ts` implements only these routes:
 
 | Method | Endpoint | Current behavior | Status |
 |---|---|---|---|
@@ -250,7 +250,13 @@ Do not expose a public bucket or return storage credentials to the browser as a 
 
 ## 10. Error and response contract requirements
 
-Exact envelope/status codes should follow the chosen API conventions once the Elysia implementation is inspected. At minimum, define consistent behavior for:
+Every error from the API uses this shape. `fields` appears only for field-level problems and never repeats a submitted value.
+
+```json
+{ "error": { "code": "validation_failed", "message": "Check the submitted values.", "fields": { "password": "..." } } }
+```
+
+Schema validation failures return `422`, and a malformed body returns `400`. Define consistent behavior for:
 
 - `400`/validation errors — malformed or unsupported input.
 - `401` — missing/invalid authentication where applicable.

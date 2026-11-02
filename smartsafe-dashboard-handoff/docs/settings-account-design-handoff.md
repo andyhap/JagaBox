@@ -374,8 +374,9 @@ Hal berikut belum ditentukan oleh screenshot maupun keputusan yang telah dikonfi
 
 1. Bagaimana proses verifikasi perubahan email?
 2. Apakah avatar hanya inisial atau akan mendukung upload foto profil?
-3. Apa batas panjang nama?
-4. Apakah akun Member yang dinonaktifkan dapat diaktifkan kembali?
+3. Apakah akun Member yang dinonaktifkan dapat diaktifkan kembali?
+
+Batas panjang nama sudah ditetapkan: maksimal 100 karakter setelah trim.
 
 Keputusan baru harus dicatat pada system-design yang relevan sebelum menjadi perilaku final.
 

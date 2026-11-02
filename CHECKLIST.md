@@ -29,7 +29,7 @@ Terakhir diperbarui: **1 Nov 2026** · status untuk branch `main`. Riwayat commi
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
 | Frontend | 5 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile) + UI Login & Forgot Password + navigasi + animasi + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, halaman Login, Forgot Password, dan Settings | Login, Settings, & pemulihan password ke backend, overlay password baru, koneksi ke API nyata |
-| Backend | Scaffold `GET /` dan `GET /health` | Menjalankan API lokal | **Semua fitur** — fitur akun siap dikerjakan setelah PostgreSQL lokal terpasang |
+| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master | Input password tersembunyi `master:create` di terminal, migration di database dev | **Semua fitur** — login, session, profil, dan kelola akun belum ada |
 | Tim | Keputusan akun, session, dan hosting (1 Nov 2026) | — | Pemulihan password + keputusan P0/P1 lainnya |
 
 > ⚠️ Semua data di UI adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat atau API.
@@ -223,28 +223,31 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 
 ### 3.1 Selesai
 
-- [x] Scaffold API: `GET /` dan `GET /health` (`api/src/index.ts`) — hanya smoke test, bukan kontrak produksi.
+- [x] Scaffold API: `GET /` dan `GET /health` (`api/src/app.ts`) — hanya smoke test, bukan kontrak produksi.
 
 ### 3.2 Perlu verifikasi 🔍
 
-- [ ] 🔍 `cd api && bun run dev` berjalan dan `GET /health` merespons (belum dijalankan oleh agent).
+- [x] API berjalan dan `GET /health` merespons `200` (uji singkat agent di port lain, 2 Nov 2026).
+- [ ] 🔍 Input password tersembunyi `master:create` di terminal sungguhan. Agent hanya menguji input lewat pipe.
+- [ ] 🔍 Migration di database dev pemilik proyek. Agent mengujinya di cluster PostgreSQL 18 sementara.
 
 ### 3.3 Belum dikerjakan — persiapan teknis
 
-Bisa dimulai setelah PostgreSQL lokal terpasang:
-
-- [ ] Pasang PostgreSQL lokal di laptop dan buat database khusus dev (dikerjakan pemilik proyek).
-- [ ] `tsconfig` untuk `api/` dan setup `bun test`.
-- [ ] Konfigurasi env dengan validasi (server menolak jalan jika secret wajib tidak ada) + `.env.example` berisi placeholder.
-- [ ] Bentuk error yang aman dan konsisten (400/401/403/404/409/422/429/5xx).
-- [ ] Proxy `/api` di Vite dev server agar web dan API tetap satu origin.
-- [ ] Batas ukuran request dan rate limit (terutama login).
+- [x] Pasang PostgreSQL 18 lokal di laptop.
+- [ ] Buat database dev dan `api/.env` (dikerjakan pemilik proyek).
+- [x] `tsconfig` untuk `api/` dan setup `bun test`.
+- [x] Konfigurasi env dengan validasi (server menolak jalan jika `DATABASE_URL` tidak ada) + `.env.example` berisi placeholder.
+- [x] Bentuk error yang aman dan konsisten, tanpa mengulang nilai input.
+- [x] Proxy `/api` di Vite dev server agar web dan API tetap satu origin.
+- [x] Batas ukuran request (1 MB).
+- [ ] Rate limit (terutama login).
 
 ### 3.3.1 Account implementation scope — requirements confirmed
 
-- [ ] Prisma setup in `api/`, PostgreSQL connection, and first migration.
-- [ ] `users` and `sessions` schema with constraints/indexes reviewed, including partial unique indexes for active email and the single Master.
-- [ ] One-time protected CLI command to create the single Master.
+- [x] Prisma setup in `api/` (versi stabil 7.10.1, dikunci) and first migration.
+- [x] `users` and `sessions` schema with constraints/indexes reviewed, including partial unique indexes for active email and the single Master.
+- [x] One-time protected CLI command to create the single Master (`bun run master:create`).
+- [ ] Samakan batas web dengan backend: nama maksimal 100 karakter, password maksimal 128 karakter.
 - [ ] Hybrid login: HttpOnly Cookie for Web; Bearer opaque token for React Native CLI.
 - [ ] Store only token hashes; mobile token uses Android Keystore/iOS Keychain-backed secure storage.
 - [ ] Server-side session validation, expiry/revocation, logout, and CSRF protection for cookie-authenticated state-changing requests.
@@ -259,9 +262,9 @@ Bisa dimulai setelah PostgreSQL lokal terpasang:
 
 | Fitur | Endpoint usulan (PROPOSAL) | Terblokir oleh |
 |---|---|---|
-| Auth | `POST /api/v1/auth/login`, `logout`, `GET /me` | PostgreSQL lokal dan setup Prisma |
-| Kelola akun master/member | `GET`/`POST /api/v1/accounts`, `DELETE /api/v1/accounts/{id}` | PostgreSQL lokal dan setup Prisma |
-| Pemulihan password | `request-code`, `verify-code`, `reset` | PostgreSQL lokal, setup Prisma, dan `RESEND_API_KEY` di server |
+| Auth | `POST /api/v1/auth/login`, `logout`, `GET /me` | Database dev dan `api/.env` |
+| Kelola akun master/member | `GET`/`POST /api/v1/accounts`, `DELETE /api/v1/accounts/{id}` | Auth |
+| Pemulihan password | `request-code`, `verify-code`, `reset` | Auth dan `RESEND_API_KEY` di server |
 | Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Database, katalog event |
 | Ingest perangkat | `/api/v1/device/telemetry`, `events`, `evidence` | Protokol & autentikasi perangkat |
 | Notifikasi | `/api/v1/settings/notifications/...` | Katalog event, penyimpanan secret |
@@ -344,11 +347,13 @@ bun run lint     # ESLint
 bun run test     # unit test (bun test)
 bun run dev      # buka di browser untuk verifikasi manual 🔍
 
-# Backend
+# Backend (butuh api/.env, lihat api/.env.example)
 cd api
-bun run dev      # API di http://localhost:3000
+bun run db:generate        # buat Prisma client setelah clone atau ganti schema
+bun run db:migrate:deploy  # terapkan migration
+bun run typecheck          # type-check API
+bun run test               # unit test API
+bun run dev                # API di http://localhost:3000
 ```
-
-`bun run test` di dalam `api/` saat ini berakhir dengan pesan error karena belum ada file tes API.
 
 Saat memperbarui file ini: pindahkan item dari 🔍/⏸️ ke `[x]` hanya setelah benar-benar dicek atau disetujui, lalu perbarui tanggal di atas.

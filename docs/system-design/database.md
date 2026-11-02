@@ -1,6 +1,6 @@
 # SmartSafe Database Design
 
-**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. This document defines the conceptual model and proposed Account/authentication schema, not production migrations or a fully approved schema. PostgreSQL version, backups, and non-account IoT data-retention details remain to be finalized.
+**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The first migration in `api/prisma/migrations/` creates `users` and `sessions`, including the partial unique indexes for active email and the single Master. It has not been applied to production. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version, backups, and non-account IoT data-retention details remain to be finalized.
 
 Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow.md`](./data-flow.md) for lifecycle context. Proposed API operations live in [`api-contracts.md`](./api-contracts.md).
 
@@ -10,7 +10,7 @@ Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow
 
 - Database engine: PostgreSQL, self-hosted on the project VPS. Its port is not exposed to the public internet.
 - ORM and migrations: Prisma (`prisma migrate`), located in `api/`.
-- Local development uses a separate PostgreSQL database installed on the developer's machine. Development and tests never connect to production data.
+- Local development uses a separate PostgreSQL 18 database installed on the developer's machine. Development and tests never connect to production data.
 - Account authentication uses server-side sessions shared by Web and Mobile clients.
 - Web carries the session in an HttpOnly cookie; React Native CLI carries an opaque session token as a Bearer token.
 - The server stores a hash of each opaque session token, not the raw token.
@@ -42,7 +42,7 @@ Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow
 - Notification delivery attempts/history and audit requirements.
 - Device heartbeat retention and sensor sampling/retention schedules.
 
-Account migrations (`users`, `sessions`) can be created now. Migrations for non-account entities wait until their schema is agreed.
+Migrations for non-account entities wait until their schema is agreed.
 
 ## 2. Conceptual entity model
 

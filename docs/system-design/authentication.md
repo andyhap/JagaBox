@@ -87,7 +87,8 @@ Logout must revoke the current session in PostgreSQL. A client-only logout is in
 - Hash passwords using Argon2id with a maintained implementation and reviewed parameters. `Bun.password` is the planned implementation because the API runs on Bun.
 - Never store or log plaintext passwords.
 - Verify current password for authenticated password change.
-- User-chosen passwords have a minimum length of 12 characters. The backend also sets a maximum length as an input bound, and the web client uses the same limits.
+- User-chosen passwords have a minimum length of 12 characters and a maximum of 128 as an input bound. The web client uses the same limits.
+- Full names have a maximum length of 100 characters after trimming.
 - Newly provisioned Member accounts set `must_change_password = true`.
 - Temporary passwords expire 24 hours after creation. An expired temporary password fails with the same generic login error. The Master then deactivates the account and creates it again, because a separate reissue action is out of scope.
 - Member must complete password change before normal protected application use. Only the minimal endpoints needed to complete that flow may be available while the flag is set: read session state, change password, and logout.

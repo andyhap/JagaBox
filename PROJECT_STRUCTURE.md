@@ -52,9 +52,18 @@ JagaBox/
 │
 ├── api/                               # Backend: Bun + Elysia workspace
 │   ├── package.json                   # Current backend dependencies/scripts
+│   ├── .env.example                   # Placeholder environment values
+│   ├── prisma.config.ts               # Prisma CLI config
+│   ├── prisma/                        # schema.prisma and migrations (users, sessions)
+│   ├── scripts/
+│   │   └── create-master.ts           # One-time CLI that creates the first Master
 │   └── src/
-│       └── index.ts                   # Current GET / and GET /health scaffold
-│   # Planned later: prisma/, routes/, services/, plugins/, lib/, types/, tests/
+│       ├── index.ts                   # Validates env and starts the server
+│       ├── app.ts                     # Elysia app, safe error handler, GET / and GET /health
+│       ├── lib/                       # Env, database client, errors, account and password rules
+│       ├── services/                  # Account logic (Master bootstrap so far)
+│       └── generated/                 # Prisma client from `bun run db:generate` (not committed)
+│   # Planned later: routes/, plugins/, types/
 │
 ├── firmware/                          # Planned: embedded code; not created yet
 │   ├── esp32-controller/              # Planned: main ESP32 firmware
