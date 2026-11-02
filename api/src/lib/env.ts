@@ -6,6 +6,13 @@ export type Env = {
   trustedProxyIpHeader?: string
 }
 
+/** Read separately so the CLI, which sends no email, does not need this key. */
+export function readResendApiKey(source: Record<string, string | undefined> = process.env): string {
+  const key = source.RESEND_API_KEY?.trim()
+  if (!key || key === 'your-resend-api-key-here') throw new Error('RESEND_API_KEY is required. See api/.env.example.')
+  return key
+}
+
 // Messages never include the values, because the database URL holds a password.
 export function readEnv(source: Record<string, string | undefined> = process.env): Env {
   const databaseUrl = source.DATABASE_URL?.trim()

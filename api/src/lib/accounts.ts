@@ -11,6 +11,12 @@ export function normalizeName(name: string): string {
   return name.trim()
 }
 
+/** For recovery, where people retype their name: ignores case and spacing differences. */
+export function namesMatch(first: string, second: string): boolean {
+  const canonical = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
+  return canonical(first) === canonical(second)
+}
+
 export function nameError(name: string): string | undefined {
   const normalized = normalizeName(name)
   if (!normalized) return 'Enter a full name.'

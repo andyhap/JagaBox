@@ -5,13 +5,21 @@ export class ApiRequestError extends Error {
   readonly status: number
   readonly code: string
   readonly fields: Record<string, string>
+  readonly retryAfterSeconds: number | undefined
 
-  constructor(status: number, code: string, message: string, fields: Record<string, string> = {}) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    fields: Record<string, string> = {},
+    retryAfterSeconds?: number,
+  ) {
     super(message)
     this.name = 'ApiRequestError'
     this.status = status
     this.code = code
     this.fields = fields
+    this.retryAfterSeconds = retryAfterSeconds
   }
 }
 
@@ -41,7 +49,15 @@ async function toRequestError(response: Response): Promise<ApiRequestError> {
   try {
     const { error } = (await response.json()) as { error?: Record<string, unknown> }
     if (typeof error?.code !== 'string' || typeof error.message !== 'string') return unknownError
-    return new ApiRequestError(response.status, error.code, error.message, stringFields(error.fields))
+
+    const retryAfter = Number(response.headers.get('retry-after'))
+    return new ApiRequestError(
+      response.status,
+      error.code,
+      error.message,
+      stringFields(error.fields),
+      retryAfter > 0 ? retryAfter : undefined,
+    )
   } catch {
     return unknownError
   }

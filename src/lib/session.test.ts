@@ -102,6 +102,18 @@ describe('with a mocked API', () => {
       expect(error).toMatchObject({ status: 409, code: 'email_taken', message: 'In use.', fields: { email: 'Taken.' } })
     })
 
+    test('reads Retry-After from a rate limit', async () => {
+      fetchMock.mockResolvedValue(
+        new Response(JSON.stringify({ error: { code: 'rate_limited', message: 'Later.' } }), {
+          status: 429,
+          headers: { 'retry-after': '42' },
+        }),
+      )
+      expect(await apiRequest('POST', '/thing', {}).catch((caught: unknown) => caught)).toMatchObject({
+        retryAfterSeconds: 42,
+      })
+    })
+
     test('hides server failures and non-JSON answers', async () => {
       fetchMock.mockResolvedValue(new Response('<html>proxy error</html>', { status: 502 }))
       const failure = await apiRequest('GET', '/thing').catch((caught: unknown) => caught)

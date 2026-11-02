@@ -80,7 +80,7 @@ For SmartSafe / JagaBox, follow `docs/system-design/authentication.md` and `auth
 - Member removal is soft delete/deactivation; the sole Master is protected.
 - The first Master is created by a one-time protected CLI command.
 - Session lifetime, password policy, email uniqueness, and CSRF approach are recorded in `authentication.md` and `authorization.md`.
-- Recovery email is sent through the Resend HTTP API from `no-reply@mapl.web.id`; `RESEND_API_KEY` stays server-side.
+- Recovery email is sent through the Resend HTTP API from `no-reply@malp.web.id`; `RESEND_API_KEY` stays server-side.
 - Recovery requests are limited to 5 per hour, per email and per IP. A completed reset revokes all sessions of that user.
 - Token rotation remains an open decision.
 

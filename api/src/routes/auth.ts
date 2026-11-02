@@ -5,6 +5,7 @@ import { MAX_EMAIL_LENGTH, normalizeEmail } from '../lib/accounts'
 import { ApiError } from '../lib/errors'
 import { MAX_PASSWORD_LENGTH } from '../lib/password'
 import { AttemptLimiter } from '../lib/rate-limit'
+import { assertJsonRequest, clientIpOf } from '../lib/request'
 import { SESSION_COOKIE, sessionGuard } from '../lib/session-guard'
 import { csrfTokenFor } from '../lib/session-token'
 import { login, revokeSession } from '../services/auth'
@@ -34,9 +35,6 @@ export function authRoutes({ db, secureCookies, trustedProxyIpHeader, now }: Aut
   const accountLimiter = new AttemptLimiter(MAX_ATTEMPTS_PER_ACCOUNT_AND_IP, LOGIN_WINDOW_MS, now)
   const ipLimiter = new AttemptLimiter(MAX_ATTEMPTS_PER_IP, LOGIN_WINDOW_MS, now)
 
-  const clientIp = (request: Request, requestIp: string | undefined) =>
-    (trustedProxyIpHeader ? request.headers.get(trustedProxyIpHeader) : requestIp) ?? 'unknown'
-
   const cookieAttributes = {
     httpOnly: true,
     secure: secureCookies,
@@ -56,7 +54,7 @@ export function authRoutes({ db, secureCookies, trustedProxyIpHeader, now }: Aut
     .post(
       '/login',
       async ({ body, cookie, request, server, set }) => {
-        const ip = clientIp(request, server?.requestIP(request)?.address)
+        const ip = clientIpOf(request, server?.requestIP(request)?.address, trustedProxyIpHeader)
         const accountKey = `${normalizeEmail(body.email)}|${ip}`
 
         // Counted before the password check, so parallel guesses cannot pass the limit.
@@ -86,14 +84,8 @@ export function authRoutes({ db, secureCookies, trustedProxyIpHeader, now }: Aut
       },
       {
         parse: 'json',
-        // `parse` ignores the header, so this is checked too. A cross-site page cannot
-        // send application/json without a preflight, which blocks login CSRF.
-        beforeHandle({ request }) {
-          const contentType = request.headers.get('content-type')?.toLowerCase() ?? ''
-          if (!/^application\/json\s*(;|$)/.test(contentType)) {
-            throw new ApiError(415, 'unsupported_media_type', 'Send the request as JSON.')
-          }
-        },
+        // A cross-site page cannot send application/json without a preflight, which blocks login CSRF.
+        beforeHandle: ({ request }) => assertJsonRequest(request),
         body: t.Object({
           email: t.String({ minLength: 1, maxLength: MAX_EMAIL_LENGTH }),
           password: t.String({ minLength: 1, maxLength: MAX_PASSWORD_LENGTH }),

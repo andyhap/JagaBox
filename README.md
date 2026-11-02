@@ -2,7 +2,7 @@
 
 SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button access, door, movement, and temperature/humidity sensing, local alarm outputs, and a separate ESP32-CAM for photo evidence. This repository holds the web dashboard, the backend API, and the project's design documentation.
 
-> **Status:** in development. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Login, and Forgot Password screens exist, with dark and light themes. Sign-in, the first-login password change, Settings / Profile, and account management work against the real API, and every app page requires a session. Settings / Notifications and Device Connection remain under design revision. Password recovery, device communication, notifications, and evidence storage are not implemented. Sensor values, events, and evidence shown in the UI are illustrative placeholders, not live data.
+> **Status:** in development. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Login, and Forgot Password screens exist, with dark and light themes. Sign-in, the first-login password change, password recovery, Settings / Profile, and account management work against the real API, and every app page requires a session. Settings / Notifications and Device Connection remain under design revision. Device communication, notifications, and evidence storage are not implemented. Sensor values, events, and evidence shown in the UI are illustrative placeholders, not live data.
 
 ## Stack
 
@@ -46,13 +46,13 @@ bun run preview  # preview the production build
 | `/camera-evidence` | Camera & Evidence |
 | `/settings` | Settings / Profile (connected to the API) |
 | `/login` | Login (connected to the API), with the required first-login password change |
-| `/forgot-password` | Forgot Password (UI only, not connected yet) |
+| `/forgot-password` | Forgot Password (connected to the API; codes are sent through Resend) |
 
 Client-side routes need a production fallback to `index.html`. This is not configured yet.
 
 ### API
 
-The API needs PostgreSQL and `api/.env`; copy `api/.env.example` and replace its placeholders. Run from `api/`:
+The API needs PostgreSQL and `api/.env`; copy `api/.env.example` and replace its placeholders, including `RESEND_API_KEY`, which the API requires to start. Run from `api/`:
 
 ```sh
 cd api
@@ -67,7 +67,7 @@ bun run typecheck          # type-check the API
 bun run test               # run API unit tests
 ```
 
-The auth, profile, and account tests need a real database and are skipped without one. Point `TEST_DATABASE_URL` at a migrated database whose name ends in `_test`. **Its rows are deleted on every run**, so never use the dev or production database:
+The auth, recovery, profile, and account tests need a real database and are skipped without one. Point `TEST_DATABASE_URL` at a migrated database whose name ends in `_test`. **Its rows are deleted on every run**, so never use the dev or production database:
 
 ```powershell
 # Once, as a PostgreSQL role that can create databases:

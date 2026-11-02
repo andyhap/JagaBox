@@ -1,6 +1,6 @@
 import type { ClientType, PrismaClient, UserRole } from '../generated/prisma/client'
 import { normalizeEmail } from '../lib/accounts'
-import { hashPassword, verifyPassword } from '../lib/password'
+import { getDecoyHash, verifyPassword } from '../lib/password'
 import { generateSessionToken, hashSessionToken, isSessionToken } from '../lib/session-token'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -31,11 +31,6 @@ export type LoginInput = {
   rememberMe: boolean
   clientType: ClientType
 }
-
-// Verified against when the account does not exist, so response time does not
-// reveal which emails are registered.
-let decoyHash: Promise<string> | undefined
-const getDecoyHash = () => (decoyHash ??= hashPassword(generateSessionToken()))
 
 /** Creates a session, or returns undefined for any failure so callers cannot tell the causes apart. */
 export async function login(

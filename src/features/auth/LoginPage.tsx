@@ -6,7 +6,7 @@ import { followLink } from '../../lib/router'
 import { completePasswordChange, signIn, signOut, useSession } from '../../lib/session'
 import { ChangePasswordModal } from '../settings/components/ChangePasswordModal'
 import { AuthBrand } from './AuthBrand'
-import { validateLogin } from './loginForm'
+import { PASSWORD_RESET_PARAM, validateLogin } from './loginForm'
 import type { LoginErrors } from './loginForm'
 import './Auth.css'
 
@@ -17,7 +17,11 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(false)
   const [errors, setErrors] = useState<LoginErrors>({})
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(() =>
+    new URLSearchParams(window.location.search).has(PASSWORD_RESET_PARAM)
+      ? 'Password changed. Sign in with your new password.'
+      : '',
+  )
   const [isSigningIn, setIsSigningIn] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {

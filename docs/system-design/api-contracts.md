@@ -40,6 +40,9 @@ All candidate routes below are PROPOSAL unless explicitly found in the actual `a
 | `POST` | `/api/v1/auth/login` | Verifies credentials and creates a session | Implemented, see section 5.3 |
 | `POST` | `/api/v1/auth/logout` | Revokes the current session | Implemented, see section 5.3 |
 | `GET` | `/api/v1/auth/me` | Returns the current session state | Implemented, see section 5.3 |
+| `POST` | `/api/v1/auth/password-recovery/request-code` | Sends a recovery code | Implemented, see section 5.4 |
+| `POST` | `/api/v1/auth/password-recovery/verify-code` | Exchanges a code for a recovery grant | Implemented, see section 5.4 |
+| `POST` | `/api/v1/auth/password-recovery/reset` | Sets a new password with the grant | Implemented, see section 5.4 |
 | `GET` | `/api/v1/profile` | Returns the signed-in user's profile | Implemented, see section 4.3 |
 | `PATCH` | `/api/v1/profile` | Updates the Master's name | Implemented, see section 4.3 |
 | `POST` | `/api/v1/profile/change-password` | Changes the signed-in user's password | Implemented, see section 4.3 |
@@ -136,7 +139,7 @@ The accepted Account Settings reference includes profile information, Manage acc
 
 ## 5. Authentication and password recovery (PROPOSAL)
 
-The authentication architecture is **CONFIRMED**. Login, logout, and `/auth/me` are implemented as described in section 5.3. The password recovery routes in section 5.2 remain a proposed contract.
+The authentication architecture is **CONFIRMED**. Login, logout, and `/auth/me` are implemented as described in section 5.3, and password recovery as described in section 5.4.
 
 ### 5.1 Confirmed authentication model
 
@@ -164,7 +167,7 @@ The authentication architecture is **CONFIRMED**. Login, logout, and `/auth/me` 
 | `POST` | `/api/v1/auth/login` | Authenticate a user and create a session | Body includes `client_type` (`web`, `android`, `ios`; omitted means `web`) and Remember me; validate credentials, rate-limit, create server-side session; web response sets HttpOnly cookie; mobile response returns opaque token; response reports `must_change_password` |
 | `POST` | `/api/v1/auth/logout` | Revoke the current session | Identify current session via cookie or Bearer token; apply CSRF protection for cookie-authenticated requests |
 | `GET` | `/api/v1/auth/me` | Return current session state | Return identity, role, `must_change_password`, and the CSRF token for web sessions; profile form data comes from `/api/v1/profile` |
-| `POST` | `/api/v1/auth/password-recovery/request-code` | Request a recovery code | Backend sends through Resend from `no-reply@mapl.web.id`; code expires after 10 minutes; 60-second resend cooldown; 5 requests per hour, per email and per IP; enumeration-safe response body TBD |
+| `POST` | `/api/v1/auth/password-recovery/request-code` | Request a recovery code | Backend sends through Resend from `no-reply@malp.web.id`; code expires after 10 minutes; 60-second resend cooldown; 5 requests per hour, per email and per IP; enumeration-safe response body TBD |
 | `POST` | `/api/v1/auth/password-recovery/verify-code` | Verify the six-digit code | 5 attempts per code, 10-minute expiry, one-time use; success returns a short-lived, one-time recovery grant; challenge identity TBD |
 | `POST` | `/api/v1/auth/password-recovery/reset` | Set a new password after successful verification | Called from the new-password overlay on `/forgot-password` with the recovery grant; revokes all sessions of that user, invalidates the grant and challenge, creates no session; the client then redirects to `/login` |
 
@@ -210,6 +213,23 @@ Do not reveal whether an email is registered through visibly different recovery-
 | `415` | `unsupported_media_type` | Login body was not sent as `application/json` |
 | `422` | `validation_failed` | A field is missing or out of bounds |
 | `429` | `rate_limited` | Too many login attempts; `Retry-After` gives the wait in seconds |
+
+### 5.4 Implemented password recovery routes
+
+All three routes accept only `Content-Type: application/json`, need no session, and use `Cache-Control: no-store`.
+
+| Route | Body | Success |
+|---|---|---|
+| `request-code` | `{ name, email }` | `202` with `{ "resend_after_seconds": 60 }`, whether or not an email was sent |
+| `verify-code` | `{ email, code }` | `200` with `{ "recovery_grant": "..." }`. No session is created |
+| `reset` | `{ recovery_grant, new_password, confirm_password }` | `204`. All sessions of that user are revoked and none is created |
+
+| Status | `error.code` | Meaning |
+|---|---|---|
+| `422` | `validation_failed` | A field is malformed, the password breaks the policy, or the confirmation differs |
+| `422` | `invalid_code` | The code is wrong, expired, or out of attempts, or the email is unknown. The causes are not distinguished |
+| `422` | `invalid_grant` | The grant is expired, used, unknown, or its account was deactivated |
+| `429` | `rate_limited` | A limit was reached, with `Retry-After` in seconds |
 
 ## 6. Master/member account management (implemented)
 

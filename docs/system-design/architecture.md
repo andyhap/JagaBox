@@ -34,7 +34,7 @@ The repository uses this layout by design:
 - `docs/`: shared engineering guidance and these project-specific system-design documents.
 - `AGENTS.md`: the single shared coding-agent instruction file.
 
-The frontend implements the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile, Login, and Forgot Password screens, with light and dark themes. Login and Settings / Profile use the real API, and every app page requires a session. Dashboard, Monitoring, Alerts & Events, and Camera & Evidence still show static, labeled sample data. Forgot Password validates input locally and states that the backend is not connected. Settings / Notifications and Device Connection are not implemented.
+The frontend implements the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile, Login, and Forgot Password screens, with light and dark themes. Login, Forgot Password, and Settings / Profile use the real API, and every app page requires a session. Dashboard, Monitoring, Alerts & Events, and Camera & Evidence still show static, labeled sample data. Settings / Notifications and Device Connection are not implemented.
 
 The current API scaffold implements only `GET /` and `GET /health` in `api/src/index.ts`. The remaining API routes, persistence, authentication, notifications, device communication, and evidence storage are not implemented merely because they appear in this design.
 
@@ -151,7 +151,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 | Live updates | Polling/SSE/WebSocket not selected | TBD |
 | Hosting / deployment | One VPS for the web, API, and PostgreSQL; one domain with the web at `/` and the API at `/api` behind a reverse proxy | CONFIRMED direction, not deployed; domain name, reverse-proxy software, process manager, HTTPS certificate, and backups still need decisions |
 | Evidence storage | Private object storage/bucket is a candidate | TBD |
-| Email service for password recovery | Resend, called through its HTTP API from the backend | CONFIRMED by project owner; sends from `no-reply@mapl.web.id` on the verified domain; recovery policy is in [`authentication.md`](./authentication.md) |
+| Email service for password recovery | Resend, called through its HTTP API from the backend | CONFIRMED by project owner; sends from `no-reply@malp.web.id` on the verified domain; recovery policy is in [`authentication.md`](./authentication.md) |
 
 The initial Vite SPA decision avoids introducing a separate Next.js runtime without an established need. It does not guarantee low memory usage by itself; charting libraries, polling frequency, bundle size, and retained data still need to be controlled.
 

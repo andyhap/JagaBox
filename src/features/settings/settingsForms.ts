@@ -40,14 +40,21 @@ export function validateAddAccount({ fullName, email }: AddAccountValues): AddAc
   return errors
 }
 
+export type NewPasswordValues = Pick<ChangePasswordValues, 'newPassword' | 'confirmPassword'>
+
+export type NewPasswordErrors = Partial<Record<keyof NewPasswordValues, string>>
+
 export function validateChangePassword({
   currentPassword,
-  newPassword,
-  confirmPassword,
+  ...newPasswordValues
 }: ChangePasswordValues): ChangePasswordErrors {
-  const errors: ChangePasswordErrors = {}
-
+  const errors: ChangePasswordErrors = validateNewPassword(newPasswordValues)
   if (!currentPassword) errors.currentPassword = 'Enter your current password.'
+  return errors
+}
+
+export function validateNewPassword({ newPassword, confirmPassword }: NewPasswordValues): NewPasswordErrors {
+  const errors: NewPasswordErrors = {}
 
   if (!newPassword) {
     errors.newPassword = 'Enter a new password.'

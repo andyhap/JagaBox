@@ -28,9 +28,9 @@ Terakhir diperbarui: **2 Nov 2026** · status untuk branch `main`. Riwayat commi
 
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
-| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login dan Settings / Profile terhubung API + proteksi route + UI Forgot Password + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, alur Login dan Settings di browser | Pemulihan password ke backend, overlay password baru, data dashboard dari API |
-| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun | Header IP dari reverse proxy di VPS | Pemulihan password |
-| Tim | Keputusan akun, session, dan hosting (1 Nov 2026) | — | Pemulihan password + keputusan P0/P1 lainnya |
+| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login, Forgot Password, dan Settings / Profile terhubung API + proteksi route + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, alur Login, Forgot Password, dan Settings di browser | Data dashboard dari API |
+| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun, pemulihan password | Pengiriman email sungguhan lewat Resend, header IP dari reverse proxy di VPS | Data perangkat, notifikasi, evidence |
+| Tim | Keputusan akun, session, hosting, dan pemulihan password | Masa berlaku grant dan aturan akun password sementara (usulan agent, belum dijawab pemilik proyek) | Keputusan P0/P1 lainnya |
 
 > ⚠️ Data Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat.
 
@@ -76,40 +76,37 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
 - [x] **Monitoring** — 2 grafik tren (garis tergambar animasi), device health (status Unknown), tabel sensor readings, actuator status.
 - [x] **Alerts & Events** — search + 4 filter + Clear filters yang benar-benar bekerja, tabel event, severity berlabel teks, pagination, empty state, deep link `?q=`.
 - [x] **Camera & Evidence** — 3 kartu ringkasan (dihitung dari data), filter, galeri 3×2 dengan thumbnail ilustrasi, panel detail, *View event log*, *Copy reference*.
-- [x] **Login** (UI saja, `/login`) — sesuai `login-design-handoff.md`:
+- [x] **Login** (`/login`, terhubung API) — sesuai `login-design-handoff.md`:
   - [x] Layout dua area: panel brand kiri (logo `S`, *Your valuables, kept safe.*) dan kartu form kanan, latar gradien lavender.
   - [x] Field email & password asli dengan label, ikon, dan `autocomplete` (`username` / `current-password`).
   - [x] Tombol show/hide password yang berfungsi (`aria-pressed`, label berubah).
   - [x] Checkbox *Remember me* dengan state jelas (belum disimpan ke mana pun — tergantung skema sesi).
   - [x] Validasi di UI: email wajib & formatnya benar, password wajib; pesan error per field + fokus ke field pertama yang salah.
-  - [x] Submit **tidak** masuk ke Dashboard: menampilkan pesan "Sign-in is not connected yet…" karena API auth belum ada.
   - [x] *Forgot password?* menuju `/forgot-password`.
   - [x] Mendukung dark mode lewat token, animasi masuk, dan layout bertumpuk di < 1024px / < 640px.
   - File: `src/features/auth/LoginPage.tsx`, `loginForm.ts` (+ tes), ikon `MailIcon`/`LockIcon`/`EyeIcon` di `src/components/ui/icons.tsx`, route di `src/App.tsx`.
-- [x] **Forgot Password** (UI saja, `/forgot-password`) — sesuai `forgot-password-design-handoff.md`:
+- [x] **Forgot Password** (`/forgot-password`, terhubung API) — sesuai `forgot-password-design-handoff.md`:
   - [x] Panel brand kiri sama dengan Login (kini komponen bersama `AuthBrand`), kartu form kanan dengan logo kecil, eyebrow *Account recovery*, judul *Forgot password?*, footer halaman *SmartSafe · Account recovery*.
   - [x] Field *Full name*, *Email address*, *Verification code* — terpisah secara data; `autocomplete` `name` / `email` / `one-time-code`.
   - [x] Tombol *Send verification code* berada **di dalam container visual field kode**, tetapi merupakan aksi terpisah (`type="button"`), bukan bagian nilai kode.
   - [x] Field kode hanya menerima angka (spasi/tanda hubung dari tempelan dibuang), maksimal 6 digit, `inputMode="numeric"`. Kode hanya ada di state komponen: tidak di-log, tidak masuk URL.
   - [x] Validasi per aksi: *Send* memeriksa nama & email; *Verify code* memeriksa kode 6 digit. Pesan error per field + fokus ke field yang salah.
-  - [x] Tidak mengklaim berhasil: *Send* → "Sending verification codes is not connected yet. No email was sent."; *Verify* → "Code verification is not connected yet. Your password has not been changed."
   - [x] *Back to sign in* menuju `/login`; *Forgot password?* di Login menuju halaman ini.
   - [x] Teks Figma yang menyebut Laravel diganti netral: "Verification and password recovery will be connected to the backend."
   - [x] Dark mode lewat token, animasi masuk, layout bertumpuk di < 1024px; di < 640px tombol *Send* turun ke bawah input kode.
   - File: `src/features/auth/ForgotPasswordPage.tsx`, `forgotPasswordForm.ts` (+ tes), `AuthBrand.tsx`, `Auth.css` (gaya bersama Login & Forgot Password, dulu `Login.css`), ikon `UserIcon`/`CodeIcon`/`ArrowLeftIcon`, route di `src/App.tsx`.
-- [x] **Settings / Profile** (UI saja, data contoh, `/settings`) — sesuai `settings-account-design-handoff.md`:
+- [x] **Settings / Profile** (`/settings`, terhubung API) — sesuai `settings-account-design-handoff.md`:
   - [x] Tab Profile aktif; Notifications dan Device connection tampil tetapi nonaktif.
   - [x] Profile information: nama bisa diedit Master, hanya-baca untuk Member; email hanya-baca untuk semua role; *Save profile* aktif hanya jika ada perubahan.
   - [x] Manage accounts: daftar akun contoh, role tertulis sebagai teks, *Remove* hanya pada Member. Card disembunyikan untuk Member.
   - [x] Modal Add account, Remove account, dan Change password: bisa dipakai keyboard, Esc menutup modal, fokus kembali ke tombol pembuka.
   - [x] Validasi di UI: nama, email, password minimal 12 karakter, konfirmasi harus sama.
-  - [x] Tidak mengklaim berhasil: semua aksi menampilkan pesan belum terhubung dan tidak mengubah data contoh. Tidak ada password sementara palsu.
   - [x] Teks Laravel diganti netral. Banner memakai kalimat "will be connected" sampai backend benar-benar terhubung.
   - File: `src/features/settings/`, `src/components/ui/Modal.tsx`, ikon `BellIcon`/`ChipIcon`, tombol `.button--secondary`/`--danger`/`--danger-soft`, token `--color-danger`.
 
 **Tes otomatis**
 
-- [x] `bun run test` — 57 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login, forgot password, Settings, API client, status session, dan aturan redirect).
+- [x] `bun run test` — 60 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login, forgot password, Settings, API client, status session, dan aturan redirect).
 
 **Terhubung ke API** (2 Nov 2026)
 
@@ -120,6 +117,7 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
 - [x] Settings memakai data akun asli: simpan nama (Master), daftar akun, Add account dengan password sementara tampil sekali dan tombol salin, Remove, Change password, Sign out.
 - [x] Batas web disamakan dengan backend: nama 100 karakter, password 128 karakter.
 - [x] `src/features/settings/demoData.ts` dihapus.
+- [x] Forgot Password: kirim kode dengan hitung mundur *Resend in 60s*, verifikasi kode, overlay password baru (tidak bisa ditutup dengan Esc), lalu kembali ke `/login` dengan pesan berhasil. Pesan setelah kirim sama untuk semua email. Grant hanya di memori.
 
 ### 2.2 Perbaikan yang sudah dilakukan
 
@@ -190,8 +188,11 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 **Forgot Password (`/forgot-password`)**
 
 - [ ] 🔍 Bandingkan dengan `smartsafe-dashboard-handoff/reference/forgot-password-reference.png` di 1440×1080 dan 1920×1080 (termasuk posisi footer kiri bawah).
-- [ ] 🔍 *Send verification code* dengan nama/email kosong atau salah → error di field itu; valid → pesan "not connected yet… No email was sent."
-- [ ] 🔍 *Verify code* dengan kode kosong / < 6 digit → error; 6 digit → pesan "not connected yet", password tidak diklaim berubah.
+- [ ] 🔍 Email kode benar-benar sampai dari `no-reply@malp.web.id`, cek juga folder spam.
+- [ ] 🔍 *Send verification code* dengan nama/email kosong atau salah → error di field itu; valid → pesan netral dan hitung mundur 60 detik.
+- [ ] 🔍 *Verify code* dengan kode kosong / < 6 digit → error; kode salah → pesan di field; kode benar → overlay password baru.
+- [ ] 🔍 Setelah password baru disimpan: kembali ke `/login` dengan pesan berhasil, session di perangkat lain berakhir.
+- [ ] 🔍 Label tombol *Resend in 60s* muat di dalam field kode, termasuk di HP.
 - [ ] 🔍 Ketik/tempel huruf atau `123-456` di field kode → hanya angka tersimpan, maksimal 6.
 - [ ] 🔍 Enter di field kode menjalankan *Verify*, bukan *Send*.
 - [ ] 🔍 *Back to sign in* ↔ *Forgot password?* berpindah halaman; tombol Back browser bekerja.
@@ -204,11 +205,6 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 ### 2.4 Belum dikerjakan
 
-- [ ] **Forgot Password ke backend** — UI sudah ada (lihat 2.1). Email dikirim lewat Resend dari `no-reply@mapl.web.id`. Kode berlaku 10 menit, maksimal 5 percobaan, kirim ulang setelah 60 detik, dan maksimal 5 permintaan per jam per email dan per IP (lihat 4.1 #8). Butuh endpoint `request-code` / `verify-code`. Setelah itu:
-  - [ ] State UI dari respons API: idle, sending, terkirim, kode salah, kode kedaluwarsa, rate limit, gagal.
-  - [ ] Respons *Send* yang sama untuk email terdaftar maupun tidak (enumeration-safe).
-  - [ ] Cooldown pada tombol *Send* sesuai kebijakan yang disepakati.
-- [ ] **Overlay password baru** di `/forgot-password` setelah kode terverifikasi: field New password dan Confirm password, belum ada desain Figma (lihat `authentication.md` bagian 7.1). Setelah berhasil, semua session akun dicabut dan pengguna kembali ke `/login`. Recovery belum boleh dianggap selesai sebelum overlay ini dan endpoint `reset` ada.
 - [ ] **Settings / Notifications dan Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
 - [ ] Halaman 404 (sekarang path tak dikenal menampilkan Dashboard).
 - [ ] Mengganti data demo dengan data API di Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence.
@@ -222,11 +218,10 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 - [ ] Kategori event (Access, Door, …), severity, dan label trigger hanya kategori contoh — perlu katalog event resmi.
 - [ ] Font dari Google Fonts (butuh internet). Self-host (`@fontsource/inter`) jika perlu offline.
 - [ ] Palet dark mode belum ada di Figma — perlu disetujui tim/desainer (token ada di `src/index.css`, `:root[data-theme='dark']`). Berlaku juga untuk halaman Login dan Forgot Password.
-- [ ] Login: ikon show/hide di referensi berupa titik bulat; diganti ikon mata agar maknanya jelas. Teks pesan error dan pesan "not connected yet" dibuat agent (tidak ada di Figma).
+- [ ] Login: ikon show/hide di referensi berupa titik bulat; diganti ikon mata agar maknanya jelas. Teks pesan error dibuat agent (tidak ada di Figma).
 - [ ] Login dan Forgot Password tidak punya tombol tema (tidak ada di desain); tema mengikuti pilihan terakhir / sistem.
-- [ ] Forgot Password: pesan error dan pesan "not connected yet" dibuat agent (tidak ada di Figma).
+- [ ] Forgot Password: pesan error dan catatan di bawah form dibuat agent (tidak ada di Figma).
 - [ ] Forgot Password: teks panel brand di referensi sedikit lebih kecil daripada di Login; dibuat sama (komponen bersama). Perlu dibedakan?
-- [ ] Forgot Password: *Verify code* hanya memeriksa kode; apakah verifikasi juga wajib menyertakan email/nama tergantung kontrak `verify-code` (TBD).
 - [ ] Filter default "Last 30 days" di Alerts & Events dan Camera & Evidence mulai **berkurang 13 Nov 2026 dan kosong ±14 Nov 2026** karena data contoh bertanggal 14–15 Oct 2026 (perilaku benar, bukan bug). Pilih "All time" atau perbarui tanggal data contoh jika ada demo setelah itu.
 
 ---
@@ -248,6 +243,7 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 - [x] Migration di database dev pemilik proyek (`prisma migrate status`: up to date, 2 Nov 2026).
 - [x] `master:create` dijalankan pemilik proyek di database dev (dilaporkan pemilik proyek, 2 Nov 2026).
 - [x] Login, cookie, CSRF, logout, dan rate limit lewat HTTP sungguhan (agent, database sementara, 2 Nov 2026).
+- [ ] 🔍 Pengiriman email sungguhan lewat Resend. Agent hanya menguji dengan pengirim tiruan.
 - [ ] 🔍 Atribut `Secure` lewat HTTPS dan `TRUSTED_PROXY_IP_HEADER` di balik reverse proxy VPS.
 
 ### 3.3 Belum dikerjakan — persiapan teknis
@@ -259,6 +255,7 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 - [x] Bentuk error yang aman dan konsisten, tanpa mengulang nilai input.
 - [x] Proxy `/api` di Vite dev server agar web dan API tetap satu origin.
 - [x] Batas ukuran request (1 MB).
+- [ ] Pembersihan berkala baris `sessions` dan `password_recovery_challenges` yang sudah kedaluwarsa. Saat ini baris lama tetap tersimpan, tetapi tidak bisa dipakai.
 - [x] Rate limit login: 5 percobaan per 15 menit untuk email + IP yang sama, 20 per 15 menit per IP. Rate limit recovery menyusul bersama endpoint-nya.
 
 ### 3.3.1 Account implementation scope — requirements confirmed
@@ -283,7 +280,6 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 
 | Fitur | Endpoint usulan (PROPOSAL) | Terblokir oleh |
 |---|---|---|
-| Pemulihan password | `request-code`, `verify-code`, `reset` | Auth dan `RESEND_API_KEY` di server |
 | Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Database, katalog event |
 | Ingest perangkat | `/api/v1/device/telemetry`, `events`, `evidence` | Protokol & autentikasi perangkat |
 | Notifikasi | `/api/v1/settings/notifications/...` | Katalog event, penyimpanan secret |
@@ -306,7 +302,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 | 5 | Penghapusan Member | Soft delete / deactivate; pertahankan riwayat dan audit yang diperlukan. | **CONFIRMED** |
 | 6 | Hak akses Member | Read-only. Tidak dapat mengelola akun, mengubah konfigurasi, atau mengubah nama dan email. Boleh mengganti password sendiri kapan saja. | **CONFIRMED** |
 | 7 | Email unik | Unik di antara akun aktif, jadi email akun nonaktif bisa dipakai lagi. Email hanya-baca sampai ada proses verifikasi. | **CONFIRMED** |
-| 8 | Pemulihan password | Resend lewat HTTP API dari `no-reply@mapl.web.id`. Kode berlaku 10 menit, 5 percobaan, kirim ulang setelah 60 detik. Maksimal 5 permintaan per jam per email dan per IP. Password baru diisi lewat overlay di `/forgot-password`, lalu semua session dicabut dan pengguna kembali ke `/login`. Masa berlaku recovery grant dan pemulihan untuk akun berpassword sementara masih terbuka. | **CONFIRMED** |
+| 8 | Pemulihan password | Resend lewat HTTP API dari `no-reply@malp.web.id`. Kode berlaku 10 menit, 5 percobaan, kirim ulang setelah 60 detik. Maksimal 5 permintaan per jam per email dan per IP. Password baru diisi lewat overlay di `/forgot-password`, lalu semua session dicabut dan pengguna kembali ke `/login`. Grant berlaku 10 menit dan akun berpassword sementara tidak bisa memakai pemulihan (usulan agent, belum dikonfirmasi pemilik proyek). | **CONFIRMED** |
 | 9 | Session | 7 hari, atau 30 hari dengan Remember me, tanpa idle timeout. Login multi-perangkat boleh. Ganti password mencabut session lain. | **CONFIRMED** |
 | 10 | Password | Minimal 12 karakter. | **CONFIRMED** |
 | 11 | Cookie dan CSRF | `SameSite=Lax`, ditambah token CSRF di header. | **CONFIRMED** |

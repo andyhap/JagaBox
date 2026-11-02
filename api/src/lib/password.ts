@@ -21,3 +21,10 @@ export function hashPassword(password: string): Promise<string> {
 export function verifyPassword(password: string, hash: string): Promise<boolean> {
   return Bun.password.verify(password, hash, 'argon2id')
 }
+
+let decoyHash: Promise<string> | undefined
+
+/** Verified against when no account matches, so response time does not reveal registered emails. */
+export function getDecoyHash(): Promise<string> {
+  return (decoyHash ??= hashPassword(randomBytes(32).toString('base64url')))
+}

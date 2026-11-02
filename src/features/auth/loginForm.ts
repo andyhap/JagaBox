@@ -1,3 +1,6 @@
+// Set on the redirect after recovery. It carries no secret, only that a reset happened.
+export const PASSWORD_RESET_PARAM = 'password-reset'
+
 export type LoginValues = {
   email: string
   password: string

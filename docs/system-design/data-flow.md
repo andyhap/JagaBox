@@ -146,7 +146,7 @@ The current frontend at `/login` validates input locally, sends no request, and 
 
 1. User supplies full name and registered email.
 2. User clicks `Send verification code`, which shares the same visual field/container as the six-digit verification code input.
-3. Backend sends a verification code through Resend from `no-reply@mapl.web.id` and applies enumeration-safe responses, a limit of 5 requests per hour per email and per IP, a 60-second resend cooldown, a 10-minute expiry, and a limit of 5 attempts.
+3. Backend sends a verification code through Resend from `no-reply@malp.web.id` and applies enumeration-safe responses, a limit of 5 requests per hour per email and per IP, a 60-second resend cooldown, a 10-minute expiry, and a limit of 5 attempts.
 4. User enters the received six-digit code and clicks Verify.
 5. Backend verifies the code and returns a short-lived, one-time recovery grant.
 6. The client stays on `/forgot-password` and shows an overlay with new password and confirmation fields.

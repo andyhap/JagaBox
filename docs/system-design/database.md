@@ -126,16 +126,16 @@ Rules:
 
 ### 2.2 `PasswordRecoveryChallenge`
 
-Purpose: support one-time password recovery verification.
+Purpose: support one-time password recovery verification. Implemented as the `password_recovery_challenges` table.
 
-Conceptual fields:
+Fields:
 
-- `id`, `account_id` reference.
-- `code_hash` or equivalent safe verifier rather than plain-text code storage where supported.
-- `created_at`, `expires_at`, `attempt_count`, `used_at`, and a status/revocation marker if useful.
-- Optional delivery correlation/provider status without storing the code in logs.
+- `id`, `user_id` reference.
+- `code_hash` — Argon2id hash of the code.
+- `attempt_count`, `expires_at`, `verified_at`, `used_at`, `created_at`.
+- `grant_hash` (unique) and `grant_expires_at` — SHA-256 digest of the one-time recovery grant, set after the code is verified.
 
-Confirmed: the code lasts 10 minutes, allows 5 attempts, and has a 60-second resend cooldown. Requests are limited to 5 per hour, per email and per IP. This limit also covers unregistered emails, so it cannot rely on this table alone. A successful reset uses a one-time recovery grant and revokes all sessions of that user. TBD: invalidation rules, grant storage, and the enumeration-safe response body. Do not assume a verified code alone means the password is changed.
+Confirmed: the code lasts 10 minutes, allows 5 attempts, and has a 60-second resend cooldown. Requests are limited to 5 per hour, per email and per IP. This limit also covers unregistered emails, so it lives in the API process rather than this table. The grant lasts 10 minutes. A new code sets `used_at` on earlier challenges, and a successful reset sets it on the challenge and revokes all sessions of that user. Do not assume a verified code alone means the password is changed.
 
 ### 2.3 `Device`
 

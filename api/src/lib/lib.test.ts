@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { emailError, nameError, normalizeEmail } from './accounts'
-import { readEnv } from './env'
+import { emailError, nameError, namesMatch, normalizeEmail } from './accounts'
+import { readEnv, readResendApiKey } from './env'
+import { createResendMailer, MailDeliveryError } from './mailer'
 import { hashPassword, passwordError } from './password'
 import { AttemptLimiter } from './rate-limit'
 import {
@@ -75,6 +76,54 @@ describe('password', () => {
     expect(hash).toStartWith('$argon2id$')
     expect(await Bun.password.verify('correct horse battery', hash)).toBe(true)
     expect(await Bun.password.verify('wrong password here', hash)).toBe(false)
+  })
+})
+
+describe('readResendApiKey', () => {
+  test('returns the configured key', () => {
+    expect(readResendApiKey({ RESEND_API_KEY: ' fake-key ' })).toBe('fake-key')
+  })
+
+  test('refuses a missing key and the example placeholder', () => {
+    expect(() => readResendApiKey({})).toThrow('RESEND_API_KEY is required')
+    expect(() => readResendApiKey({ RESEND_API_KEY: 'your-resend-api-key-here' })).toThrow('RESEND_API_KEY is required')
+  })
+})
+
+describe('namesMatch', () => {
+  test('ignores case and spacing, but not different names', () => {
+    expect(namesMatch('Hana Pertiwi', '  hana   PERTIWI ')).toBe(true)
+    expect(namesMatch('Hana Pertiwi', 'Hana')).toBe(false)
+  })
+})
+
+describe('createResendMailer', () => {
+  const call = { url: '', init: {} as RequestInit }
+  const fakeSend = (status: number) =>
+    (async (url: string, init: RequestInit) => {
+      call.url = url
+      call.init = init
+      return new Response('{"message":"details with you@example.com"}', { status })
+    }) as unknown as typeof fetch
+
+  test('sends through Resend from the verified domain, with the code only in the body', async () => {
+    await createResendMailer('fake-key', fakeSend(200))({ to: 'you@example.com', code: '123456' })
+    const payload = JSON.parse(call.init.body as string) as { from: string; to: string[]; subject: string; text: string }
+
+    expect(call.url).toBe('https://api.resend.com/emails')
+    expect((call.init.headers as Record<string, string>).Authorization).toBe('Bearer fake-key')
+    expect(payload.from).toContain('no-reply@malp.web.id')
+    expect(payload.to).toEqual(['you@example.com'])
+    expect(payload.text).toContain('123456')
+    expect(payload.subject).not.toContain('123456')
+  })
+
+  test('a failure reports only the status', async () => {
+    const send = createResendMailer('fake-key', fakeSend(403))({ to: 'you@example.com', code: '123456' })
+    const error = await send.catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(MailDeliveryError)
+    expect((error as Error).message).toBe('Resend responded with status 403.')
   })
 })
 

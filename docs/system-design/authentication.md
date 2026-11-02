@@ -149,7 +149,7 @@ Password recovery requires:
 - Enumeration-safe request responses.
 - Rate limit, expiry, attempt limit, resend cooldown, one-time use, and challenge invalidation.
 
-Recovery email is sent by Resend through its HTTP API from the backend, so no SMTP port is required on the VPS. `RESEND_API_KEY` stays in server environment configuration only. The sender address is `no-reply@mapl.web.id`, on the domain verified in Resend.
+Recovery email is sent by Resend through its HTTP API from the backend, so no SMTP port is required on the VPS. `RESEND_API_KEY` stays in server environment configuration only. The sender address is `no-reply@malp.web.id`, on the domain verified in Resend.
 
 | Recovery code policy | Decision |
 |---|---|
@@ -170,6 +170,24 @@ The rate limit counts every request, whether or not the email is registered, so 
 
 All sessions are revoked, unlike an authenticated password change, because recovery may mean someone else is using the account. This overlay has no Figma design yet, so it follows the existing auth styling.
 
+### 7.2 Implemented behavior
+
+Implemented in `api/src/routes/recovery.ts` and `api/src/services/recovery.ts`. The response contract is in `api-contracts.md` section 5.4.
+
+| Policy | Decision |
+|---|---|
+| Recovery grant lifetime | 10 minutes, one use |
+| Member with a temporary password | Cannot use recovery, including after it expires. The Master recreates the account |
+| Name on the request | Must match the account, ignoring case and spacing. A mismatch behaves like an unregistered email |
+| Verify attempts per IP | 20 per 15 minutes, on top of 5 attempts per code |
+
+- **No enumeration:** `request-code` looks up the account and sends the email after responding, so its response and timing are the same for every outcome. Rate limits count unregistered emails too. `verify-code` uses one error for a wrong, expired, or exhausted code.
+- **Code storage:** the code is stored as an Argon2id hash. A six-digit code has little entropy, so a plain digest would be trivial to reverse.
+- **Invalidation:** a new code invalidates earlier ones, so a used-up code cannot be replaced by an older one.
+- **Attempt counting:** the attempt is counted atomically in the database, so parallel guesses cannot exceed the limit.
+- **Delivery failure:** the response does not change. The API logs only the Resend status, never the address or code.
+- **Startup:** the API refuses to start without `RESEND_API_KEY`. The `master:create` command does not need it.
+
 ## 8. Required security behavior
 
 - HTTPS in production.
@@ -185,5 +203,3 @@ All sessions are revoked, unlike an authenticated password change, because recov
 
 1. Token rotation strategy.
 2. Remember-me behavior on the mobile login screen.
-3. Recovery grant lifetime.
-4. Whether recovery is allowed for a Member who still has a temporary password, including an expired one.

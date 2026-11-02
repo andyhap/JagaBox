@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { codeError, sanitizeCode, validateCodeRequest } from './forgotPasswordForm'
+import { codeError, sanitizeCode, validateCodeRequest, validateVerification } from './forgotPasswordForm'
 
 describe('validateCodeRequest', () => {
   test('accepts a name and a well-formed email', () => {
@@ -19,6 +19,14 @@ describe('codeError', () => {
     expect(codeError('')).toBe('Enter the 6-digit code from your email.')
     expect(codeError('12345')).toBe('The verification code has 6 digits.')
     expect(codeError('123456')).toBeUndefined()
+  })
+})
+
+describe('validateVerification', () => {
+  test('needs the email as well as the code', () => {
+    expect(validateVerification({ email: 'you@example.com', code: '123456' })).toEqual({})
+    expect(validateVerification({ email: '', code: '123456' }).email).toBe('Enter your email address.')
+    expect(validateVerification({ email: 'you@example.com', code: '1' }).code).toBe('The verification code has 6 digits.')
   })
 })
 

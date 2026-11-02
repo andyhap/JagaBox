@@ -8,6 +8,7 @@ import {
   nameInitial,
   validateAddAccount,
   validateChangePassword,
+  validateNewPassword,
 } from './settingsForms'
 
 describe('fullNameError', () => {
@@ -75,6 +76,16 @@ describe('validateChangePassword', () => {
       currentPassword: 'Enter your current password.',
       newPassword: 'Enter a new password.',
       confirmPassword: 'Confirm your new password.',
+    })
+  })
+})
+
+describe('validateNewPassword', () => {
+  test('applies the same rules without a current password', () => {
+    expect(validateNewPassword({ newPassword: '123456789012', confirmPassword: '123456789012' })).toEqual({})
+    expect(validateNewPassword({ newPassword: 'short', confirmPassword: 'other' })).toEqual({
+      newPassword: 'Use at least 12 characters.',
+      confirmPassword: 'The passwords do not match.',
     })
   })
 })

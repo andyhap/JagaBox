@@ -38,7 +38,16 @@ export const requestLogin = (body: LoginRequest) => apiRequest<SessionState>('PO
 export const requestLogout = () => apiRequest<void>('POST', '/auth/logout')
 export const fetchSession = () => apiRequest<SessionState>('GET', '/auth/me')
 
-export const saveProfileName = (name: string) => apiRequest<SessionUser>('PATCH', '/profile', { name })
+const RECOVERY_PATH = '/auth/password-recovery'
+
+export const requestRecoveryCode = (body: { name: string; email: string }) =>
+  apiRequest<{ resend_after_seconds: number }>('POST', `${RECOVERY_PATH}/request-code`, body)
+export const verifyRecoveryCode = (body: { email: string; code: string }) =>
+  apiRequest<{ recovery_grant: string }>('POST', `${RECOVERY_PATH}/verify-code`, body)
+export const resetPassword = (body: { recovery_grant: string; new_password: string; confirm_password: string }) =>
+  apiRequest<void>('POST', `${RECOVERY_PATH}/reset`, body)
+
+export const saveProfileName =(name: string) => apiRequest<SessionUser>('PATCH', '/profile', { name })
 export const changePassword = (body: PasswordChangeRequest) =>
   apiRequest<void>('POST', '/profile/change-password', body)
 

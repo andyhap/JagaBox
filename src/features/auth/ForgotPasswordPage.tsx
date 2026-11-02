@@ -1,9 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowLeftIcon, CodeIcon, MailIcon, UserIcon } from '../../components/ui/icons'
-import { followLink } from '../../lib/router'
+import { ApiRequestError, errorMessage } from '../../lib/api/client'
+import { requestRecoveryCode, verifyRecoveryCode } from '../../lib/api/endpoints'
+import { followLink, redirect } from '../../lib/router'
 import { AuthBrand } from './AuthBrand'
-import { CODE_LENGTH, codeError, sanitizeCode, validateCodeRequest } from './forgotPasswordForm'
+import { CODE_LENGTH, sanitizeCode, validateCodeRequest, validateVerification } from './forgotPasswordForm'
+import { PASSWORD_RESET_PARAM } from './loginForm'
+import { NewPasswordModal } from './NewPasswordModal'
 import './Auth.css'
 
 type FieldErrors = Partial<Record<'name' | 'email' | 'code', string>>
@@ -11,40 +15,71 @@ type FieldErrors = Partial<Record<'name' | 'email' | 'code', string>>
 export function ForgotPasswordPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  // The code lives only in component state: never logged and never put in the URL.
+  // The code and grant live only in component state: never logged, stored, or put in the URL.
   const [code, setCode] = useState('')
+  const [recoveryGrant, setRecoveryGrant] = useState<string | null>(null)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [notice, setNotice] = useState('')
+  const [isSending, setIsSending] = useState(false)
+  const [isVerifying, setIsVerifying] = useState(false)
+  const [cooldown, setCooldown] = useState(0)
+
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const timer = window.setTimeout(() => setCooldown((seconds) => seconds - 1), 1000)
+    return () => window.clearTimeout(timer)
+  }, [cooldown])
+
+  function showFieldError(nextErrors: FieldErrors) {
+    setErrors(nextErrors)
+    const field = nextErrors.name ? 'name' : nextErrors.email ? 'email' : nextErrors.code ? 'code' : undefined
+    if (field) document.getElementById(`recovery-${field}`)?.focus()
+    return field !== undefined
+  }
 
   // Each action reports only the fields it uses, so stale errors from the other action are dropped.
-  function handleSendCode() {
-    const nextErrors = validateCodeRequest({ name, email })
-    setErrors(nextErrors)
+  async function handleSendCode() {
+    setNotice('')
+    if (showFieldError(validateCodeRequest({ name, email }))) return
 
-    if (nextErrors.name || nextErrors.email) {
-      setNotice('')
-      document.getElementById(nextErrors.name ? 'recovery-name' : 'recovery-email')?.focus()
-      return
+    setIsSending(true)
+    try {
+      const { resend_after_seconds } = await requestRecoveryCode({ name, email })
+      setCooldown(resend_after_seconds)
+      // The same words for every outcome, so the page never reveals a registered email.
+      setNotice('If these details match an account, a code is on its way. It expires in 10 minutes.')
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.retryAfterSeconds) setCooldown(error.retryAfterSeconds)
+      const fields = error instanceof ApiRequestError ? error.fields : {}
+      if (!showFieldError({ name: fields.name, email: fields.email })) setNotice(errorMessage(error))
+    } finally {
+      setIsSending(false)
     }
-
-    // No email/OTP backend exists yet; say so rather than claim a code was sent.
-    setNotice('Sending verification codes is not connected yet. No email was sent.')
   }
 
-  function handleVerify(event: FormEvent<HTMLFormElement>) {
+  async function handleVerify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const message = codeError(code)
-    setErrors(message ? { code: message } : {})
+    setNotice('')
+    if (showFieldError(validateVerification({ email, code }))) return
 
-    if (message) {
-      setNotice('')
-      document.getElementById('recovery-code')?.focus()
-      return
+    setIsVerifying(true)
+    try {
+      const { recovery_grant } = await verifyRecoveryCode({ email, code })
+      setRecoveryGrant(recovery_grant)
+    } catch (error) {
+      const fields = error instanceof ApiRequestError ? error.fields : {}
+      if (!showFieldError({ code: fields.code })) setNotice(errorMessage(error))
+    } finally {
+      setIsVerifying(false)
     }
-
-    setNotice('Code verification is not connected yet. Your password has not been changed.')
   }
 
+  function leaveNewPasswordStep() {
+    setRecoveryGrant(null)
+    setCode('')
+  }
+
+  const sendLabel = isSending ? 'Sending…' : cooldown > 0 ? `Resend in ${cooldown}s` : 'Send verification code'
   const codeDescribedBy = errors.code ? 'recovery-code-help recovery-code-error' : 'recovery-code-help'
 
   return (
@@ -136,8 +171,13 @@ export function ForgotPasswordPage() {
                 aria-invalid={errors.code ? true : undefined}
                 aria-describedby={codeDescribedBy}
               />
-              <button type="button" className="button button--primary recovery-code__send" onClick={handleSendCode}>
-                Send verification code
+              <button
+                type="button"
+                className="button button--primary recovery-code__send"
+                onClick={handleSendCode}
+                disabled={isSending || cooldown > 0}
+              >
+                {sendLabel}
               </button>
             </div>
             <p className="recovery-code__help" id="recovery-code-help">
@@ -150,8 +190,8 @@ export function ForgotPasswordPage() {
             )}
           </div>
 
-          <button type="submit" className="button button--primary auth-form__submit">
-            Verify code
+          <button type="submit" className="button button--primary auth-form__submit" disabled={isVerifying}>
+            {isVerifying ? 'Verifying…' : 'Verify code'}
           </button>
 
           <p className="auth-form__notice" role="status">
@@ -164,10 +204,18 @@ export function ForgotPasswordPage() {
           Back to sign in
         </a>
 
-        <p className="recovery-note">Verification and password recovery will be connected to the backend.</p>
+        <p className="recovery-note">Accounts with a temporary password need a new account from the Master.</p>
       </section>
 
       <p className="auth-page__footer">SmartSafe · Account recovery</p>
+
+      {recoveryGrant && (
+        <NewPasswordModal
+          recoveryGrant={recoveryGrant}
+          onCancel={leaveNewPasswordStep}
+          onDone={() => redirect(`/login?${PASSWORD_RESET_PARAM}=1`)}
+        />
+      )}
     </main>
   )
 }
