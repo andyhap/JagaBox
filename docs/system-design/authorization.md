@@ -79,8 +79,10 @@ The meaning of “read-only” applies to product data and account-management ca
 - Preserve required historical records and ownership references.
 - Deactivated accounts cannot authenticate.
 - Hard deletion is not the normal Member removal operation.
+- Deactivated accounts are kept with no scheduled cleanup, by decision of the project owner on 2 Nov 2026. If a retention period is added later, the planned approach is to anonymize the row rather than delete it, so history stays intact.
+- The email of a deactivated account can be used again. This creates a new account with a new ID and carries over nothing from the old one.
 
-## 4. Candidate API authorization matrix
+## 4. API authorization matrix
 
 | Operation | Master | Member | Unauthenticated |
 |---|---:|---:|---:|
@@ -99,7 +101,7 @@ The account profile screenshot shows a self-profile editing UI for the Master. F
 
 ## 5. Required backend checks
 
-For every account-management operation:
+For every account-management operation (steps 1 to 4 are enforced by `api/src/lib/session-guard.ts`):
 
 1. Authenticate the session.
 2. Load the current user from trusted server-side identity.

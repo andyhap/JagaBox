@@ -82,6 +82,8 @@ For SmartSafe / JagaBox, follow `docs/system-design/authentication.md` and `auth
 - Session lifetime, password policy, email uniqueness, and CSRF approach are recorded in `authentication.md` and `authorization.md`.
 - Recovery email is sent through the Resend HTTP API from `no-reply@malp.web.id`; `RESEND_API_KEY` stays server-side.
 - Recovery requests are limited to 5 per hour, per email and per IP. A completed reset revokes all sessions of that user.
+- The recovery grant lasts 10 minutes. An account with a temporary password cannot use recovery.
+- Login allows 5 attempts per 15 minutes per email and IP, and 20 per IP. Password changes allow 5 attempts per 15 minutes per user.
 - Token rotation remains an open decision.
 
 These project-specific choices supplement the general guidelines above; do not replace them with a generic JWT-only or cookie-only design.

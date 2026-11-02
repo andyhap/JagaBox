@@ -1,6 +1,6 @@
 # SmartSafe API Contracts
 
-**Status:** API outline and candidate routes only. Except for the two local smoke-test routes noted below, routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport and final deployment configuration remain TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
+**Status:** Section 2.1 lists the implemented routes, and their contracts are in sections 4.3, 5.3, 5.4, and 6. All other routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport and final deployment configuration remain TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
 
 Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-flow.md), [`database.md`](./database.md), [`authentication.md`](./authentication.md), and [`authorization.md`](./authorization.md).
 
@@ -29,7 +29,7 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - **PROPOSAL** — candidate route/operation for implementation review.
 - **TBD** — request/response details or policies are not yet decided.
 
-All candidate routes below are PROPOSAL unless explicitly found in the actual `api/` source code and verified. Section 2.1 lists the routes currently implemented. The web client calls the auth, profile, and account routes through `src/lib/api/`.
+All candidate routes below are PROPOSAL unless explicitly found in the actual `api/` source code and verified. Section 2.1 lists the routes currently implemented. The web client calls the auth, recovery, profile, and account routes through `src/lib/api/`.
 
 ## 2.1 Routes currently implemented in the repository
 
@@ -119,15 +119,17 @@ The event code and severity are illustrative. The final event catalogue must mat
 
 These operations support the accepted Settings / Profile (Account) handoff.
 
-| Method | Candidate endpoint | Purpose | Important safeguards / policy |
+| Method | Endpoint | Purpose | Important safeguards / policy |
 |---|---|---|---|
 | `GET` | `/api/v1/profile` | Read the authenticated user's own profile for the Settings form | Return only safe profile fields; derive user identity from the validated session |
 | `PATCH` | `/api/v1/profile` | Update the authenticated user's name | Master only; validate name; email is read-only until a verification flow exists; never accept user ID/role as authority from the client |
-| `POST` | `/api/v1/profile/change-password` | Change the authenticated user's password | Master and Member; require current or temporary password, validate new password (minimum 12 characters) and confirmation, hash with Argon2id; revoke all other sessions of that user and keep the current one |
+| `POST` | `/api/v1/profile/change-password` | Change the authenticated user's password | Master and Member; require current or temporary password, validate new password (12 to 128 characters) and confirmation, hash with Argon2id; revoke all other sessions of that user and keep the current one |
 
 `GET` and `PATCH /api/v1/profile` return `{ id, name, email, role }`. `PATCH` takes `{ name }` and ignores any other field.
 
 `POST /api/v1/profile/change-password` takes `{ current_password, new_password, confirm_password }` and returns `204`. It is the only profile route open to a session with `must_change_password`.
+
+Profile routes also return the session errors in section 5.3. `PATCH` returns `403 forbidden` for a Member.
 
 | Status | `error.code` | Meaning |
 |---|---|---|
@@ -137,7 +139,7 @@ These operations support the accepted Settings / Profile (Account) handoff.
 
 The accepted Account Settings reference includes profile information, Manage accounts, and Account security. The visual handoff is `smartsafe-dashboard-handoff/docs/settings-account-design-handoff.md`. The Settings UI uses these endpoints.
 
-## 5. Authentication and password recovery (PROPOSAL)
+## 5. Authentication and password recovery (implemented)
 
 The authentication architecture is **CONFIRMED**. Login, logout, and `/auth/me` are implemented as described in section 5.3, and password recovery as described in section 5.4.
 
@@ -152,7 +154,7 @@ The authentication architecture is **CONFIRMED**. Login, logout, and `/auth/me` 
 - Store only token hashes in `sessions`.
 - Check expiry, revocation, and user active status for every protected request.
 - Web cookie uses `HttpOnly`, `Secure` in production, `SameSite=Lax`, host-only scope, and `Path=/api`.
-- Cookie-authenticated state-changing requests require a session-bound CSRF token in a request header (name PROPOSAL: `X-CSRF-Token`). The token is issued with the login and `GET /api/v1/auth/me` responses.
+- Cookie-authenticated state-changing requests require a session-bound CSRF token in a request header (`X-CSRF-Token`). The token is issued with the login and `GET /api/v1/auth/me` responses.
 - Web and API share one origin, so the web client needs no CORS. If a cross-origin client is added later, use an explicit allowlist.
 - Mobile token must not be stored in ordinary AsyncStorage, localStorage, URLs, or logs.
 - Logout revokes the current server-side session and clears the corresponding client credential.
@@ -160,22 +162,22 @@ The authentication architecture is **CONFIRMED**. Login, logout, and `/auth/me` 
 - Token rotation remains TBD.
 - While `must_change_password` is true, only `GET /api/v1/auth/me`, `POST /api/v1/profile/change-password`, and `POST /api/v1/auth/logout` are available. Other protected routes return `403`.
 
-### 5.2 Candidate routes
+### 5.2 Route summary
 
-| Method | Candidate endpoint | Purpose | Important safeguards / unresolved policy |
+| Method | Endpoint | Purpose | Important safeguards |
 |---|---|---|---|
 | `POST` | `/api/v1/auth/login` | Authenticate a user and create a session | Body includes `client_type` (`web`, `android`, `ios`; omitted means `web`) and Remember me; validate credentials, rate-limit, create server-side session; web response sets HttpOnly cookie; mobile response returns opaque token; response reports `must_change_password` |
 | `POST` | `/api/v1/auth/logout` | Revoke the current session | Identify current session via cookie or Bearer token; apply CSRF protection for cookie-authenticated requests |
 | `GET` | `/api/v1/auth/me` | Return current session state | Return identity, role, `must_change_password`, and the CSRF token for web sessions; profile form data comes from `/api/v1/profile` |
-| `POST` | `/api/v1/auth/password-recovery/request-code` | Request a recovery code | Backend sends through Resend from `no-reply@malp.web.id`; code expires after 10 minutes; 60-second resend cooldown; 5 requests per hour, per email and per IP; enumeration-safe response body TBD |
-| `POST` | `/api/v1/auth/password-recovery/verify-code` | Verify the six-digit code | 5 attempts per code, 10-minute expiry, one-time use; success returns a short-lived, one-time recovery grant; challenge identity TBD |
+| `POST` | `/api/v1/auth/password-recovery/request-code` | Request a recovery code | Backend sends through Resend from `no-reply@malp.web.id`; code expires after 10 minutes; 60-second resend cooldown; 5 requests per hour, per email and per IP; enumeration-safe `202` response |
+| `POST` | `/api/v1/auth/password-recovery/verify-code` | Verify the six-digit code | 5 attempts per code, 10-minute expiry, one-time use; success returns a short-lived, one-time recovery grant; the challenge is found through the email |
 | `POST` | `/api/v1/auth/password-recovery/reset` | Set a new password after successful verification | Called from the new-password overlay on `/forgot-password` with the recovery grant; revokes all sessions of that user, invalidates the grant and challenge, creates no session; the client then redirects to `/login` |
 
 The Login screen's `Remember me` selects the 30-day server-side session; it must not be implemented as storing credentials or a raw token in browser storage.
 
 The Forgot Password UI combines the six-digit code input and `Send verification code` action in one visual field/container. That layout does not imply that the send action is part of the code input payload. Name, email, and code are sent to their appropriate separate operations.
 
-Do not reveal whether an email is registered through visibly different recovery-request responses. Never log or return the code. Do not consider recovery complete until the user can securely set a new password and the recovery grant/challenge is invalidated appropriately.
+Recovery sends nothing when the name does not match or the account still has a temporary password, including after it expires. The response is the same in those cases. Do not reveal whether an email is registered through visibly different recovery-request responses. Never log or return the code. Do not consider recovery complete until the user can securely set a new password and the recovery grant/challenge is invalidated appropriately.
 
 ### 5.3 Implemented session routes
 
@@ -339,7 +341,7 @@ Do not expose a public bucket or return storage credentials to the browser as a 
 
 ## 10. Error and response contract requirements
 
-Every error from the API uses this shape. `fields` appears only for field-level problems and never repeats a submitted value.
+Every error from the API uses this shape, except a body over the 1 MB limit, which Bun rejects before the application runs. `fields` appears only for field-level problems and never repeats a submitted value.
 
 ```json
 { "error": { "code": "validation_failed", "message": "Check the submitted values.", "fields": { "password": "..." } } }
@@ -352,7 +354,8 @@ Schema validation failures return `422`, and a malformed body returns `400`. Def
 - `403` — authenticated actor lacks permission.
 - `404` — resource not found or not visible under policy.
 - `409` — conflict such as account lifecycle constraints or duplicate/idempotency conflict, where applicable.
-- `413` — upload/request too large.
+- `415` — the request body is not sent as `application/json` on login and recovery routes.
+- Over 1 MB — refused by Bun, with no JSON error body. In the local test the connection was closed. Set a matching limit on the reverse proxy.
 - `422` — semantic validation errors if selected for the final API contract.
 - `429` — rate limited, such as repeated recovery-code requests or login attempts.
 - `5xx`/provider errors — service failure, safely represented without stack trace, token, webhook, or provider secret.

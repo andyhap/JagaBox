@@ -1,8 +1,8 @@
 # SmartSafe Database Design
 
-**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The first migration in `api/prisma/migrations/` creates `users` and `sessions`, including the partial unique indexes for active email and the single Master. It has not been applied to production. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version, backups, and non-account IoT data-retention details remain to be finalized.
+**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The migrations in `api/prisma/migrations/` create `users`, `sessions`, and `password_recovery_challenges`, including the partial unique indexes for active email and the single Master. They have been applied to the development database, not to production. Sections 2.1, 2.1.1, and 2.2 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version, backups, and non-account IoT data-retention details remain to be finalized.
 
-Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow.md`](./data-flow.md) for lifecycle context. Proposed API operations live in [`api-contracts.md`](./api-contracts.md).
+Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow.md`](./data-flow.md) for lifecycle context. API operations live in [`api-contracts.md`](./api-contracts.md).
 
 ## 1. Current persistence decisions
 
@@ -48,21 +48,23 @@ Migrations for non-account entities wait until their schema is agreed.
 
 The names below are conceptual labels. They are not mandatory SQL table names. Combine/split entities only after reviewing data volume, transaction boundaries, access patterns, and the chosen database.
 
-### 2.1 `UserAccount` / proposed PostgreSQL `users`
+### 2.1 `UserAccount` / PostgreSQL `users`
 
 Purpose: application identity and authorization data.
 
-Proposed fields:
+A deactivated account keeps its row, and nothing removes it on a schedule. Reusing its email creates a new row with a new ID.
+
+Fields:
 
 - `id` — UUID primary key.
 - `name` — display/full name.
-- `email` — sign-in/recovery address, normalized by trimming and lowercasing. Unique where `deleted_at` is null.
+- `email` — sign-in/recovery address, normalized by trimming and lowercasing, enforced by a check constraint. Unique where `deleted_at` is null.
 - `password_hash` — Argon2id password hash; never expose it to clients.
 - `role` — constrained values `master` or `member`.
 - `is_active` — whether the account can authenticate.
 - `must_change_password` — true for a newly provisioned Member until the temporary password is replaced.
 - `temp_password_expires_at` — nullable timestamp, 24 hours after creation; cleared when the temporary password is replaced.
-- `email_verified_at` — nullable timestamp if/when email verification is adopted.
+- `email_verified_at` — nullable timestamp, unused until email verification is adopted.
 - `created_by_user_id` — nullable self-reference; Member creator is the Master.
 - `created_at`, `updated_at`, `deleted_at` — soft-delete timestamp; deactivated accounts must not authenticate.
 
@@ -77,20 +79,21 @@ Rules:
 - Enforce role and target constraints in backend services and database constraints where practical. Never trust role or creator IDs supplied by the client.
 - Enforce active-email uniqueness and the single active Master with partial unique indexes. If the Prisma schema cannot express them, add them as SQL inside the Prisma migration.
 
-### 2.1.1 `Session` / proposed PostgreSQL `sessions`
+### 2.1.1 `Session` / PostgreSQL `sessions`
 
 Purpose: server-side session authority shared by Web and Mobile clients.
 
-Proposed fields:
+Expired and revoked rows stay in the table and can no longer be used. Their periodic cleanup is a pending task in `CHECKLIST.md`.
+
+Fields:
 
 - `id` — UUID primary key.
 - `user_id` — foreign key to `users.id`.
 - `token_hash` — hash of a cryptographically random opaque token; never store the raw token.
 - `client_type` — constrained values such as `web`, `android`, `ios`.
-- `device_name` — optional user-facing client/device label; do not treat it as trusted identity proof.
+- `device_name` — optional user-facing client/device label, not set by the API yet; do not treat it as trusted identity proof.
 - `created_at`, `last_activity_at`, `expires_at`.
 - `revoked_at` — nullable timestamp.
-- Optional safe metadata such as user-agent summary or platform version only if needed and privacy-reviewed.
 
 Rules:
 

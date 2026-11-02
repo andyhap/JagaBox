@@ -237,7 +237,7 @@ Card berisi dua row:
 
 Screenshot tidak memperlihatkan modal Change password. Dokumen ini menetapkan bentuk, perilaku, dan field-nya; tampilan mengikuti design system yang sudah ada.
 
-Ganti password wajib saat login pertama memakai overlay terpisah di halaman `/login`, bukan modal ini. Lihat `docs/system-design/authentication.md` bagian 5.1.
+Ganti password wajib saat login pertama tampil sebagai overlay di halaman `/login`, memakai komponen modal yang sama dalam mode wajib: tidak bisa ditutup, dan tombol Cancel diganti Sign out. Lihat `docs/system-design/authentication.md` bagian 5.1.
 
 ### 7.3 Sign out current session
 
@@ -266,7 +266,7 @@ Banner ini bersifat informasional; bukan indikator bahwa fitur sudah terhubung j
 
 ## 9. API integration boundary
 
-Endpoint di bawah adalah kebutuhan integrasi yang diusulkan untuk UI. Ini bukan klaim bahwa endpoint sudah tersedia atau kontraknya sudah final. Sinkronkan path dan payload dengan `docs/system-design/api-contracts.md` sebelum implementasi.
+Semua operasi di bawah sudah terhubung ke API. Path dan payload-nya ada di `docs/system-design/api-contracts.md` bagian 4.3, 5.3, dan 6.
 
 | Kebutuhan UI | Operasi API yang diperlukan |
 |---|---|

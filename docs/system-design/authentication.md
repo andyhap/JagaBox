@@ -2,7 +2,7 @@
 
 ## Status
 
-**CONFIRMED:** PostgreSQL accessed through Prisma, Bun + Elysia backend, hybrid Web/Mobile authentication, server-side sessions, opaque random session tokens, session lifetime, multi-device sessions, password policy, cookie and CSRF approach, the first-login flow, and the password recovery flow. Decisions from 1 Nov 2026 are recorded in the sections below.
+**CONFIRMED and implemented:** PostgreSQL accessed through Prisma, Bun + Elysia backend, hybrid Web/Mobile authentication, server-side sessions, opaque random session tokens, session lifetime, multi-device sessions, password policy, cookie and CSRF approach, the first-login flow, and the password recovery flow. The mobile client itself is not built yet. Decisions from 1 and 2 Nov 2026 are recorded in the sections below.
 
 **TBD:** token rotation. Session tokens are not rotated unless a later decision adds it.
 
@@ -27,7 +27,7 @@
    - Host-only scope (no `Domain` attribute) and `Path=/api`.
 4. Browser sends the cookie automatically to matching API requests.
 5. JavaScript cannot read an HttpOnly cookie.
-6. State-changing cookie-authenticated requests require a session-bound CSRF token in a request header. The header name is PROPOSAL: `X-CSRF-Token`. Bearer-authenticated requests do not use it.
+6. State-changing cookie-authenticated requests require a session-bound CSRF token in a request header. The header is `X-CSRF-Token`. Bearer-authenticated requests do not use it.
 7. Web and API share one origin (`/` for the web, `/api` for the API), so the web client needs no CORS. If CORS is ever added, restrict it to explicit trusted origins. Local development uses the Vite dev-server proxy to keep the same origin.
 
 Do not store web session credentials in localStorage or sessionStorage.
@@ -45,7 +45,7 @@ Do not store the session token in ordinary AsyncStorage, embed it in a URL, or w
 
 ## 3. Shared session authority
 
-Proposed `sessions` fields:
+`sessions` fields:
 
 - `id` UUID.
 - `user_id` FK.
@@ -57,7 +57,7 @@ Proposed `sessions` fields:
 For each protected request:
 
 1. Extract the credential from the approved transport.
-2. Hash the presented opaque token using the selected secure token-hashing approach.
+2. Hash the presented opaque token (see section 4.1).
 3. Find the matching session.
 4. Reject missing, expired, revoked, or malformed sessions.
 5. Confirm the owning user is active and not soft-deleted.
@@ -68,7 +68,7 @@ Store only token hashes. Use a cryptographically secure random generator for tok
 
 ## 4. Login and logout
 
-Candidate routes:
+Routes:
 
 - `POST /api/v1/auth/login`
 - `POST /api/v1/auth/logout`
@@ -104,7 +104,7 @@ Counters live in the API process, which fits the single process on the VPS, and 
 
 ## 5. Password handling
 
-- Hash passwords using Argon2id with a maintained implementation and reviewed parameters. `Bun.password` is the planned implementation because the API runs on Bun.
+- Hash passwords using Argon2id with a maintained implementation and reviewed parameters. The API uses `Bun.password` because it runs on Bun.
 - Never store or log plaintext passwords.
 - Verify current password for authenticated password change.
 - User-chosen passwords have a minimum length of 12 characters and a maximum of 128 as an input bound. The web client uses the same limits.
@@ -125,7 +125,7 @@ Counters live in the API process, which fits the single process on the VPS, and 
 4. No protected page or data loads behind the overlay.
 5. After the backend confirms the change, the flag is cleared and the client enters the application.
 
-The backend gate is the security boundary; the overlay is only the user interface. This form has no Figma design yet, so it follows the existing auth styling.
+The backend gate is the security boundary; the overlay is only the user interface. This form has no Figma design yet, so it reuses the Settings password modal in a required mode: it cannot be dismissed, and Sign out replaces Cancel.
 
 ## 6. Remember me and session lifetime
 
@@ -174,7 +174,7 @@ All sessions are revoked, unlike an authenticated password change, because recov
 
 Implemented in `api/src/routes/recovery.ts` and `api/src/services/recovery.ts`. The response contract is in `api-contracts.md` section 5.4.
 
-| Policy | Decision |
+| Policy | Decision (confirmed by the project owner, 2 Nov 2026) |
 |---|---|
 | Recovery grant lifetime | 10 minutes, one use |
 | Member with a temporary password | Cannot use recovery, including after it expires. The Master recreates the account |
@@ -187,6 +187,7 @@ Implemented in `api/src/routes/recovery.ts` and `api/src/services/recovery.ts`. 
 - **Attempt counting:** the attempt is counted atomically in the database, so parallel guesses cannot exceed the limit.
 - **Delivery failure:** the response does not change. The API logs only the Resend status, never the address or code.
 - **Startup:** the API refuses to start without `RESEND_API_KEY`. The `master:create` command does not need it.
+- **Known limit:** a normal password change does not cancel a recovery code or grant that is still valid. It expires on its own within 10 minutes.
 
 ## 8. Required security behavior
 

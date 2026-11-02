@@ -48,7 +48,7 @@ export function SettingsPage() {
             Account security
           </h2>
           <p className="settings-banner__text">
-            Profile, password, and session actions are confirmed by the SmartSafe backend.
+            Profile, password, and session actions are securely handled by the SmartSafe backend.
           </p>
         </div>
       </section>

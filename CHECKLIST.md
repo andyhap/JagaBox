@@ -28,9 +28,9 @@ Terakhir diperbarui: **2 Nov 2026** · status untuk branch `main`. Riwayat commi
 
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
-| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login, Forgot Password, dan Settings / Profile terhubung API + proteksi route + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, alur Login, Forgot Password, dan Settings di browser | Data dashboard dari API |
-| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun, pemulihan password | Pengiriman email sungguhan lewat Resend, header IP dari reverse proxy di VPS | Data perangkat, notifikasi, evidence |
-| Tim | Keputusan akun, session, hosting, dan pemulihan password | Masa berlaku grant dan aturan akun password sementara (usulan agent, belum dijawab pemilik proyek) | Keputusan P0/P1 lainnya |
+| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login, Forgot Password, dan Settings / Profile terhubung API + proteksi route + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode. Alur utama akun sudah dites pemilik proyek | Data dashboard dari API |
+| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun, pemulihan password | Cookie `Secure` dan header IP dari reverse proxy di VPS | Data perangkat, notifikasi, evidence |
+| Tim | Keputusan akun, session, hosting, dan pemulihan password | — | Keputusan P0/P1 lainnya |
 
 > ⚠️ Data Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat.
 
@@ -170,8 +170,8 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 - [ ] 🔍 Bandingkan dengan `smartsafe-dashboard-handoff/reference/login-reference.png` di 1440×1080 dan 1920×1080.
 - [ ] 🔍 Submit kosong / email salah → pesan error muncul, field ditandai, fokus pindah ke field pertama yang salah.
-- [ ] 🔍 Login benar masuk Dashboard, password salah menampilkan pesan, refresh tetap login.
-- [ ] 🔍 Overlay wajib ganti password: Esc berkali-kali tidak menutupnya, tampilannya rapi di `/login`, Sign out berfungsi.
+- [x] Login benar masuk Dashboard, password salah menampilkan pesan, refresh tetap login (dites pemilik proyek, 2 Nov 2026).
+- [x] Overlay wajib ganti password muncul dan tidak bisa ditutup dengan Esc (dites pemilik proyek, 2 Nov 2026).
 - [ ] 🔍 Show/hide password, centang *Remember me* (mouse & keyboard).
 - [ ] 🔍 Tampilan dark mode (gradien & kartu) dan responsif di HP.
 - [ ] 🔍 Password manager browser mengenali field email/password.
@@ -179,19 +179,20 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 **Settings (`/settings`)**
 
-- [ ] 🔍 Simpan nama sebagai Master; inisial di header ikut berubah.
-- [ ] 🔍 Add account: password sementara tampil, Copy password berfungsi, modal hanya tertutup lewat Done.
-- [ ] 🔍 Login sebagai Member: nama hanya-baca, *Manage accounts* tidak tampil.
+- [x] Simpan nama sebagai Master; inisial di header ikut berubah (dites pemilik proyek, 2 Nov 2026).
+- [x] Add account: password sementara tampil dan bisa disalin (dites pemilik proyek, 2 Nov 2026).
+- [x] Login sebagai Member: *Manage accounts* tidak tampil (dites pemilik proyek, 2 Nov 2026).
 - [ ] 🔍 Remove, Change password, dan Sign out, termasuk fokus kembali ke tombol setelah modal tertutup.
 - [ ] 🔍 Matikan API saat halaman terbuka → aksi menampilkan pesan gagal, data di form tidak hilang.
 
 **Forgot Password (`/forgot-password`)**
 
 - [ ] 🔍 Bandingkan dengan `smartsafe-dashboard-handoff/reference/forgot-password-reference.png` di 1440×1080 dan 1920×1080 (termasuk posisi footer kiri bawah).
-- [ ] 🔍 Email kode benar-benar sampai dari `no-reply@malp.web.id`, cek juga folder spam.
+- [x] Email kode sampai dari `no-reply@malp.web.id` (dites pemilik proyek, 2 Nov 2026).
 - [ ] 🔍 *Send verification code* dengan nama/email kosong atau salah → error di field itu; valid → pesan netral dan hitung mundur 60 detik.
 - [ ] 🔍 *Verify code* dengan kode kosong / < 6 digit → error; kode salah → pesan di field; kode benar → overlay password baru.
-- [ ] 🔍 Setelah password baru disimpan: kembali ke `/login` dengan pesan berhasil, session di perangkat lain berakhir.
+- [x] Akun berpassword sementara tidak menerima kode (dites pemilik proyek, 2 Nov 2026).
+- [x] Setelah password baru disimpan: kembali ke `/login`, session di perangkat lain berakhir (dites pemilik proyek, 2 Nov 2026).
 - [ ] 🔍 Label tombol *Resend in 60s* muat di dalam field kode, termasuk di HP.
 - [ ] 🔍 Ketik/tempel huruf atau `123-456` di field kode → hanya angka tersimpan, maksimal 6.
 - [ ] 🔍 Enter di field kode menjalankan *Verify*, bukan *Send*.
@@ -236,6 +237,8 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 - [x] `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, dan `GET /api/v1/auth/me` (`api/src/routes/auth.ts`).
 - [x] `GET`/`PATCH /api/v1/profile` dan `POST /api/v1/profile/change-password` (`api/src/routes/profile.ts`).
 - [x] `GET`/`POST /api/v1/accounts` dan `DELETE /api/v1/accounts/{id}` (`api/src/routes/accounts.ts`).
+- [x] `request-code`, `verify-code`, dan `reset` di `/api/v1/auth/password-recovery` (`api/src/routes/recovery.ts`), tabel `password_recovery_challenges`, pengiriman lewat Resend.
+- [x] `bun test` di `api/` — 114 tes lulus dengan database tes; tanpa `TEST_DATABASE_URL` hanya tes non-database yang berjalan.
 
 ### 3.2 Perlu verifikasi 🔍
 
@@ -243,7 +246,7 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 - [x] Migration di database dev pemilik proyek (`prisma migrate status`: up to date, 2 Nov 2026).
 - [x] `master:create` dijalankan pemilik proyek di database dev (dilaporkan pemilik proyek, 2 Nov 2026).
 - [x] Login, cookie, CSRF, logout, dan rate limit lewat HTTP sungguhan (agent, database sementara, 2 Nov 2026).
-- [ ] 🔍 Pengiriman email sungguhan lewat Resend. Agent hanya menguji dengan pengirim tiruan.
+- [x] Pengiriman email sungguhan lewat Resend (dites pemilik proyek, 2 Nov 2026).
 - [ ] 🔍 Atribut `Secure` lewat HTTPS dan `TRUSTED_PROXY_IP_HEADER` di balik reverse proxy VPS.
 
 ### 3.3 Belum dikerjakan — persiapan teknis
@@ -251,16 +254,17 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 - [x] Pasang PostgreSQL 18 lokal di laptop.
 - [x] Buat database dev dan `api/.env` (dikerjakan pemilik proyek).
 - [x] `tsconfig` untuk `api/` dan setup `bun test`.
-- [x] Konfigurasi env dengan validasi (server menolak jalan jika `DATABASE_URL` tidak ada) + `.env.example` berisi placeholder.
+- [x] Konfigurasi env dengan validasi (server menolak jalan jika `DATABASE_URL` atau `RESEND_API_KEY` tidak ada) + `.env.example` berisi placeholder.
 - [x] Bentuk error yang aman dan konsisten, tanpa mengulang nilai input.
 - [x] Proxy `/api` di Vite dev server agar web dan API tetap satu origin.
-- [x] Batas ukuran request (1 MB).
+- [x] Batas ukuran request (1 MB). Ditolak langsung oleh Bun, tanpa format error JSON; samakan batasnya di reverse proxy VPS.
 - [ ] Pembersihan berkala baris `sessions` dan `password_recovery_challenges` yang sudah kedaluwarsa. Saat ini baris lama tetap tersimpan, tetapi tidak bisa dipakai.
-- [x] Rate limit login: 5 percobaan per 15 menit untuk email + IP yang sama, 20 per 15 menit per IP. Rate limit recovery menyusul bersama endpoint-nya.
+- [x] Rate limit: login 5 percobaan per 15 menit per email + IP dan 20 per IP; ganti password 5 per 15 menit per pengguna; recovery 5 permintaan per jam per email dan per IP, jeda kirim ulang 60 detik, verifikasi 20 per 15 menit per IP.
+- [ ] Ganti password biasa membatalkan kode atau grant recovery yang masih berlaku. Saat ini keduanya kedaluwarsa sendiri dalam 10 menit.
 
 ### 3.3.1 Account implementation scope — requirements confirmed
 
-- [x] Prisma setup in `api/` (versi stabil 7.10.1, dikunci) and first migration.
+- [x] Prisma setup in `api/` (versi stabil 7.10.1, dikunci) and migrations.
 - [x] `users` and `sessions` schema with constraints/indexes reviewed, including partial unique indexes for active email and the single Master.
 - [x] One-time protected CLI command to create the single Master (`bun run master:create`).
 - [x] Samakan batas web dengan backend: nama maksimal 100 karakter, password maksimal 128 karakter.
@@ -299,12 +303,12 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 | 2 | **Authentication/session** | Hybrid: Web menggunakan HTTPS + HttpOnly Cookie; React Native CLI menggunakan HTTPS + Bearer opaque token. Keduanya memakai server-side session di PostgreSQL. | **CONFIRMED** |
 | 3 | Jumlah Master Account | Tepat satu Master per instalasi/workspace SmartSafe, dibuat lewat perintah CLI sekali jalan. Tidak ada endpoint publik. | **CONFIRMED** |
 | 4 | Cara membuat Member | Server membuat password sementara, tampil sekali ke Master, berlaku 24 jam. Member wajib menggantinya saat login pertama lewat overlay di `/login`. | **CONFIRMED** |
-| 5 | Penghapusan Member | Soft delete / deactivate; pertahankan riwayat dan audit yang diperlukan. | **CONFIRMED** |
+| 5 | Penghapusan Member | Soft delete / deactivate; pertahankan riwayat dan audit yang diperlukan. Akun nonaktif disimpan tanpa pembersihan terjadwal (2 Nov 2026). Email-nya bisa dipakai lagi sebagai akun baru. | **CONFIRMED** |
 | 6 | Hak akses Member | Read-only. Tidak dapat mengelola akun, mengubah konfigurasi, atau mengubah nama dan email. Boleh mengganti password sendiri kapan saja. | **CONFIRMED** |
 | 7 | Email unik | Unik di antara akun aktif, jadi email akun nonaktif bisa dipakai lagi. Email hanya-baca sampai ada proses verifikasi. | **CONFIRMED** |
-| 8 | Pemulihan password | Resend lewat HTTP API dari `no-reply@malp.web.id`. Kode berlaku 10 menit, 5 percobaan, kirim ulang setelah 60 detik. Maksimal 5 permintaan per jam per email dan per IP. Password baru diisi lewat overlay di `/forgot-password`, lalu semua session dicabut dan pengguna kembali ke `/login`. Grant berlaku 10 menit dan akun berpassword sementara tidak bisa memakai pemulihan (usulan agent, belum dikonfirmasi pemilik proyek). | **CONFIRMED** |
+| 8 | Pemulihan password | Resend lewat HTTP API dari `no-reply@malp.web.id`. Kode berlaku 10 menit, 5 percobaan, kirim ulang setelah 60 detik. Maksimal 5 permintaan per jam per email dan per IP. Password baru diisi lewat overlay di `/forgot-password`, lalu semua session dicabut dan pengguna kembali ke `/login`. Grant berlaku 10 menit. Akun berpassword sementara tidak bisa memakai pemulihan, dan nama harus cocok dengan akun. | **CONFIRMED** |
 | 9 | Session | 7 hari, atau 30 hari dengan Remember me, tanpa idle timeout. Login multi-perangkat boleh. Ganti password mencabut session lain. | **CONFIRMED** |
-| 10 | Password | Minimal 12 karakter. | **CONFIRMED** |
+| 10 | Password | 12 sampai 128 karakter. | **CONFIRMED** |
 | 11 | Cookie dan CSRF | `SameSite=Lax`, ditambah token CSRF di header. | **CONFIRMED** |
 | 12 | Hosting | Web, API, dan PostgreSQL di satu VPS. Satu domain: web di `/`, API di `/api`. | **CONFIRMED** |
 

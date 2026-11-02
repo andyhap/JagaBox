@@ -41,7 +41,7 @@ JagaBox/
 │   │   ├── formatTime.ts              # WIB timestamp formatting
 │   │   ├── lib.test.ts                # bun test for the helpers above
 │   │   └── demoMetrics.ts             # Shared illustrative metric placeholders
-│   └── features/                      # Design previews with static demo data
+│   └── features/                      # Screens; dashboard, monitoring, alerts, and camera use static demo data
 │       ├── dashboard/                 # Route "/"
 │       ├── monitoring/                # Route "/monitoring"
 │       ├── alerts/                    # Route "/alerts-events" (filters + *.test.ts)
@@ -53,7 +53,7 @@ JagaBox/
 │   ├── package.json                   # Current backend dependencies/scripts
 │   ├── .env.example                   # Placeholder environment values
 │   ├── prisma.config.ts               # Prisma CLI config
-│   ├── prisma/                        # schema.prisma and migrations (users, sessions)
+│   ├── prisma/                        # schema.prisma and migrations (users, sessions, recovery)
 │   ├── scripts/
 │   │   └── create-master.ts           # One-time CLI that creates the first Master
 │   └── src/
@@ -61,7 +61,7 @@ JagaBox/
 │       ├── app.ts                     # Elysia app, safe error handler, GET / and GET /health
 │       ├── lib/                       # Env, database client, errors, account, password, token, rate limit, session guard, mailer
 │       ├── routes/                    # HTTP routes: auth, recovery, profile, accounts
-│       ├── services/                  # Account and session logic
+│       ├── services/                  # Account, session, and recovery logic
 │       └── generated/                 # Prisma client from `bun run db:generate` (not committed)
 │   # Planned later: plugins/, types/
 │

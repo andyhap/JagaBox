@@ -17,6 +17,8 @@ Database: PostgreSQL with Prisma (`users` and `sessions` tables). Web authentica
 ## Requirements
 
 - [Bun](https://bun.com/) (used for installs, scripts, and the API runtime)
+- PostgreSQL (the project uses version 18 locally)
+- A [Resend](https://resend.com/) API key for a verified sending domain
 
 ## Getting started
 
@@ -84,7 +86,7 @@ Implemented routes are listed in section 2.1 of [`docs/system-design/api-contrac
 
 ## Configuration and secrets
 
-Never commit real credentials (Telegram bot tokens, Discord webhooks, device secrets, database credentials). `.env` files are ignored by Git; if an example file is needed, add `.env.example` with clearly fake placeholder values.
+Never commit real credentials (Telegram bot tokens, Discord webhooks, device secrets, database credentials, the Resend API key). `.env` files are ignored by Git. `api/.env.example` lists every setting with clearly fake placeholder values. In production, leave out `NODE_ENV=development` so the session cookie stays `Secure`, and set `TRUSTED_PROXY_IP_HEADER` behind the reverse proxy.
 
 ## Documentation
 
@@ -92,5 +94,5 @@ Never commit real credentials (Telegram bot tokens, Discord webhooks, device sec
 - [`PROJECT_STRUCTURE.md`](./PROJECT_STRUCTURE.md) — repository map, current versus planned.
 - [`CHECKLIST.md`](./CHECKLIST.md) — progress for frontend and backend: done, fixes, items to verify, and decisions waiting for team approval.
 - [`docs/frontend.md`](./docs/frontend.md) and [`docs/backend.md`](./docs/backend.md) — general engineering and security guidelines.
-- [`docs/system-design/`](./docs/system-design/) — architecture, data flow, PostgreSQL conceptual schema, hybrid authentication, authorization, and proposed API contracts.
+- [`docs/system-design/`](./docs/system-design/) — architecture, data flow, PostgreSQL conceptual schema, hybrid authentication, authorization, and API contracts.
 - [`smartsafe-dashboard-handoff/`](./smartsafe-dashboard-handoff/) — design handoffs and reference screenshots for each screen (`reference/*.png` are the visual targets).

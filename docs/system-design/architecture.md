@@ -10,7 +10,7 @@ Use this folder as the project-specific design source:
 
 - `architecture.md` — system boundaries, responsibilities, product/UX scope, and architecture decisions.
 - `data-flow.md` — how events and data move between users, the device, the Bun + Elysia API, storage, and notification destinations.
-- `database.md` — conceptual data entities and persistence rules for PostgreSQL with Prisma; the final schema is not approved yet.
+- `database.md` — conceptual data entities and persistence rules for PostgreSQL with Prisma. Account tables are implemented; the rest is conceptual.
 - `authentication.md` — hybrid Web/Mobile authentication, session, and password policies.
 - `authorization.md` — Master/Member roles, account lifecycle, and permission rules.
 - `api-contracts.md` — proposed HTTP API operations and contract requirements; proposed routes are not contracts until agreed and implemented.
@@ -36,7 +36,7 @@ The repository uses this layout by design:
 
 The frontend implements the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile, Login, and Forgot Password screens, with light and dark themes. Login, Forgot Password, and Settings / Profile use the real API, and every app page requires a session. Dashboard, Monitoring, Alerts & Events, and Camera & Evidence still show static, labeled sample data. Settings / Notifications and Device Connection are not implemented.
 
-The current API scaffold implements only `GET /` and `GET /health` in `api/src/index.ts`. The remaining API routes, persistence, authentication, notifications, device communication, and evidence storage are not implemented merely because they appear in this design.
+The API implements authentication, sessions, password recovery, profile, and account management on PostgreSQL. `api-contracts.md` section 2.1 lists the routes. Notifications, device communication, and evidence storage are not implemented merely because they appear in this design.
 
 The web, API, and PostgreSQL will be hosted on one VPS. No production deployment, server configuration, environment variables, database, or device communication path is configured by these documents.
 
@@ -132,20 +132,20 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 
 ### Database and evidence storage
 
-- PostgreSQL will hold application records, telemetry/event metadata, account records, routing settings, and evidence metadata, accessed through Prisma. The final schema is not approved yet.
+- PostgreSQL will hold application records, telemetry/event metadata, account records, routing settings, and evidence metadata, accessed through Prisma. The account tables exist; the schema for the other records is not approved yet.
 - Image binaries are expected to live in a dedicated storage system/object bucket if adopted; the database should store a storage key/reference and metadata rather than require binary images to be embedded in normal event rows. Provider, bucket privacy, retention, upload constraints, and signed URL policy are TBD.
 
 ## 5. Technology decisions
 
 | Area | Current decision | Status / notes |
 |---|---|---|
-| Web frontend | React + TypeScript + Vite SPA at repository root | CONFIRMED technology choice; screens listed in section 1.1 build locally with sample data |
+| Web frontend | React + TypeScript + Vite SPA at repository root | CONFIRMED technology choice; Login, Forgot Password, and Settings / Profile use the API, the other screens show sample data |
 | Mobile frontend | React Native CLI (native UI; not a WebView wrapper) | CONFIRMED direction; mobile application implementation is planned, not present in this repository |
-| Backend | Bun + Elysia API in `api/` | CONFIRMED technology choice; only local `GET /` and `GET /health` smoke-test routes are implemented |
+| Backend | Bun + Elysia API in `api/` | CONFIRMED technology choice; authentication, recovery, profile, and account routes are implemented, see `api-contracts.md` section 2.1 |
 | Main controller | ESP32 | CONFIRMED |
 | Camera board | ESP32-CAM, separate device | CONFIRMED |
 | Database engine | PostgreSQL on the project VPS | CONFIRMED by project owner; version and backups still need decisions |
-| ORM and migrations | Prisma in `api/` | CONFIRMED by project owner; not installed yet |
+| ORM and migrations | Prisma in `api/` | CONFIRMED by project owner; installed at 7.10.1, migrations in `api/prisma/migrations/` |
 | Device-to-server transport | Not selected | TBD; HTTP(S)/REST may be evaluated but is not final |
 | ESP32-to-CAM transport | Not selected | TBD |
 | Live updates | Polling/SSE/WebSocket not selected | TBD |
@@ -231,8 +231,8 @@ The primary consolidated design page is `04 Dashboard Desktop`. Supporting pages
 
 | Frame/page | Intended content | Implementation status |
 |---|---|---|
-| `Login / Desktop — 1440` | Email/password sign-in; Remember me; Forgot password; Sign in | Frontend UI at `/login`, no backend connection; Bun + Elysia authentication TBD |
-| `Forgot Password / Desktop — 1440` | Name, registered email, verification-code input with `Send verification code` inside the same field, Verify, Back to Sign in | Frontend UI at `/forgot-password`, no backend connection; the new-password overlay after verification is confirmed but has no design yet |
+| `Login / Desktop — 1440` | Email/password sign-in; Remember me; Forgot password; Sign in | Frontend at `/login` connected to the API |
+| `Forgot Password / Desktop — 1440` | Name, registered email, verification-code input with `Send verification code` inside the same field, Verify, Back to Sign in | Frontend at `/forgot-password` connected to the API |
 | `Dashboard / Desktop — 1440` | Door/security overview, key sensor summaries, recent events, camera evidence where available | Frontend UI at `/`; sample metrics are not live data |
 | `Monitoring / Desktop — 1440` | Sensor charts/readings, device health, actuator status | Frontend UI at `/monitoring`; sample chart/readings are illustrative |
 | `Alerts & Events / Desktop — 1440` | Timestamped event log, source/severity, search/sort/filter | Frontend UI at `/alerts-events`; search, filters, and pagination work on sample rows; backend TBD |

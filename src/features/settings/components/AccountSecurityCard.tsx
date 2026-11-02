@@ -54,7 +54,9 @@ export function AccountSecurityCard() {
           </span>
           <div className="security-row__text">
             <h3 className="security-row__title">Current session</h3>
-            <p className="security-row__description">Signed in on this device.</p>
+            <p className="security-row__description">
+              Signed in on this device · session details are provided by the backend.
+            </p>
           </div>
           <button
             type="button"

@@ -47,6 +47,8 @@ Menggunakan brand panel kiri yang sama dengan Login dan form card di kanan. Pane
 
 Proyek sekarang menggunakan Bun + Elysia untuk backend. String di Figma `Verification and password recovery will be connected to Laravel.` merupakan copy yang tidak sesuai dengan stack proyek saat ini. Saat desain diperbarui atau teks dipindahkan ke aplikasi, ganti dengan copy netral seperti “Verification and password recovery will be connected to the backend.” Jangan menambahkan Laravel ke implementasi.
 
+Halaman ini sudah terhubung ke API (`docs/system-design/api-contracts.md` bagian 5.4). Karena itu teks tersebut diganti menjadi `Accounts with a temporary password need a new account from the Master.`. Akun yang masih berpassword sementara tidak bisa memakai pemulihan, dan nama harus cocok dengan akun.
+
 ## 5. Responsivitas dan validasi
 
 Pada layar kecil, kartu form harus muat dalam viewport tanpa overflow. Bangun komponen/input nyata dengan React dan CSS; screenshot tidak boleh dipakai sebagai background form. Jalankan `bun run build` dan `bun run lint` dari root.

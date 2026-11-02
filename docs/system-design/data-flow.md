@@ -140,13 +140,13 @@ If the backend reports `must_change_password`, the web client stays on `/login` 
 
 In the current Figma prototype, Sign in navigates to Dashboard for demonstration. That prototype behavior is not production authentication and must not be copied as an unconditional production route.
 
-The current frontend at `/login` validates input locally, sends no request, and stays on the page with a "not connected yet" message.
+The frontend at `/login` uses this flow. A session with `must_change_password` stays on `/login` behind the required overlay.
 
 ### 6.2 Forgot password
 
 1. User supplies full name and registered email.
 2. User clicks `Send verification code`, which shares the same visual field/container as the six-digit verification code input.
-3. Backend sends a verification code through Resend from `no-reply@malp.web.id` and applies enumeration-safe responses, a limit of 5 requests per hour per email and per IP, a 60-second resend cooldown, a 10-minute expiry, and a limit of 5 attempts.
+3. If the name and email match an active account without a temporary password, backend sends a verification code through Resend from `no-reply@malp.web.id`. The response is the same either way. Backend applies a limit of 5 requests per hour per email and per IP, a 60-second resend cooldown, a 10-minute expiry, and a limit of 5 attempts.
 4. User enters the received six-digit code and clicks Verify.
 5. Backend verifies the code and returns a short-lived, one-time recovery grant.
 6. The client stays on `/forgot-password` and shows an overlay with new password and confirmation fields.
@@ -157,7 +157,7 @@ Recovery is not complete until step 7 succeeds. The overlay has no Figma design 
 
 The frontend must display requested/sent/invalid/expired/rate-limited/failure states based on backend responses. Never log or expose the verification code.
 
-The current frontend at `/forgot-password` validates input locally, sends no request or email, and states that sending and verification are not connected yet.
+The frontend at `/forgot-password` uses this flow. See `authentication.md` section 7.2 for the implemented rules, including the name match and the exclusion of temporary-password accounts.
 
 ## 7. Master/member account management flow
 
@@ -184,7 +184,7 @@ flowchart TD
 - The first Master is created by a one-time protected CLI command.
 - The server generates each temporary password and returns it once to the Master, who hands it to the Member. It expires after 24 hours.
 - A hidden/disabled Remove button is not an authorization boundary. The Elysia backend must authorize the actor and target account server-side.
-- The Figma design shows sample rows; no account is created or deleted merely by interacting with it. The frontend at `/settings` uses sample data and sends no request.
+- The Figma design shows sample rows; no account is created or deleted merely by interacting with it. The frontend at `/settings` uses the real accounts API.
 
 ## 8. Device registration and connection flow
 

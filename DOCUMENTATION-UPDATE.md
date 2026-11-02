@@ -50,12 +50,19 @@ Additional contract coverage: proposed profile read/update and change-password e
 - Recovery request rate limit: 5 per hour, per email and per IP.
 - New-password step: overlay on `/forgot-password`. A completed reset revokes all sessions and returns the user to `/login`.
 
+## Decisions added on 2 Nov 2026
+- Recovery grant: 10 minutes, one use.
+- An account with a temporary password cannot use recovery, including after it expires. The Master recreates the account.
+- Recovery requests must match the account name, ignoring case and spacing.
+- Login rate limit: 5 attempts per 15 minutes per email and IP, and 20 per IP.
+- Deactivated accounts are kept with no scheduled cleanup.
+- The sender domain is `malp.web.id`.
+
 ## Explicitly left unresolved
 - PostgreSQL version, backups, domain name, reverse-proxy software, and API process manager.
 - Token rotation.
-- Recovery grant lifetime and recovery for a Member who still has a temporary password.
 - Email-change verification flow and Member reactivation.
 - Settings Notifications and Device Connection designs.
 - All previously TBD IoT/device/firmware/notification/evidence/deployment decisions.
 
-No application source code or implementation status was changed by this documentation update.
+The manifest above records documentation decisions. Implementation status lives in `CHECKLIST.md`.
