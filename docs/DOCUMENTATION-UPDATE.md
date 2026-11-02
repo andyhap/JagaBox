@@ -16,8 +16,8 @@ Updated from the owner-provided `JagaBox(3).zip`.
 ## Files added
 - `docs/system-design/authentication.md`
 - `docs/system-design/authorization.md`
-- `DOCUMENTATION-UPDATE.md` (this change manifest)
-- `smartsafe-dashboard-handoff/docs/settings-account-design-handoff.md`
+- `docs/DOCUMENTATION-UPDATE.md` (this change manifest)
+- `docs/design/handoffs/settings-account-design-handoff.md`
 
 ## Files updated
 - `docs/system-design/architecture.md`
@@ -28,8 +28,8 @@ Updated from the owner-provided `JagaBox(3).zip`.
 - `CHECKLIST.md`
 - `README.md`
 - `PROJECT_STRUCTURE.md`
-- `smartsafe-dashboard-handoff/README.md`
-- `smartsafe-dashboard-handoff/docs/login-design-handoff.md`
+- `docs/design/README.md`
+- `docs/design/handoffs/login-design-handoff.md`
 
 Additional contract coverage: proposed profile read/update and change-password endpoints; optional account audit-log model is documented as recommended, not mandatory.
 
@@ -57,6 +57,10 @@ Additional contract coverage: proposed profile read/update and change-password e
 - Login rate limit: 5 attempts per 15 minutes per email and IP, and 20 per IP.
 - Deactivated accounts are kept with no scheduled cleanup.
 - The sender domain is `malp.web.id`.
+- Mobile uses Expo (React Native) by team decision. This replaces React Native CLI in the line above.
+- The repository is a monorepo: `apps/web`, `apps/api`, and `apps/mobile` are Bun workspaces with one root `bun.lock`. The VPS installs only the web and the API.
+- License: MIT, copyright `JagaBoxDev`. The repository will become public as a team portfolio.
+- Design handoffs moved to `docs/design/`, and this manifest moved to `docs/`. Older entries above may name earlier locations.
 
 ## Explicitly left unresolved
 - PostgreSQL version, backups, domain name, reverse-proxy software, and API process manager.

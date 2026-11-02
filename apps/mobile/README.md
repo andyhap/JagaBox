@@ -1,0 +1,22 @@
+# SmartSafe Mobile
+
+Expo (React Native) app for SmartSafe, using Expo Router. The screens are placeholders for now, and login and data are not connected yet.
+
+This folder is a Bun workspace. Run `bun install` from the repository root, not here, because the whole repository shares the root `bun.lock`.
+
+## Commands
+
+Run from this folder, or use `bun run dev:mobile` from the root to start the dev server:
+
+```sh
+bun run start              # start the Expo dev server
+bunx expo install <pkg>    # add a package at a version that matches the Expo SDK
+bunx expo install --check  # check package versions against the SDK
+bunx tsc --noEmit          # type-check the app
+```
+
+Routes live in `src/app/`. Expo-specific rules for coding agents are in [`AGENTS.md`](./AGENTS.md).
+
+## API
+
+The app uses the same API as the web. Login sends `client_type` as `android` or `ios`, and the response returns a token for `Authorization: Bearer`. Store that token with secure storage backed by Android Keystore / iOS Keychain, such as `expo-secure-store`, never in AsyncStorage. See [`docs/system-design/authentication.md`](../../docs/system-design/authentication.md).

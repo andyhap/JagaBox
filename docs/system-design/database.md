@@ -1,6 +1,6 @@
 # SmartSafe Database Design
 
-**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The migrations in `api/prisma/migrations/` create `users`, `sessions`, and `password_recovery_challenges`, including the partial unique indexes for active email and the single Master. They have been applied to the development database, not to production. Sections 2.1, 2.1.1, and 2.2 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version, backups, and non-account IoT data-retention details remain to be finalized.
+**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The migrations in `apps/api/prisma/migrations/` create `users`, `sessions`, and `password_recovery_challenges`, including the partial unique indexes for active email and the single Master. They have been applied to the development database, not to production. Sections 2.1, 2.1.1, and 2.2 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version, backups, and non-account IoT data-retention details remain to be finalized.
 
 Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow.md`](./data-flow.md) for lifecycle context. API operations live in [`api-contracts.md`](./api-contracts.md).
 
@@ -9,10 +9,10 @@ Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow
 ### Confirmed decisions
 
 - Database engine: PostgreSQL, self-hosted on the project VPS. Its port is not exposed to the public internet.
-- ORM and migrations: Prisma (`prisma migrate`), located in `api/`.
+- ORM and migrations: Prisma (`prisma migrate`), located in `apps/api/`.
 - Local development uses a separate PostgreSQL 18 database installed on the developer's machine. Development and tests never connect to production data.
 - Account authentication uses server-side sessions shared by Web and Mobile clients.
-- Web carries the session in an HttpOnly cookie; React Native CLI carries an opaque session token as a Bearer token.
+- Web carries the session in an HttpOnly cookie; Expo (React Native) carries an opaque session token as a Bearer token.
 - The server stores a hash of each opaque session token, not the raw token.
 - Exactly one Master account exists per SmartSafe installation/workspace.
 - Master creates Member accounts with temporary passwords; Member must change the temporary password on first login.

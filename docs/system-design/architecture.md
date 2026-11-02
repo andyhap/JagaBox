@@ -28,8 +28,8 @@ For implementation, read the shared instructions first, then the relevant projec
 
 The repository uses this layout by design:
 
-- Root `src/`, `public/`, `index.html`, and root `package.json`: React + TypeScript + Vite frontend.
-- `api/`: Bun + Elysia backend workspace with its own `package.json`.
+- `apps/web/`: React + TypeScript + Vite frontend.
+- `apps/api/`: Bun + Elysia backend workspace with its own `package.json`.
 - Root `bun.lock`: Bun dependency lockfile for the repository/workspaces.
 - `docs/`: shared engineering guidance and these project-specific system-design documents.
 - `AGENTS.md`: the single shared coding-agent instruction file.
@@ -139,13 +139,13 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 
 | Area | Current decision | Status / notes |
 |---|---|---|
-| Web frontend | React + TypeScript + Vite SPA at repository root | CONFIRMED technology choice; Login, Forgot Password, and Settings / Profile use the API, the other screens show sample data |
-| Mobile frontend | React Native CLI (native UI; not a WebView wrapper) | CONFIRMED direction; mobile application implementation is planned, not present in this repository |
-| Backend | Bun + Elysia API in `api/` | CONFIRMED technology choice; authentication, recovery, profile, and account routes are implemented, see `api-contracts.md` section 2.1 |
+| Web frontend | React + TypeScript + Vite SPA in `apps/web/` | CONFIRMED technology choice; Login, Forgot Password, and Settings / Profile use the API, the other screens show sample data |
+| Mobile frontend | Expo (React Native) with Expo Router, in `apps/mobile/` (native UI; not a WebView wrapper) | CONFIRMED by the team; screens are placeholders, and login and data are not connected yet |
+| Backend | Bun + Elysia API in `apps/api/` | CONFIRMED technology choice; authentication, recovery, profile, and account routes are implemented, see `api-contracts.md` section 2.1 |
 | Main controller | ESP32 | CONFIRMED |
 | Camera board | ESP32-CAM, separate device | CONFIRMED |
 | Database engine | PostgreSQL on the project VPS | CONFIRMED by project owner; version and backups still need decisions |
-| ORM and migrations | Prisma in `api/` | CONFIRMED by project owner; installed at 7.10.1, migrations in `api/prisma/migrations/` |
+| ORM and migrations | Prisma in `apps/api/` | CONFIRMED by project owner; installed at 7.10.1, migrations in `apps/api/prisma/migrations/` |
 | Device-to-server transport | Not selected | TBD; HTTP(S)/REST may be evaluated but is not final |
 | ESP32-to-CAM transport | Not selected | TBD |
 | Live updates | Polling/SSE/WebSocket not selected | TBD |
@@ -155,7 +155,9 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 
 The initial Vite SPA decision avoids introducing a separate Next.js runtime without an established need. It does not guarantee low memory usage by itself; charting libraries, polling frequency, bundle size, and retained data still need to be controlled.
 
-The repository intentionally keeps React + Vite at the root and declares `api/` as a Bun workspace. This is a deliberate layout choice; frontend dependencies/scripts remain in the root `package.json`, while backend dependencies/scripts are declared in `api/package.json`. Bun's workspace support allows a repository to manage multiple packages from a root lockfile.
+The repository is a monorepo: `apps/web/`, `apps/api/`, and `apps/mobile/` are Bun workspaces with one root `bun.lock`. Each app declares its own dependencies and scripts, and the root `package.json` holds only the workspace list, shared ESLint tooling, and shortcut scripts. Bun's workspace support allows a repository to manage multiple packages from a root lockfile.
+
+The VPS runs only the web and the API, installed with `bun install --filter`, so it never downloads the Expo packages. The mobile app is built with EAS and calls the same API over HTTPS.
 
 On the VPS, the reverse proxy terminates HTTPS, serves the built Vite assets with a route fallback to `index.html`, and forwards `/api` to the Bun process. PostgreSQL accepts local connections only. Local `bun run dev` with `.listen(3000)` is the development path, not proof of a production deployment.
 
@@ -170,7 +172,7 @@ The following decisions are confirmed and must be treated as requirements by imp
 |---|---|
 | Database | PostgreSQL |
 | Web authentication | HTTPS + server-managed session carried in an `HttpOnly` cookie |
-| Mobile authentication | HTTPS + `Authorization: Bearer <opaque-session-token>` for React Native CLI |
+| Mobile authentication | HTTPS + `Authorization: Bearer <opaque-session-token>` for Expo (React Native) |
 | Session authority | Server-side session records in PostgreSQL; web and mobile use the same identity/session validation service |
 | Token storage on mobile | Platform secure storage backed by Android Keystore / iOS Keychain; never ordinary AsyncStorage for session tokens |
 | Master account cardinality | Exactly one Master account per SmartSafe installation/workspace |
@@ -250,7 +252,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 - Borderless surfaces, separated with subtle elevation/shadows rather than visible card strokes.
 - No neon/glow style.
 - Color is secondary to textual status labels and meaningful icons.
-- Light theme follows the Figma frames. The dark theme in `src/index.css` is implemented without a Figma reference; its palette still needs team/designer approval.
+- Light theme follows the Figma frames. The dark theme in `apps/web/src/index.css` is implemented without a Figma reference; its palette still needs team/designer approval.
 - Design tokens currently include canvas `#F7F5F8`, surface `#FFFFFF`, soft surface `#F1EDF5`, brand primary `#887BA6`, deep plum `#51475F`, and muted status colors. These are visual tokens, not alarm thresholds.
 - Reusable Figma components include `MetricCard/Minimal`, `EventLogRow`, `EvidenceCard`, `SensorReadingRow`, `DeviceHealthRow`, `SettingsField`, `SettingsPreferenceRow`, `SettingsTopNavItem`, `IntegrationChannelCard`, `ManagedAccountRow`, and `AccountDropdown`. The presence of a Figma component does not imply a corresponding frontend component has been implemented.
 

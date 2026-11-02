@@ -7,7 +7,7 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 ## 1. Contract principles
 
 - The Bun + Elysia API is the trusted server-side boundary for application authentication, authorization, data validation, account lifecycle, notification configuration, device ingestion, and protected evidence access.
-- The frontend is a React + TypeScript + Vite SPA at the repository root; the Bun + Elysia API lives in `api/`. It must not treat a Figma prototype or mock state as a real API result.
+- The frontend is a React + TypeScript + Vite SPA in `apps/web/`; the Bun + Elysia API lives in `apps/api/`. It must not treat a Figma prototype or mock state as a real API result.
 - Validate all input server-side, including query parameters, request bodies, upload content, and device messages.
 - Do not expose passwords, password hashes, recovery codes, Telegram bot tokens, Discord webhooks, device secrets, raw internal errors, or unnecessary sensitive RFID identifiers.
 - Use a consistent timestamp policy and explicit timezone; ISO 8601 with timezone is preferred for API timestamps.
@@ -16,7 +16,7 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - Consider device retries, duplicate payloads, request timeouts, idempotency, and out-of-order event timestamps.
 - Use HTTPS/TLS and certificate verification in production.
 - Web authentication uses a server-side session token in an HttpOnly cookie; state-changing cookie-authenticated requests require CSRF protection.
-- React Native CLI uses an opaque random session token in `Authorization: Bearer`; store it in platform secure storage backed by Android Keystore/iOS Keychain.
+- Expo (React Native) uses an opaque random session token in `Authorization: Bearer`; store it in platform secure storage backed by Android Keystore/iOS Keychain.
 - Store only a hash of opaque session tokens in PostgreSQL. Do not use JWT as an implicit substitute for the agreed opaque token.
 - Web and Mobile share the same user identity, session table, expiry/revocation checks, and authorization service.
 - Device authentication mechanism remains TBD.
@@ -29,7 +29,7 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - **PROPOSAL** — candidate route/operation for implementation review.
 - **TBD** — request/response details or policies are not yet decided.
 
-All candidate routes below are PROPOSAL unless explicitly found in the actual `api/` source code and verified. Section 2.1 lists the routes currently implemented. The web client calls the auth, recovery, profile, and account routes through `src/lib/api/`.
+All candidate routes below are PROPOSAL unless explicitly found in the actual `apps/api/` source code and verified. Section 2.1 lists the routes currently implemented. The web client calls the auth, recovery, profile, and account routes through `apps/web/src/lib/api/`.
 
 ## 2.1 Routes currently implemented in the repository
 
@@ -137,7 +137,7 @@ Profile routes also return the session errors in section 5.3. `PATCH` returns `4
 | `422` | `validation_failed` | `fields` names `current_password`, `new_password`, or `confirm_password`. The new password must differ from the current one |
 | `429` | `rate_limited` | More than 5 attempts in 15 minutes for this user, with `Retry-After` |
 
-The accepted Account Settings reference includes profile information, Manage accounts, and Account security. The visual handoff is `smartsafe-dashboard-handoff/docs/settings-account-design-handoff.md`. The Settings UI uses these endpoints.
+The accepted Account Settings reference includes profile information, Manage accounts, and Account security. The visual handoff is `docs/design/handoffs/settings-account-design-handoff.md`. The Settings UI uses these endpoints.
 
 ## 5. Authentication and password recovery (implemented)
 
@@ -148,7 +148,7 @@ The authentication architecture is **CONFIRMED**. Login, logout, and `/auth/me` 
 | Client | Transport | Client storage | Server authority |
 |---|---|---|---|
 | Web (React + Vite) | HTTPS + HttpOnly Cookie | Browser-managed cookie; JavaScript cannot read HttpOnly cookie | PostgreSQL-backed server-side session |
-| Mobile (React Native CLI) | HTTPS + `Authorization: Bearer <opaque-token>` | Platform secure storage backed by Android Keystore / iOS Keychain | Same PostgreSQL-backed server-side session |
+| Mobile (Expo (React Native)) | HTTPS + `Authorization: Bearer <opaque-token>` | Platform secure storage backed by Android Keystore / iOS Keychain | Same PostgreSQL-backed server-side session |
 
 - Use cryptographically secure random opaque tokens, not JWT by default.
 - Store only token hashes in `sessions`.

@@ -71,7 +71,7 @@ For SmartSafe / JagaBox, follow `docs/system-design/authentication.md` and `auth
 
 - Database engine selected: PostgreSQL on the project VPS, accessed through Prisma.
 - Web client uses HTTPS + HttpOnly Cookie carrying a server-managed session.
-- Planned React Native CLI client uses HTTPS + `Authorization: Bearer` with an opaque random session token.
+- Planned Expo (React Native) client uses HTTPS + `Authorization: Bearer` with an opaque random session token.
 - Both clients share server-side sessions; store only token hashes in PostgreSQL.
 - Mobile session tokens belong in platform secure storage backed by Android Keystore / iOS Keychain, not ordinary AsyncStorage.
 - Exactly one Master exists per SmartSafe installation/workspace.

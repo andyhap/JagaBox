@@ -38,16 +38,16 @@ Terakhir diperbarui: **2 Nov 2026** · status untuk branch `main`. Riwayat commi
 
 ## 2. Frontend
 
-Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
+Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
 
 ### 2.1 Selesai
 
 **Fondasi**
 
-- [x] Layout pas di setiap layar: semua ukuran pakai `rem` yang diskalakan dari frame 1440×1080 (`src/index.css`).
+- [x] Layout pas di setiap layar: semua ukuran pakai `rem` yang diskalakan dari frame 1440×1080 (`apps/web/src/index.css`).
 - [x] Token desain sebagai CSS variables (warna, radius, shadow, easing).
 - [x] Font Inter dimuat dari Google Fonts (`index.html`), judul tab per halaman.
-- [x] Router kecil tanpa dependency (`src/lib/router.ts`); tombol Back/Forward browser berfungsi.
+- [x] Router kecil tanpa dependency (`apps/web/src/lib/router.ts`); tombol Back/Forward browser berfungsi.
 - [x] Route: `/` Dashboard · `/monitoring` · `/alerts-events` · `/camera-evidence` · `/login` · `/forgot-password` (keduanya tanpa sidebar). Path tak dikenal → Dashboard.
 - [x] Animasi masuk halaman bertahap (stagger); dimatikan otomatis untuk pengguna *reduced motion*.
 
@@ -59,11 +59,11 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
 - [x] Fallback: browser tanpa View Transitions API atau *reduced motion* → tema berganti instan.
 - [x] Pilihan tema disimpan di browser; default mengikuti tema sistem.
 - [x] Tema dipasang sebelum halaman tampil (script di `index.html`) → tanpa kedip putih saat refresh.
-- [x] Palet dark (lavender/plum, tanpa neon) di `src/index.css` → `:root[data-theme='dark']`.
+- [x] Palet dark (lavender/plum, tanpa neon) di `apps/web/src/index.css` → `:root[data-theme='dark']`.
 - [x] Semua warna hard-coded di CSS halaman diganti token, plus token baru: `--color-on-brand`, `--color-brand-fill`, `--color-hover`, `--color-ring`, `--color-dot-muted`, `--shadow-sidebar`, `--shadow-marker`.
-- File: `src/lib/theme.ts`, `src/components/ui/ThemeToggle.tsx`, `src/components/ui/icons.tsx` (`ThemeIcon`), `src/components/layout/PageHeader.tsx`, `Page.css`, `index.html`.
+- File: `apps/web/src/lib/theme.ts`, `apps/web/src/components/ui/ThemeToggle.tsx`, `apps/web/src/components/ui/icons.tsx` (`ThemeIcon`), `apps/web/src/components/layout/PageHeader.tsx`, `Page.css`, `index.html`.
 
-**Komponen bersama** (`src/components`, `src/lib`)
+**Komponen bersama** (`apps/web/src/components`, `apps/web/src/lib`)
 
 - [x] Sidebar: highlight yang meluncur antar menu + ikon titik → lingkaran ungu dengan belah ketupat.
 - [x] `PageHeader`, `PreviewBanner`, `MetricCard`/`MetricGrid`, tombol `.button`, `Modal` (berbasis `<dialog>` native).
@@ -84,7 +84,7 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
   - [x] Validasi di UI: email wajib & formatnya benar, password wajib; pesan error per field + fokus ke field pertama yang salah.
   - [x] *Forgot password?* menuju `/forgot-password`.
   - [x] Mendukung dark mode lewat token, animasi masuk, dan layout bertumpuk di < 1024px / < 640px.
-  - File: `src/features/auth/LoginPage.tsx`, `loginForm.ts` (+ tes), ikon `MailIcon`/`LockIcon`/`EyeIcon` di `src/components/ui/icons.tsx`, route di `src/App.tsx`.
+  - File: `apps/web/src/features/auth/LoginPage.tsx`, `loginForm.ts` (+ tes), ikon `MailIcon`/`LockIcon`/`EyeIcon` di `apps/web/src/components/ui/icons.tsx`, route di `apps/web/src/App.tsx`.
 - [x] **Forgot Password** (`/forgot-password`, terhubung API) — sesuai `forgot-password-design-handoff.md`:
   - [x] Panel brand kiri sama dengan Login (kini komponen bersama `AuthBrand`), kartu form kanan dengan logo kecil, eyebrow *Account recovery*, judul *Forgot password?*, footer halaman *SmartSafe · Account recovery*.
   - [x] Field *Full name*, *Email address*, *Verification code* — terpisah secara data; `autocomplete` `name` / `email` / `one-time-code`.
@@ -94,7 +94,7 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
   - [x] *Back to sign in* menuju `/login`; *Forgot password?* di Login menuju halaman ini.
   - [x] Teks Figma yang menyebut Laravel diganti netral: "Verification and password recovery will be connected to the backend."
   - [x] Dark mode lewat token, animasi masuk, layout bertumpuk di < 1024px; di < 640px tombol *Send* turun ke bawah input kode.
-  - File: `src/features/auth/ForgotPasswordPage.tsx`, `forgotPasswordForm.ts` (+ tes), `AuthBrand.tsx`, `Auth.css` (gaya bersama Login & Forgot Password, dulu `Login.css`), ikon `UserIcon`/`CodeIcon`/`ArrowLeftIcon`, route di `src/App.tsx`.
+  - File: `apps/web/src/features/auth/ForgotPasswordPage.tsx`, `forgotPasswordForm.ts` (+ tes), `AuthBrand.tsx`, `Auth.css` (gaya bersama Login & Forgot Password, dulu `Login.css`), ikon `UserIcon`/`CodeIcon`/`ArrowLeftIcon`, route di `apps/web/src/App.tsx`.
 - [x] **Settings / Profile** (`/settings`, terhubung API) — sesuai `settings-account-design-handoff.md`:
   - [x] Tab Profile aktif; Notifications dan Device connection tampil tetapi nonaktif.
   - [x] Profile information: nama bisa diedit Master, hanya-baca untuk Member; email hanya-baca untuk semua role; *Save profile* aktif hanya jika ada perubahan.
@@ -102,7 +102,7 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
   - [x] Modal Add account, Remove account, dan Change password: bisa dipakai keyboard, Esc menutup modal, fokus kembali ke tombol pembuka.
   - [x] Validasi di UI: nama, email, password minimal 12 karakter, konfirmasi harus sama.
   - [x] Teks Laravel diganti netral. Banner memakai kalimat "will be connected" sampai backend benar-benar terhubung.
-  - File: `src/features/settings/`, `src/components/ui/Modal.tsx`, ikon `BellIcon`/`ChipIcon`, tombol `.button--secondary`/`--danger`/`--danger-soft`, token `--color-danger`.
+  - File: `apps/web/src/features/settings/`, `apps/web/src/components/ui/Modal.tsx`, ikon `BellIcon`/`ChipIcon`, tombol `.button--secondary`/`--danger`/`--danger-soft`, token `--color-danger`.
 
 **Tes otomatis**
 
@@ -110,13 +110,13 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
 
 **Terhubung ke API** (2 Nov 2026)
 
-- [x] API client di `src/lib/api/` dan status session di `src/lib/session.ts`. Token CSRF hanya di memori.
+- [x] API client di `apps/web/src/lib/api/` dan status session di `apps/web/src/lib/session.ts`. Token CSRF hanya di memori.
 - [x] Proteksi route: tanpa session ke `/login`; akun password sementara tertahan di `/login`; sudah login tidak bisa membuka `/login`. API tidak aktif menampilkan layar *SmartSafe is unavailable*.
 - [x] Login: Remember me terkirim, state loading, pesan gagal dan rate limit dari API.
 - [x] Overlay wajib ganti password di `/login`: tidak bisa ditutup dengan Esc, tetap muncul saat refresh, ada tombol Sign out.
 - [x] Settings memakai data akun asli: simpan nama (Master), daftar akun, Add account dengan password sementara tampil sekali dan tombol salin, Remove, Change password, Sign out.
 - [x] Batas web disamakan dengan backend: nama 100 karakter, password 128 karakter.
-- [x] `src/features/settings/demoData.ts` dihapus.
+- [x] `apps/web/src/features/settings/demoData.ts` dihapus.
 - [x] Forgot Password: kirim kode dengan hitung mundur *Resend in 60s*, verifikasi kode, overlay password baru (tidak bisa ditutup dengan Esc), lalu kembali ke `/login` dengan pesan berhasil. Pesan setelah kirim sama untuk semua email. Grant hanya di memori.
 
 ### 2.2 Perbaikan yang sudah dilakukan
@@ -133,7 +133,7 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
 - [x] **Dark mode berkedip hitam sesaat** sebelum animasi lingkaran mulai → animasi dipindah dari JavaScript (dimulai setelah `transition.ready`, terlambat 1–2 frame) ke CSS keyframes yang aktif sejak frame pertama.
 - [x] Klik tombol tema berkali-kali dengan cepat tidak lagi meninggalkan sisa kelas animasi dari klik sebelumnya.
 - [x] Panel brand dan gaya form Login dipindah ke kode bersama (`AuthBrand.tsx`, `Auth.css`, kelas `auth-*`) agar dipakai juga oleh Forgot Password; validasi email dipakai bersama (`emailError`).
-- [x] Handler klik tautan internal dipindah ke `followLink` di `src/lib/router.ts` (dipakai Sidebar dan halaman auth).
+- [x] Handler klik tautan internal dipindah ke `followLink` di `apps/web/src/lib/router.ts` (dipakai Sidebar dan halaman auth).
 
 ### 2.3 Perlu verifikasi manual 🔍
 
@@ -141,7 +141,7 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 **Tampilan**
 
-- [ ] 🔍 Bandingkan tiap halaman dengan `smartsafe-dashboard-handoff/reference/*.png` di viewport **1440×1080** dan **1920×1080**.
+- [ ] 🔍 Bandingkan tiap halaman dengan `docs/design/reference/*.png` di viewport **1440×1080** dan **1920×1080**.
 - [ ] 🔍 Tidak ada scrollbar di desktop; halaman terisi sampai bawah.
 - [ ] 🔍 Teks terkecil masih terbaca di layar 1080p (skala ±88%). Jika terlalu kecil: naikkan font kecil (risiko sedikit scroll).
 - [ ] 🔍 Posisi penanda sensor di device map (Dashboard).
@@ -168,7 +168,7 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 **Login (`/login`)**
 
-- [ ] 🔍 Bandingkan dengan `smartsafe-dashboard-handoff/reference/login-reference.png` di 1440×1080 dan 1920×1080.
+- [ ] 🔍 Bandingkan dengan `docs/design/reference/login-reference.png` di 1440×1080 dan 1920×1080.
 - [ ] 🔍 Submit kosong / email salah → pesan error muncul, field ditandai, fokus pindah ke field pertama yang salah.
 - [x] Login benar masuk Dashboard, password salah menampilkan pesan, refresh tetap login (dites pemilik proyek, 2 Nov 2026).
 - [x] Overlay wajib ganti password muncul dan tidak bisa ditutup dengan Esc (dites pemilik proyek, 2 Nov 2026).
@@ -187,7 +187,7 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 **Forgot Password (`/forgot-password`)**
 
-- [ ] 🔍 Bandingkan dengan `smartsafe-dashboard-handoff/reference/forgot-password-reference.png` di 1440×1080 dan 1920×1080 (termasuk posisi footer kiri bawah).
+- [ ] 🔍 Bandingkan dengan `docs/design/reference/forgot-password-reference.png` di 1440×1080 dan 1920×1080 (termasuk posisi footer kiri bawah).
 - [x] Email kode sampai dari `no-reply@malp.web.id` (dites pemilik proyek, 2 Nov 2026).
 - [ ] 🔍 *Send verification code* dengan nama/email kosong atau salah → error di field itu; valid → pesan netral dan hitung mundur 60 detik.
 - [ ] 🔍 *Verify code* dengan kode kosong / < 6 digit → error; kode salah → pesan di field; kode benar → overlay password baru.
@@ -218,7 +218,7 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 - [ ] Badge **Normal** di Sensor readings untuk data sample — dipertahankan sesuai desain, ditandai "sample data".
 - [ ] Kategori event (Access, Door, …), severity, dan label trigger hanya kategori contoh — perlu katalog event resmi.
 - [ ] Font dari Google Fonts (butuh internet). Self-host (`@fontsource/inter`) jika perlu offline.
-- [ ] Palet dark mode belum ada di Figma — perlu disetujui tim/desainer (token ada di `src/index.css`, `:root[data-theme='dark']`). Berlaku juga untuk halaman Login dan Forgot Password.
+- [ ] Palet dark mode belum ada di Figma — perlu disetujui tim/desainer (token ada di `apps/web/src/index.css`, `:root[data-theme='dark']`). Berlaku juga untuk halaman Login dan Forgot Password.
 - [ ] Login: ikon show/hide di referensi berupa titik bulat; diganti ikon mata agar maknanya jelas. Teks pesan error dibuat agent (tidak ada di Figma).
 - [ ] Login dan Forgot Password tidak punya tombol tema (tidak ada di desain); tema mengikuti pilihan terakhir / sistem.
 - [ ] Forgot Password: pesan error dan catatan di bawah form dibuat agent (tidak ada di Figma).
@@ -229,16 +229,16 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 ## 3. Backend
 
-Stack: Bun + Elysia di `api/` (Bun workspace).
+Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 
 ### 3.1 Selesai
 
-- [x] Scaffold API: `GET /` dan `GET /health` (`api/src/app.ts`) — hanya smoke test, bukan kontrak produksi.
-- [x] `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, dan `GET /api/v1/auth/me` (`api/src/routes/auth.ts`).
-- [x] `GET`/`PATCH /api/v1/profile` dan `POST /api/v1/profile/change-password` (`api/src/routes/profile.ts`).
-- [x] `GET`/`POST /api/v1/accounts` dan `DELETE /api/v1/accounts/{id}` (`api/src/routes/accounts.ts`).
-- [x] `request-code`, `verify-code`, dan `reset` di `/api/v1/auth/password-recovery` (`api/src/routes/recovery.ts`), tabel `password_recovery_challenges`, pengiriman lewat Resend.
-- [x] `bun test` di `api/` — 114 tes lulus dengan database tes; tanpa `TEST_DATABASE_URL` hanya tes non-database yang berjalan.
+- [x] Scaffold API: `GET /` dan `GET /health` (`apps/api/src/app.ts`) — hanya smoke test, bukan kontrak produksi.
+- [x] `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, dan `GET /api/v1/auth/me` (`apps/api/src/routes/auth.ts`).
+- [x] `GET`/`PATCH /api/v1/profile` dan `POST /api/v1/profile/change-password` (`apps/api/src/routes/profile.ts`).
+- [x] `GET`/`POST /api/v1/accounts` dan `DELETE /api/v1/accounts/{id}` (`apps/api/src/routes/accounts.ts`).
+- [x] `request-code`, `verify-code`, dan `reset` di `/api/v1/auth/password-recovery` (`apps/api/src/routes/recovery.ts`), tabel `password_recovery_challenges`, pengiriman lewat Resend.
+- [x] `bun test` di `apps/api/` — 114 tes lulus dengan database tes; tanpa `TEST_DATABASE_URL` hanya tes non-database yang berjalan.
 
 ### 3.2 Perlu verifikasi 🔍
 
@@ -252,8 +252,8 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 ### 3.3 Belum dikerjakan — persiapan teknis
 
 - [x] Pasang PostgreSQL 18 lokal di laptop.
-- [x] Buat database dev dan `api/.env` (dikerjakan pemilik proyek).
-- [x] `tsconfig` untuk `api/` dan setup `bun test`.
+- [x] Buat database dev dan `apps/api/.env` (dikerjakan pemilik proyek).
+- [x] `tsconfig` untuk `apps/api/` dan setup `bun test`.
 - [x] Konfigurasi env dengan validasi (server menolak jalan jika `DATABASE_URL` atau `RESEND_API_KEY` tidak ada) + `.env.example` berisi placeholder.
 - [x] Bentuk error yang aman dan konsisten, tanpa mengulang nilai input.
 - [x] Proxy `/api` di Vite dev server agar web dan API tetap satu origin.
@@ -264,11 +264,11 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 
 ### 3.3.1 Account implementation scope — requirements confirmed
 
-- [x] Prisma setup in `api/` (versi stabil 7.10.1, dikunci) and migrations.
+- [x] Prisma setup in `apps/api/` (versi stabil 7.10.1, dikunci) and migrations.
 - [x] `users` and `sessions` schema with constraints/indexes reviewed, including partial unique indexes for active email and the single Master.
 - [x] One-time protected CLI command to create the single Master (`bun run master:create`).
 - [x] Samakan batas web dengan backend: nama maksimal 100 karakter, password maksimal 128 karakter.
-- [x] Hybrid login: HttpOnly Cookie for Web; Bearer opaque token for React Native CLI.
+- [x] Hybrid login: HttpOnly Cookie for Web; Bearer opaque token for Expo (React Native).
 - [x] Store only token hashes on the server.
 - [ ] Mobile token uses Android Keystore/iOS Keychain-backed secure storage (saat aplikasi mobile dibuat).
 - [x] Server-side session validation, expiry/revocation, logout, and CSRF protection for cookie-authenticated state-changing requests.
@@ -300,7 +300,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 | # | Keputusan | Pilihan yang disepakati | Status |
 |---|---|---|---|
 | 1 | **Database** | PostgreSQL di VPS proyek, diakses lewat Prisma. Development memakai PostgreSQL lokal terpisah. | **CONFIRMED** |
-| 2 | **Authentication/session** | Hybrid: Web menggunakan HTTPS + HttpOnly Cookie; React Native CLI menggunakan HTTPS + Bearer opaque token. Keduanya memakai server-side session di PostgreSQL. | **CONFIRMED** |
+| 2 | **Authentication/session** | Hybrid: Web menggunakan HTTPS + HttpOnly Cookie; Expo (React Native) menggunakan HTTPS + Bearer opaque token. Keduanya memakai server-side session di PostgreSQL. | **CONFIRMED** |
 | 3 | Jumlah Master Account | Tepat satu Master per instalasi/workspace SmartSafe, dibuat lewat perintah CLI sekali jalan. Tidak ada endpoint publik. | **CONFIRMED** |
 | 4 | Cara membuat Member | Server membuat password sementara, tampil sekali ke Master, berlaku 24 jam. Member wajib menggantinya saat login pertama lewat overlay di `/login`. | **CONFIRMED** |
 | 5 | Penghapusan Member | Soft delete / deactivate; pertahankan riwayat dan audit yang diperlukan. Akun nonaktif disimpan tanpa pembersihan terjadwal (2 Nov 2026). Email-nya bisa dipakai lagi sebagai akun baru. | **CONFIRMED** |
@@ -311,6 +311,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 | 10 | Password | 12 sampai 128 karakter. | **CONFIRMED** |
 | 11 | Cookie dan CSRF | `SameSite=Lax`, ditambah token CSRF di header. | **CONFIRMED** |
 | 12 | Hosting | Web, API, dan PostgreSQL di satu VPS. Satu domain: web di `/`, API di `/api`. | **CONFIRMED** |
+| 13 | Mobile dan struktur repo | Expo (React Native) sesuai persetujuan tim. Repo memakai `apps/web`, `apps/api`, dan `apps/mobile` sebagai Bun workspace dengan satu `bun.lock` di root. Tidak di-deploy ke VPS; dibuat lewat EAS. | **CONFIRMED** |
 
 **Detail authentication yang masih perlu diputuskan:** token rotation.
 
@@ -341,6 +342,14 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 ### Selesai
 
 - [x] Repo git terhubung ke `github.com/andyhap/JagaBox`.
+- [x] Struktur monorepo: `apps/web`, `apps/api`, `apps/mobile`, satu `bun.lock` di root. Dokumen desain pindah ke `docs/design/` (2 Nov 2026).
+- [x] Web dan API dites di browser setelah pindah ke `apps/` (dites pemilik proyek, 2 Nov 2026).
+- [x] Lisensi MIT dengan pemegang hak cipta `JagaBoxDev`. `apps/mobile/LICENSE` tetap ada karena wajib untuk template Expo.
+- [ ] 🔍 `bun run dev:api` dari root gagal di terminal pemilik proyek, tetapi berhasil saat diuji agent lewat Bash. Menunggu pesan error.
+- [ ] Persetujuan anggota tim atas lisensi MIT sebelum repo dibuka.
+- [ ] Jika dokumen akan ditarik saat rilis, tentukan dulu sebelum repo dibuka: dokumen yang sudah publik tetap ada di riwayat Git.
+- [x] `apps/mobile/` masuk Bun workspace; lockfile terpisah miliknya dihapus. Bundle Android lewat `expo export` dan `tsc` lolos di repo asli (agent, 2 Nov 2026).
+- [ ] 🔍 Expo dev server di HP, bundle iOS, dan build EAS di struktur workspace.
 - [x] `.gitignore` mengabaikan `.env` dan `.env.*` (kecuali `.env.example`), database lokal (`*.db`, `*.sqlite`, `*.sqlite3`), `.vercel`, dan `coverage`.
 - [x] `README.md` berisi ringkasan proyek, daftar halaman, dan perintah menjalankan.
 - [x] `PROJECT_STRUCTURE.md` mengikuti struktur terbaru.
@@ -366,8 +375,8 @@ bun run lint     # ESLint
 bun run test     # unit test (bun test)
 bun run dev      # buka di browser untuk verifikasi manual 🔍
 
-# Backend (butuh api/.env, lihat api/.env.example)
-cd api
+# Backend (butuh apps/api/.env, lihat apps/api/.env.example)
+cd apps/api
 bun run db:generate        # buat Prisma client setelah clone atau ganti schema
 bun run db:migrate:deploy  # terapkan migration
 bun run typecheck          # type-check API

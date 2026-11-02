@@ -50,4 +50,4 @@ Frame utama adalah desktop 1440 × 1080. Pada viewport sempit, kedua area harus 
 
 ## 5. Implementasi dan validasi
 
-Gunakan React + TypeScript + Vite di root dan CSS yang sudah ada; jangan memasang framework CSS baru hanya demi menyalin Figma. Jangan menggunakan screenshot sebagai background. Jalankan `bun run build` dan `bun run lint` dari root setelah implementasi.
+Gunakan React + TypeScript + Vite di `apps/web/` dan CSS yang sudah ada; jangan memasang framework CSS baru hanya demi menyalin Figma. Jangan menggunakan screenshot sebagai background. Jalankan `bun run build` dan `bun run lint` dari root setelah implementasi.

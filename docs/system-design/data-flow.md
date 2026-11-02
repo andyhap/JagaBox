@@ -15,7 +15,7 @@ flowchart TD
   ELYSIA --> DB[(PostgreSQL)]
   ELYSIA -. "evidence file storage TBD" .-> OBJ[(Private object storage TBD)]
   WEB[React + TypeScript + Vite dashboard] -->|HTTPS + HttpOnly Cookie session| ELYSIA
-  MOBILE[React Native CLI app] -->|HTTPS + Bearer opaque session token| ELYSIA
+  MOBILE[Expo (React Native) app] -->|HTTPS + Bearer opaque session token| ELYSIA
   ELYSIA -->|server-side delivery| TG[Telegram]
   ELYSIA -->|server-side delivery| DC[Discord]
   ELYSIA -->|HTTPS API, server-side| EMAIL[Resend]
@@ -128,7 +128,7 @@ The UI should display a clear empty state if no evidence exists, and a failed/pe
 1. User enters email and password in the Web or Mobile Login screen.
 2. Client sends credentials over HTTPS to the Elysia login endpoint.
 3. Backend validates credentials, applies rate limiting, and creates a server-side session in PostgreSQL.
-4. Web receives the opaque session token in an HttpOnly cookie; React Native CLI receives an opaque token in the response body and stores it in platform secure storage.
+4. Web receives the opaque session token in an HttpOnly cookie; Expo (React Native) receives an opaque token in the response body and stores it in platform secure storage.
 5. Both clients use the same session validation and authorization service. Web requests carry the cookie; Mobile requests carry `Authorization: Bearer <token>`.
 6. Backend checks token/session hash, expiry, revocation, and account active status.
 7. Client navigates into the authenticated application only after actual success.

@@ -2,7 +2,7 @@ import { emailError } from '../auth/loginForm'
 import type { Account } from '../../lib/api/endpoints'
 
 // Usability checks only; the backend remains the authority on every value.
-// These limits match api/src/lib/accounts.ts and api/src/lib/password.ts.
+// These limits match apps/api/src/lib/accounts.ts and apps/api/src/lib/password.ts.
 export const MAX_NAME_LENGTH = 100
 export const MIN_PASSWORD_LENGTH = 12
 export const MAX_PASSWORD_LENGTH = 128

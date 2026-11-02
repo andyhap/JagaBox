@@ -9,14 +9,14 @@ export type Env = {
 /** Read separately so the CLI, which sends no email, does not need this key. */
 export function readResendApiKey(source: Record<string, string | undefined> = process.env): string {
   const key = source.RESEND_API_KEY?.trim()
-  if (!key || key === 'your-resend-api-key-here') throw new Error('RESEND_API_KEY is required. See api/.env.example.')
+  if (!key || key === 'your-resend-api-key-here') throw new Error('RESEND_API_KEY is required. See apps/api/.env.example.')
   return key
 }
 
 // Messages never include the values, because the database URL holds a password.
 export function readEnv(source: Record<string, string | undefined> = process.env): Env {
   const databaseUrl = source.DATABASE_URL?.trim()
-  if (!databaseUrl) throw new Error('DATABASE_URL is required. See api/.env.example.')
+  if (!databaseUrl) throw new Error('DATABASE_URL is required. See apps/api/.env.example.')
   if (!/^postgres(ql)?:\/\//.test(databaseUrl)) throw new Error('DATABASE_URL must be a PostgreSQL URL.')
 
   const port = Number(source.PORT ?? 3000)

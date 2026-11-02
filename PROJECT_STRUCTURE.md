@@ -1,102 +1,94 @@
 # Project Structure — SmartSafe / JagaBox
 
-This tree distinguishes the files and folders currently established from planned locations. Generated folders such as `node_modules/` and `dist/` are intentionally excluded because they are recreated by installation/build commands.
+This tree shows the folders that exist today and the planned locations. Generated folders such as `node_modules/` and `dist/` are left out because install and build commands recreate them.
 
 ```text
 JagaBox/
-├── .git/                              # Git metadata (local)
-├── .gitignore                         # Ignore dependencies, build outputs, secrets, local databases
-├── AGENTS.md                          # Single shared coding-agent instruction file
+├── LICENSE                            # MIT license for the project
+├── AGENTS.md                          # Shared coding-agent instructions
 ├── README.md                          # Project overview and run commands
 ├── PROJECT_STRUCTURE.md               # This repository map
-├── CHECKLIST.md                       # Progress: done, fixes, to verify, pending team decisions (FE/BE)
-├── package.json                       # Root React/Vite scripts and Bun workspace declaration
-├── bun.lock                           # Bun lockfile for root/workspaces
-├── index.html                         # Vite HTML entry; applies the saved theme before first paint
-├── vite.config.ts                     # Vite configuration
-├── tsconfig.json                      # TypeScript project references/config
-├── tsconfig.app.json                  # App TypeScript config
-├── tsconfig.node.json                 # Tooling/Node config
-├── eslint.config.js                   # ESLint config
+├── CHECKLIST.md                       # Progress: done, fixes, to verify, pending team decisions
+├── package.json                       # Workspace declaration, shared scripts, ESLint tooling
+├── bun.lock                           # The only lockfile, shared by every workspace
+├── eslint.config.js                   # ESLint config for web and API
 │
-├── public/                            # Current public frontend assets
-│   ├── favicon.svg
-│   └── icons.svg
+├── apps/
+│   ├── web/                           # Web dashboard: React + TypeScript + Vite
+│   │   ├── package.json               # Web dependencies and scripts
+│   │   ├── index.html                 # Vite HTML entry; applies the saved theme before first paint
+│   │   ├── vite.config.ts             # Vite configuration, including the /api dev proxy
+│   │   ├── tsconfig*.json             # TypeScript configs
+│   │   ├── public/                    # Public assets
+│   │   └── src/
+│   │       ├── App.tsx                # Routes; app shell with sidebar, or standalone auth pages
+│   │       ├── App.css                # App shell layout
+│   │       ├── index.css              # Global styles, light/dark tokens, theme transition, viewport scaling
+│   │       ├── main.tsx               # React entry point
+│   │       ├── components/            # Shared UI (ui/) and layout (layout/, incl. Page.css buttons)
+│   │       ├── lib/                   # API client (api/), session, router, theme, and small helpers
+│   │       └── features/              # Screens; dashboard, monitoring, alerts, and camera use demo data
+│   │           ├── dashboard/         # Route "/"
+│   │           ├── monitoring/        # Route "/monitoring"
+│   │           ├── alerts/            # Route "/alerts-events"
+│   │           ├── camera/            # Route "/camera-evidence"
+│   │           ├── settings/          # Route "/settings", Profile tab, connected to the API
+│   │           └── auth/              # "/login" and "/forgot-password", connected to the API
+│   │
+│   ├── api/                           # Backend: Bun + Elysia
+│   │   ├── package.json               # API dependencies and scripts
+│   │   ├── .env.example               # Placeholder environment values
+│   │   ├── prisma.config.ts           # Prisma CLI config
+│   │   ├── prisma/                    # schema.prisma and migrations (users, sessions, recovery)
+│   │   ├── scripts/create-master.ts   # One-time CLI that creates the first Master
+│   │   └── src/
+│   │       ├── index.ts               # Validates env and starts the server
+│   │       ├── app.ts                 # Elysia app, safe error handler, GET / and GET /health
+│   │       ├── lib/                   # Env, database, errors, passwords, tokens, rate limit, guard, mailer
+│   │       ├── routes/                # HTTP routes: auth, recovery, profile, accounts
+│   │       ├── services/              # Account, session, and recovery logic
+│   │       └── generated/             # Prisma client from `bun run db:generate` (not committed)
+│   │
+│   └── mobile/                        # Expo (React Native) app; screens are placeholders
+│       ├── package.json               # Mobile dependencies and scripts
+│       ├── AGENTS.md                  # Expo-specific rules for coding agents
+│       ├── LICENSE                    # MIT notice of the Expo template, keep this file
+│       ├── app.json                   # Expo configuration
+│       └── src/app/                   # Expo Router screens
 │
-├── src/                               # Frontend: React + TypeScript
-│   ├── App.tsx                        # Routes; app shell with sidebar, or standalone auth pages
-│   ├── App.css                        # App shell layout
-│   ├── index.css                      # Global styles, light/dark tokens, theme transition, viewport scaling
-│   ├── main.tsx                       # React entry point
-│   ├── components/                    # Shared reusable UI components
-│   │   ├── ui/                        # Icons, banner, metric cards, filter controls, pagination, modal, theme toggle
-│   │   └── layout/                    # Sidebar, page header, shared Page.css (incl. buttons)
-│   ├── lib/
-│   │   ├── api/                       # API client and typed endpoints
-│   │   ├── session.ts                 # Session state and route access (+ session.test.ts)
-│   │   ├── router.ts                  # Minimal History API router (no dependency)
-│   │   ├── theme.ts                   # Light/dark theme state and circular transition
-│   │   ├── dateRanges.ts              # Relative date-range filters
-│   │   ├── paginate.ts                # List pagination
-│   │   ├── formatTime.ts              # WIB timestamp formatting
-│   │   ├── lib.test.ts                # bun test for the helpers above
-│   │   └── demoMetrics.ts             # Shared illustrative metric placeholders
-│   └── features/                      # Screens; dashboard, monitoring, alerts, and camera use static demo data
-│       ├── dashboard/                 # Route "/"
-│       ├── monitoring/                # Route "/monitoring"
-│       ├── alerts/                    # Route "/alerts-events" (filters + *.test.ts)
-│       ├── camera/                    # Route "/camera-evidence" (filters + *.test.ts)
-│       ├── settings/                  # Route "/settings", Profile tab, connected to the API (validation + *.test.ts)
-│       └── auth/                      # "/login" and "/forgot-password", connected to the API (validation + *.test.ts)
-│
-├── api/                               # Backend: Bun + Elysia workspace
-│   ├── package.json                   # Current backend dependencies/scripts
-│   ├── .env.example                   # Placeholder environment values
-│   ├── prisma.config.ts               # Prisma CLI config
-│   ├── prisma/                        # schema.prisma and migrations (users, sessions, recovery)
-│   ├── scripts/
-│   │   └── create-master.ts           # One-time CLI that creates the first Master
-│   └── src/
-│       ├── index.ts                   # Validates env and starts the server
-│       ├── app.ts                     # Elysia app, safe error handler, GET / and GET /health
-│       ├── lib/                       # Env, database client, errors, account, password, token, rate limit, session guard, mailer
-│       ├── routes/                    # HTTP routes: auth, recovery, profile, accounts
-│       ├── services/                  # Account, session, and recovery logic
-│       └── generated/                 # Prisma client from `bun run db:generate` (not committed)
-│   # Planned later: plugins/, types/
-│
-├── firmware/                          # Planned: embedded code; not created yet
+├── firmware/                          # Planned: not created yet
 │   ├── esp32-controller/              # Planned: main ESP32 firmware
 │   └── esp32-cam/                     # Planned: separate camera firmware
 │
-├── docs/                              # Project documentation
-│   ├── frontend.md                    # General frontend guidelines
-│   ├── backend.md                     # General backend/API guidelines
-│   └── system-design/
-│       ├── architecture.md             # System architecture and decisions
-│       ├── data-flow.md                # Conceptual device/API/user flows
-│       ├── database.md                 # Conceptual entities and persistence questions
-│       ├── authentication.md           # Hybrid authentication, session, and password policies
-│       ├── authorization.md            # Master/Member roles and account lifecycle
-│       └── api-contracts.md             # Proposed API operations/contracts
-│
-└── smartsafe-dashboard-handoff/       # Local Figma design handoff for each screen
-    ├── README.md                      # How to use the design references
-    ├── reference/                     # Visual target screenshots, one *-reference.png per screen
-    └── docs/                          # One *-design-handoff.md per screen: layout, content, constraints
-        └── settings-account-design-handoff.md # Accepted Settings / Profile (Account) handoff
+└── docs/
+    ├── frontend.md                    # General frontend guidelines
+    ├── backend.md                     # General backend/API guidelines
+    ├── DOCUMENTATION-UPDATE.md        # Record of documentation decisions
+    ├── system-design/
+    │   ├── architecture.md            # System architecture and decisions
+    │   ├── data-flow.md               # Device, API, and user flows
+    │   ├── database.md                # Implemented tables and conceptual entities
+    │   ├── authentication.md          # Hybrid authentication, session, and password policies
+    │   ├── authorization.md           # Master/Member roles and account lifecycle
+    │   └── api-contracts.md           # Implemented and proposed API contracts
+    └── design/                        # Figma design handoff for each screen
+        ├── README.md                  # How to use the design references
+        ├── reference/                 # Visual targets, one *-reference.png per screen
+        └── handoffs/                  # One *-design-handoff.md per screen
 ```
 
-## Root package and workspace
+## Root package and workspaces
 
-The root is the Vite frontend package and declares `api/` as a Bun workspace. The frontend's dependencies and scripts remain in root `package.json`; the API owns its separate `api/package.json`. One root `bun.lock` is used for the workspace. Do not move the frontend into `apps/dashboard/` unless the project owner deliberately changes the layout.
+The root `package.json` declares `apps/*` as Bun workspaces, holds the shared ESLint tooling, and offers shortcut scripts. It is not an application. Each app owns its dependencies and scripts in its own `package.json`.
+
+One root `bun.lock` covers every workspace, so do not add a lockfile inside an app. Run `bun install` from the root. The VPS installs only the web and the API, see `README.md`.
 
 ## Agent instructions
 
-`AGENTS.md` is the only shared agent-instruction file in this repository. Do not create or rely on `CLAUDE.md`. Project-specific implementation details belong in `docs/system-design/` or a scoped handoff document.
+`AGENTS.md` is the only shared agent-instruction file in this repository. `apps/mobile/AGENTS.md` adds Expo-specific rules for that folder. Do not create or rely on `CLAUDE.md`. Project-specific implementation details belong in `docs/system-design/` or a scoped handoff document.
 
 ## Current versus planned
 
-**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, system-design documents including PostgreSQL, hybrid authentication and authorization designs, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence UIs as static design previews with clearly labeled demo data, Login, Forgot Password, and Settings / Profile connected to the API, session-based route protection, and light/dark themes.
+**Current:** Bun workspaces for web, API, and mobile, system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence as static previews with labeled demo data, Login, Forgot Password, and Settings / Profile connected to the API, session-based route protection, and light/dark themes.
 
-**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, production SPA route fallback, notification delivery, evidence storage, firmware code, CI/CD, and verified VPS deployment. Settings Notifications and Device Connection designs remain under revision. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile login and data screens, production SPA route fallback, notification delivery, evidence storage, firmware code, CI/CD, and verified VPS deployment. Settings Notifications and Device Connection designs remain under revision. Empty planned folders need not be created until work begins.

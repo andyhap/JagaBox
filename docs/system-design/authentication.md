@@ -8,7 +8,7 @@
 
 ## 1. Goals
 
-- One identity system for the React + Vite web client and planned React Native CLI mobile client.
+- One identity system for the React + Vite web client and planned Expo (React Native) mobile client.
 - No WebView requirement for mobile; React Native uses native UI and the same API.
 - Server-side revocation and logout.
 - Least-privilege credential handling.
@@ -32,12 +32,12 @@
 
 Do not store web session credentials in localStorage or sessionStorage.
 
-### 2.2 Mobile (React Native CLI)
+### 2.2 Mobile (Expo (React Native))
 
 1. Client sends credentials over HTTPS.
 2. Backend verifies the password and creates a server-side session.
 3. Backend returns the opaque token in the login response body.
-4. Mobile stores the token using platform secure storage backed by Android Keystore / iOS Keychain.
+4. Mobile stores the token using platform secure storage backed by Android Keystore / iOS Keychain, such as `expo-secure-store`.
 5. Protected requests include `Authorization: Bearer <opaque-token>`.
 6. Logout revokes the session server-side and clears the local secure-storage value.
 
@@ -84,7 +84,7 @@ Logout must revoke the current session in PostgreSQL. A client-only logout is in
 
 ### 4.1 Implemented token and login protection
 
-These routes are implemented in `api/src/routes/auth.ts`. The response contract is in `api-contracts.md` section 5.3.
+These routes are implemented in `apps/api/src/routes/auth.ts`. The response contract is in `api-contracts.md` section 5.3.
 
 - **Session token:** 32 random bytes, encoded as base64url. The database stores its SHA-256 digest, which is sufficient because the input is high-entropy random data.
 - **CSRF token:** HMAC-SHA256 keyed by the raw session token, over a fixed label. It needs no storage, and a leaked `sessions` table reveals no CSRF token.
@@ -172,7 +172,7 @@ All sessions are revoked, unlike an authenticated password change, because recov
 
 ### 7.2 Implemented behavior
 
-Implemented in `api/src/routes/recovery.ts` and `api/src/services/recovery.ts`. The response contract is in `api-contracts.md` section 5.4.
+Implemented in `apps/api/src/routes/recovery.ts` and `apps/api/src/services/recovery.ts`. The response contract is in `api-contracts.md` section 5.4.
 
 | Policy | Decision (confirmed by the project owner, 2 Nov 2026) |
 |---|---|

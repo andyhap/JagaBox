@@ -5,7 +5,7 @@ Folder ini berisi dokumentasi Markdown dan screenshot acuan untuk **frame web Sm
 ## Struktur
 
 ```text
-smartsafe-dashboard-handoff/
+docs/design/
 ├── README.md
 ├── reference/
 │   ├── dashboard-reference.png
@@ -15,7 +15,7 @@ smartsafe-dashboard-handoff/
 │   ├── login-reference.png
 │   ├── forgot-password-reference.png
 │   └── settings-profile-reference.png
-└── docs/
+└── handoffs/
     ├── dashboard-design-handoff.md
     ├── monitoring-design-handoff.md
     ├── alerts-events-design-handoff.md
@@ -40,9 +40,9 @@ Sumber Figma: [SmartSafe Dashboard — Desktop](https://www.figma.com/design/dY7
 
 ## Stack dan instruksi agent
 
-- Frontend: React + TypeScript + Vite di root repository `JagaBox/`.
+- Frontend: React + TypeScript + Vite di `apps/web/`.
 - Package manager: Bun.
-- Backend: Bun + Elysia di `api/`.
+- Backend: Bun + Elysia di `apps/api/`.
 - Instruksi coding agent: root `AGENTS.md`. Tidak menggunakan `CLAUDE.md` sebagai file instruksi proyek.
 
 ## Referensi gambar

@@ -37,7 +37,7 @@ Screenshot adalah acuan visual. Nilai nama, email, akun, dan status yang tampak 
 - Package manager: Bun.
 - Backend: Bun + Elysia.
 - Database: PostgreSQL di VPS proyek, diakses melalui Prisma (keputusan proyek yang telah disepakati).
-- Aplikasi mobile direncanakan menggunakan React Native CLI.
+- Aplikasi mobile direncanakan menggunakan Expo (React Native).
 - Web dan mobile menggunakan backend dan sistem identitas yang sama.
 - Authentication menggunakan pendekatan hybrid:
   - Web: HTTPS + HttpOnly Cookie.
@@ -281,7 +281,7 @@ Semua operasi di bawah sudah terhubung ke API. Path dan payload-nya ada di `docs
 ### 9.1 Client authentication
 
 - Web menggunakan HTTPS dan HttpOnly Cookie. Browser mengirim cookie sesuai aturan cookie; request yang mengubah state harus menyertakan token CSRF di header.
-- React Native CLI menggunakan HTTPS dan `Authorization: Bearer <opaque-session-token>`.
+- Expo (React Native) menggunakan HTTPS dan `Authorization: Bearer <opaque-session-token>`.
 - Token mobile disimpan menggunakan secure storage yang memanfaatkan Android Keystore/iOS Keychain, bukan AsyncStorage biasa.
 - Kedua client menggunakan user identity, session store, dan authorization rules yang sama di backend.
 - Jangan mengirim session token melalui query string atau URL.

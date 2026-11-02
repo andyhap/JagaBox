@@ -101,7 +101,7 @@ The account profile screenshot shows a self-profile editing UI for the Master. F
 
 ## 5. Required backend checks
 
-For every account-management operation (steps 1 to 4 are enforced by `api/src/lib/session-guard.ts`):
+For every account-management operation (steps 1 to 4 are enforced by `apps/api/src/lib/session-guard.ts`):
 
 1. Authenticate the session.
 2. Load the current user from trusted server-side identity.
