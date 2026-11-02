@@ -10,11 +10,11 @@ export const SESSION_COOKIE = 'smartsafe_session'
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 /**
- * `active` is the default for protected routes. `password-change` also admits a
- * session that still has to replace a temporary password, so only the routes
- * that finish or leave that flow may use it.
+ * `active` is the default for protected routes. `master` also requires that role.
+ * `password-change` admits a session that still has to replace a temporary
+ * password, so only the routes that finish or leave that flow may use it.
  */
-export type SessionMode = 'active' | 'password-change'
+export type SessionMode = 'active' | 'master' | 'password-change'
 
 export type Authenticated = {
   session: ActiveSession
@@ -54,6 +54,10 @@ export function sessionGuard(db: PrismaClient) {
 
         if (session.user.mustChangePassword && mode !== 'password-change') {
           throw new ApiError(403, 'password_change_required', 'Change your temporary password to continue.')
+        }
+
+        if (mode === 'master' && session.user.role !== 'master') {
+          throw new ApiError(403, 'forbidden', 'You do not have access to this action.')
         }
 
         return { auth: { session, token: verifiedToken, transport } }

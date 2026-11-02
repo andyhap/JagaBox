@@ -2,7 +2,7 @@
 
 SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button access, door, movement, and temperature/humidity sensing, local alarm outputs, and a separate ESP32-CAM for photo evidence. This repository holds the web dashboard, the backend API, and the project's design documentation.
 
-> **Status:** frontend design preview. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Login, and Forgot Password screens exist, with dark and light themes. Settings / Notifications and Device Connection remain under design revision. The API has login, logout, session checks, and the first-login gate, but the web client is not connected to them yet. Profile and account management endpoints, password recovery, device communication, notifications, and evidence storage are not implemented. Sensor values, events, evidence, and accounts shown in the UI are illustrative placeholders, not live data.
+> **Status:** frontend design preview. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Login, and Forgot Password screens exist, with dark and light themes. Settings / Notifications and Device Connection remain under design revision. The API has login, logout, session checks, the first-login gate, profile, password change, and account management, but the web client is not connected to them yet. Password recovery, device communication, notifications, and evidence storage are not implemented. Sensor values, events, evidence, and accounts shown in the UI are illustrative placeholders, not live data.
 
 ## Stack
 
@@ -67,7 +67,7 @@ bun run typecheck          # type-check the API
 bun run test               # run API unit tests
 ```
 
-The auth tests need a real database and are skipped without one. Point `TEST_DATABASE_URL` at a migrated database whose name ends in `_test`. **Its rows are deleted on every run**, so never use the dev or production database:
+The auth, profile, and account tests need a real database and are skipped without one. Point `TEST_DATABASE_URL` at a migrated database whose name ends in `_test`. **Its rows are deleted on every run**, so never use the dev or production database:
 
 ```powershell
 # Once, as a PostgreSQL role that can create databases:

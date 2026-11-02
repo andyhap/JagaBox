@@ -18,6 +18,10 @@ export class ApiError extends Error {
   }
 }
 
+export function validationError(fields: Record<string, string>): ApiError {
+  return new ApiError(422, 'validation_failed', 'Check the submitted values.', fields)
+}
+
 type ValidationIssue = { path?: string; message?: string }
 
 // Only the path and rule are kept: Elysia's default output echoes the submitted

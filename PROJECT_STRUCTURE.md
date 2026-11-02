@@ -61,7 +61,7 @@ JagaBox/
 │       ├── index.ts                   # Validates env and starts the server
 │       ├── app.ts                     # Elysia app, safe error handler, GET / and GET /health
 │       ├── lib/                       # Env, database client, errors, account, password, token, rate limit, session guard
-│       ├── routes/                    # HTTP routes (auth so far)
+│       ├── routes/                    # HTTP routes: auth, profile, accounts
 │       ├── services/                  # Account and session logic
 │       └── generated/                 # Prisma client from `bun run db:generate` (not committed)
 │   # Planned later: plugins/, types/
@@ -100,4 +100,4 @@ The root is the Vite frontend package and declares `api/` as a Bun workspace. Th
 
 **Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, system-design documents including PostgreSQL, hybrid authentication and authorization designs, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence UIs as static design previews with clearly labeled demo data, Login and Forgot Password UIs without a backend connection, Account Settings handoff (Profile tab only), and light/dark themes.
 
-**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, Login and Forgot Password connected to real authentication/recovery, Account Settings Profile backend integration, the new-password overlay for recovery, production SPA route fallback, profile and account management endpoints, password recovery endpoints, notification delivery, evidence storage, firmware code, CI/CD, and verified VPS deployment. Settings Notifications and Device Connection designs remain under revision. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, Login and Forgot Password connected to real authentication/recovery, Account Settings Profile backend integration, the new-password overlay for recovery, production SPA route fallback, password recovery endpoints, notification delivery, evidence storage, firmware code, CI/CD, and verified VPS deployment. Settings Notifications and Device Connection designs remain under revision. Empty planned folders need not be created until work begins.

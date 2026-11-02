@@ -113,6 +113,9 @@ Counters live in the API process, which fits the single process on the VPS, and 
 - Temporary passwords expire 24 hours after creation. An expired temporary password fails with the same generic login error. The Master then deactivates the account and creates it again, because a separate reissue action is out of scope.
 - Member must complete password change before normal protected application use. Only the minimal endpoints needed to complete that flow may be available while the flag is set: read session state, change password, and logout.
 - A successful password change revokes all other sessions of that user. The current session stays active.
+- A new password must differ from the current one, so a temporary password cannot be kept.
+- Password changes allow 5 attempts per user per 15 minutes, so a stolen session cannot guess the current password. A successful change returns its attempt.
+- A session can outlive its temporary password. After the 24 hours, the change fails with `403` and the Master has to recreate the account.
 
 ### 5.1 First-login password change on the web
 

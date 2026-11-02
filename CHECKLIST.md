@@ -29,7 +29,7 @@ Terakhir diperbarui: **2 Nov 2026** · status untuk branch `main`. Riwayat commi
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
 | Frontend | 5 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile) + UI Login & Forgot Password + navigasi + animasi + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, halaman Login, Forgot Password, dan Settings | Login, Settings, & pemulihan password ke backend, overlay password baru, koneksi ke API nyata |
-| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara | Header IP dari reverse proxy di VPS | Profil, ganti password, kelola akun, pemulihan password, dan koneksi web ke API |
+| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun | Header IP dari reverse proxy di VPS | Pemulihan password dan koneksi web ke API |
 | Tim | Keputusan akun, session, dan hosting (1 Nov 2026) | — | Pemulihan password + keputusan P0/P1 lainnya |
 
 > ⚠️ Semua data di UI adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat atau API.
@@ -225,6 +225,8 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 
 - [x] Scaffold API: `GET /` dan `GET /health` (`api/src/app.ts`) — hanya smoke test, bukan kontrak produksi.
 - [x] `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, dan `GET /api/v1/auth/me` (`api/src/routes/auth.ts`). Web belum memanggilnya.
+- [x] `GET`/`PATCH /api/v1/profile` dan `POST /api/v1/profile/change-password` (`api/src/routes/profile.ts`). Web belum memanggilnya.
+- [x] `GET`/`POST /api/v1/accounts` dan `DELETE /api/v1/accounts/{id}` (`api/src/routes/accounts.ts`). Web belum memanggilnya.
 
 ### 3.2 Perlu verifikasi 🔍
 
@@ -255,20 +257,18 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 - [x] Store only token hashes on the server.
 - [ ] Mobile token uses Android Keystore/iOS Keychain-backed secure storage (saat aplikasi mobile dibuat).
 - [x] Server-side session validation, expiry/revocation, logout, and CSRF protection for cookie-authenticated state-changing requests.
-- [x] First-login gate: sesi dengan `must_change_password` hanya bisa memakai `/auth/me` dan logout. `change-password` menyusul bersama endpoint profil.
-- [ ] Master-only account listing and Member creation.
-- [ ] Server-generated temporary Member password shown once, 24-hour expiry, and mandatory first-login password change.
-- [ ] Member read-only authorization enforced by backend.
-- [ ] Master-only Member soft-delete/deactivation; reject Master target and revoke sessions for deactivated Member.
-- [ ] Profile read/update and password-change contracts aligned with `settings-account-design-handoff.md`.
-- [ ] Tests for unauthenticated access, role boundaries, Master protection, deactivated account login, session revocation, and first-login password-change gate.
+- [x] First-login gate: sesi dengan `must_change_password` hanya bisa memakai `/auth/me`, `change-password`, dan logout.
+- [x] Master-only account listing and Member creation.
+- [x] Server-generated temporary Member password shown once, 24-hour expiry, and mandatory first-login password change.
+- [x] Member read-only authorization enforced by backend.
+- [x] Master-only Member soft-delete/deactivation; reject Master target and revoke sessions for deactivated Member.
+- [x] Profile read/update and password-change contracts aligned with `settings-account-design-handoff.md`.
+- [x] Tests for unauthenticated access, role boundaries, Master protection, deactivated account login, session revocation, and first-login password-change gate.
 
 ### 3.4 Belum dikerjakan — fitur ⏸️
 
 | Fitur | Endpoint usulan (PROPOSAL) | Terblokir oleh |
 |---|---|---|
-| Profil dan ganti password | `GET`/`PATCH /api/v1/profile`, `POST /api/v1/profile/change-password` | Tidak ada, siap dikerjakan |
-| Kelola akun master/member | `GET`/`POST /api/v1/accounts`, `DELETE /api/v1/accounts/{id}` | Tidak ada, siap dikerjakan |
 | Pemulihan password | `request-code`, `verify-code`, `reset` | Auth dan `RESEND_API_KEY` di server |
 | Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Database, katalog event |
 | Ingest perangkat | `/api/v1/device/telemetry`, `events`, `evidence` | Protokol & autentikasi perangkat |

@@ -40,6 +40,14 @@ All candidate routes below are PROPOSAL unless explicitly found in the actual `a
 | `POST` | `/api/v1/auth/login` | Verifies credentials and creates a session | Implemented, see section 5.3 |
 | `POST` | `/api/v1/auth/logout` | Revokes the current session | Implemented, see section 5.3 |
 | `GET` | `/api/v1/auth/me` | Returns the current session state | Implemented, see section 5.3 |
+| `GET` | `/api/v1/profile` | Returns the signed-in user's profile | Implemented, see section 4.3 |
+| `PATCH` | `/api/v1/profile` | Updates the Master's name | Implemented, see section 4.3 |
+| `POST` | `/api/v1/profile/change-password` | Changes the signed-in user's password | Implemented, see section 4.3 |
+| `GET` | `/api/v1/accounts` | Lists active accounts | Implemented, see section 6.2 |
+| `POST` | `/api/v1/accounts` | Creates a Member | Implemented, see section 6.2 |
+| `DELETE` | `/api/v1/accounts/{accountId}` | Deactivates a Member | Implemented, see section 6.2 |
+
+Schema validation runs before the session check, so a request with an invalid body gets `422` even without a session. This reveals only the field shape documented here, never account data.
 
 `GET /` and `GET /health` are a connectivity smoke test, not the production API contract.
 
@@ -104,9 +112,9 @@ This example only illustrates shape. The real device identity, auth header, sens
 
 The event code and severity are illustrative. The final event catalogue must match the official group alarm table and device behavior. Do not infer severity from the event name or hard-code this example as a confirmed trigger.
 
-## 4.3 Profile and account-security operations (PROPOSAL)
+## 4.3 Profile and account-security operations (implemented)
 
-These operations support the accepted Settings / Profile (Account) handoff. The paths are proposed and must be checked against actual Elysia routes before frontend integration.
+These operations support the accepted Settings / Profile (Account) handoff.
 
 | Method | Candidate endpoint | Purpose | Important safeguards / policy |
 |---|---|---|---|
@@ -114,7 +122,17 @@ These operations support the accepted Settings / Profile (Account) handoff. The 
 | `PATCH` | `/api/v1/profile` | Update the authenticated user's name | Master only; validate name; email is read-only until a verification flow exists; never accept user ID/role as authority from the client |
 | `POST` | `/api/v1/profile/change-password` | Change the authenticated user's password | Master and Member; require current or temporary password, validate new password (minimum 12 characters) and confirmation, hash with Argon2id; revoke all other sessions of that user and keep the current one |
 
-The accepted Account Settings reference includes profile information, Manage accounts, and Account security. The visual handoff is `smartsafe-dashboard-handoff/docs/settings-account-design-handoff.md`. The Settings UI exists with sample data, but these endpoints are not implemented.
+`GET` and `PATCH /api/v1/profile` return `{ id, name, email, role }`. `PATCH` takes `{ name }` and ignores any other field.
+
+`POST /api/v1/profile/change-password` takes `{ current_password, new_password, confirm_password }` and returns `204`. It is the only profile route open to a session with `must_change_password`.
+
+| Status | `error.code` | Meaning |
+|---|---|---|
+| `403` | `temporary_password_expired` | The session outlived its temporary password |
+| `422` | `validation_failed` | `fields` names `current_password`, `new_password`, or `confirm_password`. The new password must differ from the current one |
+| `429` | `rate_limited` | More than 5 attempts in 15 minutes for this user, with `Retry-After` |
+
+The accepted Account Settings reference includes profile information, Manage accounts, and Account security. The visual handoff is `smartsafe-dashboard-handoff/docs/settings-account-design-handoff.md`. The Settings UI still shows sample data because it is not connected to these endpoints yet.
 
 ## 5. Authentication and password recovery (PROPOSAL)
 
@@ -193,7 +211,7 @@ Do not reveal whether an email is registered through visibly different recovery-
 | `422` | `validation_failed` | A field is missing or out of bounds |
 | `429` | `rate_limited` | Too many login attempts; `Retry-After` gives the wait in seconds |
 
-## 6. Master/member account management (CONFIRMED REQUIREMENTS; ROUTES PROPOSED)
+## 6. Master/member account management (implemented)
 
 ### 6.1 Confirmed account rules
 
@@ -211,9 +229,9 @@ Do not reveal whether an email is registered through visibly different recovery-
 
 Do not create a public Master-registration endpoint. Do not log generated passwords or expose them after the create response.
 
-### 6.2 Candidate routes
+### 6.2 Routes
 
-| Method | Candidate endpoint | Purpose | Authorization requirement |
+| Method | Endpoint | Purpose | Authorization requirement |
 |---|---|---|---|
 | `GET` | `/api/v1/accounts` | List accounts | Master only unless a later product decision defines a narrower Member view |
 | `POST` | `/api/v1/accounts` | Create Member account | Master only; backend assigns `member` role and temporary-password/first-login policy; the response carries the temporary password once and must not be cached |
@@ -225,7 +243,20 @@ Do not create a public Master-registration endpoint. Do not log generated passwo
 - Deactivated accounts cannot authenticate.
 - Preserve historical ownership and audit references; do not hard-delete records as part of normal Member removal.
 - Enforce email uniqueness among active accounts at the database and service layers. A duplicate active email returns `409`.
-- Define conflict/error behavior for already-deactivated target, invalid target, and unauthorized actor before implementation.
+
+`GET /api/v1/accounts` returns `{ accounts: [...] }` with active accounts only, Master first. Each account has `id`, `name`, `email`, `role`, `must_change_password`, `temp_password_expires_at`, and `created_at`.
+
+`POST /api/v1/accounts` takes `{ name, email }` and returns `201` with `{ account, temporary_password }`. A `role` in the body is ignored. The temporary password appears only in this response, which uses `Cache-Control: no-store`.
+
+`DELETE /api/v1/accounts/{accountId}` returns `204`.
+
+| Status | `error.code` | Meaning |
+|---|---|---|
+| `403` | `forbidden` | The caller is not the Master |
+| `403` | `master_protected` | The target is the Master, including the caller itself |
+| `404` | `not_found` | The target is unknown or already deactivated |
+| `409` | `email_taken` | The email belongs to an active account |
+| `422` | `validation_failed` | Invalid `name`, `email`, or malformed `accountId` |
 
 ## 7. Notification settings and delivery (PROPOSAL)
 
