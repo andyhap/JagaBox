@@ -5,12 +5,14 @@ import './Modal.css'
 type ModalProps = {
   title: string
   description?: string
-  onClose: () => void
+  onClose?: () => void
+  // False keeps the dialog open on Escape, for steps that must not be skipped.
+  dismissable?: boolean
   children: ReactNode
 }
 
 // The native <dialog> provides focus trapping, Escape, the backdrop, and focus return.
-export function Modal({ title, description, onClose, children }: ModalProps) {
+export function Modal({ title, description, onClose, dismissable = true, children }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -26,7 +28,12 @@ export function Modal({ title, description, onClose, children }: ModalProps) {
   // Cancel rather than close: the close event also fires for the programmatic close above.
   const handleCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
     event.preventDefault()
-    onClose()
+    if (dismissable) onClose?.()
+  }
+
+  // Browsers ignore a prevented cancel on a repeated Escape, so the dialog can still close.
+  const handleClose = ({ currentTarget }: SyntheticEvent<HTMLDialogElement>) => {
+    if (!dismissable && currentTarget.isConnected && !currentTarget.open) currentTarget.showModal()
   }
 
   return (
@@ -36,6 +43,7 @@ export function Modal({ title, description, onClose, children }: ModalProps) {
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onCancel={handleCancel}
+      onClose={handleClose}
     >
       <h2 className="modal__title" id={titleId}>
         {title}

@@ -1,17 +1,42 @@
-import { useState } from 'react'
-import type { DemoAccount } from '../demoData'
-import { nameInitial } from '../settingsForms'
+import { useEffect, useState } from 'react'
+import { errorMessage } from '../../../lib/api/client'
+import { fetchAccounts } from '../../../lib/api/endpoints'
+import type { Account } from '../../../lib/api/endpoints'
+import { accountStatus, nameInitial } from '../settingsForms'
 import { AddAccountModal } from './AddAccountModal'
 import { RemoveAccountModal } from './RemoveAccountModal'
 
 type ManageAccountsCardProps = {
-  accounts: DemoAccount[]
   currentAccountId: string
 }
 
-export function ManageAccountsCard({ accounts, currentAccountId }: ManageAccountsCardProps) {
+export function ManageAccountsCard({ currentAccountId }: ManageAccountsCardProps) {
+  const [accounts, setAccounts] = useState<Account[] | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [isAdding, setIsAdding] = useState(false)
-  const [removing, setRemoving] = useState<DemoAccount | null>(null)
+  const [removing, setRemoving] = useState<Account | null>(null)
+
+  useEffect(() => {
+    let isCurrent = true
+    fetchAccounts()
+      .then((result) => {
+        if (isCurrent) setAccounts(result.accounts)
+      })
+      .catch((error: unknown) => {
+        if (isCurrent) setLoadError(errorMessage(error))
+      })
+    return () => {
+      isCurrent = false
+    }
+  }, [loadAttempt])
+
+  function retryLoading() {
+    setLoadError('')
+    setLoadAttempt((attempt) => attempt + 1)
+  }
+
+  const hasMembers = accounts?.some((account) => account.role === 'member')
 
   return (
     <section className="panel settings-card settings-card--accounts" aria-labelledby="manage-accounts-title">
@@ -33,44 +58,76 @@ export function ManageAccountsCard({ accounts, currentAccountId }: ManageAccount
         </button>
       </div>
 
-      <ul className="account-list">
-        {accounts.map((account) => {
-          const isMember = account.role === 'member'
-          return (
-            <li key={account.id} className="account-row">
-              <span className="settings-avatar" aria-hidden="true">
-                {nameInitial(account.fullName)}
-              </span>
-              <div className="account-row__text">
-                <p className="account-row__name">{account.fullName}</p>
-                <p className="account-row__meta">
-                  {account.email} · {account.status}
+      {loadError && (
+        <div className="account-list__state" role="alert">
+          <p>{loadError}</p>
+          <button type="button" className="button button--secondary" onClick={retryLoading}>
+            Try again
+          </button>
+        </div>
+      )}
+
+      {!loadError && !accounts && (
+        <p className="account-list__state" role="status">
+          Loading accounts…
+        </p>
+      )}
+
+      {!loadError && accounts && (
+        <ul className="account-list">
+          {accounts.map((account) => {
+            const isMember = account.role === 'member'
+            return (
+              <li key={account.id} className="account-row">
+                <span className="settings-avatar" aria-hidden="true">
+                  {nameInitial(account.name)}
+                </span>
+                <div className="account-row__text">
+                  <p className="account-row__name">{account.name}</p>
+                  <p className="account-row__meta">
+                    {account.email} · {accountStatus(account)}
+                  </p>
+                </div>
+                <p className="account-row__role">
+                  {isMember ? 'Member' : account.id === currentAccountId ? 'Master · Current' : 'Master'}
                 </p>
-              </div>
-              <p className="account-row__role">
-                {isMember ? 'Member' : account.id === currentAccountId ? 'Master · Current' : 'Master'}
-              </p>
-              {isMember && (
-                <button
-                  type="button"
-                  className="button button--danger-soft account-row__remove"
-                  aria-label={`Remove ${account.fullName}`}
-                  onClick={() => setRemoving(account)}
-                >
-                  Remove
-                </button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+                {isMember && (
+                  <button
+                    type="button"
+                    className="button button--danger-soft account-row__remove"
+                    aria-label={`Remove ${account.name}`}
+                    onClick={() => setRemoving(account)}
+                  >
+                    Remove
+                  </button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
 
       <p className="account-list__note">
-        Only member accounts can be removed. Account creation and deletion will be handled by the backend.
+        {accounts && !hasMembers ? 'No member accounts yet. ' : ''}
+        Only member accounts can be removed. Account creation and deletion are handled by the backend.
       </p>
 
-      {isAdding && <AddAccountModal onClose={() => setIsAdding(false)} />}
-      {removing && <RemoveAccountModal account={removing} onClose={() => setRemoving(null)} />}
+      {isAdding && (
+        <AddAccountModal
+          onCreated={(account) => setAccounts((current) => current && [...current, account])}
+          onClose={() => setIsAdding(false)}
+        />
+      )}
+      {removing && (
+        <RemoveAccountModal
+          account={removing}
+          onRemoved={() => {
+            setAccounts((current) => current && current.filter(({ id }) => id !== removing.id))
+            setRemoving(null)
+          }}
+          onClose={() => setRemoving(null)}
+        />
+      )}
     </section>
   )
 }

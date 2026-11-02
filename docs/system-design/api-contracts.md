@@ -29,7 +29,7 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - **PROPOSAL** — candidate route/operation for implementation review.
 - **TBD** — request/response details or policies are not yet decided.
 
-All candidate routes below are PROPOSAL unless explicitly found in the actual `api/` source code and verified. Section 2.1 lists the routes currently implemented. No frontend screen calls any API route yet.
+All candidate routes below are PROPOSAL unless explicitly found in the actual `api/` source code and verified. Section 2.1 lists the routes currently implemented. The web client calls the auth, profile, and account routes through `src/lib/api/`.
 
 ## 2.1 Routes currently implemented in the repository
 
@@ -132,7 +132,7 @@ These operations support the accepted Settings / Profile (Account) handoff.
 | `422` | `validation_failed` | `fields` names `current_password`, `new_password`, or `confirm_password`. The new password must differ from the current one |
 | `429` | `rate_limited` | More than 5 attempts in 15 minutes for this user, with `Retry-After` |
 
-The accepted Account Settings reference includes profile information, Manage accounts, and Account security. The visual handoff is `smartsafe-dashboard-handoff/docs/settings-account-design-handoff.md`. The Settings UI still shows sample data because it is not connected to these endpoints yet.
+The accepted Account Settings reference includes profile information, Manage accounts, and Account security. The visual handoff is `smartsafe-dashboard-handoff/docs/settings-account-design-handoff.md`. The Settings UI uses these endpoints.
 
 ## 5. Authentication and password recovery (PROPOSAL)
 

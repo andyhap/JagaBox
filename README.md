@@ -2,7 +2,7 @@
 
 SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button access, door, movement, and temperature/humidity sensing, local alarm outputs, and a separate ESP32-CAM for photo evidence. This repository holds the web dashboard, the backend API, and the project's design documentation.
 
-> **Status:** frontend design preview. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Login, and Forgot Password screens exist, with dark and light themes. Settings / Notifications and Device Connection remain under design revision. The API has login, logout, session checks, the first-login gate, profile, password change, and account management, but the web client is not connected to them yet. Password recovery, device communication, notifications, and evidence storage are not implemented. Sensor values, events, evidence, and accounts shown in the UI are illustrative placeholders, not live data.
+> **Status:** in development. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Login, and Forgot Password screens exist, with dark and light themes. Sign-in, the first-login password change, Settings / Profile, and account management work against the real API, and every app page requires a session. Settings / Notifications and Device Connection remain under design revision. Password recovery, device communication, notifications, and evidence storage are not implemented. Sensor values, events, and evidence shown in the UI are illustrative placeholders, not live data.
 
 ## Stack
 
@@ -28,10 +28,10 @@ bun install
 
 ### Frontend
 
-Run from the repository root:
+The web client needs the API running, because every app page requires a session. Start the API first (see below), then run from the repository root:
 
 ```sh
-bun run dev      # start the Vite dev server
+bun run dev      # start the Vite dev server; /api is proxied to the API
 bun run build    # type-check and build to dist/
 bun run lint     # run ESLint
 bun run test     # run frontend unit tests (bun test, *.test.ts under src/)
@@ -44,9 +44,9 @@ bun run preview  # preview the production build
 | `/monitoring` | Monitoring |
 | `/alerts-events` | Alerts & Events |
 | `/camera-evidence` | Camera & Evidence |
-| `/login` | Login (UI only; not linked from the app yet) |
-| `/forgot-password` | Forgot Password (UI only) |
-| Settings / Profile | Account Settings (frontend preview at `/settings`, no backend yet) |
+| `/settings` | Settings / Profile (connected to the API) |
+| `/login` | Login (connected to the API), with the required first-login password change |
+| `/forgot-password` | Forgot Password (UI only, not connected yet) |
 
 Client-side routes need a production fallback to `index.html`. This is not configured yet.
 

@@ -34,7 +34,7 @@ The repository uses this layout by design:
 - `docs/`: shared engineering guidance and these project-specific system-design documents.
 - `AGENTS.md`: the single shared coding-agent instruction file.
 
-The frontend implements the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile, Login, and Forgot Password screens, with light and dark themes. Their data is static, labeled sample data; no screen calls the API yet. Login, Forgot Password, and Settings validate input locally and state that the backend is not connected. Settings / Notifications and Device Connection are not implemented.
+The frontend implements the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile, Login, and Forgot Password screens, with light and dark themes. Login and Settings / Profile use the real API, and every app page requires a session. Dashboard, Monitoring, Alerts & Events, and Camera & Evidence still show static, labeled sample data. Forgot Password validates input locally and states that the backend is not connected. Settings / Notifications and Device Connection are not implemented.
 
 The current API scaffold implements only `GET /` and `GET /health` in `api/src/index.ts`. The remaining API routes, persistence, authentication, notifications, device communication, and evidence storage are not implemented merely because they appear in this design.
 
@@ -237,7 +237,7 @@ The primary consolidated design page is `04 Dashboard Desktop`. Supporting pages
 | `Monitoring / Desktop — 1440` | Sensor charts/readings, device health, actuator status | Frontend UI at `/monitoring`; sample chart/readings are illustrative |
 | `Alerts & Events / Desktop — 1440` | Timestamped event log, source/severity, search/sort/filter | Frontend UI at `/alerts-events`; search, filters, and pagination work on sample rows; backend TBD |
 | `Camera & Evidence / Desktop — 1440` | Evidence gallery, timestamp, trigger, upload status, related event | Frontend UI at `/camera-evidence`; thumbnails are illustrative until real camera uploads exist |
-| `Settings / Profile / Desktop - 1440` | Profile, account security, master/member account list, Add account, Remove member | Frontend UI at `/settings` with sample data; handoff: `settings-account-design-handoff.md`; backend not implemented |
+| `Settings / Profile / Desktop - 1440` | Profile, account security, master/member account list, Add account, Remove member | Frontend at `/settings` connected to the API; handoff: `settings-account-design-handoff.md` |
 | `Settings / Notifications / Desktop - 1440` | Telegram/Discord setup and event-to-channel routing | Figma design only, under revision; server integration and delivery status TBD |
 | `Settings / Device Connection / Desktop - 1440` | ESP32/ESP32-CAM status, registration/setup, endpoint/heartbeat placeholder | Figma design only, under revision; transport and enrollment TBD |
 

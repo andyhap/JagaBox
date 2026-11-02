@@ -1,10 +1,24 @@
 import { useState } from 'react'
 import { CheckIcon } from '../../../components/ui/icons'
+import { errorMessage } from '../../../lib/api/client'
+import { signOut } from '../../../lib/session'
 import { ChangePasswordModal } from './ChangePasswordModal'
 
 export function AccountSecurityCard() {
   const [isChangingPassword, setIsChangingPassword] = useState(false)
+  const [isSigningOut, setIsSigningOut] = useState(false)
   const [notice, setNotice] = useState('')
+
+  async function handleSignOut() {
+    setIsSigningOut(true)
+    setNotice('')
+    try {
+      await signOut()
+    } catch (error) {
+      setNotice(`You are still signed in. ${errorMessage(error)}`)
+      setIsSigningOut(false)
+    }
+  }
 
   return (
     <section className="panel settings-card settings-card--security" aria-labelledby="account-security-title">
@@ -25,7 +39,10 @@ export function AccountSecurityCard() {
           <button
             type="button"
             className="button button--secondary security-row__action"
-            onClick={() => setIsChangingPassword(true)}
+            onClick={() => {
+              setNotice('')
+              setIsChangingPassword(true)
+            }}
           >
             Change password
           </button>
@@ -37,17 +54,15 @@ export function AccountSecurityCard() {
           </span>
           <div className="security-row__text">
             <h3 className="security-row__title">Current session</h3>
-            <p className="security-row__description">
-              Signed in on this device · session details are provided by the backend.
-            </p>
+            <p className="security-row__description">Signed in on this device.</p>
           </div>
           <button
             type="button"
             className="button button--danger security-row__action"
-            // No session exists yet, and clearing client state alone would not be a real sign-out.
-            onClick={() => setNotice('Sign-out is not connected yet. It will be available once the backend is ready.')}
+            onClick={handleSignOut}
+            disabled={isSigningOut}
           >
-            Sign out
+            {isSigningOut ? 'Signing out…' : 'Sign out'}
           </button>
         </div>
       </div>
@@ -56,7 +71,15 @@ export function AccountSecurityCard() {
         {notice}
       </p>
 
-      {isChangingPassword && <ChangePasswordModal onClose={() => setIsChangingPassword(false)} />}
+      {isChangingPassword && (
+        <ChangePasswordModal
+          onClose={() => setIsChangingPassword(false)}
+          onChanged={() => {
+            setIsChangingPassword(false)
+            setNotice('Password changed. Other devices were signed out.')
+          }}
+        />
+      )}
     </section>
   )
 }

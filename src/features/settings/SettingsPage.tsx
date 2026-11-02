@@ -3,12 +3,15 @@ import { BellIcon, ChipIcon, UserIcon } from '../../components/ui/icons'
 import { AccountSecurityCard } from './components/AccountSecurityCard'
 import { ManageAccountsCard } from './components/ManageAccountsCard'
 import { ProfileCard } from './components/ProfileCard'
-import { demoAccounts, demoCurrentAccount } from './demoData'
+import { useCurrentUser } from '../../lib/session'
 import './Settings.css'
 
 export function SettingsPage() {
-  // Hiding controls is only a usability choice; the backend will enforce each role.
-  const isMaster = demoCurrentAccount.role === 'master'
+  const user = useCurrentUser()
+  if (!user) return null
+
+  // Hiding controls is only a usability choice; the backend enforces each role.
+  const isMaster = user.role === 'master'
 
   return (
     <div className="page settings">
@@ -32,8 +35,8 @@ export function SettingsPage() {
         </span>
       </nav>
 
-      <ProfileCard account={demoCurrentAccount} canEdit={isMaster} />
-      {isMaster && <ManageAccountsCard accounts={demoAccounts} currentAccountId={demoCurrentAccount.id} />}
+      <ProfileCard user={user} canEdit={isMaster} />
+      {isMaster && <ManageAccountsCard currentAccountId={user.id} />}
       <AccountSecurityCard />
 
       <section className="settings-banner" aria-labelledby="settings-banner-title">
@@ -45,12 +48,12 @@ export function SettingsPage() {
             Account security
           </h2>
           <p className="settings-banner__text">
-            Profile, password, and session actions will be connected to the SmartSafe backend.
+            Profile, password, and session actions are confirmed by the SmartSafe backend.
           </p>
         </div>
       </section>
 
-      <footer className="page-footer">SmartSafe · Settings · Design preview only</footer>
+      <footer className="page-footer">SmartSafe · Settings</footer>
     </div>
   )
 }

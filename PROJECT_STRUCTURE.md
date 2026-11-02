@@ -32,6 +32,8 @@ JagaBox/
 │   │   ├── ui/                        # Icons, banner, metric cards, filter controls, pagination, modal, theme toggle
 │   │   └── layout/                    # Sidebar, page header, shared Page.css (incl. buttons)
 │   ├── lib/
+│   │   ├── api/                       # API client and typed endpoints
+│   │   ├── session.ts                 # Session state and route access (+ session.test.ts)
 │   │   ├── router.ts                  # Minimal History API router (no dependency)
 │   │   ├── theme.ts                   # Light/dark theme state and circular transition
 │   │   ├── dateRanges.ts              # Relative date-range filters
@@ -44,11 +46,8 @@ JagaBox/
 │       ├── monitoring/                # Route "/monitoring"
 │       ├── alerts/                    # Route "/alerts-events" (filters + *.test.ts)
 │       ├── camera/                    # Route "/camera-evidence" (filters + *.test.ts)
-│       ├── settings/                  # Route "/settings", Profile tab (UI only, no backend yet; validation + *.test.ts)
-│       └── auth/                      # Routes "/login", "/forgot-password" (UI only, no backend yet; validation + *.test.ts)
-│   # Planned as features are implemented:
-│   # ├── lib/api/                      # API client
-│   # └── types/                        # Shared frontend types
+│       ├── settings/                  # Route "/settings", Profile tab, connected to the API (validation + *.test.ts)
+│       └── auth/                      # "/login" connected to the API; "/forgot-password" UI only (validation + *.test.ts)
 │
 ├── api/                               # Backend: Bun + Elysia workspace
 │   ├── package.json                   # Current backend dependencies/scripts
@@ -98,6 +97,6 @@ The root is the Vite frontend package and declares `api/` as a Bun workspace. Th
 
 ## Current versus planned
 
-**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, system-design documents including PostgreSQL, hybrid authentication and authorization designs, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence UIs as static design previews with clearly labeled demo data, Login and Forgot Password UIs without a backend connection, Account Settings handoff (Profile tab only), and light/dark themes.
+**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, system-design documents including PostgreSQL, hybrid authentication and authorization designs, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence UIs as static design previews with clearly labeled demo data, Login and Settings / Profile connected to the API, session-based route protection, the Forgot Password UI without a backend connection, and light/dark themes.
 
-**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, Login and Forgot Password connected to real authentication/recovery, Account Settings Profile backend integration, the new-password overlay for recovery, production SPA route fallback, password recovery endpoints, notification delivery, evidence storage, firmware code, CI/CD, and verified VPS deployment. Settings Notifications and Device Connection designs remain under revision. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, Forgot Password connected to recovery, the new-password overlay for recovery, production SPA route fallback, password recovery endpoints, notification delivery, evidence storage, firmware code, CI/CD, and verified VPS deployment. Settings Notifications and Device Connection designs remain under revision. Empty planned folders need not be created until work begins.

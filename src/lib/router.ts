@@ -28,6 +28,13 @@ export function navigate(path: string) {
   window.scrollTo({ top: 0 })
 }
 
+// For redirects: Back must not return to the page that redirected.
+export function redirect(path: string) {
+  window.history.replaceState(null, '', path)
+  window.dispatchEvent(new Event(NAVIGATE_EVENT))
+  window.scrollTo({ top: 0 })
+}
+
 // Click handler for in-app <a href> links; modified clicks (new tab/window) behave like normal links.
 export function followLink(event: MouseEvent<HTMLAnchorElement>, path: string) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return

@@ -28,11 +28,11 @@ Terakhir diperbarui: **2 Nov 2026** · status untuk branch `main`. Riwayat commi
 
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
-| Frontend | 5 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile) + UI Login & Forgot Password + navigasi + animasi + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, halaman Login, Forgot Password, dan Settings | Login, Settings, & pemulihan password ke backend, overlay password baru, koneksi ke API nyata |
-| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun | Header IP dari reverse proxy di VPS | Pemulihan password dan koneksi web ke API |
+| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login dan Settings / Profile terhubung API + proteksi route + UI Forgot Password + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, alur Login dan Settings di browser | Pemulihan password ke backend, overlay password baru, data dashboard dari API |
+| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun | Header IP dari reverse proxy di VPS | Pemulihan password |
 | Tim | Keputusan akun, session, dan hosting (1 Nov 2026) | — | Pemulihan password + keputusan P0/P1 lainnya |
 
-> ⚠️ Semua data di UI adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat atau API.
+> ⚠️ Data Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat.
 
 ---
 
@@ -109,7 +109,17 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
 
 **Tes otomatis**
 
-- [x] `bun run test` — 34 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login, forgot password, dan Settings).
+- [x] `bun run test` — 57 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login, forgot password, Settings, API client, status session, dan aturan redirect).
+
+**Terhubung ke API** (2 Nov 2026)
+
+- [x] API client di `src/lib/api/` dan status session di `src/lib/session.ts`. Token CSRF hanya di memori.
+- [x] Proteksi route: tanpa session ke `/login`; akun password sementara tertahan di `/login`; sudah login tidak bisa membuka `/login`. API tidak aktif menampilkan layar *SmartSafe is unavailable*.
+- [x] Login: Remember me terkirim, state loading, pesan gagal dan rate limit dari API.
+- [x] Overlay wajib ganti password di `/login`: tidak bisa ditutup dengan Esc, tetap muncul saat refresh, ada tombol Sign out.
+- [x] Settings memakai data akun asli: simpan nama (Master), daftar akun, Add account dengan password sementara tampil sekali dan tombol salin, Remove, Change password, Sign out.
+- [x] Batas web disamakan dengan backend: nama 100 karakter, password 128 karakter.
+- [x] `src/features/settings/demoData.ts` dihapus.
 
 ### 2.2 Perbaikan yang sudah dilakukan
 
@@ -162,11 +172,20 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 - [ ] 🔍 Bandingkan dengan `smartsafe-dashboard-handoff/reference/login-reference.png` di 1440×1080 dan 1920×1080.
 - [ ] 🔍 Submit kosong / email salah → pesan error muncul, field ditandai, fokus pindah ke field pertama yang salah.
-- [ ] 🔍 Submit valid → pesan "not connected yet" muncul dan halaman **tidak** pindah ke Dashboard.
+- [ ] 🔍 Login benar masuk Dashboard, password salah menampilkan pesan, refresh tetap login.
+- [ ] 🔍 Overlay wajib ganti password: Esc berkali-kali tidak menutupnya, tampilannya rapi di `/login`, Sign out berfungsi.
 - [ ] 🔍 Show/hide password, centang *Remember me* (mouse & keyboard).
 - [ ] 🔍 Tampilan dark mode (gradien & kartu) dan responsif di HP.
 - [ ] 🔍 Password manager browser mengenali field email/password.
 - [ ] 🔍 Login tetap sama seperti sebelumnya setelah gaya dipindah ke `Auth.css` (cek regresi).
+
+**Settings (`/settings`)**
+
+- [ ] 🔍 Simpan nama sebagai Master; inisial di header ikut berubah.
+- [ ] 🔍 Add account: password sementara tampil, Copy password berfungsi, modal hanya tertutup lewat Done.
+- [ ] 🔍 Login sebagai Member: nama hanya-baca, *Manage accounts* tidak tampil.
+- [ ] 🔍 Remove, Change password, dan Sign out, termasuk fokus kembali ke tombol setelah modal tertutup.
+- [ ] 🔍 Matikan API saat halaman terbuka → aksi menampilkan pesan gagal, data di form tidak hilang.
 
 **Forgot Password (`/forgot-password`)**
 
@@ -185,19 +204,14 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 ### 2.4 Belum dikerjakan
 
-- [ ] **Login ke backend** — UI sudah ada (lihat 2.1). Implementasikan `POST /api/v1/auth/login`, state loading/gagal/rate-limit, dan proteksi route. *Remember me* memilih session 30 hari; tanpa centang 7 hari.
-- [ ] **Overlay wajib ganti password** di `/login` untuk login pertama Member: tidak bisa ditutup dan belum ada desain Figma (lihat `authentication.md` bagian 5.1).
-- [ ] Jalan masuk ke `/login` (mis. tombol Sign out / redirect saat belum login) — tergantung auth.
 - [ ] **Forgot Password ke backend** — UI sudah ada (lihat 2.1). Email dikirim lewat Resend dari `no-reply@mapl.web.id`. Kode berlaku 10 menit, maksimal 5 percobaan, kirim ulang setelah 60 detik, dan maksimal 5 permintaan per jam per email dan per IP (lihat 4.1 #8). Butuh endpoint `request-code` / `verify-code`. Setelah itu:
   - [ ] State UI dari respons API: idle, sending, terkirim, kode salah, kode kedaluwarsa, rate limit, gagal.
   - [ ] Respons *Send* yang sama untuk email terdaftar maupun tidak (enumeration-safe).
   - [ ] Cooldown pada tombol *Send* sesuai kebijakan yang disepakati.
 - [ ] **Overlay password baru** di `/forgot-password` setelah kode terverifikasi: field New password dan Confirm password, belum ada desain Figma (lihat `authentication.md` bagian 7.1). Setelah berhasil, semua session akun dicabut dan pengguna kembali ke `/login`. Recovery belum boleh dianggap selesai sebelum overlay ini dan endpoint `reset` ada.
-- [ ] **Settings / Profile ke backend** — UI sudah ada (lihat 2.1). Hubungkan profil, daftar akun, Add account (termasuk tampilan password sementara satu kali), Remove, Change password, dan Sign out ke API. Ganti data contoh dengan data pengguna yang login.
 - [ ] **Settings / Notifications dan Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
 - [ ] Halaman 404 (sekarang path tak dikenal menampilkan Dashboard).
-- [ ] API client (`src/lib/api/`) dan tipe bersama — setelah kontrak API disepakati.
-- [ ] Mengganti data demo dengan data API di semua halaman.
+- [ ] Mengganti data demo dengan data API di Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence.
 
 ### 2.5 Catatan desain yang perlu dikonfirmasi ⚠️
 
@@ -224,9 +238,9 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 ### 3.1 Selesai
 
 - [x] Scaffold API: `GET /` dan `GET /health` (`api/src/app.ts`) — hanya smoke test, bukan kontrak produksi.
-- [x] `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, dan `GET /api/v1/auth/me` (`api/src/routes/auth.ts`). Web belum memanggilnya.
-- [x] `GET`/`PATCH /api/v1/profile` dan `POST /api/v1/profile/change-password` (`api/src/routes/profile.ts`). Web belum memanggilnya.
-- [x] `GET`/`POST /api/v1/accounts` dan `DELETE /api/v1/accounts/{id}` (`api/src/routes/accounts.ts`). Web belum memanggilnya.
+- [x] `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, dan `GET /api/v1/auth/me` (`api/src/routes/auth.ts`).
+- [x] `GET`/`PATCH /api/v1/profile` dan `POST /api/v1/profile/change-password` (`api/src/routes/profile.ts`).
+- [x] `GET`/`POST /api/v1/accounts` dan `DELETE /api/v1/accounts/{id}` (`api/src/routes/accounts.ts`).
 
 ### 3.2 Perlu verifikasi 🔍
 
@@ -252,7 +266,7 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 - [x] Prisma setup in `api/` (versi stabil 7.10.1, dikunci) and first migration.
 - [x] `users` and `sessions` schema with constraints/indexes reviewed, including partial unique indexes for active email and the single Master.
 - [x] One-time protected CLI command to create the single Master (`bun run master:create`).
-- [ ] Samakan batas web dengan backend: nama maksimal 100 karakter, password maksimal 128 karakter.
+- [x] Samakan batas web dengan backend: nama maksimal 100 karakter, password maksimal 128 karakter.
 - [x] Hybrid login: HttpOnly Cookie for Web; Bearer opaque token for React Native CLI.
 - [x] Store only token hashes on the server.
 - [ ] Mobile token uses Android Keystore/iOS Keychain-backed secure storage (saat aplikasi mobile dibuat).
