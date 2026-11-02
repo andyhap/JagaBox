@@ -1,3 +1,5 @@
+import { nameInitial } from '../../features/settings/settingsForms'
+import { useCurrentUser } from '../../lib/session'
 import { ThemeToggle } from '../ui/ThemeToggle'
 
 type PageHeaderProps = {
@@ -6,6 +8,8 @@ type PageHeaderProps = {
 }
 
 export function PageHeader({ title, subtitle }: PageHeaderProps) {
+  const user = useCurrentUser()
+
   return (
     <header className="page-header">
       <div>
@@ -21,7 +25,7 @@ export function PageHeader({ title, subtitle }: PageHeaderProps) {
             <p className="device-chip__meta">Demo device</p>
           </div>
           <span className="device-chip__avatar" aria-hidden="true">
-            H
+            {nameInitial(user?.name ?? '')}
           </span>
         </div>
       </div>

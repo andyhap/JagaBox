@@ -1,10 +1,28 @@
 # SmartSafe Database Design
 
-**Status:** Conceptual data model, not a selected database engine, ERD approval, migration plan, or production schema. The backend choice is Bun + Elysia; the project team has not selected the database technology/schema in the current design decisions. Do not infer a database from the backend runtime or hosting provider.
+**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The migrations in `api/prisma/migrations/` create `users`, `sessions`, and `password_recovery_challenges`, including the partial unique indexes for active email and the single Master. They have been applied to the development database, not to production. Sections 2.1, 2.1.1, and 2.2 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version, backups, and non-account IoT data-retention details remain to be finalized.
 
-Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow.md`](./data-flow.md) for lifecycle context. Proposed API operations live in [`api-contracts.md`](./api-contracts.md).
+Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow.md`](./data-flow.md) for lifecycle context. API operations live in [`api-contracts.md`](./api-contracts.md).
 
 ## 1. Current persistence decisions
+
+### Confirmed decisions
+
+- Database engine: PostgreSQL, self-hosted on the project VPS. Its port is not exposed to the public internet.
+- ORM and migrations: Prisma (`prisma migrate`), located in `api/`.
+- Local development uses a separate PostgreSQL 18 database installed on the developer's machine. Development and tests never connect to production data.
+- Account authentication uses server-side sessions shared by Web and Mobile clients.
+- Web carries the session in an HttpOnly cookie; React Native CLI carries an opaque session token as a Bearer token.
+- The server stores a hash of each opaque session token, not the raw token.
+- Exactly one Master account exists per SmartSafe installation/workspace.
+- Master creates Member accounts with temporary passwords; Member must change the temporary password on first login.
+- Member permissions are read-only.
+- Member removal is soft-delete/deactivation; preserve required history/audit relationships.
+- The sole Master cannot be removed by account-management operations.
+- The first Master is created by a one-time protected CLI command.
+- Email is unique among active accounts; a deactivated account's email can be used again.
+- Temporary passwords expire 24 hours after creation.
+- Sessions last 7 days, or 30 days with Remember me, with no idle timeout. Multiple concurrent sessions are allowed.
 
 ### Confirmed requirements
 
@@ -16,54 +34,111 @@ Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow
 
 ### Not yet decided
 
-- Database engine/provider, versions, migrations, and deployment topology.
+- PostgreSQL version and backup schedule.
 - Which high-frequency readings need durable history versus latest-state storage.
 - Event/alert separation and exact catalogue/severity vocabulary.
-- Account role cardinality, member permissions, provisioning, and removal lifecycle.
-- OTP storage/expiry policy and email provider.
+- Session token rotation.
 - Evidence storage provider, retention, object key, signed URL/access policy, size limits.
 - Notification delivery attempts/history and audit requirements.
 - Device heartbeat retention and sensor sampling/retention schedules.
 
-Do not create production migrations or hard-code a DB-specific feature until the repository and team decision establish the database choice.
+Migrations for non-account entities wait until their schema is agreed.
 
 ## 2. Conceptual entity model
 
 The names below are conceptual labels. They are not mandatory SQL table names. Combine/split entities only after reviewing data volume, transaction boundaries, access patterns, and the chosen database.
 
-### 2.1 `UserAccount`
+### 2.1 `UserAccount` / PostgreSQL `users`
 
 Purpose: application identity and authorization data.
 
-Conceptual fields:
+A deactivated account keeps its row, and nothing removes it on a schedule. Reusing its email creates a new row with a new ID.
 
-- `id` — primary identifier.
+Fields:
+
+- `id` — UUID primary key.
 - `name` — display/full name.
-- `email` — sign-in/recovery address; uniqueness policy to be enforced when approved.
-- `password_hash` — backend-managed password hash; never expose it to the client.
-- `role` — conceptual values `master` or `member`.
-- `status` — active/disabled/pending lifecycle, final allowed values TBD.
-- `created_by_account_id` — optional reference to the master account that created a member.
-- `created_at`, `updated_at`; optional `last_login_at` if required.
+- `email` — sign-in/recovery address, normalized by trimming and lowercasing, enforced by a check constraint. Unique where `deleted_at` is null.
+- `password_hash` — Argon2id password hash; never expose it to clients.
+- `role` — constrained values `master` or `member`.
+- `is_active` — whether the account can authenticate.
+- `must_change_password` — true for a newly provisioned Member until the temporary password is replaced.
+- `temp_password_expires_at` — nullable timestamp, 24 hours after creation; cleared when the temporary password is replaced.
+- `email_verified_at` — nullable timestamp, unused until email verification is adopted.
+- `created_by_user_id` — nullable self-reference; Member creator is the Master.
+- `created_at`, `updated_at`, `deleted_at` — soft-delete timestamp; deactivated accounts must not authenticate.
 
-Rules/unknowns:
+Rules:
 
-- Master can add/remove member accounts; the master account itself cannot be removed through the Profile account list.
-- Number of master accounts, role permissions, email uniqueness, account invitation flow, and removal semantics are TBD.
-- Backend authorization must verify the actor's role and target-account constraints. A role value sent by the browser is not trusted.
+- Exactly one Master account per SmartSafe installation/workspace.
+- Do not expose public Master registration. The first Master is created by a one-time protected CLI command.
+- Master creates Member accounts with temporary passwords. Member must change the password at first login before normal use.
+- Member is read-only and cannot manage accounts or change roles/permissions.
+- Member removal sets inactive/deleted state; it does not hard-delete account history.
+- The Master cannot be deactivated/deleted through Member-management operations.
+- Enforce role and target constraints in backend services and database constraints where practical. Never trust role or creator IDs supplied by the client.
+- Enforce active-email uniqueness and the single active Master with partial unique indexes. If the Prisma schema cannot express them, add them as SQL inside the Prisma migration.
+
+### 2.1.1 `Session` / PostgreSQL `sessions`
+
+Purpose: server-side session authority shared by Web and Mobile clients.
+
+Expired and revoked rows stay in the table and can no longer be used. Their periodic cleanup is a pending task in `CHECKLIST.md`.
+
+Fields:
+
+- `id` — UUID primary key.
+- `user_id` — foreign key to `users.id`.
+- `token_hash` — hash of a cryptographically random opaque token; never store the raw token.
+- `client_type` — constrained values such as `web`, `android`, `ios`.
+- `device_name` — optional user-facing client/device label, not set by the API yet; do not treat it as trusted identity proof.
+- `created_at`, `last_activity_at`, `expires_at`.
+- `revoked_at` — nullable timestamp.
+
+Rules:
+
+- Web receives the opaque session token through an HttpOnly cookie over HTTPS.
+- Mobile receives the opaque session token in the login response and sends it using `Authorization: Bearer`.
+- Both resolve to the same user/session validation logic.
+- Validate account active state, expiry, and revocation on every protected request.
+- Logout revokes the current session server-side.
+- `expires_at` is 7 days after login, or 30 days with Remember me. There is no idle timeout, and `last_activity_at` is informational.
+- A password change revokes all other sessions of that user. The current session stays active.
+- Token rotation remains TBD.
+- Never log raw tokens or include them in URLs.
+
+### 2.1.2 `AccountAuditLog` (recommended; exact scope TBD)
+
+Purpose: retain a safe audit trail for security-sensitive account actions.
+
+Potential fields:
+
+- `id` — UUID primary key.
+- `actor_user_id` — user who initiated the action; nullable/system actor where appropriate.
+- `target_user_id` — affected account where applicable.
+- `action` — stable action code such as `member.created`, `member.deactivated`, `profile.updated`, `password.changed`, or `session.revoked`.
+- `metadata` — minimal non-secret JSONB metadata where justified.
+- `created_at`.
+
+Rules:
+
+- Never store passwords, raw session tokens, cookie values, recovery codes, temporary passwords, or provider secrets in audit metadata.
+- Avoid unnecessary personal data in metadata.
+- Audit event catalogue, retention, and access policy remain TBD.
+- This is a recommended entity, not a confirmed requirement for the first migration.
 
 ### 2.2 `PasswordRecoveryChallenge`
 
-Purpose: support one-time password recovery verification.
+Purpose: support one-time password recovery verification. Implemented as the `password_recovery_challenges` table.
 
-Conceptual fields:
+Fields:
 
-- `id`, `account_id` reference.
-- `code_hash` or equivalent safe verifier rather than plain-text code storage where supported.
-- `created_at`, `expires_at`, `attempt_count`, `used_at`, and a status/revocation marker if useful.
-- Optional delivery correlation/provider status without storing the code in logs.
+- `id`, `user_id` reference.
+- `code_hash` — Argon2id hash of the code.
+- `attempt_count`, `expires_at`, `verified_at`, `used_at`, `created_at`.
+- `grant_hash` (unique) and `grant_expires_at` — SHA-256 digest of the one-time recovery grant, set after the code is verified.
 
-Policy TBD: provider, code lifetime, retry limit, resend cooldown, rate limit, invalidation rules, enumeration-safe response, and the reset-password operation after verification. Do not assume a verified code alone means the password is changed.
+Confirmed: the code lasts 10 minutes, allows 5 attempts, and has a 60-second resend cooldown. Requests are limited to 5 per hour, per email and per IP. This limit also covers unregistered emails, so it lives in the API process rather than this table. The grant lasts 10 minutes. A new code sets `used_at` on earlier challenges, and a successful reset sets it on the challenge and revokes all sessions of that user. Do not assume a verified code alone means the password is changed.
 
 ### 2.3 `Device`
 
@@ -169,6 +244,7 @@ If separated, conceptual fields include `id`, device, method (`rfid`/`button`), 
 ```mermaid
 erDiagram
   USER_ACCOUNT ||--o{ USER_ACCOUNT : creates_member
+  USER_ACCOUNT ||--o{ SESSION : owns
   DEVICE ||--o{ TELEMETRY_READING : has
   DEVICE ||--o{ EVENT : emits
   DEVICE ||--o{ EVIDENCE : captures
@@ -185,7 +261,7 @@ This is an illustrative conceptual ER diagram. `EVENT_CATEGORY` may be an enum/c
 
 These are design recommendations to review after the DB engine and query patterns are known, not final migration instructions:
 
-- Enforce the approved account identity constraints (likely unique email) in the database and on the backend.
+- Enforce the approved account identity constraints (email unique among active accounts) in the database and on the backend.
 - Use foreign keys or equivalent integrity controls for account creator, device, event, evidence, recovery challenge, and notification destination relationships.
 - Index event/time queries used by Alerts & Events; index device/sensor/time queries if telemetry history is stored.
 - Use transactions for account creation/provisioning and for multi-step changes that must remain consistent.
@@ -198,14 +274,11 @@ These are design recommendations to review after the DB engine and query pattern
 
 ## 5. Questions to close before migrations
 
-1. Which database engine and version does the project deploy?
+1. Which PostgreSQL version will the VPS run, and what is the backup schedule?
 2. Do sensor readings require full history, aggregates, or only latest values plus selected history?
 3. What is the canonical event catalogue and which fields must every event contain?
 4. Are Alert and Event different persisted entities or two views of the same event model?
-5. Is the account email unique; how many master accounts exist; what permissions do members get?
-6. Is member removal a soft delete/deactivation or a hard delete? What must happen to audit/event ownership?
-7. How is a member initially provisioned (invitation, temporary password, other approved flow)?
-8. Which email provider and OTP policy are selected?
-9. Where are evidence files stored, with which privacy/retention/size rules?
-10. Are notification deliveries and device heartbeat histories persisted, and for how long?
-11. Which physical/access events are logged and how are credential identifiers minimized?
+5. What retention/audit rules apply to deactivated Member accounts and their historical records?
+6. Where are evidence files stored, with which privacy/retention/size rules?
+7. Are notification deliveries and device heartbeat histories persisted, and for how long?
+8. Which physical/access events are logged and how are credential identifiers minimized?

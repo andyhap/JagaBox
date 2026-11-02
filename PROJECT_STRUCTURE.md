@@ -29,9 +29,11 @@ JagaBox/
 │   ├── index.css                      # Global styles, light/dark tokens, theme transition, viewport scaling
 │   ├── main.tsx                       # React entry point
 │   ├── components/                    # Shared reusable UI components
-│   │   ├── ui/                        # Icons, banner, metric cards, filter controls, pagination, theme toggle
+│   │   ├── ui/                        # Icons, banner, metric cards, filter controls, pagination, modal, theme toggle
 │   │   └── layout/                    # Sidebar, page header, shared Page.css (incl. buttons)
 │   ├── lib/
+│   │   ├── api/                       # API client and typed endpoints
+│   │   ├── session.ts                 # Session state and route access (+ session.test.ts)
 │   │   ├── router.ts                  # Minimal History API router (no dependency)
 │   │   ├── theme.ts                   # Light/dark theme state and circular transition
 │   │   ├── dateRanges.ts              # Relative date-range filters
@@ -39,24 +41,29 @@ JagaBox/
 │   │   ├── formatTime.ts              # WIB timestamp formatting
 │   │   ├── lib.test.ts                # bun test for the helpers above
 │   │   └── demoMetrics.ts             # Shared illustrative metric placeholders
-│   └── features/                      # Design previews with static demo data
+│   └── features/                      # Screens; dashboard, monitoring, alerts, and camera use static demo data
 │       ├── dashboard/                 # Route "/"
 │       ├── monitoring/                # Route "/monitoring"
 │       ├── alerts/                    # Route "/alerts-events" (filters + *.test.ts)
 │       ├── camera/                    # Route "/camera-evidence" (filters + *.test.ts)
-│       └── auth/                      # Routes "/login", "/forgot-password" (UI only, no backend yet; validation + *.test.ts)
-│   # Planned as features are implemented:
-│   # ├── features/
-│   # │   └── settings/
-│   # ├── lib/api/                      # API client
-│   # └── types/                        # Shared frontend types
+│       ├── settings/                  # Route "/settings", Profile tab, connected to the API (validation + *.test.ts)
+│       └── auth/                      # "/login" and "/forgot-password", connected to the API (validation + *.test.ts)
 │
 ├── api/                               # Backend: Bun + Elysia workspace
 │   ├── package.json                   # Current backend dependencies/scripts
+│   ├── .env.example                   # Placeholder environment values
+│   ├── prisma.config.ts               # Prisma CLI config
+│   ├── prisma/                        # schema.prisma and migrations (users, sessions, recovery)
+│   ├── scripts/
+│   │   └── create-master.ts           # One-time CLI that creates the first Master
 │   └── src/
-│       └── index.ts                   # Current GET / and GET /health scaffold
-│   # Planned later: routes/, services/, plugins/, lib/, types/, tests/
-│   # Planned for Vercel only after adapter/deployment is validated: vercel.json
+│       ├── index.ts                   # Validates env and starts the server
+│       ├── app.ts                     # Elysia app, safe error handler, GET / and GET /health
+│       ├── lib/                       # Env, database client, errors, account, password, token, rate limit, session guard, mailer
+│       ├── routes/                    # HTTP routes: auth, recovery, profile, accounts
+│       ├── services/                  # Account, session, and recovery logic
+│       └── generated/                 # Prisma client from `bun run db:generate` (not committed)
+│   # Planned later: plugins/, types/
 │
 ├── firmware/                          # Planned: embedded code; not created yet
 │   ├── esp32-controller/              # Planned: main ESP32 firmware
@@ -69,12 +76,15 @@ JagaBox/
 │       ├── architecture.md             # System architecture and decisions
 │       ├── data-flow.md                # Conceptual device/API/user flows
 │       ├── database.md                 # Conceptual entities and persistence questions
+│       ├── authentication.md           # Hybrid authentication, session, and password policies
+│       ├── authorization.md            # Master/Member roles and account lifecycle
 │       └── api-contracts.md             # Proposed API operations/contracts
 │
 └── smartsafe-dashboard-handoff/       # Local Figma design handoff for each screen
     ├── README.md                      # How to use the design references
     ├── reference/                     # Visual target screenshots, one *-reference.png per screen
     └── docs/                          # One *-design-handoff.md per screen: layout, content, constraints
+        └── settings-account-design-handoff.md # Accepted Settings / Profile (Account) handoff
 ```
 
 ## Root package and workspace
@@ -87,6 +97,6 @@ The root is the Vite frontend package and declares `api/` as a Bun workspace. Th
 
 ## Current versus planned
 
-**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, four system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence UIs as static design previews with clearly labeled demo data, Login and Forgot Password UIs without a backend connection, and light/dark themes.
+**Current/created:** root Vite app, Bun workspace configuration, `api/package.json`, `api/src/index.ts`, root agent/doc files, system-design documents including PostgreSQL, hybrid authentication and authorization designs, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence UIs as static design previews with clearly labeled demo data, Login, Forgot Password, and Settings / Profile connected to the API, session-based route protection, and light/dark themes.
 
-**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, Login and Forgot Password connected to real authentication/recovery, the post-verification new-password screen, Settings, production SPA route fallback, database engine/migrations, authentication, final API routes beyond smoke tests, notification delivery, evidence storage, firmware code, CI/CD, and verified Vercel deployment. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** Dashboard/Monitoring/Alerts & Events/Camera & Evidence connected to real API data, production SPA route fallback, notification delivery, evidence storage, firmware code, CI/CD, and verified VPS deployment. Settings Notifications and Device Connection designs remain under revision. Empty planned folders need not be created until work begins.

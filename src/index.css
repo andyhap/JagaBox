@@ -18,6 +18,9 @@
   --color-warning-soft: #f6efe6;
   --color-critical: #be7d8b;
   --color-critical-soft: #f7ecef;
+  /* Solid fill for destructive buttons, such as Sign out. */
+  --color-danger: #e60000;
+  --color-danger-hover: #c40000;
   --color-neutral: #8c8693;
   --color-success: #6f9a86;
   --color-success-strong: #5a8570;
@@ -83,6 +86,8 @@
   --color-warning-soft: #33291e;
   --color-critical: #d494a2;
   --color-critical-soft: #382329;
+  --color-danger: #c8434f;
+  --color-danger-hover: #ad3641;
   --color-neutral: #8f8999;
   --color-success: #82b39c;
   --color-success-strong: #98c6af;

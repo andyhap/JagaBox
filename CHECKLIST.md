@@ -1,7 +1,7 @@
 # Checklist Proyek — SmartSafe (JagaBox)
 
 Status pekerjaan, perbaikan, hal yang perlu diverifikasi, dan keputusan yang masih menunggu persetujuan tim.
-Terakhir diperbarui: **1 Nov 2026** · status untuk branch `main`. Riwayat commit ada di `git log`.
+Terakhir diperbarui: **2 Nov 2026** · status untuk branch `main`. Riwayat commit ada di `git log`.
 
 **Legenda**
 
@@ -28,11 +28,11 @@ Terakhir diperbarui: **1 Nov 2026** · status untuk branch `main`. Riwayat commi
 
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
-| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + UI Login & Forgot Password + navigasi + animasi + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, halaman Login & Forgot Password | Login & pemulihan password ke backend, layar password baru, Settings, koneksi ke API nyata |
-| Backend | Scaffold `GET /` dan `GET /health` | Menjalankan API lokal | **Semua fitur** — menunggu keputusan database & auth |
-| Tim | — | — | 8 keputusan akun + keputusan P0/P1 lainnya |
+| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login, Forgot Password, dan Settings / Profile terhubung API + proteksi route + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode. Alur utama akun sudah dites pemilik proyek | Data dashboard dari API |
+| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun, pemulihan password | Cookie `Secure` dan header IP dari reverse proxy di VPS | Data perangkat, notifikasi, evidence |
+| Tim | Keputusan akun, session, hosting, dan pemulihan password | — | Keputusan P0/P1 lainnya |
 
-> ⚠️ Semua data di UI adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat atau API.
+> ⚠️ Data Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat.
 
 ---
 
@@ -66,8 +66,7 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
 **Komponen bersama** (`src/components`, `src/lib`)
 
 - [x] Sidebar: highlight yang meluncur antar menu + ikon titik → lingkaran ungu dengan belah ketupat.
-- [x] Menu yang belum punya halaman (Settings) tetap tampil, nonaktif.
-- [x] `PageHeader`, `PreviewBanner`, `MetricCard`/`MetricGrid`, tombol `.button`.
+- [x] `PageHeader`, `PreviewBanner`, `MetricCard`/`MetricGrid`, tombol `.button`, `Modal` (berbasis `<dialog>` native).
 - [x] `FilterControls` (search, select, Clear filters) dan `Pagination`.
 - [x] Helper: rentang tanggal relatif, pagination, format waktu WIB, metrik demo bersama.
 
@@ -77,31 +76,48 @@ Stack: React + TypeScript + Vite di root repo, perintah lewat Bun.
 - [x] **Monitoring** — 2 grafik tren (garis tergambar animasi), device health (status Unknown), tabel sensor readings, actuator status.
 - [x] **Alerts & Events** — search + 4 filter + Clear filters yang benar-benar bekerja, tabel event, severity berlabel teks, pagination, empty state, deep link `?q=`.
 - [x] **Camera & Evidence** — 3 kartu ringkasan (dihitung dari data), filter, galeri 3×2 dengan thumbnail ilustrasi, panel detail, *View event log*, *Copy reference*.
-- [x] **Login** (UI saja, `/login`) — sesuai `login-design-handoff.md`:
+- [x] **Login** (`/login`, terhubung API) — sesuai `login-design-handoff.md`:
   - [x] Layout dua area: panel brand kiri (logo `S`, *Your valuables, kept safe.*) dan kartu form kanan, latar gradien lavender.
   - [x] Field email & password asli dengan label, ikon, dan `autocomplete` (`username` / `current-password`).
   - [x] Tombol show/hide password yang berfungsi (`aria-pressed`, label berubah).
   - [x] Checkbox *Remember me* dengan state jelas (belum disimpan ke mana pun — tergantung skema sesi).
   - [x] Validasi di UI: email wajib & formatnya benar, password wajib; pesan error per field + fokus ke field pertama yang salah.
-  - [x] Submit **tidak** masuk ke Dashboard: menampilkan pesan "Sign-in is not connected yet…" karena API auth belum ada.
   - [x] *Forgot password?* menuju `/forgot-password`.
   - [x] Mendukung dark mode lewat token, animasi masuk, dan layout bertumpuk di < 1024px / < 640px.
   - File: `src/features/auth/LoginPage.tsx`, `loginForm.ts` (+ tes), ikon `MailIcon`/`LockIcon`/`EyeIcon` di `src/components/ui/icons.tsx`, route di `src/App.tsx`.
-- [x] **Forgot Password** (UI saja, `/forgot-password`) — sesuai `forgot-password-design-handoff.md`:
+- [x] **Forgot Password** (`/forgot-password`, terhubung API) — sesuai `forgot-password-design-handoff.md`:
   - [x] Panel brand kiri sama dengan Login (kini komponen bersama `AuthBrand`), kartu form kanan dengan logo kecil, eyebrow *Account recovery*, judul *Forgot password?*, footer halaman *SmartSafe · Account recovery*.
   - [x] Field *Full name*, *Email address*, *Verification code* — terpisah secara data; `autocomplete` `name` / `email` / `one-time-code`.
   - [x] Tombol *Send verification code* berada **di dalam container visual field kode**, tetapi merupakan aksi terpisah (`type="button"`), bukan bagian nilai kode.
   - [x] Field kode hanya menerima angka (spasi/tanda hubung dari tempelan dibuang), maksimal 6 digit, `inputMode="numeric"`. Kode hanya ada di state komponen: tidak di-log, tidak masuk URL.
   - [x] Validasi per aksi: *Send* memeriksa nama & email; *Verify code* memeriksa kode 6 digit. Pesan error per field + fokus ke field yang salah.
-  - [x] Tidak mengklaim berhasil: *Send* → "Sending verification codes is not connected yet. No email was sent."; *Verify* → "Code verification is not connected yet. Your password has not been changed."
   - [x] *Back to sign in* menuju `/login`; *Forgot password?* di Login menuju halaman ini.
   - [x] Teks Figma yang menyebut Laravel diganti netral: "Verification and password recovery will be connected to the backend."
   - [x] Dark mode lewat token, animasi masuk, layout bertumpuk di < 1024px; di < 640px tombol *Send* turun ke bawah input kode.
   - File: `src/features/auth/ForgotPasswordPage.tsx`, `forgotPasswordForm.ts` (+ tes), `AuthBrand.tsx`, `Auth.css` (gaya bersama Login & Forgot Password, dulu `Login.css`), ikon `UserIcon`/`CodeIcon`/`ArrowLeftIcon`, route di `src/App.tsx`.
+- [x] **Settings / Profile** (`/settings`, terhubung API) — sesuai `settings-account-design-handoff.md`:
+  - [x] Tab Profile aktif; Notifications dan Device connection tampil tetapi nonaktif.
+  - [x] Profile information: nama bisa diedit Master, hanya-baca untuk Member; email hanya-baca untuk semua role; *Save profile* aktif hanya jika ada perubahan.
+  - [x] Manage accounts: daftar akun contoh, role tertulis sebagai teks, *Remove* hanya pada Member. Card disembunyikan untuk Member.
+  - [x] Modal Add account, Remove account, dan Change password: bisa dipakai keyboard, Esc menutup modal, fokus kembali ke tombol pembuka.
+  - [x] Validasi di UI: nama, email, password minimal 12 karakter, konfirmasi harus sama.
+  - [x] Teks Laravel diganti netral. Banner memakai kalimat "will be connected" sampai backend benar-benar terhubung.
+  - File: `src/features/settings/`, `src/components/ui/Modal.tsx`, ikon `BellIcon`/`ChipIcon`, tombol `.button--secondary`/`--danger`/`--danger-soft`, token `--color-danger`.
 
 **Tes otomatis**
 
-- [x] `bun run test` — 24 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login & forgot password).
+- [x] `bun run test` — 60 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login, forgot password, Settings, API client, status session, dan aturan redirect).
+
+**Terhubung ke API** (2 Nov 2026)
+
+- [x] API client di `src/lib/api/` dan status session di `src/lib/session.ts`. Token CSRF hanya di memori.
+- [x] Proteksi route: tanpa session ke `/login`; akun password sementara tertahan di `/login`; sudah login tidak bisa membuka `/login`. API tidak aktif menampilkan layar *SmartSafe is unavailable*.
+- [x] Login: Remember me terkirim, state loading, pesan gagal dan rate limit dari API.
+- [x] Overlay wajib ganti password di `/login`: tidak bisa ditutup dengan Esc, tetap muncul saat refresh, ada tombol Sign out.
+- [x] Settings memakai data akun asli: simpan nama (Master), daftar akun, Add account dengan password sementara tampil sekali dan tombol salin, Remove, Change password, Sign out.
+- [x] Batas web disamakan dengan backend: nama 100 karakter, password 128 karakter.
+- [x] `src/features/settings/demoData.ts` dihapus.
+- [x] Forgot Password: kirim kode dengan hitung mundur *Resend in 60s*, verifikasi kode, overlay password baru (tidak bisa ditutup dengan Esc), lalu kembali ke `/login` dengan pesan berhasil. Pesan setelah kirim sama untuk semua email. Grant hanya di memori.
 
 ### 2.2 Perbaikan yang sudah dilakukan
 
@@ -154,17 +170,30 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 - [ ] 🔍 Bandingkan dengan `smartsafe-dashboard-handoff/reference/login-reference.png` di 1440×1080 dan 1920×1080.
 - [ ] 🔍 Submit kosong / email salah → pesan error muncul, field ditandai, fokus pindah ke field pertama yang salah.
-- [ ] 🔍 Submit valid → pesan "not connected yet" muncul dan halaman **tidak** pindah ke Dashboard.
+- [x] Login benar masuk Dashboard, password salah menampilkan pesan, refresh tetap login (dites pemilik proyek, 2 Nov 2026).
+- [x] Overlay wajib ganti password muncul dan tidak bisa ditutup dengan Esc (dites pemilik proyek, 2 Nov 2026).
 - [ ] 🔍 Show/hide password, centang *Remember me* (mouse & keyboard).
 - [ ] 🔍 Tampilan dark mode (gradien & kartu) dan responsif di HP.
 - [ ] 🔍 Password manager browser mengenali field email/password.
 - [ ] 🔍 Login tetap sama seperti sebelumnya setelah gaya dipindah ke `Auth.css` (cek regresi).
 
+**Settings (`/settings`)**
+
+- [x] Simpan nama sebagai Master; inisial di header ikut berubah (dites pemilik proyek, 2 Nov 2026).
+- [x] Add account: password sementara tampil dan bisa disalin (dites pemilik proyek, 2 Nov 2026).
+- [x] Login sebagai Member: *Manage accounts* tidak tampil (dites pemilik proyek, 2 Nov 2026).
+- [ ] 🔍 Remove, Change password, dan Sign out, termasuk fokus kembali ke tombol setelah modal tertutup.
+- [ ] 🔍 Matikan API saat halaman terbuka → aksi menampilkan pesan gagal, data di form tidak hilang.
+
 **Forgot Password (`/forgot-password`)**
 
 - [ ] 🔍 Bandingkan dengan `smartsafe-dashboard-handoff/reference/forgot-password-reference.png` di 1440×1080 dan 1920×1080 (termasuk posisi footer kiri bawah).
-- [ ] 🔍 *Send verification code* dengan nama/email kosong atau salah → error di field itu; valid → pesan "not connected yet… No email was sent."
-- [ ] 🔍 *Verify code* dengan kode kosong / < 6 digit → error; 6 digit → pesan "not connected yet", password tidak diklaim berubah.
+- [x] Email kode sampai dari `no-reply@malp.web.id` (dites pemilik proyek, 2 Nov 2026).
+- [ ] 🔍 *Send verification code* dengan nama/email kosong atau salah → error di field itu; valid → pesan netral dan hitung mundur 60 detik.
+- [ ] 🔍 *Verify code* dengan kode kosong / < 6 digit → error; kode salah → pesan di field; kode benar → overlay password baru.
+- [x] Akun berpassword sementara tidak menerima kode (dites pemilik proyek, 2 Nov 2026).
+- [x] Setelah password baru disimpan: kembali ke `/login`, session di perangkat lain berakhir (dites pemilik proyek, 2 Nov 2026).
+- [ ] 🔍 Label tombol *Resend in 60s* muat di dalam field kode, termasuk di HP.
 - [ ] 🔍 Ketik/tempel huruf atau `123-456` di field kode → hanya angka tersimpan, maksimal 6.
 - [ ] 🔍 Enter di field kode menjalankan *Verify*, bukan *Send*.
 - [ ] 🔍 *Back to sign in* ↔ *Forgot password?* berpindah halaman; tombol Back browser bekerja.
@@ -177,17 +206,9 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 ### 2.4 Belum dikerjakan
 
-- [ ] **Login ke backend** — UI sudah ada (lihat 2.1). ⏸️ Butuh keputusan skema sesi (lihat 4.1 #2) dan endpoint `POST /api/v1/auth/login`. Setelah itu: kirim kredensial ke API, state loading/gagal/rate-limit, navigasi ke Dashboard **hanya** setelah API sukses, arti *Remember me*, dan proteksi route dashboard.
-- [ ] Jalan masuk ke `/login` (mis. tombol Sign out / redirect saat belum login) — tergantung auth.
-- [ ] **Forgot Password ke backend** — UI sudah ada (lihat 2.1). ⏸️ Butuh penyedia email, kebijakan OTP (umur kode, batas percobaan, cooldown kirim ulang, rate limit) — lihat 4.1 #8 — dan endpoint `request-code` / `verify-code`. Setelah itu:
-  - [ ] State UI dari respons API: idle, sending, terkirim, kode salah, kode kedaluwarsa, rate limit, gagal.
-  - [ ] Respons *Send* yang sama untuk email terdaftar maupun tidak (enumeration-safe).
-  - [ ] Cooldown pada tombol *Send* sesuai kebijakan yang disepakati.
-- [ ] **Layar password baru** setelah kode terverifikasi — ⏸️ belum dirancang di Figma (lihat 4.1 #8, architecture P0 #6). Recovery belum boleh dianggap selesai sebelum layar ini dan endpoint `reset` ada.
-- [ ] **Settings** (Profile, Notifications, Device Connection) — desain masih direvisi.
+- [ ] **Settings / Notifications dan Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
 - [ ] Halaman 404 (sekarang path tak dikenal menampilkan Dashboard).
-- [ ] API client (`src/lib/api/`) dan tipe bersama — setelah kontrak API disepakati.
-- [ ] Mengganti data demo dengan data API di semua halaman.
+- [ ] Mengganti data demo dengan data API di Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence.
 
 ### 2.5 Catatan desain yang perlu dikonfirmasi ⚠️
 
@@ -198,11 +219,10 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 - [ ] Kategori event (Access, Door, …), severity, dan label trigger hanya kategori contoh — perlu katalog event resmi.
 - [ ] Font dari Google Fonts (butuh internet). Self-host (`@fontsource/inter`) jika perlu offline.
 - [ ] Palet dark mode belum ada di Figma — perlu disetujui tim/desainer (token ada di `src/index.css`, `:root[data-theme='dark']`). Berlaku juga untuk halaman Login dan Forgot Password.
-- [ ] Login: ikon show/hide di referensi berupa titik bulat; diganti ikon mata agar maknanya jelas. Teks pesan error dan pesan "not connected yet" dibuat agent (tidak ada di Figma).
+- [ ] Login: ikon show/hide di referensi berupa titik bulat; diganti ikon mata agar maknanya jelas. Teks pesan error dibuat agent (tidak ada di Figma).
 - [ ] Login dan Forgot Password tidak punya tombol tema (tidak ada di desain); tema mengikuti pilihan terakhir / sistem.
-- [ ] Forgot Password: pesan error dan pesan "not connected yet" dibuat agent (tidak ada di Figma).
+- [ ] Forgot Password: pesan error dan catatan di bawah form dibuat agent (tidak ada di Figma).
 - [ ] Forgot Password: teks panel brand di referensi sedikit lebih kecil daripada di Login; dibuat sama (komponen bersama). Perlu dibedakan?
-- [ ] Forgot Password: *Verify code* hanya memeriksa kode; apakah verifikasi juga wajib menyertakan email/nama tergantung kontrak `verify-code` (TBD).
 - [ ] Filter default "Last 30 days" di Alerts & Events dan Camera & Evidence mulai **berkurang 13 Nov 2026 dan kosong ±14 Nov 2026** karena data contoh bertanggal 14–15 Oct 2026 (perilaku benar, bukan bug). Pilih "All time" atau perbarui tanggal data contoh jika ada demo setelah itu.
 
 ---
@@ -213,29 +233,57 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 
 ### 3.1 Selesai
 
-- [x] Scaffold API: `GET /` dan `GET /health` (`api/src/index.ts`) — hanya smoke test, bukan kontrak produksi.
+- [x] Scaffold API: `GET /` dan `GET /health` (`api/src/app.ts`) — hanya smoke test, bukan kontrak produksi.
+- [x] `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, dan `GET /api/v1/auth/me` (`api/src/routes/auth.ts`).
+- [x] `GET`/`PATCH /api/v1/profile` dan `POST /api/v1/profile/change-password` (`api/src/routes/profile.ts`).
+- [x] `GET`/`POST /api/v1/accounts` dan `DELETE /api/v1/accounts/{id}` (`api/src/routes/accounts.ts`).
+- [x] `request-code`, `verify-code`, dan `reset` di `/api/v1/auth/password-recovery` (`api/src/routes/recovery.ts`), tabel `password_recovery_challenges`, pengiriman lewat Resend.
+- [x] `bun test` di `api/` — 114 tes lulus dengan database tes; tanpa `TEST_DATABASE_URL` hanya tes non-database yang berjalan.
 
 ### 3.2 Perlu verifikasi 🔍
 
-- [ ] 🔍 `cd api && bun run dev` berjalan dan `GET /health` merespons (belum dijalankan oleh agent).
+- [x] API berjalan dan `GET /health` merespons `200` (uji singkat agent di port lain, 2 Nov 2026).
+- [x] Migration di database dev pemilik proyek (`prisma migrate status`: up to date, 2 Nov 2026).
+- [x] `master:create` dijalankan pemilik proyek di database dev (dilaporkan pemilik proyek, 2 Nov 2026).
+- [x] Login, cookie, CSRF, logout, dan rate limit lewat HTTP sungguhan (agent, database sementara, 2 Nov 2026).
+- [x] Pengiriman email sungguhan lewat Resend (dites pemilik proyek, 2 Nov 2026).
+- [ ] 🔍 Atribut `Secure` lewat HTTPS dan `TRUSTED_PROXY_IP_HEADER` di balik reverse proxy VPS.
 
 ### 3.3 Belum dikerjakan — persiapan teknis
 
-Bisa dimulai setelah keputusan di [Bagian 4](#4-keputusan-tim-yang-tertunda) disetujui:
+- [x] Pasang PostgreSQL 18 lokal di laptop.
+- [x] Buat database dev dan `api/.env` (dikerjakan pemilik proyek).
+- [x] `tsconfig` untuk `api/` dan setup `bun test`.
+- [x] Konfigurasi env dengan validasi (server menolak jalan jika `DATABASE_URL` atau `RESEND_API_KEY` tidak ada) + `.env.example` berisi placeholder.
+- [x] Bentuk error yang aman dan konsisten, tanpa mengulang nilai input.
+- [x] Proxy `/api` di Vite dev server agar web dan API tetap satu origin.
+- [x] Batas ukuran request (1 MB). Ditolak langsung oleh Bun, tanpa format error JSON; samakan batasnya di reverse proxy VPS.
+- [ ] Pembersihan berkala baris `sessions` dan `password_recovery_challenges` yang sudah kedaluwarsa. Saat ini baris lama tetap tersimpan, tetapi tidak bisa dipakai.
+- [x] Rate limit: login 5 percobaan per 15 menit per email + IP dan 20 per IP; ganti password 5 per 15 menit per pengguna; recovery 5 permintaan per jam per email dan per IP, jeda kirim ulang 60 detik, verifikasi 20 per 15 menit per IP.
+- [ ] Ganti password biasa membatalkan kode atau grant recovery yang masih berlaku. Saat ini keduanya kedaluwarsa sendiri dalam 10 menit.
 
-- [ ] `tsconfig` untuk `api/` dan setup `bun test`.
-- [ ] Konfigurasi env dengan validasi (server menolak jalan jika secret wajib tidak ada) + `.env.example` berisi placeholder.
-- [ ] Bentuk error yang aman dan konsisten (400/401/403/404/409/422/429/5xx).
-- [ ] CORS dibatasi ke origin frontend.
-- [ ] Batas ukuran request dan rate limit (terutama login).
+### 3.3.1 Account implementation scope — requirements confirmed
+
+- [x] Prisma setup in `api/` (versi stabil 7.10.1, dikunci) and migrations.
+- [x] `users` and `sessions` schema with constraints/indexes reviewed, including partial unique indexes for active email and the single Master.
+- [x] One-time protected CLI command to create the single Master (`bun run master:create`).
+- [x] Samakan batas web dengan backend: nama maksimal 100 karakter, password maksimal 128 karakter.
+- [x] Hybrid login: HttpOnly Cookie for Web; Bearer opaque token for React Native CLI.
+- [x] Store only token hashes on the server.
+- [ ] Mobile token uses Android Keystore/iOS Keychain-backed secure storage (saat aplikasi mobile dibuat).
+- [x] Server-side session validation, expiry/revocation, logout, and CSRF protection for cookie-authenticated state-changing requests.
+- [x] First-login gate: sesi dengan `must_change_password` hanya bisa memakai `/auth/me`, `change-password`, dan logout.
+- [x] Master-only account listing and Member creation.
+- [x] Server-generated temporary Member password shown once, 24-hour expiry, and mandatory first-login password change.
+- [x] Member read-only authorization enforced by backend.
+- [x] Master-only Member soft-delete/deactivation; reject Master target and revoke sessions for deactivated Member.
+- [x] Profile read/update and password-change contracts aligned with `settings-account-design-handoff.md`.
+- [x] Tests for unauthenticated access, role boundaries, Master protection, deactivated account login, session revocation, and first-login password-change gate.
 
 ### 3.4 Belum dikerjakan — fitur ⏸️
 
 | Fitur | Endpoint usulan (PROPOSAL) | Terblokir oleh |
 |---|---|---|
-| Auth | `POST /api/v1/auth/login`, `logout`, `GET /me` | Database, skema sesi |
-| Kelola akun master/member | `GET`/`POST /api/v1/accounts`, `DELETE /api/v1/accounts/{id}` | Database, jumlah master, provisioning, arti hapus |
-| Pemulihan password | `request-code`, `verify-code`, `reset` | Penyedia email, kebijakan OTP, desain layar password baru |
 | Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Database, katalog event |
 | Ingest perangkat | `/api/v1/device/telemetry`, `events`, `evidence` | Protokol & autentikasi perangkat |
 | Notifikasi | `/api/v1/settings/notifications/...` | Katalog event, penyimpanan secret |
@@ -245,20 +293,28 @@ Bisa dimulai setelah keputusan di [Bagian 4](#4-keputusan-tim-yang-tertunda) dis
 
 ## 4. Keputusan tim yang tertunda
 
-Semua item di sini **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, catat di `docs/system-design/` dan ubah statusnya dari TBD → CONFIRMED.
+Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, catat di `docs/system-design/` dan ubah statusnya dari TBD → CONFIRMED.
 
-### 4.1 Akun & database — prioritas utama
+### 4.1 Akun & database — keputusan yang sudah disepakati
 
-| # | Keputusan | Pilihan | Rekomendasi sementara | Status |
-|---|---|---|---|---|
-| 1 | **Database** | PostgreSQL (Supabase/Neon/Vercel Postgres), MySQL (PlanetScale), SQLite/libSQL | PostgreSQL ter-hosting jika deploy ke Vercel (file SQLite lokal tidak bertahan di serverless) | ⏸️ Menunggu tim |
-| 2 | Skema sesi | Cookie sesi httpOnly, atau token (JWT) | Cookie sesi httpOnly + perlindungan CSRF | ⏸️ Menunggu tim |
-| 3 | Jumlah master & cara membuat master pertama | Satu / lebih dari satu; seed / script CLI | Satu master, dibuat lewat script satu kali (bukan endpoint publik) | ⏸️ Menunggu tim |
-| 4 | Cara membuat member | Password sementara, undangan email, lainnya | Password sementara + wajib ganti saat login pertama | ⏸️ Menunggu tim |
-| 5 | Arti "hapus member" | Nonaktif (soft delete) / hapus permanen | Nonaktifkan, agar riwayat tetap utuh | ⏸️ Menunggu tim |
-| 6 | Hak akses member | Apa yang boleh/tidak | Lihat data saja; tidak ubah notifikasi & akun | ⏸️ Menunggu tim |
-| 7 | Email unik | Ya / tidak | Ya, unik | ⏸️ Menunggu tim |
-| 8 | Pemulihan password | Penyedia email, umur kode, batas percobaan, cooldown, layar password baru | Tunda; kerjakan login & kelola akun dulu | ⏸️ Menunggu tim |
+| # | Keputusan | Pilihan yang disepakati | Status |
+|---|---|---|---|
+| 1 | **Database** | PostgreSQL di VPS proyek, diakses lewat Prisma. Development memakai PostgreSQL lokal terpisah. | **CONFIRMED** |
+| 2 | **Authentication/session** | Hybrid: Web menggunakan HTTPS + HttpOnly Cookie; React Native CLI menggunakan HTTPS + Bearer opaque token. Keduanya memakai server-side session di PostgreSQL. | **CONFIRMED** |
+| 3 | Jumlah Master Account | Tepat satu Master per instalasi/workspace SmartSafe, dibuat lewat perintah CLI sekali jalan. Tidak ada endpoint publik. | **CONFIRMED** |
+| 4 | Cara membuat Member | Server membuat password sementara, tampil sekali ke Master, berlaku 24 jam. Member wajib menggantinya saat login pertama lewat overlay di `/login`. | **CONFIRMED** |
+| 5 | Penghapusan Member | Soft delete / deactivate; pertahankan riwayat dan audit yang diperlukan. Akun nonaktif disimpan tanpa pembersihan terjadwal (2 Nov 2026). Email-nya bisa dipakai lagi sebagai akun baru. | **CONFIRMED** |
+| 6 | Hak akses Member | Read-only. Tidak dapat mengelola akun, mengubah konfigurasi, atau mengubah nama dan email. Boleh mengganti password sendiri kapan saja. | **CONFIRMED** |
+| 7 | Email unik | Unik di antara akun aktif, jadi email akun nonaktif bisa dipakai lagi. Email hanya-baca sampai ada proses verifikasi. | **CONFIRMED** |
+| 8 | Pemulihan password | Resend lewat HTTP API dari `no-reply@malp.web.id`. Kode berlaku 10 menit, 5 percobaan, kirim ulang setelah 60 detik. Maksimal 5 permintaan per jam per email dan per IP. Password baru diisi lewat overlay di `/forgot-password`, lalu semua session dicabut dan pengguna kembali ke `/login`. Grant berlaku 10 menit. Akun berpassword sementara tidak bisa memakai pemulihan, dan nama harus cocok dengan akun. | **CONFIRMED** |
+| 9 | Session | 7 hari, atau 30 hari dengan Remember me, tanpa idle timeout. Login multi-perangkat boleh. Ganti password mencabut session lain. | **CONFIRMED** |
+| 10 | Password | 12 sampai 128 karakter. | **CONFIRMED** |
+| 11 | Cookie dan CSRF | `SameSite=Lax`, ditambah token CSRF di header. | **CONFIRMED** |
+| 12 | Hosting | Web, API, dan PostgreSQL di satu VPS. Satu domain: web di `/`, API di `/api`. | **CONFIRMED** |
+
+**Detail authentication yang masih perlu diputuskan:** token rotation.
+
+**Catatan penting:** Bearer token mobile adalah opaque random token, bukan JWT. Server menyimpan hash token di tabel `sessions`. Token mobile harus disimpan melalui secure storage yang menggunakan Android Keystore/iOS Keychain, bukan AsyncStorage biasa.
 
 ### 4.2 Keputusan lain dari design docs
 
@@ -274,7 +330,7 @@ Semua item di sini **⏸️ menunggu persetujuan anggota tim**. Setelah disepaka
 
 - [ ] ⏸️ Protokol & autentikasi ESP32 → API dan ESP32 → ESP32-CAM.
 - [ ] ⏸️ Polling / SSE / WebSocket, interval heartbeat, batas stale/offline.
-- [ ] ⏸️ Deploy Vercel: root monorepo, instalasi workspace Bun, entrypoint Elysia, env, **rewrite SPA** (agar refresh `/monitoring` tidak 404).
+- [ ] ⏸️ Deploy VPS: domain, HTTPS, software reverse proxy, process manager API, env, backup PostgreSQL, migrasi Prisma produksi, **fallback SPA** (agar refresh `/monitoring` tidak 404).
 - [ ] ⏸️ Kredensial Telegram/Discord, katalog routing, format pesan, retry.
 - [ ] ⏸️ Penyedia storage gambar, format key, batas ukuran, retensi, signed URL.
 
@@ -288,14 +344,14 @@ Semua item di sini **⏸️ menunggu persetujuan anggota tim**. Setelah disepaka
 - [x] `.gitignore` mengabaikan `.env` dan `.env.*` (kecuali `.env.example`), database lokal (`*.db`, `*.sqlite`, `*.sqlite3`), `.vercel`, dan `coverage`.
 - [x] `README.md` berisi ringkasan proyek, daftar halaman, dan perintah menjalankan.
 - [x] `PROJECT_STRUCTURE.md` mengikuti struktur terbaru.
-- [x] Dokumen arahan disinkronkan dengan kondisi kode per 1 Nov 2026 (status implementasi saja; keputusan TBD/PROPOSAL tidak diubah).
+- [x] Dokumen arahan disinkronkan dengan kondisi kode dan keputusan Account terbaru per 1 Nov 2026; status implementasi tetap dibedakan dari keputusan desain.
 - [x] Handoff desain: path `frontend/` → root, `npm` → Bun (diperbaiki oleh pemilik proyek).
 - [x] Script root: `dev`, `build`, `lint`, `test`, `preview`; file `*.test.ts` dikecualikan dari build.
 - [x] Pemindaian sebelum repo publik: tidak ada secret atau file `.env` di file maupun riwayat commit.
 
 ### Catatan
 
-- [ ] ⚠️ `main` lokal belum punya upstream, dan per 1 Nov 2026 lebih maju 2 commit dari `origin/main`. Pastikan sudah di-push (`git push -u origin main`).
+- [ ] ⚠️ `main` lokal belum punya upstream. Atur sekali dengan `git push -u origin main`.
 - [ ] ⚠️ Sebelum repo publik: email pribadi terlihat di metadata commit, dan akses file Figma harus dibatasi ke orang yang diundang.
 - [ ] ⚠️ Teks Figma yang masih menyebut Laravel harus diganti netral ("backend") saat halaman berikutnya diimplementasikan. Kode saat ini sudah bersih dari kata Laravel.
 
@@ -310,11 +366,13 @@ bun run lint     # ESLint
 bun run test     # unit test (bun test)
 bun run dev      # buka di browser untuk verifikasi manual 🔍
 
-# Backend
+# Backend (butuh api/.env, lihat api/.env.example)
 cd api
-bun run dev      # API di http://localhost:3000
+bun run db:generate        # buat Prisma client setelah clone atau ganti schema
+bun run db:migrate:deploy  # terapkan migration
+bun run typecheck          # type-check API
+bun run test               # unit test API; test auth butuh TEST_DATABASE_URL (lihat README)
+bun run dev                # API di http://localhost:3000
 ```
-
-`bun run test` di dalam `api/` saat ini berakhir dengan pesan error karena belum ada file tes API.
 
 Saat memperbarui file ini: pindahkan item dari 🔍/⏸️ ke `[x]` hanya setelah benar-benar dicek atau disetujui, lalu perbarui tanggal di atas.

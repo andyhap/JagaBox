@@ -1,35 +1,50 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { EyeIcon, LockIcon, MailIcon } from '../../components/ui/icons'
+import { errorMessage } from '../../lib/api/client'
 import { followLink } from '../../lib/router'
+import { completePasswordChange, signIn, signOut, useSession } from '../../lib/session'
+import { ChangePasswordModal } from '../settings/components/ChangePasswordModal'
 import { AuthBrand } from './AuthBrand'
-import { validateLogin } from './loginForm'
+import { PASSWORD_RESET_PARAM, validateLogin } from './loginForm'
 import type { LoginErrors } from './loginForm'
 import './Auth.css'
 
 export function LoginPage() {
+  const session = useSession()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  // Kept as form state only; what "remember" means depends on the session design (TBD).
   const [rememberMe, setRememberMe] = useState(false)
   const [errors, setErrors] = useState<LoginErrors>({})
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(() =>
+    new URLSearchParams(window.location.search).has(PASSWORD_RESET_PARAM)
+      ? 'Password changed. Sign in with your new password.'
+      : '',
+  )
+  const [isSigningIn, setIsSigningIn] = useState(false)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextErrors = validateLogin({ email, password })
     setErrors(nextErrors)
+    setNotice('')
 
     if (nextErrors.email || nextErrors.password) {
-      setNotice('')
       const firstInvalid = nextErrors.email ? 'login-email' : 'login-password'
       document.getElementById(firstInvalid)?.focus()
       return
     }
 
-    // No auth API exists yet, so the form never navigates into the dashboard on its own.
-    setNotice('Sign-in is not connected yet. Authentication will be available once the backend is ready.')
+    setIsSigningIn(true)
+    try {
+      await signIn({ email, password, remember_me: rememberMe })
+      setPassword('')
+    } catch (error) {
+      setNotice(errorMessage(error))
+    } finally {
+      setIsSigningIn(false)
+    }
   }
 
   return (
@@ -122,8 +137,8 @@ export function LoginPage() {
             </a>
           </div>
 
-          <button type="submit" className="button button--primary auth-form__submit">
-            Sign in
+          <button type="submit" className="button button--primary auth-form__submit" disabled={isSigningIn}>
+            {isSigningIn ? 'Signing in…' : 'Sign in'}
           </button>
 
           <p className="auth-form__notice" role="status">
@@ -131,6 +146,10 @@ export function LoginPage() {
           </p>
         </form>
       </section>
+
+      {session.status === 'signed-in' && session.mustChangePassword && (
+        <ChangePasswordModal required onClose={signOut} onChanged={completePasswordChange} />
+      )}
     </main>
   )
 }

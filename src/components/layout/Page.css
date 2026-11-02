@@ -359,6 +359,39 @@
   background: var(--color-soft);
 }
 
+.button--secondary {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+  color: var(--color-text);
+}
+
+.button--secondary:hover:not(:disabled) {
+  background: var(--color-soft);
+}
+
+.button--danger {
+  background: var(--color-danger);
+  color: var(--color-on-brand);
+}
+
+.button--danger:hover:not(:disabled) {
+  background: var(--color-danger-hover);
+}
+
+.button--danger:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.button--danger-soft {
+  background: var(--color-critical-soft);
+  color: var(--color-critical);
+}
+
+.button--danger-soft:hover:not(:disabled) {
+  background: var(--color-danger);
+  color: var(--color-on-brand);
+}
+
 /*
  * Page entrance: sections rise in with a short stagger. The page element is
  * re-keyed on navigation, so every page change replays it. Reduced-motion users

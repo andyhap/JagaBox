@@ -1,0 +1,122 @@
+# Authorization Design — SmartSafe / JagaBox
+
+## Status
+
+The following account rules are **CONFIRMED**:
+
+- Exactly one Master account per SmartSafe installation/workspace.
+- Master creates Member accounts using temporary passwords.
+- Member must change the temporary password at first login.
+- Member permissions are read-only.
+- Member removal is soft delete / deactivate.
+- The sole Master cannot be removed through account management.
+
+Also confirmed on 1 Nov 2026:
+
+- The first Master is created by a one-time protected CLI command.
+- Email is unique among active accounts. A deactivated account's email can be used again.
+- The server generates each temporary password and shows it once to the Master. It expires after 24 hours.
+- Member can change their own password at any time, but cannot edit their name or email.
+- Email is read-only for every role until an email verification flow exists.
+
+Any future permission expansion remains TBD.
+
+## 1. Authorization principles
+
+- The Bun + Elysia backend is the trusted authorization boundary.
+- Frontend visibility/disabled states are usability controls only, never security controls.
+- Determine actor identity and role from the validated server-side session, not request-body fields or client state.
+- Scope every operation to the SmartSafe installation/workspace.
+- Deny by default when role, ownership, target, or account status is unclear.
+- Never accept a client-provided role as authority to create or elevate an account.
+
+## 2. Roles
+
+### Master
+
+- Read own profile and update own name. Email stays read-only until a verification flow exists.
+- Change own password.
+- View account list.
+- Create Member accounts with temporary passwords.
+- Deactivate Member accounts using soft delete.
+- Cannot remove/deactivate the sole Master through member-management operations.
+
+### Member
+
+- Read-only access to the application data allowed by the product.
+- Cannot create, update, or deactivate accounts.
+- Cannot change roles or permissions.
+- Read own profile, change own password at any time, and sign out.
+- Cannot edit own name or email unless a later decision explicitly permits it.
+
+The meaning of “read-only” applies to product data and account-management capabilities. Authentication necessities such as completing mandatory first-login password change must still be supported as narrowly scoped flows.
+
+## 3. Account lifecycle
+
+### Master bootstrap
+
+- Do not expose public Master registration.
+- Use a one-time protected CLI provisioning command, run on the server by the project owner.
+- Ensure exactly one Master per installation/workspace.
+- Bootstrap operation must be idempotent or safely reject attempts to create a second Master.
+
+### Member creation
+
+- Authenticated Master submits the required Member details.
+- Backend validates input and enforces email uniqueness among active accounts.
+- Backend assigns role `member`; ignore/reject client attempts to submit `master`.
+- Backend creates a temporary password using a cryptographically secure generator.
+- Store only the password hash.
+- Set `must_change_password = true` and an expiry 24 hours after creation.
+- Return the temporary password once in the create response so the Master can copy it and hand it to the Member. Never log it or expose it again.
+- The Member must change the temporary password before normal app access.
+
+### Member deactivation
+
+- Only Master can deactivate a Member.
+- Reject requests targeting the Master, the actor if that actor is Master, invalid targets, and already-deactivated accounts as appropriate.
+- Use a transaction to mark the Member inactive/soft-deleted and revoke all sessions belonging to that account.
+- Preserve required historical records and ownership references.
+- Deactivated accounts cannot authenticate.
+- Hard deletion is not the normal Member removal operation.
+- Deactivated accounts are kept with no scheduled cleanup, by decision of the project owner on 2 Nov 2026. If a retention period is added later, the planned approach is to anonymize the row rather than delete it, so history stays intact.
+- The email of a deactivated account can be used again. This creates a new account with a new ID and carries over nothing from the old one.
+
+## 4. API authorization matrix
+
+| Operation | Master | Member | Unauthenticated |
+|---|---:|---:|---:|
+| Read own profile | Allow | Allow | Deny |
+| Update own name | Allow | Deny | Deny |
+| Update own email | Deny until verification exists | Deny | Deny |
+| Change own password | Allow | Allow | Deny |
+| List accounts | Allow | Deny unless later explicitly approved | Deny |
+| Create Member | Allow | Deny | Deny |
+| Deactivate Member | Allow, subject to target checks | Deny | Deny |
+| Create Master via public API | Deny | Deny | Deny |
+| Read protected SmartSafe data | Allow | Allow read-only | Deny |
+| Mutate SmartSafe settings | Allow only for approved capabilities | Deny by read-only default | Deny |
+
+The account profile screenshot shows a self-profile editing UI for the Master. For a Member, the web client shows the name and email as read-only, hides `Save profile`, and hides Manage accounts. The backend still denies these operations.
+
+## 5. Required backend checks
+
+For every account-management operation (steps 1 to 4 are enforced by `api/src/lib/session-guard.ts`):
+
+1. Authenticate the session.
+2. Load the current user from trusted server-side identity.
+3. Confirm user is active and not deleted.
+4. Confirm role is `master`.
+5. Load target account within the same SmartSafe/workspace.
+6. Confirm target is a Member and is not the Master.
+7. Validate operation and lifecycle state.
+8. Apply change transactionally.
+9. Revoke target sessions on deactivation.
+10. Write a safe audit record if audit logging is implemented.
+
+## 6. Open decisions
+
+- Email-change verification flow.
+- Whether a deactivated Member can be reactivated.
+- Whether Member read-only access includes all dashboard data or a restricted subset.
+- Account audit log schema and retention.

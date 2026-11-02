@@ -10,7 +10,9 @@ Use this folder as the project-specific design source:
 
 - `architecture.md` — system boundaries, responsibilities, product/UX scope, and architecture decisions.
 - `data-flow.md` — how events and data move between users, the device, the Bun + Elysia API, storage, and notification destinations.
-- `database.md` — conceptual data entities and persistence rules; final DB engine/schema are TBD.
+- `database.md` — conceptual data entities and persistence rules for PostgreSQL with Prisma. Account tables are implemented; the rest is conceptual.
+- `authentication.md` — hybrid Web/Mobile authentication, session, and password policies.
+- `authorization.md` — Master/Member roles, account lifecycle, and permission rules.
 - `api-contracts.md` — proposed HTTP API operations and contract requirements; proposed routes are not contracts until agreed and implemented.
 
 Shared instructions remain separate:
@@ -32,11 +34,11 @@ The repository uses this layout by design:
 - `docs/`: shared engineering guidance and these project-specific system-design documents.
 - `AGENTS.md`: the single shared coding-agent instruction file.
 
-The frontend implements the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Login, and Forgot Password screens, with light and dark themes. Their data is static, labeled sample data; no screen calls the API yet. Login and Forgot Password validate input locally and state that the backend is not connected. Settings screens are not implemented.
+The frontend implements the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile, Login, and Forgot Password screens, with light and dark themes. Login, Forgot Password, and Settings / Profile use the real API, and every app page requires a session. Dashboard, Monitoring, Alerts & Events, and Camera & Evidence still show static, labeled sample data. Settings / Notifications and Device Connection are not implemented.
 
-The current API scaffold implements only `GET /` and `GET /health` in `api/src/index.ts`. The remaining API routes, persistence, authentication, notifications, device communication, and evidence storage are not implemented merely because they appear in this design.
+The API implements authentication, sessions, password recovery, profile, and account management on PostgreSQL. `api-contracts.md` section 2.1 lists the routes. Notifications, device communication, and evidence storage are not implemented merely because they appear in this design.
 
-Vercel is the preferred hosting candidate at this planning stage. No production deployment, Vercel project configuration, environment variables, database, or device communication path is configured by these documents.
+The web, API, and PostgreSQL will be hosted on one VPS. No production deployment, server configuration, environment variables, database, or device communication path is configured by these documents.
 
 ## 2. Product scope
 
@@ -50,7 +52,7 @@ Vercel is the preferred hosting candidate at this planning stage. No production 
 - Frontend: React + TypeScript + Vite single-page application (SPA).
 - Alarm thresholds/rules are fixed by the project team for dashboard users. The dashboard must not expose editable threshold controls.
 - Settings areas: Profile, Notifications, Device Connection. Account management is part of Profile; there is no separate Manage Accounts tab and no Alert Rules tab.
-- Master account can add and remove member accounts. The master account itself must not be removable through the account list. Exact permissions and provisioning remain TBD.
+- Master account can add and remove member accounts. The master account itself must not be removable through the account list. Permissions and provisioning are defined in [`authorization.md`](./authorization.md).
 - Telegram and Discord are planned notification destinations. Routing decides where an event is delivered, not whether the fixed alarm rule triggers.
 - Remote solenoid unlock from the dashboard is not in scope unless the team explicitly approves it later.
 
@@ -87,14 +89,14 @@ flowchart LR
   ESP -. "device transport/auth TBD" .-> API[Bun + Elysia API]
   CAM -. "capture/upload path TBD" .-> API
   WEB[React + TypeScript + Vite SPA] -->|HTTP API proposal| API
-  API --> DB[(Database TBD)]
+  API --> DB[(PostgreSQL)]
   API -. "private image storage TBD" .-> STORE[(Object storage / bucket TBD)]
   API -. "server-side delivery" .-> TG[Telegram]
   API -. "server-side delivery" .-> DC[Discord]
   ESP -. "board-to-board link TBD" .- CAM
 ```
 
-This is a conceptual diagram, not a final network topology or wiring diagram. It intentionally leaves database selection, device transport/authentication, ESP32-to-ESP32-CAM communication, realtime delivery, and image storage unresolved.
+This is a conceptual diagram, not a final network topology or wiring diagram. It intentionally leaves device transport/authentication, ESP32-to-ESP32-CAM communication, realtime delivery, and image storage unresolved.
 
 ## 4. Responsibilities and trust boundaries
 
@@ -130,35 +132,77 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 
 ### Database and evidence storage
 
-- A database will hold application records, telemetry/event metadata, account records, routing settings, and evidence metadata. Database technology and final schema are TBD.
+- PostgreSQL will hold application records, telemetry/event metadata, account records, routing settings, and evidence metadata, accessed through Prisma. The account tables exist; the schema for the other records is not approved yet.
 - Image binaries are expected to live in a dedicated storage system/object bucket if adopted; the database should store a storage key/reference and metadata rather than require binary images to be embedded in normal event rows. Provider, bucket privacy, retention, upload constraints, and signed URL policy are TBD.
 
 ## 5. Technology decisions
 
 | Area | Current decision | Status / notes |
 |---|---|---|
-| Frontend | React + TypeScript + Vite SPA at repository root | CONFIRMED technology choice; screens listed in section 1.1 build locally with sample data |
-| Backend | Bun + Elysia API in `api/` | CONFIRMED technology choice; only local `GET /` and `GET /health` smoke-test routes are implemented |
+| Web frontend | React + TypeScript + Vite SPA at repository root | CONFIRMED technology choice; Login, Forgot Password, and Settings / Profile use the API, the other screens show sample data |
+| Mobile frontend | React Native CLI (native UI; not a WebView wrapper) | CONFIRMED direction; mobile application implementation is planned, not present in this repository |
+| Backend | Bun + Elysia API in `api/` | CONFIRMED technology choice; authentication, recovery, profile, and account routes are implemented, see `api-contracts.md` section 2.1 |
 | Main controller | ESP32 | CONFIRMED |
 | Camera board | ESP32-CAM, separate device | CONFIRMED |
-| Database engine | Not selected | TBD; do not add migrations based only on a guess |
+| Database engine | PostgreSQL on the project VPS | CONFIRMED by project owner; version and backups still need decisions |
+| ORM and migrations | Prisma in `api/` | CONFIRMED by project owner; installed at 7.10.1, migrations in `api/prisma/migrations/` |
 | Device-to-server transport | Not selected | TBD; HTTP(S)/REST may be evaluated but is not final |
 | ESP32-to-CAM transport | Not selected | TBD |
 | Live updates | Polling/SSE/WebSocket not selected | TBD |
-| Hosting / deployment | Vercel is the preferred candidate for the static frontend and Elysia API | Preferred, not deployed; configure and verify each Vercel project, workspace installs, runtime, environment variables, the SPA route fallback to `index.html`, and production behavior before release |
+| Hosting / deployment | One VPS for the web, API, and PostgreSQL; one domain with the web at `/` and the API at `/api` behind a reverse proxy | CONFIRMED direction, not deployed; domain name, reverse-proxy software, process manager, HTTPS certificate, and backups still need decisions |
 | Evidence storage | Private object storage/bucket is a candidate | TBD |
-| Email service for password recovery | Not selected | TBD |
+| Email service for password recovery | Resend, called through its HTTP API from the backend | CONFIRMED by project owner; sends from `no-reply@malp.web.id` on the verified domain; recovery policy is in [`authentication.md`](./authentication.md) |
 
 The initial Vite SPA decision avoids introducing a separate Next.js runtime without an established need. It does not guarantee low memory usage by itself; charting libraries, polling frequency, bundle size, and retained data still need to be controlled.
 
 The repository intentionally keeps React + Vite at the root and declares `api/` as a Bun workspace. This is a deliberate layout choice; frontend dependencies/scripts remain in the root `package.json`, while backend dependencies/scripts are declared in `api/package.json`. Bun's workspace support allows a repository to manage multiple packages from a root lockfile.
 
-Vercel is a viable deployment candidate for both Vite static assets and Elysia. The API's production entrypoint/configuration must be validated against Vercel's Elysia integration before deployment; local `bun run dev` with `.listen(3000)` is the development path, not proof of a production deployment.
+On the VPS, the reverse proxy terminates HTTPS, serves the built Vite assets with a route fallback to `index.html`, and forwards `/api` to the Bun process. PostgreSQL accepts local connections only. Local `bun run dev` with `.listen(3000)` is the development path, not proof of a production deployment.
 
 References:
 - Bun Workspaces: https://bun.com/docs/pm/workspaces
-- Vercel Elysia guide: https://vercel.com/kb/guide/ship-a-elysia-app-on-vercel
-- Elysia Vercel integration: https://elysiajs.com/integrations/vercel
+
+## 5.1 Confirmed account and authentication decisions
+
+The following decisions are confirmed and must be treated as requirements by implementation agents:
+
+| Area | Confirmed decision |
+|---|---|
+| Database | PostgreSQL |
+| Web authentication | HTTPS + server-managed session carried in an `HttpOnly` cookie |
+| Mobile authentication | HTTPS + `Authorization: Bearer <opaque-session-token>` for React Native CLI |
+| Session authority | Server-side session records in PostgreSQL; web and mobile use the same identity/session validation service |
+| Token storage on mobile | Platform secure storage backed by Android Keystore / iOS Keychain; never ordinary AsyncStorage for session tokens |
+| Master account cardinality | Exactly one Master account per SmartSafe installation/workspace |
+| Member provisioning | Master creates Member accounts using a temporary password |
+| First login | Member must change the temporary password before normal application use |
+| Member permissions | Read-only |
+| Member removal | Soft delete / deactivate; preserve records needed for audit/history |
+| Master protection | The sole Master cannot be removed through account-management operations |
+| Master bootstrap | One-time protected CLI command; no public Master registration |
+| Email | Unique among active accounts; read-only until a verification flow exists |
+| Temporary password | Generated by the server, shown once to the Master, expires after 24 hours |
+| Member self-service | Can change own password and sign out; cannot edit name or email |
+| Password forms | Change password opens as a modal in Settings; the required first-login form is an overlay on `/login` |
+
+Full details are in [`authentication.md`](./authentication.md) and [`authorization.md`](./authorization.md).
+
+### Hybrid authentication behavior
+
+**Web:** after successful login, the backend creates a server-side session and sets its opaque session token in a host-only cookie with `HttpOnly`, `Secure` in production, `SameSite=Lax`, and `Path=/api`. Browser requests carry the cookie automatically. State-changing cookie-authenticated requests require a CSRF token in a request header. Web and API share one origin, so the web client needs no CORS.
+
+**Mobile:** after successful login, the backend returns an opaque random session token in the response body. The React Native app stores it using platform secure storage and sends it as `Authorization: Bearer <token>` on protected requests. The server stores only a cryptographic hash of the token, not the raw token.
+
+Both transports resolve to the same server-side session and user identity. The backend must validate session existence, expiry, revocation, and account status on protected requests. Logout revokes the current server-side session; the client also clears its local cookie/token state. Never put session tokens in URLs or logs.
+
+This is not a requirement to use JWT. The agreed mobile Bearer token is an opaque random token, not a self-contained JWT. Cookie and Bearer are transport mechanisms for the same session authority.
+
+### Session policy
+
+- Sessions last 7 days, or 30 days with web `Remember me`, with no idle timeout.
+- Multiple concurrent sessions are allowed, with no session limit.
+- A password change revokes all other sessions of that user; the current session stays active.
+- Token rotation is still TBD. Do not silently add it in code; document and approve it first.
 
 ## 6. Hardware and sensor catalog
 
@@ -187,13 +231,13 @@ The primary consolidated design page is `04 Dashboard Desktop`. Supporting pages
 
 | Frame/page | Intended content | Implementation status |
 |---|---|---|
-| `Login / Desktop — 1440` | Email/password sign-in; Remember me; Forgot password; Sign in | Frontend UI at `/login`, no backend connection; Bun + Elysia authentication TBD |
-| `Forgot Password / Desktop — 1440` | Name, registered email, verification-code input with `Send verification code` inside the same field, Verify, Back to Sign in | Frontend UI at `/forgot-password`, no backend connection; email/OTP and the post-verification new-password step TBD |
+| `Login / Desktop — 1440` | Email/password sign-in; Remember me; Forgot password; Sign in | Frontend at `/login` connected to the API |
+| `Forgot Password / Desktop — 1440` | Name, registered email, verification-code input with `Send verification code` inside the same field, Verify, Back to Sign in | Frontend at `/forgot-password` connected to the API |
 | `Dashboard / Desktop — 1440` | Door/security overview, key sensor summaries, recent events, camera evidence where available | Frontend UI at `/`; sample metrics are not live data |
 | `Monitoring / Desktop — 1440` | Sensor charts/readings, device health, actuator status | Frontend UI at `/monitoring`; sample chart/readings are illustrative |
 | `Alerts & Events / Desktop — 1440` | Timestamped event log, source/severity, search/sort/filter | Frontend UI at `/alerts-events`; search, filters, and pagination work on sample rows; backend TBD |
 | `Camera & Evidence / Desktop — 1440` | Evidence gallery, timestamp, trigger, upload status, related event | Frontend UI at `/camera-evidence`; thumbnails are illustrative until real camera uploads exist |
-| `Settings / Profile / Desktop - 1440` | Profile, account security, master/member account list, Add account, Remove member | Figma design only, under revision; Bun + Elysia account lifecycle TBD |
+| `Settings / Profile / Desktop - 1440` | Profile, account security, master/member account list, Add account, Remove member | Frontend at `/settings` connected to the API; handoff: `settings-account-design-handoff.md` |
 | `Settings / Notifications / Desktop - 1440` | Telegram/Discord setup and event-to-channel routing | Figma design only, under revision; server integration and delivery status TBD |
 | `Settings / Device Connection / Desktop - 1440` | ESP32/ESP32-CAM status, registration/setup, endpoint/heartbeat placeholder | Figma design only, under revision; transport and enrollment TBD |
 
@@ -228,18 +272,16 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 3. Clarify the note `SHT31 125°C`.
 4. Decide whether the solenoid has feedback proving the actual lock state.
 5. Define the camera trigger policy and evidence-access requirements.
-6. Define the post-OTP screen/process where the user sets a new password.
 
 ### Priority P1 — end-to-end implementation
 
-1. Database engine/schema and migrations.
+1. Non-account PostgreSQL schema, PostgreSQL version, and backup schedule.
 2. ESP32-to-Bun + Elysia API and ESP32-to-ESP32-CAM transport and authentication.
 3. Polling/SSE/WebSocket choice, sampling interval, heartbeat cadence, and stale/offline cutoffs.
-4. Validate the Vercel deployment arrangement, including monorepo root directory, Bun workspace installation, Elysia entrypoint/runtime, environment variables, SPA route fallback, and production behavior.
-5. Master/member permissions, account invitation/credential provisioning, and whether member removal means deactivation or hard deletion.
+4. Set up the VPS deployment, including the domain, HTTPS, reverse proxy, API process manager, environment variables, Prisma production migrations, SPA route fallback, and production behavior.
+5. Account decisions are confirmed in [`authentication.md`](./authentication.md) and [`authorization.md`](./authorization.md). Remaining account items are listed in their open-decisions sections.
 6. Telegram/Discord credentials, event routing catalogue, message format, retries, and delivery status.
-7. Email provider and recovery-code lifetime, attempt limit, resend cooldown, and rate limiting.
-8. Image storage provider, object key structure, size limits, retention, private access, and signed URLs.
+7. Image storage provider, object key structure, size limits, retention, private access, and signed URLs.
 
 ## 10. Change control
 

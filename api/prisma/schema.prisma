@@ -1,0 +1,85 @@
+// Account and session tables. Partial unique indexes and the email check live in
+// the migration SQL because this schema does not express them.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  master
+  member
+
+  @@map("user_role")
+}
+
+enum ClientType {
+  web
+  android
+  ios
+
+  @@map("client_type")
+}
+
+model User {
+  id                    String    @id @default(uuid()) @db.Uuid
+  name                  String
+  email                 String
+  passwordHash          String    @map("password_hash")
+  role                  UserRole
+  isActive              Boolean   @default(true) @map("is_active")
+  mustChangePassword    Boolean   @default(false) @map("must_change_password")
+  tempPasswordExpiresAt DateTime? @map("temp_password_expires_at") @db.Timestamptz(6)
+  emailVerifiedAt       DateTime? @map("email_verified_at") @db.Timestamptz(6)
+  createdByUserId       String?   @map("created_by_user_id") @db.Uuid
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt             DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  createdBy    User?     @relation("UserCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdUsers User[]    @relation("UserCreatedBy")
+  sessions     Session[]
+  recoveryChallenges PasswordRecoveryChallenge[]
+
+  @@index([createdByUserId])
+  @@map("users")
+}
+
+model Session {
+  id             String     @id @default(uuid()) @db.Uuid
+  userId         String     @map("user_id") @db.Uuid
+  tokenHash      String     @unique @map("token_hash")
+  clientType     ClientType @map("client_type")
+  deviceName     String?    @map("device_name")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastActivityAt DateTime   @default(now()) @map("last_activity_at") @db.Timestamptz(6)
+  expiresAt      DateTime   @map("expires_at") @db.Timestamptz(6)
+  revokedAt      DateTime?  @map("revoked_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model PasswordRecoveryChallenge {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  codeHash       String    @map("code_hash")
+  attemptCount   Int       @default(0) @map("attempt_count")
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
+  verifiedAt     DateTime? @map("verified_at") @db.Timestamptz(6)
+  grantHash      String?   @unique @map("grant_hash")
+  grantExpiresAt DateTime? @map("grant_expires_at") @db.Timestamptz(6)
+  usedAt         DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("password_recovery_challenges")
+}

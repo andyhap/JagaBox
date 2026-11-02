@@ -1,6 +1,6 @@
 # SmartSafe Dashboard — Screen Handoff
 
-Folder ini berisi dokumentasi Markdown dan screenshot acuan untuk **frame web SmartSafe**. Keenam frame di bawah sudah diimplementasikan sebagai UI frontend; status terbarunya ada di root `CHECKLIST.md`. Dokumentasi untuk Foundations, Components, UI States, dan halaman Settings tidak disertakan karena saat ini tidak diperlukan/masih dalam revisi.
+Folder ini berisi dokumentasi Markdown dan screenshot acuan untuk **frame web SmartSafe**. Enam frame utama dan Settings / Profile (Account) sudah diimplementasikan sebagai UI frontend dengan data contoh. Settings / Notifications dan Device Connection masih direvisi dan sengaja tidak dibuatkan handoff.
 
 ## Struktur
 
@@ -13,14 +13,16 @@ smartsafe-dashboard-handoff/
 │   ├── alerts-events-reference.png
 │   ├── camera-evidence-reference.png
 │   ├── login-reference.png
-│   └── forgot-password-reference.png
+│   ├── forgot-password-reference.png
+│   └── settings-profile-reference.png
 └── docs/
     ├── dashboard-design-handoff.md
     ├── monitoring-design-handoff.md
     ├── alerts-events-design-handoff.md
     ├── camera-evidence-design-handoff.md
     ├── login-design-handoff.md
-    └── forgot-password-design-handoff.md
+    ├── forgot-password-design-handoff.md
+    └── settings-account-design-handoff.md
 ```
 
 ## Frame yang didokumentasikan
@@ -45,11 +47,16 @@ Sumber Figma: [SmartSafe Dashboard — Desktop](https://www.figma.com/design/dY7
 
 ## Referensi gambar
 
-Screenshot keenam frame ada di `reference/` dan berukuran 1440 × 1080 px. Jika desain Figma berubah, ekspor ulang frame terkait secara manual dengan nama file yang sama.
+Screenshot ketujuh frame ada di `reference/` dan berukuran 1440 × 1080 px. Jika desain Figma berubah, ekspor ulang frame terkait secara manual dengan nama file yang sama.
+
+## Settings scope
+
+- `settings-account-design-handoff.md` mendokumentasikan hanya tab Settings / Profile (Account) berdasarkan `reference/settings-profile-reference.png`.
+- Tab Notifications dan Device Connection sengaja tidak memiliki handoff karena desainnya masih direvisi.
+- Account handoff menetapkan kebutuhan UI dan perilaku; endpoint yang disebut tetap harus dicocokkan dengan API contract dan implementasi aktual.
 
 ## Batasan dokumentasi
 
 - Nilai sensor, event, timestamp, dan status yang tampak di desain adalah contoh/mockup kecuali dinyatakan sebagai data nyata oleh backend.
-- Halaman Settings sengaja belum didokumentasikan karena desainnya masih akan diperbaiki.
 - Tidak ada dokumen Foundations, Component Library, UI States, Design Review Notes terpisah, atau prompt khusus Claude dalam paket ini.
 - Jika Figma berisi teks lama yang menyebut Laravel, sesuaikan saat implementasi dengan stack yang dipilih, Bun + Elysia.
