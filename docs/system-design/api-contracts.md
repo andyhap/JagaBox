@@ -29,18 +29,19 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - **PROPOSAL** — candidate route/operation for implementation review.
 - **TBD** — request/response details or policies are not yet decided.
 
-All candidate routes below are PROPOSAL unless explicitly found in the actual `api/` source code and verified. The two local smoke-test routes in section 2.1 are the only routes currently known to be implemented. No frontend screen calls them or any other API route yet.
+All candidate routes below are PROPOSAL unless explicitly found in the actual `api/` source code and verified. Section 2.1 lists the routes currently implemented. No frontend screen calls any API route yet.
 
 ## 2.1 Routes currently implemented in the repository
-
-The current local scaffold in `api/src/app.ts` implements only these routes:
 
 | Method | Endpoint | Current behavior | Status |
 |---|---|---|---|
 | `GET` | `/` | Returns API name and a simple running status | Implemented local scaffold |
 | `GET` | `/health` | Returns a health/status JSON payload | Implemented local scaffold |
+| `POST` | `/api/v1/auth/login` | Verifies credentials and creates a session | Implemented, see section 5.3 |
+| `POST` | `/api/v1/auth/logout` | Revokes the current session | Implemented, see section 5.3 |
+| `GET` | `/api/v1/auth/me` | Returns the current session state | Implemented, see section 5.3 |
 
-These routes are a connectivity smoke test, not the production API contract. They do not prove that database access, authentication, device ingestion, notifications, or evidence storage has been implemented.
+`GET /` and `GET /health` are a connectivity smoke test, not the production API contract.
 
 ## 3. Dashboard read endpoints (PROPOSAL)
 
@@ -117,7 +118,7 @@ The accepted Account Settings reference includes profile information, Manage acc
 
 ## 5. Authentication and password recovery (PROPOSAL)
 
-The authentication architecture is **CONFIRMED**; the route list below remains a proposed API contract until implemented and verified in `api/`.
+The authentication architecture is **CONFIRMED**. Login, logout, and `/auth/me` are implemented as described in section 5.3. The password recovery routes in section 5.2 remain a proposed contract.
 
 ### 5.1 Confirmed authentication model
 
@@ -154,6 +155,43 @@ The Login screen's `Remember me` selects the 30-day server-side session; it must
 The Forgot Password UI combines the six-digit code input and `Send verification code` action in one visual field/container. That layout does not imply that the send action is part of the code input payload. Name, email, and code are sent to their appropriate separate operations.
 
 Do not reveal whether an email is registered through visibly different recovery-request responses. Never log or return the code. Do not consider recovery complete until the user can securely set a new password and the recovery grant/challenge is invalidated appropriately.
+
+### 5.3 Implemented session routes
+
+`POST /api/v1/auth/login` accepts only `Content-Type: application/json`:
+
+```json
+{ "email": "you@example.com", "password": "...", "remember_me": false, "client_type": "web" }
+```
+
+`remember_me` and `client_type` are optional. The response is the same for every client, with one credential field that depends on the transport:
+
+```json
+{
+  "user": { "id": "...", "name": "...", "email": "you@example.com", "role": "master" },
+  "must_change_password": false,
+  "session": { "expires_at": "2026-11-09T10:53:40.597Z" },
+  "csrf_token": "..."
+}
+```
+
+- `web` sets the HttpOnly cookie `smartsafe_session` and returns `csrf_token`. The body never carries the session token.
+- `android` and `ios` return `token` instead of `csrf_token` and set no cookie.
+- `GET /api/v1/auth/me` returns the same shape. It includes `csrf_token` for cookie sessions and never returns `token`.
+- `POST /api/v1/auth/logout` returns `204`. Cookie sessions must send `X-CSRF-Token`.
+- These responses use `Cache-Control: no-store`.
+- `Authorization` takes priority over the cookie. A malformed `Authorization` header returns `401` and does not fall back to the cookie.
+
+| Status | `error.code` | Meaning |
+|---|---|---|
+| `400` | `invalid_body` | Body is not valid JSON |
+| `401` | `invalid_credentials` | Wrong password, unknown email, deactivated account, or expired temporary password |
+| `401` | `unauthenticated` | Credential is missing, invalid, expired, or revoked |
+| `403` | `csrf_failed` | Cookie request without a valid CSRF token |
+| `403` | `password_change_required` | The session must replace its temporary password first |
+| `415` | `unsupported_media_type` | Login body was not sent as `application/json` |
+| `422` | `validation_failed` | A field is missing or out of bounds |
+| `429` | `rate_limited` | Too many login attempts; `Retry-After` gives the wait in seconds |
 
 ## 6. Master/member account management (CONFIRMED REQUIREMENTS; ROUTES PROPOSED)
 

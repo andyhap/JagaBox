@@ -2,7 +2,7 @@
 
 SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button access, door, movement, and temperature/humidity sensing, local alarm outputs, and a separate ESP32-CAM for photo evidence. This repository holds the web dashboard, the backend API, and the project's design documentation.
 
-> **Status:** frontend design preview. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Login, and Forgot Password screens exist, with dark and light themes. Settings / Notifications and Device Connection remain under design revision. PostgreSQL with Prisma and hybrid Web/Mobile authentication are selected, but database migrations, authentication, account management, device communication, notifications, and evidence storage are not implemented. Sensor values, events, evidence, and accounts shown in the UI are illustrative placeholders, not live data.
+> **Status:** frontend design preview. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Login, and Forgot Password screens exist, with dark and light themes. Settings / Notifications and Device Connection remain under design revision. The API has login, logout, session checks, and the first-login gate, but the web client is not connected to them yet. Profile and account management endpoints, password recovery, device communication, notifications, and evidence storage are not implemented. Sensor values, events, evidence, and accounts shown in the UI are illustrative placeholders, not live data.
 
 ## Stack
 
@@ -12,7 +12,7 @@ SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button acce
 | Backend/API | Bun + Elysia | `api/` (Bun workspace) |
 | Firmware | ESP32 / ESP32-CAM | planned, not created yet |
 
-Database: PostgreSQL with Prisma (the `users` and `sessions` migration exists; login is not implemented). Web authentication: HttpOnly Cookie; React Native CLI mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Device transport is not decided yet. See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
+Database: PostgreSQL with Prisma (`users` and `sessions` tables). Web authentication: HttpOnly Cookie; React Native CLI mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Device transport is not decided yet. See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
 
 ## Requirements
 
@@ -67,7 +67,20 @@ bun run typecheck          # type-check the API
 bun run test               # run API unit tests
 ```
 
-Only the local smoke-test routes `GET /` and `GET /health` exist today. Routes in [`docs/system-design/api-contracts.md`](./docs/system-design/api-contracts.md) are proposals until implemented.
+The auth tests need a real database and are skipped without one. Point `TEST_DATABASE_URL` at a migrated database whose name ends in `_test`. **Its rows are deleted on every run**, so never use the dev or production database:
+
+```powershell
+# Once, as a PostgreSQL role that can create databases:
+& "C:\Program Files\PostgreSQL\18\bin\createdb.exe" -U smartsafe_dev -h localhost smartsafe_test
+
+# From api/, with your own password in the URL:
+$env:TEST_DATABASE_URL = "postgresql://smartsafe_dev:change-me@localhost:5432/smartsafe_test"
+$env:DATABASE_URL = $env:TEST_DATABASE_URL; bun run db:migrate:deploy
+bun run test
+Remove-Item Env:DATABASE_URL, Env:TEST_DATABASE_URL
+```
+
+Implemented routes are listed in section 2.1 of [`docs/system-design/api-contracts.md`](./docs/system-design/api-contracts.md). Other routes there are proposals until implemented.
 
 ## Configuration and secrets
 

@@ -82,6 +82,26 @@ The login response must differ by client transport only where necessary: web set
 
 Logout must revoke the current session in PostgreSQL. A client-only logout is insufficient. The web client also expires/clears its cookie; mobile deletes its secure-storage token.
 
+### 4.1 Implemented token and login protection
+
+These routes are implemented in `api/src/routes/auth.ts`. The response contract is in `api-contracts.md` section 5.3.
+
+- **Session token:** 32 random bytes, encoded as base64url. The database stores its SHA-256 digest, which is sufficient because the input is high-entropy random data.
+- **CSRF token:** HMAC-SHA256 keyed by the raw session token, over a fixed label. It needs no storage, and a leaked `sessions` table reveals no CSRF token.
+- **Login content type:** only `application/json` is accepted, because a cross-site page cannot send it without a preflight. This blocks login CSRF.
+- **Timing:** when the account does not exist, the password is verified against a decoy hash so response time does not reveal registered emails.
+- **Temporary password:** a `must_change_password` account without an unexpired `temp_password_expires_at` fails with the generic login error.
+
+| Login rate limit | Value |
+|---|---|
+| Same email from the same IP | 5 attempts per 15 minutes |
+| Same IP across all emails | 20 attempts per 15 minutes |
+| Successful login | Returns its attempt to both counters |
+
+Attempts count whether or not the email is registered, so a `429` does not reveal account existence. The limit pairs email with IP so that someone else cannot lock an account from another network. The trade-off is that a guessing attack spread across many IPs is limited only by the per-IP counter and the 12-character password minimum.
+
+Counters live in the API process, which fits the single process on the VPS, and a restart clears them. Behind the reverse proxy, set `TRUSTED_PROXY_IP_HEADER` to the header that the proxy overwrites. Otherwise every client shares the proxy's address and one bucket.
+
 ## 5. Password handling
 
 - Hash passwords using Argon2id with a maintained implementation and reviewed parameters. `Bun.password` is the planned implementation because the API runs on Bun.

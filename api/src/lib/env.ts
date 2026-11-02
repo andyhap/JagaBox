@@ -2,6 +2,8 @@ export type Env = {
   databaseUrl: string
   host: string
   port: number
+  secureCookies: boolean
+  trustedProxyIpHeader?: string
 }
 
 // Messages never include the values, because the database URL holds a password.
@@ -15,5 +17,14 @@ export function readEnv(source: Record<string, string | undefined> = process.env
     throw new Error('PORT must be a whole number from 1 to 65535.')
   }
 
-  return { databaseUrl, host: source.HOST?.trim() || '127.0.0.1', port }
+  const trustedProxyIpHeader = source.TRUSTED_PROXY_IP_HEADER?.trim() || undefined
+
+  return {
+    databaseUrl,
+    host: source.HOST?.trim() || '127.0.0.1',
+    port,
+    // Only an explicit development setting turns this off, so a forgotten value stays safe.
+    secureCookies: source.NODE_ENV !== 'development',
+    ...(trustedProxyIpHeader && { trustedProxyIpHeader }),
+  }
 }

@@ -1,7 +1,7 @@
 # Checklist Proyek — SmartSafe (JagaBox)
 
 Status pekerjaan, perbaikan, hal yang perlu diverifikasi, dan keputusan yang masih menunggu persetujuan tim.
-Terakhir diperbarui: **1 Nov 2026** · status untuk branch `main`. Riwayat commit ada di `git log`.
+Terakhir diperbarui: **2 Nov 2026** · status untuk branch `main`. Riwayat commit ada di `git log`.
 
 **Legenda**
 
@@ -29,7 +29,7 @@ Terakhir diperbarui: **1 Nov 2026** · status untuk branch `main`. Riwayat commi
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
 | Frontend | 5 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile) + UI Login & Forgot Password + navigasi + animasi + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode, halaman Login, Forgot Password, dan Settings | Login, Settings, & pemulihan password ke backend, overlay password baru, koneksi ke API nyata |
-| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master | Input password tersembunyi `master:create` di terminal, migration di database dev | **Semua fitur** — login, session, profil, dan kelola akun belum ada |
+| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara | Header IP dari reverse proxy di VPS | Profil, ganti password, kelola akun, pemulihan password, dan koneksi web ke API |
 | Tim | Keputusan akun, session, dan hosting (1 Nov 2026) | — | Pemulihan password + keputusan P0/P1 lainnya |
 
 > ⚠️ Semua data di UI adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat atau API.
@@ -224,23 +224,26 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 ### 3.1 Selesai
 
 - [x] Scaffold API: `GET /` dan `GET /health` (`api/src/app.ts`) — hanya smoke test, bukan kontrak produksi.
+- [x] `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, dan `GET /api/v1/auth/me` (`api/src/routes/auth.ts`). Web belum memanggilnya.
 
 ### 3.2 Perlu verifikasi 🔍
 
 - [x] API berjalan dan `GET /health` merespons `200` (uji singkat agent di port lain, 2 Nov 2026).
-- [ ] 🔍 Input password tersembunyi `master:create` di terminal sungguhan. Agent hanya menguji input lewat pipe.
-- [ ] 🔍 Migration di database dev pemilik proyek. Agent mengujinya di cluster PostgreSQL 18 sementara.
+- [x] Migration di database dev pemilik proyek (`prisma migrate status`: up to date, 2 Nov 2026).
+- [x] `master:create` dijalankan pemilik proyek di database dev (dilaporkan pemilik proyek, 2 Nov 2026).
+- [x] Login, cookie, CSRF, logout, dan rate limit lewat HTTP sungguhan (agent, database sementara, 2 Nov 2026).
+- [ ] 🔍 Atribut `Secure` lewat HTTPS dan `TRUSTED_PROXY_IP_HEADER` di balik reverse proxy VPS.
 
 ### 3.3 Belum dikerjakan — persiapan teknis
 
 - [x] Pasang PostgreSQL 18 lokal di laptop.
-- [ ] Buat database dev dan `api/.env` (dikerjakan pemilik proyek).
+- [x] Buat database dev dan `api/.env` (dikerjakan pemilik proyek).
 - [x] `tsconfig` untuk `api/` dan setup `bun test`.
 - [x] Konfigurasi env dengan validasi (server menolak jalan jika `DATABASE_URL` tidak ada) + `.env.example` berisi placeholder.
 - [x] Bentuk error yang aman dan konsisten, tanpa mengulang nilai input.
 - [x] Proxy `/api` di Vite dev server agar web dan API tetap satu origin.
 - [x] Batas ukuran request (1 MB).
-- [ ] Rate limit (terutama login).
+- [x] Rate limit login: 5 percobaan per 15 menit untuk email + IP yang sama, 20 per 15 menit per IP. Rate limit recovery menyusul bersama endpoint-nya.
 
 ### 3.3.1 Account implementation scope — requirements confirmed
 
@@ -248,9 +251,11 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 - [x] `users` and `sessions` schema with constraints/indexes reviewed, including partial unique indexes for active email and the single Master.
 - [x] One-time protected CLI command to create the single Master (`bun run master:create`).
 - [ ] Samakan batas web dengan backend: nama maksimal 100 karakter, password maksimal 128 karakter.
-- [ ] Hybrid login: HttpOnly Cookie for Web; Bearer opaque token for React Native CLI.
-- [ ] Store only token hashes; mobile token uses Android Keystore/iOS Keychain-backed secure storage.
-- [ ] Server-side session validation, expiry/revocation, logout, and CSRF protection for cookie-authenticated state-changing requests.
+- [x] Hybrid login: HttpOnly Cookie for Web; Bearer opaque token for React Native CLI.
+- [x] Store only token hashes on the server.
+- [ ] Mobile token uses Android Keystore/iOS Keychain-backed secure storage (saat aplikasi mobile dibuat).
+- [x] Server-side session validation, expiry/revocation, logout, and CSRF protection for cookie-authenticated state-changing requests.
+- [x] First-login gate: sesi dengan `must_change_password` hanya bisa memakai `/auth/me` dan logout. `change-password` menyusul bersama endpoint profil.
 - [ ] Master-only account listing and Member creation.
 - [ ] Server-generated temporary Member password shown once, 24-hour expiry, and mandatory first-login password change.
 - [ ] Member read-only authorization enforced by backend.
@@ -262,8 +267,8 @@ Stack: Bun + Elysia di `api/` (Bun workspace).
 
 | Fitur | Endpoint usulan (PROPOSAL) | Terblokir oleh |
 |---|---|---|
-| Auth | `POST /api/v1/auth/login`, `logout`, `GET /me` | Database dev dan `api/.env` |
-| Kelola akun master/member | `GET`/`POST /api/v1/accounts`, `DELETE /api/v1/accounts/{id}` | Auth |
+| Profil dan ganti password | `GET`/`PATCH /api/v1/profile`, `POST /api/v1/profile/change-password` | Tidak ada, siap dikerjakan |
+| Kelola akun master/member | `GET`/`POST /api/v1/accounts`, `DELETE /api/v1/accounts/{id}` | Tidak ada, siap dikerjakan |
 | Pemulihan password | `request-code`, `verify-code`, `reset` | Auth dan `RESEND_API_KEY` di server |
 | Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Database, katalog event |
 | Ingest perangkat | `/api/v1/device/telemetry`, `events`, `evidence` | Protokol & autentikasi perangkat |
@@ -352,7 +357,7 @@ cd api
 bun run db:generate        # buat Prisma client setelah clone atau ganti schema
 bun run db:migrate:deploy  # terapkan migration
 bun run typecheck          # type-check API
-bun run test               # unit test API
+bun run test               # unit test API; test auth butuh TEST_DATABASE_URL (lihat README)
 bun run dev                # API di http://localhost:3000
 ```
 
