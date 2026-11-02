@@ -8,6 +8,7 @@ import { MailDeliveryError } from '../lib/mailer'
 import { hashPassword, verifyPassword } from '../lib/password'
 import { SESSION_COOKIE } from '../lib/session-guard'
 import { authRoutes } from './auth'
+import { profileRoutes } from './profile'
 import { recoveryRoutes, runDetached } from './recovery'
 import type { BackgroundTask } from './recovery'
 
@@ -34,6 +35,7 @@ describe.skipIf(!usableDatabase)('password recovery routes', () => {
   const buildApp = (runInBackground: (task: BackgroundTask) => void = collectTask) =>
     createApp()
       .use(authRoutes({ db, secureCookies: true }))
+      .use(profileRoutes({ db }))
       .use(
         recoveryRoutes({
           db,
@@ -372,6 +374,44 @@ describe.skipIf(!usableDatabase)('password recovery routes', () => {
       expect((await errorOf(short)).fields?.new_password).toBeString()
       expect((await errorOf(mismatch)).fields?.confirm_password).toBeString()
       expect((await reset(grant)).status).toBe(204)
+    })
+  })
+
+  describe('after a normal password change', () => {
+    const changePassword = async () => {
+      const login = await post('/login', { email, password: oldPassword })
+      const { csrf_token } = (await login.json()) as { csrf_token: string }
+      const cookie = login.headers.getSetCookie().find((value) => value.startsWith(`${SESSION_COOKIE}=`)) ?? ''
+
+      return app.handle(
+        new Request('http://localhost/api/v1/profile/change-password', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie: cookie.split(';')[0] ?? '', 'x-csrf-token': csrf_token },
+          body: JSON.stringify({
+            current_password: oldPassword,
+            new_password: newPassword,
+            confirm_password: newPassword,
+          }),
+        }),
+      )
+    }
+
+    test('a code issued before the change stops working', async () => {
+      await createUser()
+      await requestCode()
+      const code = latestCode()
+
+      expect((await changePassword()).status).toBe(204)
+      expect((await verify(code)).status).toBe(422)
+    })
+
+    test('a grant issued before the change stops working', async () => {
+      await createUser()
+      const grant = await grantFor()
+
+      expect((await changePassword()).status).toBe(204)
+      expect((await reset(grant, 'another long passphrase')).status).toBe(422)
+      expect((await post('/login', { email, password: newPassword })).status).toBe(200)
     })
   })
 

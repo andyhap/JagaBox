@@ -123,7 +123,7 @@ These operations support the accepted Settings / Profile (Account) handoff.
 |---|---|---|---|
 | `GET` | `/api/v1/profile` | Read the authenticated user's own profile for the Settings form | Return only safe profile fields; derive user identity from the validated session |
 | `PATCH` | `/api/v1/profile` | Update the authenticated user's name | Master only; validate name; email is read-only until a verification flow exists; never accept user ID/role as authority from the client |
-| `POST` | `/api/v1/profile/change-password` | Change the authenticated user's password | Master and Member; require current or temporary password, validate new password (12 to 128 characters) and confirmation, hash with Argon2id; revoke all other sessions of that user and keep the current one |
+| `POST` | `/api/v1/profile/change-password` | Change the authenticated user's password | Master and Member; require current or temporary password, validate new password (12 to 128 characters) and confirmation, hash with Argon2id; revoke all other sessions of that user and keep the current one; cancel any open recovery code or grant |
 
 `GET` and `PATCH /api/v1/profile` return `{ id, name, email, role }`. `PATCH` takes `{ name }` and ignores any other field.
 

@@ -52,7 +52,7 @@ The names below are conceptual labels. They are not mandatory SQL table names. C
 
 Purpose: application identity and authorization data.
 
-A deactivated account keeps its row, and nothing removes it on a schedule. Reusing its email creates a new row with a new ID.
+A deactivated account keeps its row, and the scheduled cleanup never touches `users`. Reusing its email creates a new row with a new ID.
 
 Fields:
 
@@ -83,7 +83,7 @@ Rules:
 
 Purpose: server-side session authority shared by Web and Mobile clients.
 
-Expired and revoked rows stay in the table and can no longer be used. Their periodic cleanup is a pending task in `CHECKLIST.md`.
+The API removes a session 30 days after it expires or is revoked, at startup and every 6 hours (`apps/api/src/services/cleanup.ts`). Until then the row can no longer be used.
 
 Fields:
 
@@ -138,7 +138,7 @@ Fields:
 - `attempt_count`, `expires_at`, `verified_at`, `used_at`, `created_at`.
 - `grant_hash` (unique) and `grant_expires_at` — SHA-256 digest of the one-time recovery grant, set after the code is verified.
 
-Confirmed: the code lasts 10 minutes, allows 5 attempts, and has a 60-second resend cooldown. Requests are limited to 5 per hour, per email and per IP. This limit also covers unregistered emails, so it lives in the API process rather than this table. The grant lasts 10 minutes. A new code sets `used_at` on earlier challenges, and a successful reset sets it on the challenge and revokes all sessions of that user. Do not assume a verified code alone means the password is changed.
+Confirmed: the code lasts 10 minutes, allows 5 attempts, and has a 60-second resend cooldown. Requests are limited to 5 per hour, per email and per IP. This limit also covers unregistered emails, so it lives in the API process rather than this table. The grant lasts 10 minutes. A new code sets `used_at` on earlier challenges, a normal password change sets it on every open challenge of that user, and a successful reset sets it on the challenge and revokes all sessions of that user. Challenges are deleted one day after creation by the same cleanup as sessions. Do not assume a verified code alone means the password is changed.
 
 ### 2.3 `Device`
 

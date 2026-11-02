@@ -50,5 +50,7 @@ export async function changePassword(
       where: { userId, id: { not: sessionId }, revokedAt: null },
       data: { revokedAt: now },
     }),
+    // A code or grant issued for the old password must not replace the new one.
+    db.passwordRecoveryChallenge.updateMany({ where: { userId, usedAt: null }, data: { usedAt: now } }),
   ])
 }

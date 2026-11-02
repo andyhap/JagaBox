@@ -187,7 +187,7 @@ Implemented in `apps/api/src/routes/recovery.ts` and `apps/api/src/services/reco
 - **Attempt counting:** the attempt is counted atomically in the database, so parallel guesses cannot exceed the limit.
 - **Delivery failure:** the response does not change. The API logs only the Resend status, never the address or code.
 - **Startup:** the API refuses to start without `RESEND_API_KEY`. The `master:create` command does not need it.
-- **Known limit:** a normal password change does not cancel a recovery code or grant that is still valid. It expires on its own within 10 minutes.
+- **Password change:** a normal password change cancels any recovery code or grant that is still valid.
 
 ## 8. Required security behavior
 

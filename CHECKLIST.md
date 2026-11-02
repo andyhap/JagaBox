@@ -238,7 +238,7 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] `GET`/`PATCH /api/v1/profile` dan `POST /api/v1/profile/change-password` (`apps/api/src/routes/profile.ts`).
 - [x] `GET`/`POST /api/v1/accounts` dan `DELETE /api/v1/accounts/{id}` (`apps/api/src/routes/accounts.ts`).
 - [x] `request-code`, `verify-code`, dan `reset` di `/api/v1/auth/password-recovery` (`apps/api/src/routes/recovery.ts`), tabel `password_recovery_challenges`, pengiriman lewat Resend.
-- [x] `bun test` di `apps/api/` — 114 tes lulus dengan database tes; tanpa `TEST_DATABASE_URL` hanya tes non-database yang berjalan.
+- [x] `bun test` di `apps/api/` — 120 tes lulus dengan database tes; tanpa `TEST_DATABASE_URL` hanya tes non-database yang berjalan.
 
 ### 3.2 Perlu verifikasi 🔍
 
@@ -258,9 +258,9 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] Bentuk error yang aman dan konsisten, tanpa mengulang nilai input.
 - [x] Proxy `/api` di Vite dev server agar web dan API tetap satu origin.
 - [x] Batas ukuran request (1 MB). Ditolak langsung oleh Bun, tanpa format error JSON; samakan batasnya di reverse proxy VPS.
-- [ ] Pembersihan berkala baris `sessions` dan `password_recovery_challenges` yang sudah kedaluwarsa. Saat ini baris lama tetap tersimpan, tetapi tidak bisa dipakai.
+- [x] Pembersihan berkala saat API menyala dan tiap 6 jam: session 30 hari setelah kedaluwarsa atau dicabut, kode recovery 1 hari setelah dibuat. Akun tidak pernah ikut dihapus.
 - [x] Rate limit: login 5 percobaan per 15 menit per email + IP dan 20 per IP; ganti password 5 per 15 menit per pengguna; recovery 5 permintaan per jam per email dan per IP, jeda kirim ulang 60 detik, verifikasi 20 per 15 menit per IP.
-- [ ] Ganti password biasa membatalkan kode atau grant recovery yang masih berlaku. Saat ini keduanya kedaluwarsa sendiri dalam 10 menit.
+- [x] Ganti password biasa membatalkan kode atau grant recovery yang masih berlaku.
 
 ### 3.3.1 Account implementation scope — requirements confirmed
 
