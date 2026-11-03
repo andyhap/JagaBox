@@ -253,6 +253,8 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 
 - [x] Pasang PostgreSQL 18 lokal di laptop.
 - [x] Buat database dev dan `apps/api/.env` (dikerjakan pemilik proyek).
+- [x] Pola tiga role (owner, migrate, app) untuk `jagabox_dev` didokumentasikan di `database.md` bagian 1.3. Diuji agent di cluster PostgreSQL 18 sementara (4 Nov 2026): migrasi sebagai role migrate, tabel dimiliki owner, role app tanpa `CREATE`, `migrate dev` lewat `SHADOW_DATABASE_URL`, dan 120 tes API lolos sebagai role app.
+- [ ] 🔍 Arahkan `apps/api/.env` lokal ke `jagabox_dev` dengan role baru (pemilik proyek), lalu jalankan migrasi.
 - [x] `tsconfig` untuk `apps/api/` dan setup `bun test`.
 - [x] Konfigurasi env dengan validasi (server menolak jalan jika `DATABASE_URL` atau `RESEND_API_KEY` tidak ada) + `.env.example` berisi placeholder.
 - [x] Bentuk error yang aman dan konsisten, tanpa mengulang nilai input.

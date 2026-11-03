@@ -57,13 +57,13 @@ Client-side routes need a production fallback to `index.html`. This is not confi
 
 ### API
 
-From the root, `bun run dev:api` starts the API and `bun run test:api` runs its tests. The API needs PostgreSQL and `apps/api/.env`; copy `apps/api/.env.example` and replace its placeholders, including `RESEND_API_KEY`, which the API requires to start. The running API connects with `DATABASE_URL`, and Prisma CLI commands such as migrations connect with `MIGRATION_DATABASE_URL`. Percent-encode special characters in a password, such as `@` as `%40` and `$` as `%24`; Bun cuts a raw `$` out of `.env` values. Run from `apps/api/`:
+From the root, `bun run dev:api` starts the API and `bun run test:api` runs its tests. The API needs PostgreSQL and `apps/api/.env`; copy `apps/api/.env.example` and replace its placeholders, including `RESEND_API_KEY`, which the API requires to start. The running API connects with `DATABASE_URL` as a restricted application role, and Prisma CLI commands such as migrations connect with `MIGRATION_DATABASE_URL` as a separate migration role. Section 1.3 of [`docs/system-design/database.md`](./docs/system-design/database.md#13-local-development-setup) creates the local database and both roles. Percent-encode special characters in a password, such as `@` as `%40` and `$` as `%24`; Bun cuts a raw `$` out of `.env` values. Run from `apps/api/`:
 
 ```sh
 cd apps/api
 bun run db:generate        # generate the Prisma client after cloning or changing the schema
 bun run db:migrate:deploy  # apply migrations
-bun run db:migrate:dev     # create a new migration during development
+bun run db:migrate:dev     # create a new migration; needs SHADOW_DATABASE_URL
 bun run master:create --name "Full Name" --email you@example.com  # one-time: create the Master
 bun run dev                # start the API with watch mode on http://localhost:3000
 bun run start              # start the API without watch mode
@@ -75,12 +75,11 @@ bun run test               # run API unit tests
 The auth, recovery, profile, and account tests need a real database and are skipped without one. Point `TEST_DATABASE_URL` at a migrated database whose name ends in `_test`. **Its rows are deleted on every run**, so never use the dev or production database:
 
 ```powershell
-# Once, as a PostgreSQL role that can create databases:
-& "C:\Program Files\PostgreSQL\18\bin\createdb.exe" -U smartsafe_dev -h localhost smartsafe_test
-
-# From apps/api/, with your own password in the URL:
-$env:TEST_DATABASE_URL = "postgresql://smartsafe_dev:change-me@localhost:5432/smartsafe_test"
-$env:MIGRATION_DATABASE_URL = $env:TEST_DATABASE_URL; bun run db:migrate:deploy
+# Once: create jagabox_test with the same roles as jagabox_dev (database.md, section 1.3).
+# From apps/api/, with your own percent-encoded passwords. Single quotes keep PowerShell from reading $.
+$env:MIGRATION_DATABASE_URL = 'postgresql://jagabox_dev_migrate:change-me@localhost:5432/jagabox_test'
+$env:TEST_DATABASE_URL = 'postgresql://jagabox_dev_app:change-me@localhost:5432/jagabox_test'
+bun run db:migrate:deploy
 bun run test
 Remove-Item Env:MIGRATION_DATABASE_URL, Env:TEST_DATABASE_URL
 ```

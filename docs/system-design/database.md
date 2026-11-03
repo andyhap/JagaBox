@@ -1,6 +1,6 @@
 # SmartSafe Database Design
 
-**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The migrations in `apps/api/prisma/migrations/` create `users`, `sessions`, and `password_recovery_challenges`, including the partial unique indexes for active email and the single Master. They have been applied to the development database, not to production. Sections 2.1, 2.1.1, and 2.2 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version, backups, and non-account IoT data-retention details remain to be finalized.
+**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The migrations in `apps/api/prisma/migrations/` create `users`, `sessions`, and `password_recovery_challenges`, including the partial unique indexes for active email and the single Master. They have been applied to the development and staging databases, not to production. Sections 2.1, 2.1.1, and 2.2 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version, backups, and non-account IoT data-retention details remain to be finalized.
 
 Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow.md`](./data-flow.md) for lifecycle context. API operations live in [`api-contracts.md`](./api-contracts.md).
 
@@ -43,6 +43,78 @@ Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow
 - Device heartbeat retention and sensor sampling/retention schedules.
 
 Migrations for non-account entities wait until their schema is agreed.
+
+### 1.1 Database roles
+
+Every environment uses three PostgreSQL roles, so the running API can never change the schema:
+
+| Role (development name) | Login | Purpose | Used through |
+|---|---|---|---|
+| `jagabox_dev_owner` | No | Owns the database and every table, type, and sequence | Nobody logs in as this role |
+| `jagabox_dev_migrate` | Yes, `NOINHERIT` | Member of the owner role with `INHERIT FALSE, SET TRUE`. A per-database setting switches it to the owner role on connect, so objects that migrations create belong to the owner | `MIGRATION_DATABASE_URL`, read only by the Prisma CLI (`apps/api/prisma.config.ts`) |
+| `jagabox_dev_app` | Yes | `USAGE` on schema `public`; `SELECT, INSERT, UPDATE, DELETE` on tables; `USAGE, SELECT, UPDATE` on sequences; no `CREATE`. Default privileges grant this on objects the owner creates later | `DATABASE_URL`, read by the API and `master:create` |
+
+Never put the migration credential in `DATABASE_URL`. The application role needs no DDL privilege, and the migrations never grant one.
+
+### 1.2 Environments
+
+| Environment | Where | Database | Migration command |
+|---|---|---|---|
+| Development | Each developer's PostgreSQL 18 | `jagabox_dev`, plus the empty `jagabox_dev_shadow` | `bun run db:migrate:dev` to create migrations; `bun run db:migrate:deploy` to apply them |
+| Tests | Each developer's PostgreSQL, and a throwaway database in CI | A name ending in `_test`, such as `jagabox_test`. Its rows are deleted on every run | `bun run db:migrate:deploy` |
+| Staging | PostgreSQL container on the VPS, reached through Tailscale | `jagabox_staging`, runtime role `jagabox_staging_app`, with its own migration role | `bun run db:migrate:deploy` only |
+| Production | Not set up | Not decided | `bun run db:migrate:deploy` only |
+
+Each environment has its own roles and passwords. Staging and production credentials live only on the machines that need them, never in the repository.
+
+### 1.3 Local development setup
+
+1. Open `psql` as a PostgreSQL superuser, for example `psql -U postgres -h localhost`, and run:
+
+   ```sql
+   CREATE ROLE jagabox_dev_owner NOLOGIN;
+   CREATE ROLE jagabox_dev_migrate LOGIN NOINHERIT;
+   CREATE ROLE jagabox_dev_app LOGIN;
+   GRANT jagabox_dev_owner TO jagabox_dev_migrate WITH INHERIT FALSE, SET TRUE;
+
+   -- \password asks for the password without writing it to the command history.
+   \password jagabox_dev_migrate
+   \password jagabox_dev_app
+
+   CREATE DATABASE jagabox_dev OWNER jagabox_dev_owner;
+   CREATE DATABASE jagabox_dev_shadow OWNER jagabox_dev_owner;
+   ALTER ROLE jagabox_dev_migrate IN DATABASE jagabox_dev SET role = 'jagabox_dev_owner';
+   ALTER ROLE jagabox_dev_migrate IN DATABASE jagabox_dev_shadow SET role = 'jagabox_dev_owner';
+
+   \connect jagabox_dev
+   GRANT USAGE ON SCHEMA public TO jagabox_dev_app;
+   ALTER DEFAULT PRIVILEGES FOR ROLE jagabox_dev_owner IN SCHEMA public
+     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO jagabox_dev_app;
+   ALTER DEFAULT PRIVILEGES FOR ROLE jagabox_dev_owner IN SCHEMA public
+     GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO jagabox_dev_app;
+   ```
+
+   The shadow database needs no grants, because only the migration role uses it. `WITH INHERIT FALSE, SET TRUE` needs PostgreSQL 16 or later.
+
+2. Copy `apps/api/.env.example` to `apps/api/.env` and replace each `change-me` with the matching password. Percent-encode special characters, for example `@` as `%40` and `$` as `%24`. Bun cuts a raw `$` out of `.env` values.
+
+3. From `apps/api/`:
+
+   ```sh
+   bun run db:generate        # generate the Prisma client
+   bun run db:migrate:deploy  # create the tables as the owner role
+   bun run master:create --name "Full Name" --email you@example.com
+   bun run dev                # the API connects as jagabox_dev_app
+   ```
+
+4. Optional check, in `psql` connected to `jagabox_dev`. Expect `owner | false`:
+
+   ```sql
+   SELECT (SELECT tableowner FROM pg_tables WHERE tablename = 'users') = 'jagabox_dev_owner' AS owner,
+          has_schema_privilege('jagabox_dev_app', 'public', 'CREATE') AS app_can_create;
+   ```
+
+For the API tests, create `jagabox_test` the same way as `jagabox_dev`: `CREATE DATABASE jagabox_test OWNER jagabox_dev_owner`, the same `ALTER ROLE ... IN DATABASE jagabox_test` setting, and the same grants after `\connect jagabox_test`. Then follow the test commands in the root `README.md`.
 
 ## 2. Conceptual entity model
 
