@@ -41,6 +41,8 @@ bun run test     # run frontend unit tests (bun test, *.test.ts under apps/web/s
 bun run preview  # preview the production build
 ```
 
+To develop the web against a shared API instead of a local one, copy `apps/web/.env.example` to `apps/web/.env.local` and set `API_PROXY_TARGET`. Use Chrome or Firefox for this, because Safari can refuse the `Secure` session cookie on local HTTP.
+
 | Route | Screen |
 |---|---|
 | `/` | Dashboard |
@@ -111,6 +113,15 @@ bun run start                  # keep this running with a process manager
 ```
 
 The reverse proxy serves `apps/web/dist/` with a fallback to `index.html` and forwards `/api` to the API process. The VPS is not configured yet.
+
+Staging is planned as Podman containers behind Traefik. Build the images from the repository root, because the lockfile lives there:
+
+```sh
+podman build -f apps/api/Containerfile -t jagabox-api .
+podman build -f apps/web/Containerfile -t jagabox-web .
+```
+
+The API image reads its settings from the environment and holds no secrets. Run migrations with the same image: `podman run --rm -e DATABASE_URL jagabox-api bun run db:migrate:deploy`. CI builds both images and checks them on every push to `main` or `staging`.
 
 The mobile app is not deployed to the VPS. It is built with EAS as an Android or iOS app, then installed on the phone, and it calls the API at `https://<domain>/api/v1`.
 

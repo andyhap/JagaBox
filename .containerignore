@@ -1,0 +1,14 @@
+# Keeps secrets and local files out of the image build context.
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+docs
+apps/api/src/generated
+
+# The mobile app is not deployed, but its package.json is part of the lockfile.
+apps/mobile/*
+!apps/mobile/package.json

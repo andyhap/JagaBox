@@ -12,10 +12,14 @@ JagaBox/
 ├── package.json                       # Workspace declaration, shared scripts, ESLint tooling
 ├── bun.lock                           # The only lockfile, shared by every workspace
 ├── eslint.config.js                   # ESLint config for web and API
+├── .containerignore                   # Keeps secrets and local files out of image builds
+├── .github/workflows/ci.yml           # Checks and image builds on GitHub Actions
 │
 ├── apps/
 │   ├── web/                           # Web dashboard: React + TypeScript + Vite
 │   │   ├── package.json               # Web dependencies and scripts
+│   │   ├── Containerfile              # Web image: build, then serve with nginx
+│   │   ├── nginx.conf                 # Static serving with the client-side route fallback
 │   │   ├── index.html                 # Vite HTML entry; applies the saved theme before first paint
 │   │   ├── vite.config.ts             # Vite configuration, including the /api dev proxy
 │   │   ├── tsconfig*.json             # TypeScript configs
@@ -37,6 +41,7 @@ JagaBox/
 │   │
 │   ├── api/                           # Backend: Bun + Elysia
 │   │   ├── package.json               # API dependencies and scripts
+│   │   ├── Containerfile              # API image
 │   │   ├── .env.example               # Placeholder environment values
 │   │   ├── prisma.config.ts           # Prisma CLI config
 │   │   ├── prisma/                    # schema.prisma and migrations (users, sessions, recovery)
@@ -91,4 +96,4 @@ One root `bun.lock` covers every workspace, so do not add a lockfile inside an a
 
 **Current:** Bun workspaces for web, API, and mobile, system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence as static previews with labeled demo data, Login, Forgot Password, and Settings / Profile connected to the API, session-based route protection, and light/dark themes.
 
-**Planned, not yet implemented:** Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile login and data screens, production SPA route fallback, notification delivery, evidence storage, firmware code, CI/CD, and verified VPS deployment. Settings Notifications and Device Connection designs remain under revision. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile login and data screens, production SPA route fallback, notification delivery, evidence storage, firmware code, automated deployment, and verified VPS deployment. Settings Notifications and Device Connection designs remain under revision. Empty planned folders need not be created until work begins.

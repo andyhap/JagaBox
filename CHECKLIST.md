@@ -347,6 +347,9 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [x] Lisensi MIT dengan pemegang hak cipta `JagaBoxDev`. `apps/mobile/LICENSE` tetap ada karena wajib untuk template Expo.
 - [ ] 🔍 `bun run dev:api` dari root gagal di terminal pemilik proyek, tetapi berhasil saat diuji agent lewat Bash. Menunggu pesan error.
 - [ ] Persetujuan anggota tim atas lisensi MIT sebelum repo dibuka.
+- [x] Proxy Vite bisa diarahkan ke API staging lewat `API_PROXY_TARGET` di `apps/web/.env.local`.
+- [ ] 🔍 Workflow CI dan `Containerfile` API serta web. Sudah disimulasikan di laptop tanpa Podman; pembuktian sebenarnya di GitHub Actions setelah push.
+- [ ] Staging di VPS: Podman, Traefik, dan Tailscale di Ubuntu 24.04. Tunggu detail shared network dan Traefik.
 - [ ] Jika dokumen akan ditarik saat rilis, tentukan dulu sebelum repo dibuka: dokumen yang sudah publik tetap ada di riwayat Git.
 - [x] `apps/mobile/` masuk Bun workspace; lockfile terpisah miliknya dihapus. Bundle Android lewat `expo export` dan `tsc` lolos di repo asli (agent, 2 Nov 2026).
 - [ ] 🔍 Expo dev server di HP, bundle iOS, dan build EAS di struktur workspace.

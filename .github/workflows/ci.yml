@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: smartsafe
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: smartsafe_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U smartsafe"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://smartsafe:ci-only-password@localhost:5432/smartsafe_test
+      TEST_DATABASE_URL: postgresql://smartsafe:ci-only-password@localhost:5432/smartsafe_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+
+      - run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Web tests
+        run: bun run test
+
+      - name: Web build
+        run: bun run build
+
+      - name: Prepare the database
+        working-directory: apps/api
+        run: |
+          bun run db:generate
+          bun run db:migrate:deploy
+
+      - name: API typecheck
+        working-directory: apps/api
+        run: bun run typecheck
+
+      - name: API tests
+        working-directory: apps/api
+        run: bun run test
+
+      - name: API build
+        working-directory: apps/api
+        run: bun run build
+
+      - name: Mobile typecheck
+        working-directory: apps/mobile
+        run: bunx tsc --noEmit
+
+  images:
+    runs-on: ubuntu-24.04
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: smartsafe
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: smartsafe_image
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U smartsafe"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://smartsafe:ci-only-password@127.0.0.1:5432/smartsafe_image
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the images
+        run: |
+          podman build -f apps/api/Containerfile -t jagabox-api .
+          podman build -f apps/web/Containerfile -t jagabox-web .
+
+      - name: Migrate from the API image
+        run: podman run --rm --network=host -e DATABASE_URL jagabox-api bun run db:migrate:deploy
+
+      - name: Check the API container
+        run: |
+          podman run -d --name api --network=host -e DATABASE_URL -e RESEND_API_KEY=ci-only-key jagabox-api
+          curl --retry 10 --retry-delay 1 --retry-connrefused --fail http://127.0.0.1:3000/health
+          status=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/v1/auth/me)
+          test "$status" = 401
+          podman stop api
+
+      - name: Check the web container
+        run: |
+          podman run -d --name web --network=host jagabox-web
+          curl --retry 10 --retry-delay 1 --retry-connrefused --fail http://127.0.0.1:8080/
+          curl --fail http://127.0.0.1:8080/settings | grep -q '<div id="root">'
+          podman stop web

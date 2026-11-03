@@ -1,0 +1,22 @@
+# Build from the repository root, because the lockfile lives there:
+#   podman build -f apps/web/Containerfile -t jagabox-web .
+FROM docker.io/oven/bun:1.4.3-slim AS build
+
+WORKDIR /app
+
+# Every workspace manifest is needed to satisfy the frozen lockfile.
+COPY package.json bun.lock ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY apps/mobile/package.json apps/mobile/
+RUN bun install --frozen-lockfile --filter '@jagabox/web'
+
+COPY apps/web apps/web
+RUN bun run build
+
+FROM docker.io/nginxinc/nginx-unprivileged:1.30-alpine
+
+COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/apps/web/dist /usr/share/nginx/html
+
+EXPOSE 8080
