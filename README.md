@@ -57,7 +57,7 @@ Client-side routes need a production fallback to `index.html`. This is not confi
 
 ### API
 
-From the root, `bun run dev:api` starts the API and `bun run test:api` runs its tests. The API needs PostgreSQL and `apps/api/.env`; copy `apps/api/.env.example` and replace its placeholders, including `RESEND_API_KEY`, which the API requires to start. Run from `apps/api/`:
+From the root, `bun run dev:api` starts the API and `bun run test:api` runs its tests. The API needs PostgreSQL and `apps/api/.env`; copy `apps/api/.env.example` and replace its placeholders, including `RESEND_API_KEY`, which the API requires to start. The running API connects with `DATABASE_URL`, and Prisma CLI commands such as migrations connect with `MIGRATION_DATABASE_URL`. Percent-encode special characters in a password, such as `@` as `%40` and `$` as `%24`; Bun cuts a raw `$` out of `.env` values. Run from `apps/api/`:
 
 ```sh
 cd apps/api
@@ -80,9 +80,9 @@ The auth, recovery, profile, and account tests need a real database and are skip
 
 # From apps/api/, with your own password in the URL:
 $env:TEST_DATABASE_URL = "postgresql://smartsafe_dev:change-me@localhost:5432/smartsafe_test"
-$env:DATABASE_URL = $env:TEST_DATABASE_URL; bun run db:migrate:deploy
+$env:MIGRATION_DATABASE_URL = $env:TEST_DATABASE_URL; bun run db:migrate:deploy
 bun run test
-Remove-Item Env:DATABASE_URL, Env:TEST_DATABASE_URL
+Remove-Item Env:MIGRATION_DATABASE_URL, Env:TEST_DATABASE_URL
 ```
 
 Implemented routes are listed in section 2.1 of [`docs/system-design/api-contracts.md`](./docs/system-design/api-contracts.md). Other routes there are proposals until implemented.
@@ -108,20 +108,13 @@ bun install --frozen-lockfile --filter '@jagabox/web' --filter '@jagabox/api'
 bun run build                  # build the web to apps/web/dist/
 cd apps/api
 bun run db:generate
-bun run db:migrate:deploy
-bun run start                  # keep this running with a process manager
+bun run db:migrate:deploy      # connects with MIGRATION_DATABASE_URL
+bun run start                  # connects with DATABASE_URL; keep it running with a process manager
 ```
 
-The reverse proxy serves `apps/web/dist/` with a fallback to `index.html` and forwards `/api` to the API process. The VPS is not configured yet.
+The reverse proxy serves `apps/web/dist/` with a fallback to `index.html` and forwards `/api` to the API process. The VPS is not configured yet. Staging is planned as rootless Podman behind Traefik; its container files will be added once the VPS layout is settled.
 
-Staging is planned as Podman containers behind Traefik. Build the images from the repository root, because the lockfile lives there:
-
-```sh
-podman build -f apps/api/Containerfile -t jagabox-api .
-podman build -f apps/web/Containerfile -t jagabox-web .
-```
-
-The API image reads its settings from the environment and holds no secrets. Run migrations with the same image: `podman run --rm -e DATABASE_URL jagabox-api bun run db:migrate:deploy`. CI builds both images and checks them on every push to `main` or `staging`.
+CI runs lint, tests, builds, and migrations against a throwaway PostgreSQL on every push to `main` or `staging` and on pull requests.
 
 The mobile app is not deployed to the VPS. It is built with EAS as an Android or iOS app, then installed on the phone, and it calls the API at `https://<domain>/api/v1`.
 

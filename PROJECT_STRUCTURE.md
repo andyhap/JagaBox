@@ -12,14 +12,11 @@ JagaBox/
 ├── package.json                       # Workspace declaration, shared scripts, ESLint tooling
 ├── bun.lock                           # The only lockfile, shared by every workspace
 ├── eslint.config.js                   # ESLint config for web and API
-├── .containerignore                   # Keeps secrets and local files out of image builds
-├── .github/workflows/ci.yml           # Checks and image builds on GitHub Actions
+├── .github/workflows/ci.yml           # Lint, tests, builds, and migrations on GitHub Actions
 │
 ├── apps/
 │   ├── web/                           # Web dashboard: React + TypeScript + Vite
 │   │   ├── package.json               # Web dependencies and scripts
-│   │   ├── Containerfile              # Web image: build, then serve with nginx
-│   │   ├── nginx.conf                 # Static serving with the client-side route fallback
 │   │   ├── index.html                 # Vite HTML entry; applies the saved theme before first paint
 │   │   ├── vite.config.ts             # Vite configuration, including the /api dev proxy
 │   │   ├── tsconfig*.json             # TypeScript configs
@@ -41,9 +38,8 @@ JagaBox/
 │   │
 │   ├── api/                           # Backend: Bun + Elysia
 │   │   ├── package.json               # API dependencies and scripts
-│   │   ├── Containerfile              # API image
 │   │   ├── .env.example               # Placeholder environment values
-│   │   ├── prisma.config.ts           # Prisma CLI config
+│   │   ├── prisma.config.ts           # Prisma CLI config; connects with MIGRATION_DATABASE_URL
 │   │   ├── prisma/                    # schema.prisma and migrations (users, sessions, recovery)
 │   │   ├── scripts/create-master.ts   # One-time CLI that creates the first Master
 │   │   └── src/

@@ -67,9 +67,31 @@ async function main() {
   }
 }
 
+type AdapterCause = { kind?: string; originalCode?: string; code?: string }
+type Failure = { name?: string; code?: string; meta?: { driverAdapterError?: { cause?: AdapterCause } }; cause?: AdapterCause }
+
+// Prints only error names and codes. Driver messages can contain the host or role name.
+function describeFailure(error: unknown): string {
+  const failure: Failure = typeof error === 'object' && error !== null ? error : {}
+  const adapter = failure.meta?.driverAdapterError?.cause ?? failure.cause
+  const database = adapter?.originalCode ?? adapter?.code
+  return [
+    failure.name ?? 'Error',
+    failure.code && `prisma=${failure.code}`,
+    adapter?.kind && `kind=${adapter.kind}`,
+    database && `postgres=${database}`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
 try {
   await main()
 } catch (error) {
-  console.error(error instanceof MasterBootstrapError ? error.message : 'Could not create the Master account.')
+  console.error(
+    error instanceof MasterBootstrapError
+      ? error.message
+      : `Could not create the Master account (${describeFailure(error)}).`,
+  )
   process.exitCode = 1
 }
