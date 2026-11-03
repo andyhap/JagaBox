@@ -348,7 +348,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [ ] 🔍 `bun run dev:api` dari root gagal di terminal pemilik proyek, tetapi berhasil saat diuji agent lewat Bash. Menunggu pesan error.
 - [ ] Persetujuan anggota tim atas lisensi MIT sebelum repo dibuka.
 - [x] Proxy Vite bisa diarahkan ke API staging lewat `API_PROXY_TARGET` di `apps/web/.env.local`.
-- [ ] 🔍 Workflow CI (lint, tes, build, migrasi). Pembuktian sebenarnya di GitHub Actions setelah push.
+- [x] Workflow CI (lint, tes, build, migrasi) lolos di GitHub Actions pada branch `staging` (4 Nov 2026).
 - [x] Koneksi database dipisah: API memakai `DATABASE_URL` (role aplikasi), Prisma CLI memakai `MIGRATION_DATABASE_URL` (role migrasi). Migrasi ke database staging dan tes di browser lolos dari laptop (dites pemilik proyek, 4 Nov 2026).
 - [ ] Staging di VPS: rootless Podman, Traefik, dan Tailscale di Ubuntu 24.04. `Containerfile` dihapus sementara (4 Nov 2026) dan akan dibuat ulang mengikuti aturan VPS.
 - [ ] Jika dokumen akan ditarik saat rilis, tentukan dulu sebelum repo dibuka: dokumen yang sudah publik tetap ada di riwayat Git.
