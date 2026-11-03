@@ -1,0 +1,81 @@
+import { useColorScheme } from "react-native";
+
+// Same values as the web tokens in the root src/index.css.
+const light = {
+  canvas: "#F7F5F8",
+  surface: "#FFFFFF",
+  soft: "#F1EDF5",
+  softStrong: "#E9E4EF",
+  brand: "#887BA6",
+  brandDeep: "#51475F",
+  brandFill: "#51475F",
+  onBrand: "#FFFFFF",
+  text: "#302D36",
+  textSecondary: "#77727F",
+  neutral: "#8C8693",
+  info: "#8294B0",
+  infoSoft: "#EBEFF5",
+  warning: "#B9925F",
+  warningSoft: "#F6EFE6",
+  critical: "#BE7D8B",
+  criticalSoft: "#F7ECEF",
+  shadowSoft: "0 3px 7px rgba(73, 64, 84, 0.05)",
+  shadowPanel: "0 6px 12px rgba(73, 64, 84, 0.08)",
+  shadowMarker: "0 2px 10px rgba(73, 64, 84, 0.07)",
+  scrim: "rgba(48, 45, 54, 0.45)",
+  danger: "#E60000",
+  hero: "#51475F",
+  heroText: "#FFFFFF",
+  heroMuted: "rgba(255, 255, 255, 0.78)",
+  heroSurface: "rgba(255, 255, 255, 0.14)",
+  // Fills behind white glyphs; each keeps at least 3:1 against white.
+  tile: {
+    brand: "#887BA6",
+    critical: "#B5667A",
+    warning: "#A87A3F",
+    info: "#6F84A6",
+    neutral: "#8C8693",
+    success: "#5A8570",
+  },
+};
+
+const dark: typeof light = {
+  canvas: "#16141A",
+  surface: "#211E27",
+  soft: "#2C2834",
+  softStrong: "#363141",
+  brand: "#A597C4",
+  brandDeep: "#D8CFE8",
+  brandFill: "#6C5F86",
+  onBrand: "#FFFFFF",
+  text: "#ECE8F1",
+  textSecondary: "#AAA3B5",
+  neutral: "#8F8999",
+  info: "#96A8C6",
+  infoSoft: "#262C37",
+  warning: "#CBA574",
+  warningSoft: "#33291E",
+  critical: "#D494A2",
+  criticalSoft: "#382329",
+  shadowSoft: "0 3px 7px rgba(0, 0, 0, 0.3)",
+  shadowPanel: "0 6px 12px rgba(0, 0, 0, 0.38)",
+  shadowMarker: "0 2px 10px rgba(0, 0, 0, 0.35)",
+  scrim: "rgba(0, 0, 0, 0.6)",
+  danger: "#C8434F",
+  hero: "#2C2834",
+  heroText: "#FFFFFF",
+  heroMuted: "rgba(255, 255, 255, 0.78)",
+  heroSurface: "rgba(255, 255, 255, 0.12)",
+  tile: {
+    brand: "#7C6E9C",
+    critical: "#B5667A",
+    warning: "#A87A3F",
+    info: "#6F84A6",
+    neutral: "#6F6A78",
+    success: "#5A8570",
+  },
+};
+
+export function useColors() {
+  return useColorScheme() === "dark" ? dark : light;
+}
