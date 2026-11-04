@@ -1,5 +1,6 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+import { translate } from "./i18n";
 
 const ANDROID_CHANNEL_ID = "test-notifications";
 
@@ -52,8 +53,8 @@ export async function sendTestNotification(): Promise<TestNotificationResult> {
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: "Testing SmartSafe Notifikasi",
-      body: "Notifikasi sudah berjalan. hehe",
+      title: translate("notification.testTitle"),
+      body: translate("notification.testBody"),
     },
     trigger: androidChannelReady ? { channelId: ANDROID_CHANNEL_ID } : null,
   });

@@ -328,6 +328,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [ ] ⏸️ Arti catatan `SHT31 125°C`.
 - [ ] ⏸️ Apakah solenoid punya sensor posisi kunci.
 - [ ] ⏸️ Kebijakan pemicu kamera & akses evidence.
+- [ ] ⏸️ Detail buka brankas dari aplikasi: hardware keypad, panjang & umur kode, batas percobaan, konfirmasi remote unlock, waktu kunci ulang, jalur perintah server → ESP32. Scope (kode keypad + remote unlock) dan hak Master saja sudah dikonfirmasi pemilik proyek (5 Nov 2026).
 
 **P1 — implementasi menyeluruh**
 
@@ -348,7 +349,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [x] Web dan API dites di browser setelah pindah ke `apps/` (dites pemilik proyek, 2 Nov 2026).
 - [x] Lisensi MIT dengan pemegang hak cipta `JagaBoxDev`. `apps/mobile/LICENSE` tetap ada karena wajib untuk template Expo.
 - [ ] 🔍 `bun run dev:api` dari root gagal di terminal pemilik proyek, tetapi berhasil saat diuji agent lewat Bash. Menunggu pesan error.
-- [ ] Persetujuan anggota tim atas lisensi MIT sebelum repo dibuka.
+- [x] Persetujuan anggota tim atas lisensi MIT sebelum repo dibuka.
 - [x] Proxy Vite bisa diarahkan ke API staging lewat `API_PROXY_TARGET` di `apps/web/.env.local`.
 - [x] Workflow CI (lint, tes, build, migrasi) lolos di GitHub Actions pada branch `staging` (4 Nov 2026).
 - [x] Koneksi database dipisah: API memakai `DATABASE_URL` (role aplikasi), Prisma CLI memakai `MIGRATION_DATABASE_URL` (role migrasi). Migrasi ke database staging dan tes di browser lolos dari laptop (dites pemilik proyek, 4 Nov 2026).

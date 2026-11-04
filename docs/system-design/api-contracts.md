@@ -21,7 +21,7 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - Web and Mobile share the same user identity, session table, expiry/revocation checks, and authorization service.
 - Device authentication mechanism remains TBD.
 - Route notification delivery from the server. Never send a Telegram token or Discord webhook to a browser client to deliver a message directly.
-- Do not create a remote solenoid-unlock endpoint unless the team explicitly approves remote control scope and threat model.
+- Unlock from the mobile app (one-time code and remote command) is approved for the Master only. Its routes are proposals in section 8.1. Return an unlock code only in the response that issues it, and never log it.
 
 ## 2. Status vocabulary
 
@@ -322,6 +322,20 @@ Possible operations to design after the device transport/auth model is agreed:
 - Retrieve firmware/version metadata if the firmware reports it.
 
 Do not implement these as final routes until device identity, enrollment, transport (HTTP(S)/MQTT/WebSocket/etc.), authentication, endpoint exposure, heartbeat interval, stale/offline timeout, and ESP32-to-ESP32-CAM coordination are confirmed. The current design does not select a protocol.
+
+### 8.1 Unlock from the mobile app (PROPOSAL)
+
+The scope is confirmed and Master-only; the flows are in [`data-flow.md`](./data-flow.md), section 2.3. The paths below are placeholders for review. The status values match the mobile demo (`apps/mobile/src/features/unlock/unlock-service.ts`).
+
+| Method | Path | Purpose | Rules |
+|---|---|---|---|
+| `POST` | `/api/v1/smartsafe/unlock-codes` | Issue a one-time code for the keypad | Master only; rate-limited; returns the code and its expiry once |
+| `GET` | `/api/v1/smartsafe/unlock-codes/{id}` | Read the code status | Master who issued it; `waiting`, `confirmed`, `expired`, `locked_out`, or `cancelled`; never returns the code again |
+| `DELETE` | `/api/v1/smartsafe/unlock-codes/{id}` | Cancel an unused code | Master who issued it |
+| `POST` | `/api/v1/smartsafe/remote-unlock` | Request a remote unlock | Master only; rate-limited; returns a request ID, not success |
+| `GET` | `/api/v1/smartsafe/remote-unlock/{id}` | Read the command result | Master who requested it |
+
+How the safe submits a typed code and receives a remote command depends on the device transport and authentication, which are not chosen (section 8).
 
 ## 9. Evidence metadata and image upload (PROPOSAL / TBD)
 

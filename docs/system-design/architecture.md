@@ -47,14 +47,14 @@ The web, API, and PostgreSQL will be hosted on one VPS. No production deployment
 - Product name: **SmartSafe**.
 - The dashboard focuses on **one SmartSafe** rather than a fleet of safes.
 - **ESP32** is the main controller; **ESP32-CAM** is a separate camera device.
-- RFID and a physical button are the two access methods. Valid RFID access directly triggers the solenoid. The exact button behavior is still TBD.
+- RFID and a physical button are the two access methods at the safe. Valid RFID access directly triggers the solenoid. The exact button behavior is still TBD.
 - Bun + Elysia is the backend/API.
 - Frontend: React + TypeScript + Vite single-page application (SPA).
 - Alarm thresholds/rules are fixed by the project team for dashboard users. The dashboard must not expose editable threshold controls.
 - Settings areas: Profile, Notifications, Device Connection. Account management is part of Profile; there is no separate Manage Accounts tab and no Alert Rules tab.
 - Master account can add and remove member accounts. The master account itself must not be removable through the account list. Permissions and provisioning are defined in [`authorization.md`](./authorization.md).
 - Telegram and Discord are planned notification destinations. Routing decides where an event is delivered, not whether the fixed alarm rule triggers.
-- Remote solenoid unlock from the dashboard is not in scope unless the team explicitly approves it later.
+- The mobile app can open the safe in two ways, for the Master only: a one-time code typed on a keypad at the safe, and a remote unlock command (confirmed by the project owner, 5 Nov 2026). Routes, the keypad hardware, and the server-to-device command path are not built or chosen yet. See [`data-flow.md`](./data-flow.md), section 2.3.
 
 ### Not confirmed as working features
 
@@ -102,7 +102,8 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 
 ### ESP32 main controller
 
-- Read physical inputs and sensors: RFID reader, button, reed switch, MPU6050, and SHT31.
+- Read physical inputs and sensors: RFID reader, button, keypad (planned for unlock codes), reed switch, MPU6050, and SHT31.
+- Open the solenoid for an app-initiated unlock only after the API approves a keypad code or sends an authenticated command, then report the result.
 - Apply the project team's approved access and alarm rules at the agreed authoritative location in firmware/device behavior. The implementation must match the official fixed rules table when it is documented.
 - A valid RFID credential directly triggers the solenoid, as confirmed. The button's detailed semantics are TBD.
 - Drive the solenoid, buzzer, RGB LED, and TFT according to the approved local behavior.
@@ -121,6 +122,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 - Persist data only after the database schema is agreed.
 - Keep Telegram bot tokens, Discord webhooks, device credentials, and other secrets server-side.
 - Return verified connection/delivery status; the frontend must not mark an operation successful until the backend reports a verifiable result.
+- Authorize, rate-limit, and record every app-initiated unlock. Only the Master may request one.
 
 ### Frontend SPA
 
@@ -128,7 +130,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 - Never invent live telemetry or present sample Figma values as live device data.
 - Represent missing/stale/unverified data distinctly from safe/normal status.
 - Do not make authorization decisions solely in the UI; the Bun + Elysia API is the trusted server-side boundary.
-- Do not implement remote unlock unless explicitly approved.
+- The web dashboard has no unlock control. Unlocking belongs to the mobile app, and the API decides who may use it.
 
 ### Database and evidence storage
 
@@ -214,6 +216,7 @@ The following are read from the team's notes. Pin mapping, electrical requiremen
 |---|---|---|
 | RFID reader and tag/card | Access identity; a valid credential triggers the solenoid | Reader model, enrollment, invalid-card behavior |
 | Button | Second access method | Exact behavior/conditions |
+| Keypad (planned) | Entry of one-time unlock codes from the mobile app | Model, wiring, code length, feedback on a wrong code |
 | MPU6050 | Movement/shock sensing | Approved classification algorithm/rules, units, sampling/filtering |
 | Reed switch | Door open/closed detection | Electrical state mapping and installation |
 | SHT31 | Temperature and humidity | Sampling interval and confirmed threshold table |
@@ -262,7 +265,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 - Always show last-updated/measured time where it matters.
 - Do not equate solenoid command status with physical lock position unless reliable position feedback exists.
 - No editable alarm threshold controls in the dashboard.
-- No dashboard remote unlock without explicit project-team approval.
+- No unlock control in the web dashboard. App-initiated unlock is for the Master only, goes through the API, and is recorded as an event.
 - No fake live stream or fake sensor data in production.
 
 ## 9. Decisions still required
@@ -274,6 +277,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 3. Clarify the note `SHT31 125°C`.
 4. Decide whether the solenoid has feedback proving the actual lock state.
 5. Define the camera trigger policy and evidence-access requirements.
+6. Define app-initiated unlock details: keypad hardware, code length and lifetime, attempt limit, confirmation for remote unlock, relock timing, and the server-to-device command path ([`data-flow.md`](./data-flow.md), section 2.3).
 
 ### Priority P1 — end-to-end implementation
 

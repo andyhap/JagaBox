@@ -1,0 +1,115 @@
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { StyleSheet, View } from "react-native";
+
+import { useColors } from "@/lib/colors";
+
+const icons = {
+  bell: { ios: "bell.badge.fill", android: "notifications", web: "notifications" },
+  copy: { ios: "doc.on.doc", android: "content_copy", web: "content_copy" },
+  eye: { ios: "eye.fill", android: "visibility", web: "visibility" },
+  eyeOff: { ios: "eye.slash.fill", android: "visibility_off", web: "visibility_off" },
+  faceId: { ios: "faceid", android: "face", web: "face" },
+  fingerprint: { ios: "touchid", android: "fingerprint", web: "fingerprint" },
+  mail: { ios: "envelope.fill", android: "mail", web: "mail" },
+  key: { ios: "key.fill", android: "key", web: "key" },
+  person: { ios: "person.fill", android: "person", web: "person" },
+  personAdd: { ios: "person.badge.plus", android: "person_add", web: "person_add" },
+  signOut: { ios: "rectangle.portrait.and.arrow.right", android: "logout", web: "logout" },
+  camera: { ios: "camera.fill", android: "photo_camera", web: "photo_camera" },
+  check: { ios: "checkmark", android: "check", web: "check" },
+  chevronDown: { ios: "chevron.down", android: "keyboard_arrow_down", web: "keyboard_arrow_down" },
+  chevronRight: { ios: "chevron.right", android: "chevron_right", web: "chevron_right" },
+  close: { ios: "xmark", android: "close", web: "close" },
+  components: { ios: "cpu", android: "memory", web: "memory" },
+  critical: { ios: "exclamationmark.octagon.fill", android: "report", web: "report" },
+  display: { ios: "display", android: "tv", web: "tv" },
+  door: { ios: "door.left.hand.closed", android: "door_front", web: "door_front" },
+  humidity: { ios: "humidity.fill", android: "humidity_percentage", web: "humidity_percentage" },
+  info: { ios: "info.circle.fill", android: "info", web: "info" },
+  lock: { ios: "lock.fill", android: "lock", web: "lock" },
+  lockOpen: { ios: "lock.open.fill", android: "lock_open", web: "lock_open" },
+  map: { ios: "map.fill", android: "map", web: "map" },
+  movement: { ios: "waveform.path", android: "vibration", web: "vibration" },
+  offline: { ios: "wifi.slash", android: "wifi_off", web: "wifi_off" },
+  rfid: { ios: "wave.3.right", android: "contactless", web: "contactless" },
+  switch: { ios: "switch.2", android: "toggle_on", web: "toggle_on" },
+  temperature: { ios: "thermometer.medium", android: "device_thermostat", web: "device_thermostat" },
+  warning: { ios: "exclamationmark.triangle.fill", android: "warning", web: "warning" },
+} satisfies Record<string, SymbolViewProps["name"]>;
+
+export type IconName = keyof typeof icons;
+
+export function Icon({
+  name,
+  color,
+  size = 20,
+  weight = "medium",
+}: {
+  name: IconName;
+  color: string;
+  size?: number;
+  weight?: SymbolViewProps["weight"];
+}) {
+  return (
+    <SymbolView
+      aria-hidden
+      name={icons[name]}
+      size={size}
+      tintColor={color}
+      weight={weight}
+      type="hierarchical"
+    />
+  );
+}
+
+// Small chevron like iOS list rows: light, thin and subdued.
+export function Chevron() {
+  const colors = useColors();
+
+  return (
+    <Icon
+      name="chevronRight"
+      color={colors.neutral}
+      size={13}
+      weight="semibold"
+    />
+  );
+}
+
+// Rounded square with a white glyph, like the icons in iOS Settings.
+export function IconTile({
+  name,
+  tone = "brand",
+  size = 32,
+}: {
+  name: IconName;
+  tone?: "brand" | "critical" | "warning" | "info" | "neutral" | "success";
+  size?: number;
+}) {
+  const colors = useColors();
+
+  return (
+    <View
+      aria-hidden
+      style={[
+        styles.tile,
+        {
+          width: size,
+          height: size,
+          borderRadius: size * 0.28,
+          backgroundColor: colors.tile[tone],
+        },
+      ]}
+    >
+      <Icon name={name} color="#FFFFFF" size={size * 0.56} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  tile: {
+    alignItems: "center",
+    justifyContent: "center",
+    borderCurve: "continuous",
+  },
+});
