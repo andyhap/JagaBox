@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/icon";
 import { useColors } from "@/lib/colors";
+import { useT } from "@/lib/i18n";
 
 const DISMISS_DISTANCE = 96;
 const DISMISS_VELOCITY = 0.8;
@@ -51,6 +52,7 @@ export function BottomSheet({
   children: ReactNode;
 }) {
   const colors = useColors();
+  const t = useT();
   const { bottom } = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [translateY] = useState(() => new Animated.Value(height));
@@ -121,7 +123,7 @@ export function BottomSheet({
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel={t("common.close")}
             onPress={dismiss}
             style={styles.backdrop}
           />
@@ -149,7 +151,7 @@ export function BottomSheet({
               {dismissible && (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Close"
+                  accessibilityLabel={t("common.close")}
                   onPress={dismiss}
                   style={({ pressed }) => [
                     styles.close,

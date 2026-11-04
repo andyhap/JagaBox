@@ -43,6 +43,24 @@ Do not store web session credentials in localStorage or sessionStorage.
 
 Do not store the session token in ordinary AsyncStorage, embed it in a URL, or write it to logs. The app must not assume that Bearer tokens are JWTs.
 
+### 2.3 Mobile biometric sign-in
+
+Added on request in the mobile app (4 Nov 2026). It is a convenience on the phone, not a second way to authenticate to the server: the server only ever sees a normal password login or a saved session token.
+
+**Decision recorded by the project owner:** the user's email and password are saved on the phone behind the fingerprint or face, so the sign-in screen can sign in again after a sign out. This stores a password on the device, which the rest of this document avoids, so the limits below are part of the decision.
+
+- **Where it is kept:** `expo-secure-store` with `requireAuthentication`, under its own service name, so the operating system (Android Keystore, iOS Keychain) refuses to open it without a fingerprint or face. The only plain entry is a marker holding the email, so the sign-in screen can name the account without opening the credentials.
+- **Opt-in:** offered after a password sign-in while it is not on for that email, or turned on in Settings > Account security > "Sign in with biometrics", which first asks for the password and verifies it with a fresh sign-in. A temporary password is never offered for saving.
+- **Sign-in screen:** with it on, "Sign in with biometrics" opens the saved details and signs in as `android` or `ios`. Signing out keeps it on. Password and Forgot password stay available.
+- **App start:** with it on and a saved session, the app shows a lock screen and sends nothing to the API until the phone confirms the user. A retry after an unreachable API does not ask again in the same run. "Use password instead" ends the session and keeps the saved details for the sign-in screen.
+- **Removed when:** the user turns it off; the saved password is rejected (changed elsewhere, account deactivated); the system drops the details because the enrolled fingerprints or face changed; the phone has no biometrics enrolled any more; or the user resets the password for that email.
+- **Fail closed:** if the marker cannot be read, the app locks instead of skipping the check.
+- **Device PIN:** the phone's own prompt may offer its PIN or pattern as a fallback, so a user is not locked out of their own phone.
+- **Limits:** needs a real device. `requireAuthentication` does not work in Expo Go on iPhone (a development build is required), and an emulator does not enforce the biometric check. After a password change made elsewhere, the saved details stay until a biometric sign-in fails once, then the user signs in with the password and turns it on again.
+- **Server:** unchanged. It does not know whether a client uses biometrics, and the session rules in section 3 still apply.
+
+The app asks once at start. It does not lock again when it returns from the background. Whether to add that is an open decision (section 9).
+
 ## 3. Shared session authority
 
 `sessions` fields:
@@ -204,3 +222,4 @@ Implemented in `apps/api/src/routes/recovery.ts` and `apps/api/src/services/reco
 
 1. Token rotation strategy.
 2. Remember-me behavior on the mobile login screen.
+3. Whether the mobile app locks again after returning from the background, and after how long (section 2.3).

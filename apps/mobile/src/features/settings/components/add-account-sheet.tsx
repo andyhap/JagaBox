@@ -7,6 +7,7 @@ import { Button } from "@/components/button";
 import { IconTile } from "@/components/icon";
 import { TextField } from "@/components/text-field";
 import { useColors } from "@/lib/colors";
+import { useT } from "@/lib/i18n";
 
 import {
   AccountFailure,
@@ -30,6 +31,7 @@ export function AddAccountSheet({
   onCreated: () => void;
 }) {
   const colors = useColors();
+  const t = useT();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [errors, setErrors] = useState<AddAccountErrors>({});
@@ -81,7 +83,7 @@ export function AddAccountSheet({
   return (
     <BottomSheet
       visible={visible}
-      title={created ? "Account created" : "Add account"}
+      title={created ? t("addAccount.created") : t("accounts.add")}
       onClose={onClose}
       dismissible={!submitting}
     >
@@ -99,7 +101,7 @@ export function AddAccountSheet({
 
           <View style={[styles.password, { backgroundColor: colors.surface }]}>
             <Text style={[styles.passwordLabel, { color: colors.textSecondary }]}>
-              Temporary password
+              {t("addAccount.tempPassword")}
             </Text>
             <Text
               selectable
@@ -111,30 +113,27 @@ export function AddAccountSheet({
 
           <Button
             variant="secondary"
-            label={copy === "copied" ? "Copied" : "Copy password"}
+            label={copy === "copied" ? t("addAccount.copied") : t("addAccount.copy")}
             onPress={copyPassword}
           />
           {copy === "failed" && (
             <Text style={[styles.text, { color: colors.critical }]}>
-              Could not copy. Press and hold the password to copy it.
+              {t("addAccount.copyFailed")}
             </Text>
           )}
 
           <Text style={[styles.text, { color: colors.textSecondary }]}>
-            This is the only time the password is shown. Give it to the member
-            in person. It expires in 24 hours, and they must change it the
-            first time they sign in.
+            {t("addAccount.once")}
           </Text>
-          <Button label="Done" onPress={onClose} />
+          <Button label={t("common.done")} onPress={onClose} />
         </View>
       ) : (
         <View style={styles.body}>
           <Text style={[styles.text, { color: colors.textSecondary }]}>
-            Creates a member account with read-only access. We will generate a
-            temporary password for you to hand over.
+            {t("addAccount.intro")}
           </Text>
           <TextField
-            label="Full name"
+            label={t("forgot.fullName")}
             value={fullName}
             onChangeText={(value) => {
               setFullName(value);
@@ -146,7 +145,7 @@ export function AddAccountSheet({
             returnKeyType="next"
           />
           <TextField
-            label="Email address"
+            label={t("auth.email")}
             value={email}
             onChangeText={(value) => {
               setEmail(value);
@@ -168,7 +167,11 @@ export function AddAccountSheet({
               {error}
             </Text>
           )}
-          <Button label="Create account" loading={submitting} onPress={submit} />
+          <Button
+            label={t("addAccount.create")}
+            loading={submitting}
+            onPress={submit}
+          />
         </View>
       )}
     </BottomSheet>

@@ -1,3 +1,5 @@
+import { translate } from "@/lib/i18n";
+
 // Usability checks only; the backend remains the authority on every value.
 // Limits match the web client and api/src/lib/accounts.ts and password.ts.
 export const MAX_NAME_LENGTH = 100;
@@ -20,17 +22,17 @@ export type ChangePasswordErrors = Partial<
 
 export function fullNameError(fullName: string): string | undefined {
   const trimmed = fullName.trim();
-  if (!trimmed) return "Enter a full name.";
+  if (!trimmed) return translate("validation.fullName");
   if (trimmed.length > MAX_NAME_LENGTH) {
-    return `Use at most ${MAX_NAME_LENGTH} characters.`;
+    return translate("validation.maxLength", { n: MAX_NAME_LENGTH });
   }
 }
 
 export function emailError(email: string): string | undefined {
   const trimmed = email.trim();
-  if (!trimmed) return "Enter an email address.";
+  if (!trimmed) return translate("validation.email");
   if (!EMAIL_PATTERN.test(trimmed)) {
-    return "Enter a valid email address, like you@example.com.";
+    return translate("validation.emailInvalid");
   }
 }
 
@@ -46,27 +48,40 @@ export function validateAddAccount({
   return errors;
 }
 
+export type NewPasswordValues = Pick<
+  ChangePasswordValues,
+  "newPassword" | "confirmPassword"
+>;
+export type NewPasswordErrors = Partial<Record<keyof NewPasswordValues, string>>;
+
 export function validateChangePassword({
   currentPassword,
+  ...newPasswordValues
+}: ChangePasswordValues): ChangePasswordErrors {
+  const errors: ChangePasswordErrors = validateNewPassword(newPasswordValues);
+  if (!currentPassword) errors.currentPassword = translate("validation.currentPassword");
+  return errors;
+}
+
+// Also used by password recovery, where there is no current password to ask for.
+export function validateNewPassword({
   newPassword,
   confirmPassword,
-}: ChangePasswordValues): ChangePasswordErrors {
-  const errors: ChangePasswordErrors = {};
-
-  if (!currentPassword) errors.currentPassword = "Enter your current password.";
+}: NewPasswordValues): NewPasswordErrors {
+  const errors: NewPasswordErrors = {};
 
   if (!newPassword) {
-    errors.newPassword = "Enter a new password.";
+    errors.newPassword = translate("validation.newPassword");
   } else if (newPassword.length < MIN_PASSWORD_LENGTH) {
-    errors.newPassword = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+    errors.newPassword = translate("validation.minLength", { n: MIN_PASSWORD_LENGTH });
   } else if (newPassword.length > MAX_PASSWORD_LENGTH) {
-    errors.newPassword = `Use at most ${MAX_PASSWORD_LENGTH} characters.`;
+    errors.newPassword = translate("validation.maxLength", { n: MAX_PASSWORD_LENGTH });
   }
 
   if (!confirmPassword) {
-    errors.confirmPassword = "Confirm your new password.";
+    errors.confirmPassword = translate("validation.confirmPassword");
   } else if (confirmPassword !== newPassword) {
-    errors.confirmPassword = "The passwords do not match.";
+    errors.confirmPassword = translate("validation.mismatch");
   }
 
   return errors;
@@ -76,11 +91,11 @@ export function accountStatus(
   account: { mustChangePassword: boolean; tempPasswordExpiresAt: string | null },
   now = Date.now(),
 ): string {
-  if (!account.mustChangePassword) return "Active";
+  if (!account.mustChangePassword) return translate("settings.accountStatus.active");
   const expiresAt = account.tempPasswordExpiresAt;
   return expiresAt && new Date(expiresAt).getTime() > now
-    ? "Awaiting first sign-in"
-    : "Temporary password expired";
+    ? translate("settings.accountStatus.awaiting")
+    : translate("settings.accountStatus.expired");
 }
 
 // Array.from keeps a character outside the basic plane in one piece.

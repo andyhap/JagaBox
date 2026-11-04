@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useColors } from "@/lib/colors";
+import { useT } from "@/lib/i18n";
 import { sendTestNotification } from "@/lib/test-notification";
 
 export function TestNotificationButton() {
   const colors = useColors();
+  const t = useT();
   const [message, setMessage] = useState<string | null>(null);
 
   async function handlePress() {
@@ -14,12 +16,12 @@ export function TestNotificationButton() {
       const result = await sendTestNotification();
       setMessage(
         result === "sent"
-          ? "Tes notification terkirim."
-          : "Permission notifikasi nonaktif. Izinkan di pengaturan ponsel Anda.",
+          ? t("notification.testSent")
+          : t("notification.testDenied"),
       );
     } catch (error) {
       console.warn("[test-notification]", error);
-      setMessage("Tidak dapat mengirim notifikasi uji.");
+      setMessage(t("notification.testError"));
     }
   }
 
@@ -34,7 +36,7 @@ export function TestNotificationButton() {
         ]}
       >
         <Text style={[styles.buttonLabel, { color: colors.onBrand }]}>
-          Tes notifikasi
+          {t("notification.testButton")}
         </Text>
       </Pressable>
       {message && (

@@ -8,7 +8,14 @@ import {
 } from "react-native";
 
 import { IconTile } from "@/components/icon";
+import { IconButton } from "@/components/icon-button";
+import { TextField } from "@/components/text-field";
+import { errorMessage } from "@/lib/api/client";
+import { authenticate, biometricKind } from "@/lib/biometric";
+import { biometricSignInEmail } from "@/lib/biometric-login";
 import { useColors } from "@/lib/colors";
+import { translate, useT, type MessageKey } from "@/lib/i18n";
+import { reauthenticate } from "@/lib/session";
 import {
   sendUnlockNotification,
   type UnlockNotificationResult,
@@ -17,6 +24,7 @@ import {
 import { BottomSheet } from "@/components/bottom-sheet";
 import { CodeDisplay } from "./code-display";
 import {
+  CODE_LENGTH,
   UnlockFailure,
   unlockService,
   type UnlockStatus,
@@ -26,20 +34,18 @@ type Step = "confirm" | "waiting" | "done" | "failed";
 
 const POLL_MS = 2000;
 
-const failureMessages: Record<string, string> = {
-  expired: "The code expired before it was entered on the safe.",
-  locked_out: "Too many wrong codes were entered on the safe.",
-  rate_limited: "Too many requests. Wait a moment and try again.",
-  device_offline: "SmartSafe is offline, so it cannot be unlocked right now.",
-  unavailable: "Something went wrong. Please try again.",
+const failureKeys: Record<string, MessageKey> = {
+  expired: "unlock.failure.expired",
+  locked_out: "unlock.failure.locked_out",
+  rate_limited: "unlock.failure.rate_limited",
+  device_offline: "unlock.failure.device_offline",
+  unavailable: "unlock.failure.unavailable",
 };
 
-const titles: Record<Step, string> = {
-  confirm: "Unlock safe",
-  waiting: "Your code",
-  done: unlockService.isDemo ? "Demo unlock complete" : "Unlock confirmed",
-  failed: "Unlock stopped",
-};
+// Why an unlock stopped, in words. An unknown reason reads as a generic failure.
+function failureMessage(reason: string): string {
+  return translate(failureKeys[reason] ?? failureKeys.unavailable);
+}
 
 function formatRemaining(seconds: number) {
   const minutes = Math.floor(seconds / 60);
@@ -99,6 +105,13 @@ export function UnlockSheet({
   onClose: () => void;
 }) {
   const colors = useColors();
+  const t = useT();
+  const titles: Record<Step, string> = {
+    confirm: t("unlock.title.confirm"),
+    waiting: t("unlock.title.waiting"),
+    done: unlockService.isDemo ? t("unlock.title.doneDemo") : t("unlock.title.done"),
+    failed: t("unlock.title.failed"),
+  };
   const [step, setStep] = useState<Step>("confirm");
   const [starting, setStarting] = useState(false);
   const [code, setCode] = useState("");
@@ -108,6 +121,56 @@ export function UnlockSheet({
   const [notified, setNotified] = useState<UnlockNotificationResult | null>(
     null,
   );
+  const [password, setPassword] = useState("");
+  // Set when this phone has biometric sign-in on, which also unlocks the code.
+  const [biometric, setBiometric] = useState<"face" | "fingerprint" | null>(
+    null,
+  );
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([biometricSignInEmail(), biometricKind()]).then(
+      ([email, kind]) => {
+        if (active) setBiometric(email ? kind : null);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // The code is only shown once the user proves it is them, by password or biometrics.
+  async function confirmWithPassword() {
+    if (starting) return;
+    if (!password) {
+      setError(t("validation.passwordForCode"));
+      return;
+    }
+    setStarting(true);
+    setError(null);
+    try {
+      await reauthenticate(password);
+      setPassword("");
+    } catch (failure) {
+      setError(errorMessage(failure));
+      setStarting(false);
+      return;
+    }
+    await start();
+  }
+
+  async function confirmWithBiometrics() {
+    if (starting) return;
+    setError(null);
+    const result = await authenticate(t("bio.confirmUnlockCode"));
+    if (!result.ok) {
+      if (result.reason !== "cancelled") {
+        setError(t("unlock.verifyFailed"));
+      }
+      return;
+    }
+    await start();
+  }
 
   async function start() {
     setStarting(true);
@@ -120,9 +183,7 @@ export function UnlockSheet({
       setStep("waiting");
     } catch (failure) {
       setError(
-        failureMessages[
-          failure instanceof UnlockFailure ? failure.code : "unavailable"
-        ],
+        failureMessage(failure instanceof UnlockFailure ? failure.code : "unavailable"),
       );
     } finally {
       setStarting(false);
@@ -142,7 +203,7 @@ export function UnlockSheet({
       setNotified(sent);
       return;
     }
-    setError(failureMessages[status] ?? failureMessages.unavailable);
+    setError(failureMessage(status));
     setStep("failed");
   });
 
@@ -181,7 +242,7 @@ export function UnlockSheet({
   const demoNote = unlockService.isDemo && (
     <View style={[styles.demo, { backgroundColor: colors.infoSoft }]}>
       <Text style={[styles.demoText, { color: colors.text }]}>
-        Demo mode · no safe is connected, so nothing will be unlocked.
+        {t("unlock.demoNote")}
       </Text>
     </View>
   );
@@ -192,13 +253,29 @@ export function UnlockSheet({
         <View style={styles.body}>
           <IconTile name="lock" tone="brand" size={64} />
           <Text style={[styles.heading, { color: colors.text }]}>
-            Unlock SmartSafe 01 from this phone?
+            {t("unlock.heading")}
           </Text>
           <Text style={[styles.text, { color: colors.textSecondary }]}>
-            We will show you a 6-digit code. Enter it on the safe&apos;s keypad
-            to unlock it.
+            {t("unlock.confirmBody", { n: CODE_LENGTH })}
           </Text>
           {demoNote}
+          <View style={styles.field}>
+            <TextField
+              label={t("unlock.accountPassword")}
+              icon="lock"
+              value={password}
+              onChangeText={(value) => {
+                setPassword(value);
+                setError(null);
+              }}
+              secure
+              autoCapitalize="none"
+              autoComplete="current-password"
+              textContentType="password"
+              returnKeyType="done"
+              onSubmitEditing={() => void confirmWithPassword()}
+            />
+          </View>
           {error && (
             <Text
               accessibilityLiveRegion="polite"
@@ -207,8 +284,26 @@ export function UnlockSheet({
               {error}
             </Text>
           )}
-          <View style={styles.actions}>
-            <Button label="Show code" loading={starting} onPress={start} />
+          <View style={styles.confirmRow}>
+            <View style={styles.confirmButton}>
+              <Button
+                label={t("unlock.showCode")}
+                loading={starting}
+                onPress={() => void confirmWithPassword()}
+              />
+            </View>
+            {biometric ? (
+              <IconButton
+                icon={biometric === "face" ? "faceId" : "fingerprint"}
+                accessibilityLabel={
+                  biometric === "face"
+                    ? t("unlock.showCodeFace")
+                    : t("unlock.showCodeFingerprint")
+                }
+                disabled={starting}
+                onPress={() => void confirmWithBiometrics()}
+              />
+            ) : null}
           </View>
         </View>
       )}
@@ -216,29 +311,29 @@ export function UnlockSheet({
       {step === "waiting" && (
         <View style={styles.body}>
           <Text style={[styles.text, { color: colors.textSecondary }]}>
-            Enter this code on the safe&apos;s keypad.
+            {t("unlock.enterCode")}
           </Text>
           <View style={styles.codeWrap}>
             <CodeDisplay code={code} />
           </View>
           <Text style={[styles.countdown, { color: colors.brandDeep }]}>
-            Expires in {formatRemaining(remaining)}
+            {t("unlock.expiresIn", { time: formatRemaining(remaining) })}
           </Text>
           <View accessibilityLiveRegion="polite" style={styles.waiting}>
             <ActivityIndicator color={colors.brandDeep} />
             <Text style={[styles.text, { color: colors.textSecondary }]}>
-              Waiting for the safe…
+              {t("unlock.waiting")}
             </Text>
           </View>
           {demoNote}
           <View style={styles.actions}>
             {unlockService.simulateEntryOnSafe && (
               <Button
-                label="Simulate entering the code on the safe"
+                label={t("unlock.simulate")}
                 onPress={() => unlockService.simulateEntryOnSafe?.()}
               />
             )}
-            <Button variant="secondary" label="Cancel" onPress={close} />
+            <Button variant="secondary" label={t("common.cancel")} onPress={close} />
           </View>
         </View>
       )}
@@ -247,22 +342,22 @@ export function UnlockSheet({
         <View accessibilityLiveRegion="polite" style={styles.body}>
           <IconTile name="check" tone="success" size={72} />
           <Text style={[styles.heading, { color: colors.text }]}>
-            {unlockService.isDemo ? "Unlock simulated" : "Safe unlocked"}
+            {unlockService.isDemo ? t("unlock.simulated") : t("unlock.unlocked")}
           </Text>
           <Text style={[styles.text, { color: colors.textSecondary }]}>
             {unlockService.isDemo
-              ? "Demo only. No device was unlocked."
-              : "The safe accepted the code."}
+              ? t("unlock.demoOnly")
+              : t("unlock.accepted")}
           </Text>
           <Text style={[styles.text, { color: colors.textSecondary }]}>
             {notified === null
-              ? "Sending a notification to this phone…"
+              ? t("unlock.notifying")
               : notified === "sent"
-                ? "A notification was sent to this phone."
-                : "Notifications are off for this app. Turn them on in your phone settings to get a confirmation."}
+                ? t("unlock.notified")
+                : t("unlock.notificationsOff")}
           </Text>
           <View style={styles.actions}>
-            <Button label="Done" onPress={onClose} />
+            <Button label={t("common.done")} onPress={onClose} />
           </View>
         </View>
       )}
@@ -272,11 +367,11 @@ export function UnlockSheet({
           <IconTile name="warning" tone="warning" size={64} />
           <Text style={[styles.heading, { color: colors.text }]}>{error}</Text>
           <Text style={[styles.text, { color: colors.textSecondary }]}>
-            The old code no longer works. Get a new code to try again.
+            {t("unlock.oldCode")}
           </Text>
           <View style={styles.actions}>
             <Button
-              label="Start over"
+              label={t("unlock.startOver")}
               onPress={() => {
                 setError(null);
                 setStep("confirm");
@@ -333,6 +428,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  field: {
+    alignSelf: "stretch",
+  },
+  confirmRow: {
+    alignSelf: "stretch",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 8,
+  },
+  confirmButton: {
+    flex: 1,
   },
   actions: {
     alignSelf: "stretch",

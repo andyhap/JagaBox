@@ -1,15 +1,17 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { useColors } from "@/lib/colors";
+import { useT } from "@/lib/i18n";
 
 // Read-only: the code is typed on the safe, not on the phone.
 export function CodeDisplay({ code }: { code: string }) {
   const colors = useColors();
+  const t = useT();
 
   return (
     <View
       accessible
-      accessibilityLabel={`Your code is ${code.split("").join(" ")}`}
+      accessibilityLabel={t("unlock.codeIs", { code: code.split("").join(" ") })}
       style={styles.row}
     >
       {code.split("").map((digit, index) => (
@@ -18,7 +20,6 @@ export function CodeDisplay({ code }: { code: string }) {
           aria-hidden
           style={[
             styles.box,
-            index === 2 && styles.gap,
             { backgroundColor: colors.surface, boxShadow: colors.shadowSoft },
           ]}
         >
@@ -32,7 +33,7 @@ export function CodeDisplay({ code }: { code: string }) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
-    gap: 6,
+    gap: 10,
   },
   box: {
     flex: 1,
@@ -41,10 +42,6 @@ const styles = StyleSheet.create({
     height: 68,
     borderRadius: 14,
     borderCurve: "continuous",
-  },
-  // Splits the code into 3 + 3 so it is easier to read and type.
-  gap: {
-    marginRight: 10,
   },
   digit: {
     fontSize: 32,

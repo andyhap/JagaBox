@@ -4,8 +4,13 @@ import { StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { Button } from "@/components/button";
 import { useColors } from "@/lib/colors";
+import { useT } from "@/lib/i18n";
 
-import { accountService, type Account } from "../account-service";
+import {
+  AccountFailure,
+  accountService,
+  type Account,
+} from "../account-service";
 import { errorMessage } from "../error-message";
 import { Avatar } from "./avatar";
 
@@ -20,6 +25,7 @@ export function RemoveAccountSheet({
   onRemoved: () => void;
 }) {
   const colors = useColors();
+  const t = useT();
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,6 +39,11 @@ export function RemoveAccountSheet({
       await accountService.removeAccount(account.id);
       onRemoved();
     } catch (failure) {
+      // Already gone, as the web treats it, so the row should leave the list too.
+      if (failure instanceof AccountFailure && failure.code === "not_found") {
+        onRemoved();
+        return;
+      }
       // The account stays in the list until the backend confirms.
       setError(errorMessage(failure));
     } finally {
@@ -43,7 +54,7 @@ export function RemoveAccountSheet({
   return (
     <BottomSheet
       visible={account !== null}
-      title="Remove account"
+      title={t("removeAccount.title")}
       onClose={onClose}
       dismissible={!removing}
     >
@@ -57,8 +68,7 @@ export function RemoveAccountSheet({
             {account.email}
           </Text>
           <Text style={[styles.text, { color: colors.textSecondary }]}>
-            This account will be deactivated and can no longer sign in. It is
-            not deleted permanently, and its history is kept.
+            {t("removeAccount.body")}
           </Text>
           {error && (
             <Text
@@ -71,13 +81,13 @@ export function RemoveAccountSheet({
           <View style={styles.actions}>
             <Button
               variant="destructive"
-              label="Remove account"
+              label={t("removeAccount.title")}
               loading={removing}
               onPress={remove}
             />
             <Button
               variant="secondary"
-              label="Cancel"
+              label={t("common.cancel")}
               disabled={removing}
               onPress={onClose}
             />

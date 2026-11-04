@@ -2,9 +2,10 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, Text } from "react-native";
 
 import { useColors } from "@/lib/colors";
+import { useT } from "@/lib/i18n";
 
 import type { DemoEvent } from "../demo-data";
-import { toneLabel } from "./activity-list";
+import { toneKey } from "./activity-list";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { DetailRow } from "@/components/detail-row";
 import { ListGroup } from "@/components/list-group";
@@ -17,22 +18,23 @@ export function EventSheet({
   onClose: () => void;
 }) {
   const colors = useColors();
+  const t = useT();
 
   return (
     <BottomSheet
       visible={event !== null}
-      title={event?.title ?? ""}
+      title={event ? t.text(event.title) : ""}
       onClose={onClose}
     >
       {event && (
         <>
           <ListGroup>
-            <DetailRow first label="Severity" value={toneLabel[event.tone]} />
-            <DetailRow label="Source" value={event.source} />
-            <DetailRow label="Time" value={event.time} />
+            <DetailRow first label={t("sheet.severity")} value={t(toneKey[event.tone])} />
+            <DetailRow label={t("sheet.source")} value={t.text(event.source)} />
+            <DetailRow label={t("sheet.time")} value={t.text(event.time)} />
           </ListGroup>
           <Text style={[styles.note, { color: colors.textSecondary }]}>
-            Illustrative event. It did not come from a device.
+            {t("sheet.illustrativeEvent")}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -49,7 +51,7 @@ export function EventSheet({
             ]}
           >
             <Text style={[styles.buttonLabel, { color: colors.onBrand }]}>
-              Open Alerts
+              {t("sheet.openAlerts")}
             </Text>
           </Pressable>
         </>

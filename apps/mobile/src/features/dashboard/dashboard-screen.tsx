@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { IconTile } from "@/components/icon";
 import { useColors } from "@/lib/colors";
+import { useT } from "@/lib/i18n";
 
 import { UnlockSheet } from "../unlock/unlock-sheet";
 import { ActivityList } from "./components/activity-list";
@@ -28,6 +29,7 @@ type DeviceSheetName = "device" | "map" | "inventory" | "unlock";
 
 export function DashboardScreen() {
   const colors = useColors();
+  const t = useT();
   const { top } = useSafeAreaInsets();
   // Tabs render eagerly, so only claim the status bar while this tab is showing.
   const focused = useIsFocused();
@@ -68,10 +70,10 @@ export function DashboardScreen() {
         <View style={[styles.content, { backgroundColor: colors.canvas }]}>
           <View style={styles.inner}>
             <Section
-              title="Sensors"
+              title={t("dash.sensors")}
               action={{
-                label: "Monitoring",
-                accessibilityLabel: "Open Monitoring",
+                label: t("dash.monitoring"),
+                accessibilityLabel: t("dash.openMonitoring"),
                 onPress: () => router.navigate("/monitoring"),
               }}
             >
@@ -79,10 +81,10 @@ export function DashboardScreen() {
             </Section>
 
             <Section
-              title="Recent activity"
+              title={t("dash.recent")}
               action={{
-                label: "See all",
-                accessibilityLabel: "See all alerts and events",
+                label: t("dash.seeAll"),
+                accessibilityLabel: t("dash.seeAllA11y"),
                 onPress: () => router.navigate("/alerts-events"),
               }}
             >
@@ -91,28 +93,28 @@ export function DashboardScreen() {
               </View>
             </Section>
 
-            <Section title="Device">
+            <Section title={t("dash.device")}>
               <View style={styles.inset}>
                 <ListGroup>
                   <ListRow
                     first
                     leading={<IconTile name="map" tone="info" />}
-                    title="Device map"
-                    subtitle="Illustrative sensor placement"
+                    title={t("dash.deviceMap")}
+                    subtitle={t("dash.deviceMapSub")}
                     onPress={() => setOpenSheet("map")}
                   />
                   <ListRow
                     leading={<IconTile name="components" tone="brand" />}
-                    title="Components"
+                    title={t("dash.components")}
                     value={String(demoInventory.length)}
-                    accessibilityLabel={`Components, ${demoInventory.length} items`}
+                    accessibilityLabel={t("dash.componentsA11y", { n: demoInventory.length })}
                     onPress={() => setOpenSheet("inventory")}
                   />
                   <ListRow
                     leading={<IconTile name="camera" tone="neutral" />}
-                    title="Camera & evidence"
-                    subtitle="No evidence yet · No live stream"
-                    accessibilityLabel="Camera and evidence. No evidence yet. No live stream assumed. Open Camera"
+                    title={t("dash.camera")}
+                    subtitle={t("dash.cameraSub")}
+                    accessibilityLabel={t("dash.cameraA11y")}
                     onPress={() => router.navigate("/camera-evidence")}
                   />
                 </ListGroup>

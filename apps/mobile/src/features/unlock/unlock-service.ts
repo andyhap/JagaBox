@@ -44,6 +44,9 @@ export type UnlockService = {
 // Placeholder: the real code lifetime is not decided yet.
 const CODE_LIFETIME_SECONDS = 120;
 
+// Placeholder too: the code length is whatever the safe's keypad will accept.
+export const CODE_LENGTH = 4;
+
 function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -57,8 +60,12 @@ function createDemoService(): UnlockService {
 
     async start() {
       await delay(700);
-      // Demo only. A real code comes from the server's secure random source.
-      const code = String(Math.floor(Math.random() * 1_000_000)).padStart(6, "0");
+      // Demo only. A real code comes from the server's secure random source. Four
+      // digits give few combinations, so the real service must also limit attempts.
+      const code = String(Math.floor(Math.random() * 10_000)).padStart(
+        CODE_LENGTH,
+        "0",
+      );
       expiresAt = Date.now() + CODE_LIFETIME_SECONDS * 1000;
       state = "waiting";
       return { code, expiresInSeconds: CODE_LIFETIME_SECONDS };

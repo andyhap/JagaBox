@@ -28,6 +28,11 @@ const light = {
   heroText: "#FFFFFF",
   heroMuted: "rgba(255, 255, 255, 0.78)",
   heroSurface: "rgba(255, 255, 255, 0.14)",
+  // Sign-in backdrop, the soft lavender of the web login. The muted text keeps 4.5:1
+  // against the darkest end of it, which `textSecondary` does not.
+  authFrom: "#E6DFF0",
+  authTo: "#FBFAFD",
+  authMuted: "#5F586B",
   // Fills behind white glyphs; each keeps at least 3:1 against white.
   tile: {
     brand: "#887BA6",
@@ -66,6 +71,9 @@ const dark: typeof light = {
   heroText: "#FFFFFF",
   heroMuted: "rgba(255, 255, 255, 0.78)",
   heroSurface: "rgba(255, 255, 255, 0.12)",
+  authFrom: "#2B2535",
+  authTo: "#16141A",
+  authMuted: "#B9B2C4",
   tile: {
     brand: "#7C6E9C",
     critical: "#B5667A",

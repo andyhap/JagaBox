@@ -1,114 +1,54 @@
-import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button } from "@/components/button";
 import { IconTile } from "@/components/icon";
 import { ListGroup, ListRow } from "@/components/list-group";
 import { Section } from "@/components/section";
 import { useColors } from "@/lib/colors";
+import { languages, useLanguage, useT } from "@/lib/i18n";
+import { signOut as endSession, useCurrentUser } from "@/lib/session";
 
-import { accountService, type Account } from "./account-service";
 import { Avatar } from "./components/avatar";
-import { ChangePasswordSheet } from "./components/change-password-sheet";
-import { ProfileSheet } from "./components/profile-sheet";
-import { errorMessage } from "./error-message";
+import { LanguageFlag } from "./components/language-flag";
 
-type Load =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "ready"; profile: Account };
-
-type SheetName = "profile" | "password";
-
-async function fetchAll() {
-  return { profile: await accountService.getProfile() };
-}
-
+// The signed-in user and the list of Settings categories. Each category opens its
+// own page, and the user comes from the session, so this screen makes no request
+// of its own.
 export function SettingsScreen() {
   const colors = useColors();
+  const t = useT();
   const { top } = useSafeAreaInsets();
-  const [load, setLoad] = useState<Load>({ status: "loading" });
-  const [refreshing, setRefreshing] = useState(false);
-  const [sheet, setSheet] = useState<SheetName | null>(null);
-  // A new key restarts a sheet's form from scratch on every open.
-  const [sheetKey, setSheetKey] = useState(0);
+  const router = useRouter();
+  const user = useCurrentUser();
   const [signingOut, setSigningOut] = useState(false);
+  const currentLanguage = useLanguage();
+  const language = languages.find(({ code }) => code === currentLanguage);
 
-  useEffect(() => {
-    let active = true;
-    fetchAll()
-      .then((data) => active && setLoad({ status: "ready", ...data }))
-      .catch(
-        (failure) =>
-          active &&
-          setLoad({ status: "error", message: errorMessage(failure) }),
-      );
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  async function reload() {
-    try {
-      setLoad({ status: "ready", ...(await fetchAll()) });
-    } catch (failure) {
-      setLoad({ status: "error", message: errorMessage(failure) });
-    }
-  }
-
-  async function refresh() {
-    setRefreshing(true);
-    await reload();
-    setRefreshing(false);
-  }
-
-  function retry() {
-    setLoad({ status: "loading" });
-    reload();
-  }
-
-  function open(name: SheetName) {
-    setSheetKey((key) => key + 1);
-    setSheet(name);
-  }
+  // Hiding a row is only a usability choice; the API enforces the role.
+  const isMaster = user?.role === "master";
+  const role = isMaster ? t("common.master") : t("common.member");
 
   function confirmSignOut() {
-    Alert.alert("Sign out?", "You will be signed out on this device.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Sign out", style: "destructive", onPress: signOut },
+    Alert.alert(t("settings.signOutTitle"), t("settings.signOutBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("common.signOut"), style: "destructive", onPress: signOut },
     ]);
   }
 
   async function signOut() {
     setSigningOut(true);
     try {
-      await accountService.signOut();
-      Alert.alert(
-        "Signed out (demo)",
-        "Sign-in is not built into the mobile app yet, so the app stays open.",
-      );
+      // On success the root layout swaps the tabs for the sign-in screen.
+      await endSession();
     } catch {
       // Do not claim the session ended when the backend did not confirm it.
-      Alert.alert(
-        "Could not sign out",
-        "We could not confirm that your session ended. Check your connection and try again.",
-      );
+      Alert.alert(t("settings.signOutFailedTitle"), t("settings.signOutFailedBody"));
     } finally {
       setSigningOut(false);
     }
   }
-
-  const ready = load.status === "ready" ? load : null;
-  const isMaster = ready?.profile.role === "master";
 
   return (
     // The tab bar sits below the screen, so only the top inset is applied here.
@@ -119,134 +59,107 @@ export function SettingsScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.scroll}
-        refreshControl={
-          ready ? (
-            <RefreshControl refreshing={refreshing} onRefresh={refresh} />
-          ) : undefined
-        }
       >
         <View style={styles.inner}>
           <Text
             accessibilityRole="header"
             style={[styles.title, { color: colors.text }]}
           >
-            Settings
+            {t("settings.title")}
           </Text>
 
-          {accountService.isDemo && (
-            <View style={[styles.demo, { backgroundColor: colors.infoSoft }]}>
-              <Text style={[styles.demoText, { color: colors.text }]}>
-                Demo data · Settings is not connected to the SmartSafe backend
-                yet, so nothing is saved.
-              </Text>
+          {user && (
+            <View style={styles.inset}>
+              <ListGroup>
+                <ListRow
+                  first
+                  showChevron={false}
+                  leading={<Avatar name={user.name} size={48} />}
+                  title={user.name}
+                  subtitle={user.email}
+                  value={role}
+                  accessibilityLabel={t("settings.signedInAs", {
+                    name: user.name,
+                    role,
+                    email: user.email,
+                  })}
+                />
+              </ListGroup>
             </View>
           )}
 
-          {load.status === "loading" && (
-            <View accessibilityLabel="Loading settings" style={styles.state}>
-              <ActivityIndicator color={colors.brandDeep} />
-            </View>
-          )}
+          <View style={styles.inset}>
+            <ListGroup>
+              <ListRow
+                first
+                leading={<IconTile name="person" tone="brand" />}
+                title={t("settings.profile")}
+                subtitle={t("settings.profileSub")}
+                onPress={() => router.push("/settings/profile")}
+              />
+              {isMaster && (
+                <ListRow
+                  leading={<IconTile name="personAdd" tone="brand" />}
+                  title={t("settings.accounts")}
+                  subtitle={t("settings.accountsSub")}
+                  onPress={() => router.push("/settings/accounts")}
+                />
+              )}
+              <ListRow
+                leading={<IconTile name="key" tone="brand" />}
+                title={t("settings.security")}
+                subtitle={t("settings.securitySub")}
+                onPress={() => router.push("/settings/security")}
+              />
+              <ListRow
+                leading={language ? <LanguageFlag flag={language.flag} /> : undefined}
+                title={t("settings.language")}
+                value={language?.name}
+                onPress={() => router.push("/settings/language")}
+              />
+            </ListGroup>
+          </View>
 
-          {load.status === "error" && (
-            <View accessibilityLiveRegion="polite" style={styles.state}>
-              <Text style={[styles.stateText, { color: colors.critical }]}>
-                {load.message}
-              </Text>
-              <Button variant="secondary" label="Try again" onPress={retry} />
-            </View>
-          )}
-
-          {ready && (
-            <>
-              <View style={styles.inset}>
-                <ListGroup>
-                  <ListRow
-                    first
-                    leading={<Avatar name={ready.profile.name} size={48} />}
-                    title={ready.profile.name}
-                    subtitle={ready.profile.email}
-                    value={isMaster ? "Master" : "Member"}
-                    accessibilityLabel={`${ready.profile.name}, ${
-                      isMaster ? "Master" : "Member"
-                    }, ${ready.profile.email}. Open profile`}
-                    onPress={() => open("profile")}
-                  />
-                </ListGroup>
-              </View>
-
-              <Section title="Account security">
-                <View style={styles.inset}>
-                  <ListGroup>
-                    <ListRow
-                      first
-                      leading={<IconTile name="key" tone="brand" />}
-                      title="Change password"
-                      subtitle="The password used to sign in to SmartSafe"
-                      onPress={() => open("password")}
-                    />
-                    <ListRow
-                      destructive
-                      showChevron={false}
-                      leading={<IconTile name="signOut" tone="critical" />}
-                      title={signingOut ? "Signing out…" : "Sign out"}
-                      subtitle="Signed in on this device"
-                      accessibilityLabel="Sign out of this device"
-                      onPress={signingOut ? undefined : confirmSignOut}
-                    />
-                  </ListGroup>
-                </View>
-              </Section>
-            </>
-          )}
-
-          <Section title="More">
+          <Section title={t("settings.more")}>
             <View style={styles.inset}>
               <ListGroup>
                 <ListRow
                   first
                   showChevron={false}
                   leading={<IconTile name="bell" tone="neutral" />}
-                  title="Notifications"
-                  value="Not available yet"
+                  title={t("settings.notifications")}
+                  value={t("common.notAvailableYet")}
                 />
                 <ListRow
                   showChevron={false}
                   leading={<IconTile name="components" tone="neutral" />}
-                  title="Device connection"
-                  value="Not available yet"
+                  title={t("settings.device")}
+                  value={t("common.notAvailableYet")}
                 />
               </ListGroup>
             </View>
           </Section>
 
+          <View style={styles.inset}>
+            <ListGroup>
+              <ListRow
+                first
+                destructive
+                showChevron={false}
+                leading={<IconTile name="signOut" tone="critical" />}
+                title={signingOut ? t("settings.signingOut") : t("common.signOut")}
+                subtitle={t("settings.signOutSub")}
+                accessibilityLabel={t("settings.signOutA11y")}
+                onPress={signingOut ? undefined : confirmSignOut}
+              />
+            </ListGroup>
+          </View>
+
           <Text style={[styles.footer, { color: colors.textSecondary }]}>
-            SmartSafe · Settings
+            {t("settings.footer")}
           </Text>
         </View>
       </ScrollView>
-
-      {ready && (
-        <>
-          <ProfileSheet
-            key={`profile-${sheetKey}`}
-            visible={sheet === "profile"}
-            profile={ready.profile}
-            canEdit={isMaster === true}
-            onClose={() => setSheet(null)}
-            onSaved={(profile) =>
-              setLoad((current) =>
-                current.status === "ready" ? { ...current, profile } : current,
-              )
-            }
-          />
-          <ChangePasswordSheet
-            key={`password-${sheetKey}`}
-            visible={sheet === "password"}
-            onClose={() => setSheet(null)}
-          />
-        </>
-      )}
     </View>
   );
 }
@@ -274,26 +187,6 @@ const styles = StyleSheet.create({
   },
   inset: {
     paddingHorizontal: 16,
-  },
-  demo: {
-    marginHorizontal: 16,
-    padding: 12,
-    borderRadius: 12,
-  },
-  demoText: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  state: {
-    alignItems: "stretch",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 24,
-  },
-  stateText: {
-    fontSize: 15,
-    lineHeight: 21,
-    textAlign: "center",
   },
   footer: {
     fontSize: 12,

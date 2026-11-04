@@ -2,6 +2,7 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
 import { requestNotificationPermission } from "@/lib/test-notification";
+import { translate } from "./i18n";
 
 const CHANNEL_ID = "safe-access";
 
@@ -49,12 +50,12 @@ export async function sendUnlockNotification(
   await Notifications.scheduleNotificationAsync({
     content: simulated
       ? {
-          title: "SmartSafe · Demo unlock",
-          body: "Simulated unlock. No device was unlocked.",
+          title: translate("notification.demoTitle"),
+          body: translate("notification.demoBody"),
         }
       : {
-          title: "SmartSafe unlock confirmed",
-          body: "SmartSafe 01 received the unlock command.",
+          title: translate("notification.title"),
+          body: translate("notification.body"),
         },
     trigger: channelReady ? { channelId: CHANNEL_ID } : null,
   });

@@ -2,6 +2,7 @@ import { StyleSheet, Text } from "react-native";
 
 import { IconTile } from "@/components/icon";
 import { useColors } from "@/lib/colors";
+import { useT } from "@/lib/i18n";
 
 import type { DemoInventoryItem } from "../demo-data";
 import { BottomSheet } from "@/components/bottom-sheet";
@@ -17,23 +18,24 @@ export function InventorySheet({
   onClose: () => void;
 }) {
   const colors = useColors();
+  const t = useT();
 
   return (
-    <BottomSheet visible={visible} title="Components" onClose={onClose}>
+    <BottomSheet visible={visible} title={t("dash.components")} onClose={onClose}>
       <ListGroup>
         {items.map((item, index) => (
           <ListRow
             key={item.id}
             first={index === 0}
             showChevron={false}
-            title={item.name}
-            subtitle={`${item.description} · ${item.status}`}
+            title={t.text(item.name)}
+            subtitle={`${t.text(item.description)} · ${t.text(item.status)}`}
             leading={<IconTile name={item.icon} tone="brand" />}
           />
         ))}
       </ListGroup>
       <Text style={[styles.note, { color: colors.textSecondary }]}>
-        Example status, not verified telemetry.
+        {t("sheet.exampleStatus")}
       </Text>
     </BottomSheet>
   );

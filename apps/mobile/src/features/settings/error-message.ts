@@ -1,17 +1,20 @@
-import { AccountFailure } from "./account-service";
+import { translate } from "@/lib/i18n";
 
-const messages = {
-  email_taken: "This email already belongs to an active account.",
-  invalid_current_password: "That is not your current password.",
-  same_password: "Choose a password different from the current one.",
-  forbidden: "You do not have permission to do that.",
-  not_found: "That account is no longer available.",
-  rate_limited: "Too many attempts. Wait a few minutes and try again.",
-  network: "Cannot reach SmartSafe. Check your connection and try again.",
-  unavailable: "Something went wrong. Please try again.",
-} as const;
+import { AccountFailure } from "./account-service";
 
 // Safe to show: never repeats submitted values or backend internals.
 export function errorMessage(error: unknown): string {
-  return messages[error instanceof AccountFailure ? error.code : "unavailable"];
+  const code = error instanceof AccountFailure ? error.code : "unavailable";
+  switch (code) {
+    case "email_taken":
+    case "validation_failed":
+    case "forbidden":
+    case "not_found":
+    case "rate_limited":
+      return translate(`settings.error.${code}`);
+    case "network":
+      return translate("error.network");
+    default:
+      return translate("error.server");
+  }
 }

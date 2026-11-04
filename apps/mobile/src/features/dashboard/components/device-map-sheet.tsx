@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useColors } from "@/lib/colors";
+import { useT } from "@/lib/i18n";
 
 import { demoCameraSensor, demoSideSensors, type DemoSensor } from "../demo-data";
 import { BottomSheet } from "@/components/bottom-sheet";
@@ -16,12 +17,13 @@ function SensorMarker({
   onPress: () => void;
 }) {
   const colors = useColors();
+  const t = useT();
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${sensor.label}. ${sensor.description}. ${sensor.status}`}
+      accessibilityLabel={`${t.text(sensor.label)}. ${t.text(sensor.description)}. ${t.text(sensor.status)}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.marker,
@@ -43,7 +45,7 @@ function SensorMarker({
           { color: selected ? colors.onBrand : colors.text },
         ]}
       >
-        {sensor.label}
+        {t.text(sensor.label)}
       </Text>
     </Pressable>
   );
@@ -51,12 +53,13 @@ function SensorMarker({
 
 function SafeIllustration() {
   const colors = useColors();
+  const t = useT();
 
   return (
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel="Conceptual diagram of the safe, not wiring: RFID and reed switch on the left, ESP32-CAM on top, SHT31 and MPU6050 on the right."
+      accessibilityLabel={t("map.diagram")}
       style={[styles.safe, { backgroundColor: colors.softStrong }]}
     >
       <View style={[styles.safeBody, { backgroundColor: colors.surface }]}>
@@ -87,7 +90,7 @@ function SafeIllustration() {
               SmartSafe
             </Text>
             <Text style={[styles.safeCaption, { color: colors.textSecondary }]}>
-              ESP32 · Smart access
+              {t("map.caption")}
             </Text>
           </View>
         </View>
@@ -104,12 +107,13 @@ export function DeviceMapSheet({
   onClose: () => void;
 }) {
   const colors = useColors();
+  const t = useT();
   const [selected, setSelected] = useState<DemoSensor>(demoCameraSensor);
 
   return (
-    <BottomSheet visible={visible} title="Device map" onClose={onClose}>
+    <BottomSheet visible={visible} title={t("dash.deviceMap")} onClose={onClose}>
       <Text style={[styles.note, { color: colors.textSecondary }]}>
-        Illustrative sensor placement · not a physical pinout
+        {t("map.note")}
       </Text>
 
       <View style={styles.figure}>
@@ -140,10 +144,10 @@ export function DeviceMapSheet({
         style={[styles.detail, { backgroundColor: colors.surface }]}
       >
         <Text style={[styles.detailName, { color: colors.text }]}>
-          {selected.label}
+          {t.text(selected.label)}
         </Text>
         <Text style={[styles.detailText, { color: colors.textSecondary }]}>
-          {selected.description} · {selected.status}
+          {t.text(selected.description)} · {t.text(selected.status)}
         </Text>
       </View>
     </BottomSheet>

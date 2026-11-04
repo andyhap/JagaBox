@@ -2,6 +2,9 @@
 // web demo data. None of these values come from a device or the API. Replace
 // them with real API data once the backend contract exists; do not treat them
 // as live telemetry or as alarm thresholds.
+//
+// The text fields hold message keys, translated where they are shown (`t.text`). A
+// product name such as "RFID" is not a key, so it passes through as it is.
 
 import type { IconName } from "@/components/icon";
 
@@ -42,38 +45,38 @@ export type DemoInventoryItem = {
 
 export const demoDevice = {
   name: "SmartSafe 01",
-  kind: "Demo device",
-  status: "Offline",
+  kind: "demo.device.kind",
+  status: "demo.device.offline",
   ownerInitial: "H",
 };
 
 export const demoMetrics: DemoMetric[] = [
-  { id: "door", icon: "door", label: "Door status", value: "Closed", caption: "Demo state · Reed switch" },
-  { id: "temperature", icon: "temperature", label: "Temperature", value: "27.4", unit: "°C", caption: "Demo value · SHT31" },
-  { id: "humidity", icon: "humidity", label: "Humidity", value: "58", unit: "%", caption: "Demo value · SHT31" },
-  { id: "movement", icon: "movement", label: "Movement", value: "Stable", caption: "Demo state · MPU6050" },
+  { id: "door", icon: "door", label: "demo.metric.door", value: "demo.metric.closed", caption: "demo.metric.doorCaption" },
+  { id: "temperature", icon: "temperature", label: "demo.metric.temperature", value: "27.4", unit: "°C", caption: "demo.metric.temperatureCaption" },
+  { id: "humidity", icon: "humidity", label: "demo.metric.humidity", value: "58", unit: "%", caption: "demo.metric.temperatureCaption" },
+  { id: "movement", icon: "movement", label: "demo.metric.movement", value: "demo.metric.stable", caption: "demo.metric.movementCaption" },
 ];
 
 export const demoEvents: DemoEvent[] = [
   {
     id: "demo-movement",
-    title: "Unexpected movement detected",
-    source: "MPU6050 · illustrative event",
-    time: "Today · demo data",
+    title: "demo.event.movement",
+    source: "demo.event.movementSource",
+    time: "demo.event.today",
     tone: "critical",
   },
   {
     id: "demo-door",
-    title: "Door state changed",
-    source: "Reed switch · illustrative event",
-    time: "Today · demo data",
+    title: "demo.event.door",
+    source: "demo.event.doorSource",
+    time: "demo.event.today",
     tone: "warning",
   },
   {
     id: "demo-camera",
-    title: "Camera evidence unavailable",
-    source: "ESP32-CAM · not connected",
-    time: "Preview placeholder",
+    title: "demo.event.camera",
+    source: "demo.event.cameraSource",
+    time: "demo.event.placeholder",
     tone: "info",
   },
 ];
@@ -82,22 +85,22 @@ export const demoEvents: DemoEvent[] = [
 export const demoCameraSensor: DemoSensor = {
   id: "cam",
   label: "ESP32-CAM",
-  description: "Photo evidence",
-  status: "Not connected",
+  description: "demo.sensor.photoEvidence",
+  status: "demo.sensor.notConnected",
 };
 
 export const demoSideSensors: DemoSensor[] = [
-  { id: "rfid", label: "RFID", description: "Access method", status: "Available in design" },
-  { id: "sht31", label: "SHT31", description: "Temperature + humidity", status: "Demo values" },
-  { id: "reed", label: "Reed switch", description: "Door state", status: "Demo status" },
-  { id: "mpu6050", label: "MPU6050", description: "Motion / shock", status: "Demo status" },
+  { id: "rfid", label: "RFID", description: "demo.sensor.accessMethod", status: "demo.sensor.inDesign" },
+  { id: "sht31", label: "SHT31", description: "demo.sensor.tempHumidity", status: "demo.sensor.demoValues" },
+  { id: "reed", label: "demo.sensor.reedSwitch", description: "demo.sensor.doorState", status: "demo.sensor.demoStatus" },
+  { id: "mpu6050", label: "MPU6050", description: "demo.sensor.motion", status: "demo.sensor.demoStatus" },
 ];
 
 export const demoInventory: DemoInventoryItem[] = [
-  { id: "rfid", icon: "rfid", name: "RFID reader", description: "Access method", status: "Available in design" },
-  { id: "reed", icon: "switch", name: "Reed switch", description: "Door state", status: "Demo status" },
-  { id: "mpu6050", icon: "movement", name: "MPU6050", description: "Motion / shock", status: "Demo status" },
-  { id: "sht31", icon: "temperature", name: "SHT31", description: "Temperature + humidity", status: "Demo values" },
-  { id: "lock", icon: "lock", name: "Solenoid + buzzer", description: "Lock / local alarm", status: "Status not verified" },
-  { id: "indicators", icon: "display", name: "LED RGB + TFT", description: "Local indicators", status: "Status not verified" },
+  { id: "rfid", icon: "rfid", name: "demo.inventory.rfid", description: "demo.sensor.accessMethod", status: "demo.sensor.inDesign" },
+  { id: "reed", icon: "switch", name: "demo.sensor.reedSwitch", description: "demo.sensor.doorState", status: "demo.sensor.demoStatus" },
+  { id: "mpu6050", icon: "movement", name: "MPU6050", description: "demo.sensor.motion", status: "demo.sensor.demoStatus" },
+  { id: "sht31", icon: "temperature", name: "SHT31", description: "demo.sensor.tempHumidity", status: "demo.sensor.demoValues" },
+  { id: "lock", icon: "lock", name: "Solenoid + buzzer", description: "demo.inventory.lockAlarm", status: "demo.inventory.notVerified" },
+  { id: "indicators", icon: "display", name: "LED RGB + TFT", description: "demo.inventory.indicators", status: "demo.inventory.notVerified" },
 ];

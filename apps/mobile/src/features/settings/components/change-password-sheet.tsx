@@ -6,12 +6,9 @@ import { Button } from "@/components/button";
 import { IconTile } from "@/components/icon";
 import { TextField } from "@/components/text-field";
 import { useColors } from "@/lib/colors";
+import { useT } from "@/lib/i18n";
 
-import {
-  AccountFailure,
-  accountService,
-  DEMO_CURRENT_PASSWORD,
-} from "../account-service";
+import { AccountFailure, accountService } from "../account-service";
 import { errorMessage } from "../error-message";
 import {
   MIN_PASSWORD_LENGTH,
@@ -28,6 +25,7 @@ export function ChangePasswordSheet({
   onClose: () => void;
 }) {
   const colors = useColors();
+  const t = useT();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -53,7 +51,11 @@ export function ChangePasswordSheet({
     setSubmitting(true);
     setError(null);
     try {
-      await accountService.changePassword({ currentPassword, newPassword });
+      await accountService.changePassword({
+        currentPassword,
+        newPassword,
+        confirmPassword,
+      });
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -63,6 +65,11 @@ export function ChangePasswordSheet({
         setErrors({ currentPassword: failure.fields.currentPassword });
       } else if (failure instanceof AccountFailure && failure.fields.newPassword) {
         setErrors({ newPassword: failure.fields.newPassword });
+      } else if (
+        failure instanceof AccountFailure &&
+        failure.fields.confirmPassword
+      ) {
+        setErrors({ confirmPassword: failure.fields.confirmPassword });
       } else {
         setError(errorMessage(failure));
       }
@@ -74,7 +81,7 @@ export function ChangePasswordSheet({
   return (
     <BottomSheet
       visible={visible}
-      title="Change password"
+      title={t("security.changePassword")}
       onClose={onClose}
       dismissible={!submitting}
     >
@@ -82,27 +89,19 @@ export function ChangePasswordSheet({
         <View accessibilityLiveRegion="polite" style={styles.done}>
           <IconTile name="check" tone="success" size={64} />
           <Text style={[styles.heading, { color: colors.text }]}>
-            Password changed
+            {t("changePassword.done")}
           </Text>
           <Text style={[styles.text, { color: colors.textSecondary }]}>
-            Your other devices were signed out. This one stays signed in.
+            {t("changePassword.doneBody")}
           </Text>
           <View style={styles.full}>
-            <Button label="Done" onPress={onClose} />
+            <Button label={t("common.done")} onPress={onClose} />
           </View>
         </View>
       ) : (
         <View style={styles.body}>
-          {accountService.isDemo && (
-            <View style={[styles.demo, { backgroundColor: colors.infoSoft }]}>
-              <Text style={[styles.demoText, { color: colors.text }]}>
-                Demo mode · nothing is saved. The current password is{" "}
-                {DEMO_CURRENT_PASSWORD}.
-              </Text>
-            </View>
-          )}
           <TextField
-            label="Current password"
+            label={t("changePassword.current")}
             value={currentPassword}
             onChangeText={(value) => {
               setCurrentPassword(value);
@@ -116,14 +115,14 @@ export function ChangePasswordSheet({
             returnKeyType="next"
           />
           <TextField
-            label="New password"
+            label={t("changePassword.new")}
             value={newPassword}
             onChangeText={(value) => {
               setNewPassword(value);
               clear("newPassword");
             }}
             error={errors.newPassword}
-            hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+            hint={t("changePassword.hint", { n: MIN_PASSWORD_LENGTH })}
             secure
             autoCapitalize="none"
             autoComplete="new-password"
@@ -131,7 +130,7 @@ export function ChangePasswordSheet({
             returnKeyType="next"
           />
           <TextField
-            label="Confirm new password"
+            label={t("changePassword.confirm")}
             value={confirmPassword}
             onChangeText={(value) => {
               setConfirmPassword(value);
@@ -153,7 +152,11 @@ export function ChangePasswordSheet({
               {error}
             </Text>
           )}
-          <Button label="Save password" loading={submitting} onPress={submit} />
+          <Button
+            label={t("changePassword.save")}
+            loading={submitting}
+            onPress={submit}
+          />
         </View>
       )}
     </BottomSheet>
@@ -181,15 +184,6 @@ const styles = StyleSheet.create({
   text: {
     fontSize: 14,
     lineHeight: 20,
-    textAlign: "center",
-  },
-  demo: {
-    padding: 12,
-    borderRadius: 12,
-  },
-  demoText: {
-    fontSize: 13,
-    lineHeight: 18,
     textAlign: "center",
   },
 });

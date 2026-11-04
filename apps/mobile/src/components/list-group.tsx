@@ -20,6 +20,7 @@ export function ListRow({
   title,
   subtitle,
   value,
+  trailing,
   first = false,
   showChevron = true,
   destructive = false,
@@ -30,6 +31,8 @@ export function ListRow({
   title: string;
   subtitle?: string;
   value?: string;
+  // A control at the end of the row, such as a switch. It replaces the chevron.
+  trailing?: ReactNode;
   first?: boolean;
   showChevron?: boolean;
   destructive?: boolean;
@@ -75,7 +78,8 @@ export function ListRow({
             {value}
           </Text>
         )}
-        {showChevron && <Chevron />}
+        {trailing}
+        {showChevron && !trailing && <Chevron />}
       </View>
     </>
   );

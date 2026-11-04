@@ -1,8 +1,9 @@
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { useColors } from "@/lib/colors";
+import { useT } from "@/lib/i18n";
 
 import { demoDevice } from "../demo-data";
 
@@ -15,13 +16,17 @@ export function Hero({
   onUnlock: () => void;
 }) {
   const colors = useColors();
+  const t = useT();
 
   return (
     <View style={styles.hero}>
       <View style={styles.topRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${demoDevice.name}, ${demoDevice.kind}. Show device details`}
+          accessibilityLabel={t("hero.deviceA11y", {
+            name: demoDevice.name,
+            kind: t.text(demoDevice.kind),
+          })}
           hitSlop={8}
           onPress={onOpenDevice}
           style={({ pressed }) => [
@@ -40,8 +45,10 @@ export function Hero({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open settings"
-          onPress={() => router.navigate("/settings")}
+          accessibilityLabel={t("hero.settingsA11y")}
+          // The generated route types list the Settings list as "/settings/index",
+          // although "/settings" opens it, so the type is asserted here.
+          onPress={() => router.navigate("/settings" as Href)}
           style={({ pressed }) => [
             styles.avatar,
             { backgroundColor: colors.heroSurface, opacity: pressed ? 0.7 : 1 },
@@ -55,7 +62,7 @@ export function Hero({
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Device ${demoDevice.status}. Last sync: never. Demo data, no live device. Show device details`}
+        accessibilityLabel={t("hero.statusA11y", { status: t.text(demoDevice.status) })}
         onPress={onOpenDevice}
         style={({ pressed }) => [
           styles.status,
@@ -66,22 +73,22 @@ export function Hero({
           <Icon name="offline" color={colors.heroText} size={38} />
         </View>
         <Text style={[styles.statusTitle, { color: colors.heroText }]}>
-          {demoDevice.status}
+          {t.text(demoDevice.status)}
         </Text>
         <Text style={[styles.statusMeta, { color: colors.heroMuted }]}>
-          Last sync: —
+          {t("hero.lastSync")}
         </Text>
         <View style={[styles.pill, { backgroundColor: colors.heroSurface }]}>
           <Text style={[styles.pillText, { color: colors.heroText }]}>
-            Demo data · No live device
+            {t("hero.demoPill")}
           </Text>
         </View>
       </Pressable>
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Unlock safe"
-        accessibilityHint="Sends a verification code before unlocking"
+        accessibilityLabel={t("hero.unlock")}
+        accessibilityHint={t("hero.unlockHint")}
         onPress={onUnlock}
         style={({ pressed }) => [
           styles.unlock,
@@ -90,7 +97,7 @@ export function Hero({
       >
         <Icon name="lockOpen" color={colors.hero} size={20} weight="semibold" />
         <Text style={[styles.unlockLabel, { color: colors.hero }]}>
-          Unlock safe
+          {t("hero.unlock")}
         </Text>
       </Pressable>
     </View>

@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { IconTile } from "@/components/icon";
 import { useColors } from "@/lib/colors";
+import { useT } from "@/lib/i18n";
 
 import type { DemoMetric } from "../demo-data";
 
@@ -11,6 +12,7 @@ const TILE_GAP = 10;
 
 export function SensorStrip({ metrics }: { metrics: DemoMetric[] }) {
   const colors = useColors();
+  const t = useT();
 
   return (
     <ScrollView
@@ -24,9 +26,9 @@ export function SensorStrip({ metrics }: { metrics: DemoMetric[] }) {
         <Pressable
           key={metric.id}
           accessibilityRole="button"
-          accessibilityLabel={`${metric.label}: ${metric.value}${
+          accessibilityLabel={`${t.text(metric.label)}: ${t.text(metric.value)}${
             metric.unit ? ` ${metric.unit}` : ""
-          }. ${metric.caption}. Open Monitoring`}
+          }. ${t.text(metric.caption)}. ${t("dash.openMonitoring")}`}
           onPress={() => router.navigate("/monitoring")}
           style={({ pressed }) => [
             styles.tile,
@@ -38,7 +40,7 @@ export function SensorStrip({ metrics }: { metrics: DemoMetric[] }) {
         >
           <IconTile name={metric.icon} tone="brand" size={34} />
           <Text style={[styles.value, { color: colors.text }]}>
-            {metric.value}
+            {t.text(metric.value)}
             {metric.unit && (
               <Text style={[styles.unit, { color: colors.textSecondary }]}>
                 {` ${metric.unit}`}
@@ -46,10 +48,10 @@ export function SensorStrip({ metrics }: { metrics: DemoMetric[] }) {
             )}
           </Text>
           <Text style={[styles.label, { color: colors.text }]}>
-            {metric.label}
+            {t.text(metric.label)}
           </Text>
           <Text style={[styles.caption, { color: colors.textSecondary }]}>
-            {metric.caption}
+            {t.text(metric.caption)}
           </Text>
         </Pressable>
       ))}

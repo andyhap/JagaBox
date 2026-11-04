@@ -3,13 +3,26 @@ import { Tabs } from "expo-router/js-tabs";
 import { useEffect } from "react";
 import { Platform, useColorScheme } from "react-native";
 
+import { AuthGate } from "@/features/auth/auth-gate";
 import { TabBar } from "@/components/tab-bar";
+import { gateFor } from "@/lib/auth-gate";
 import { useColors } from "@/lib/colors";
+import { loadLanguage, useT } from "@/lib/i18n";
+import { loadSession, useSession } from "@/lib/session";
 import { requestNotificationPermission } from "@/lib/test-notification";
 
 export default function RootLayout() {
   const base = useColorScheme() === "dark" ? DarkTheme : DefaultTheme;
   const colors = useColors();
+  const t = useT();
+  const gate = gateFor(useSession());
+
+  // Restores the session from secure storage once, when the app starts.
+  useEffect(() => {
+    void loadSession();
+    // The saved language replaces the phone's own as soon as it is read.
+    void loadLanguage();
+  }, []);
 
   // The navigation theme follows the app palette, so nothing flashes a default color.
   const theme = {
@@ -34,19 +47,23 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={theme}>
-      <Tabs
-        tabBar={(props) => <TabBar {...props} />}
-        screenOptions={{
-          headerShown: false,
-          sceneStyle: { backgroundColor: colors.canvas },
-        }}
-      >
-        <Tabs.Screen name="index" options={{ title: "Dashboard" }} />
-        <Tabs.Screen name="monitoring" options={{ title: "Monitoring" }} />
-        <Tabs.Screen name="alerts-events" options={{ title: "Alerts" }} />
-        <Tabs.Screen name="camera-evidence" options={{ title: "Camera" }} />
-        <Tabs.Screen name="settings" options={{ title: "Settings" }} />
-      </Tabs>
+      {gate === "app" ? (
+        <Tabs
+          tabBar={(props) => <TabBar {...props} />}
+          screenOptions={{
+            headerShown: false,
+            sceneStyle: { backgroundColor: colors.canvas },
+          }}
+        >
+          <Tabs.Screen name="index" options={{ title: t("tab.dashboard") }} />
+          <Tabs.Screen name="monitoring" options={{ title: t("tab.monitoring") }} />
+          <Tabs.Screen name="alerts-events" options={{ title: t("tab.alerts") }} />
+          <Tabs.Screen name="camera-evidence" options={{ title: t("tab.camera") }} />
+          <Tabs.Screen name="settings" options={{ title: t("tab.settings") }} />
+        </Tabs>
+      ) : (
+        <AuthGate gate={gate} />
+      )}
     </ThemeProvider>
   );
 }

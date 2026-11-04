@@ -8,8 +8,9 @@ import {
   type TextInputProps,
 } from "react-native";
 
-import { Icon } from "@/components/icon";
+import { Icon, type IconName } from "@/components/icon";
 import { useColors } from "@/lib/colors";
+import { useT } from "@/lib/i18n";
 
 type PassThrough = Pick<
   TextInputProps,
@@ -30,6 +31,8 @@ export function TextField({
   hint,
   secure = false,
   readOnly = false,
+  icon,
+  tint,
   ...input
 }: PassThrough & {
   label: string;
@@ -39,8 +42,13 @@ export function TextField({
   hint?: string;
   secure?: boolean;
   readOnly?: boolean;
+  // A glyph at the start of the field.
+  icon?: IconName;
+  // Color of the label and hint, for a backdrop where the default is too faint.
+  tint?: string;
 }) {
   const colors = useColors();
+  const t = useT();
   const [revealed, setRevealed] = useState(false);
   const [focused, setFocused] = useState(false);
 
@@ -52,7 +60,7 @@ export function TextField({
 
   return (
     <View style={styles.field}>
-      <Text style={[styles.label, { color: colors.textSecondary }]}>
+      <Text style={[styles.label, { color: tint ?? colors.textSecondary }]}>
         {label}
       </Text>
       <View
@@ -64,6 +72,15 @@ export function TextField({
           },
         ]}
       >
+        {icon && (
+          <View style={styles.icon}>
+            <Icon
+              name={icon}
+              color={error ? colors.critical : colors.neutral}
+              size={20}
+            />
+          </View>
+        )}
         <TextInput
           accessibilityLabel={label}
           accessibilityHint={error ?? hint}
@@ -84,7 +101,9 @@ export function TextField({
         {secure && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={revealed ? "Hide password" : "Show password"}
+            accessibilityLabel={
+              revealed ? t("common.hidePassword") : t("common.showPassword")
+            }
             hitSlop={8}
             onPress={() => setRevealed(!revealed)}
             style={styles.reveal}
@@ -105,7 +124,7 @@ export function TextField({
           {error}
         </Text>
       ) : hint ? (
-        <Text style={[styles.message, { color: colors.textSecondary }]}>
+        <Text style={[styles.message, { color: tint ?? colors.textSecondary }]}>
           {hint}
         </Text>
       ) : null}
@@ -130,6 +149,9 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderRadius: 14,
     borderCurve: "continuous",
+  },
+  icon: {
+    marginRight: 10,
   },
   input: {
     flex: 1,
