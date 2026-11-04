@@ -237,7 +237,7 @@ Potential fields: destination reference, event reference, attempt number, provid
 
 Access results may be represented as Event records with an access method, or by a separate entity if query/report requirements warrant it.
 
-If separated, conceptual fields include `id`, device, method (`rfid`/`button`), result, occurred/received timestamps, and a privacy-safe credential reference. Do not persist/display raw sensitive RFID identifiers without a defined need and access policy. Final approach is TBD.
+If separated, conceptual fields include `id`, device, method (`rfid`, `button`, `app_code`, or `app_remote`), the requesting user for app methods, result, occurred/received timestamps, and a privacy-safe credential reference. Do not persist/display raw sensitive RFID identifiers without a defined need and access policy. Final approach is TBD.
 
 ## 3. Relationship sketch
 

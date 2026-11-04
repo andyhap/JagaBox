@@ -55,9 +55,67 @@ Confirmed: RFID and button are the two access methods; a valid RFID credential d
 
 The button is confirmed as an alternate access method, but its semantics are not. Do not assume it unlocks immediately, confirms an RFID scan, acts as an emergency input, or performs another operation. The project team must define the behavior and any required safety/feedback handling before implementation.
 
-### 2.3 No remote unlock from the dashboard
+### 2.3 Opening the safe from the mobile app
 
-The user interface must not send a solenoid unlock command as a standard dashboard action. Remote device control is outside the currently approved scope. Any future proposal needs explicit approval for role permissions, confirmation UX, authentication, command authorization, physical feedback, failure behavior, and audit records.
+**CONFIRMED by the project owner (5 Nov 2026):** the mobile app can open the safe in two ways, and only the Master may use either. Members stay read-only. The API has no unlock route yet. The mobile app has a demo of method A that unlocks nothing and contacts no server (`apps/mobile/src/features/unlock/`). The web dashboard has no unlock control.
+
+**A. One-time code typed on the safe's keypad.** The Master must be at the safe.
+
+```mermaid
+sequenceDiagram
+  participant M as Mobile app (Master)
+  participant API as Bun + Elysia API
+  participant E as ESP32 main controller
+  participant S as Solenoid
+
+  M->>M: Confirm the user (biometrics or device PIN)
+  M->>API: Request an unlock code
+  API->>API: Check Master role, rate limit, generate a short-lived single-use code
+  API-->>M: Code and expiry
+  Note over M: The Master types the code on the safe's keypad
+  E->>API: Submit the typed code (transport TBD)
+  API->>API: Check code, expiry, single use, attempt limit
+  API-->>E: Allow or deny
+  E->>S: Open when allowed
+  E->>API: Report the result
+  M->>API: Poll status: waiting, confirmed, expired, locked out, or cancelled
+```
+
+**B. Remote unlock command.** The Master can be anywhere.
+
+```mermaid
+sequenceDiagram
+  participant M as Mobile app (Master)
+  participant API as Bun + Elysia API
+  participant E as ESP32 main controller
+  participant S as Solenoid
+
+  M->>M: Confirm the user (biometrics or device PIN)
+  M->>API: Request remote unlock
+  API->>API: Check Master role, rate limit, record the request
+  API->>E: Authenticated command bound to this device, with expiry (transport TBD)
+  E->>E: Verify the command and reject replays
+  E->>S: Open
+  E->>API: Report the result
+  API-->>M: Result
+```
+
+Requirements for both methods:
+
+- The API decides. It checks the Master role on every request; hiding the control from Members in the app is not enough.
+- Codes come from a secure random source, are bound to the user and device, expire quickly, work once, can be cancelled, and have an attempt limit. Requests are rate-limited.
+- The device authenticates to the API, and every command is bound to that device, expires, and cannot be replayed.
+- Every request and result is recorded as an event (who, which method, when, result) and can be routed to notifications.
+- A reported success means the command ran, not that the door is physically open, unless lock-position feedback exists.
+- Neither method works while the safe or the API is offline. RFID remains the local access method.
+
+Still TBD:
+
+- Keypad hardware. It is not in the hardware catalog yet.
+- Code length, lifetime, and attempt limit. The demo uses 4 digits and 120 seconds as placeholders.
+- Whether remote unlock needs a stronger confirmation than method A, such as entering the password again.
+- The server-to-device command path, which depends on the device transport.
+- How long the solenoid stays open and when it locks again.
 
 ## 3. Sensor telemetry flow
 

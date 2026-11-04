@@ -40,12 +40,14 @@ Any future permission expansion remains TBD.
 - Create Member accounts with temporary passwords.
 - Deactivate Member accounts using soft delete.
 - Cannot remove/deactivate the sole Master through member-management operations.
+- Open the safe from the mobile app, with a one-time keypad code or a remote unlock command ([`data-flow.md`](./data-flow.md), section 2.3).
 
 ### Member
 
 - Read-only access to the application data allowed by the product.
 - Cannot create, update, or deactivate accounts.
 - Cannot change roles or permissions.
+- Cannot open the safe from the app. Access at the safe with RFID does not depend on these roles.
 - Read own profile, change own password at any time, and sign out.
 - Cannot edit own name or email unless a later decision explicitly permits it.
 
@@ -96,6 +98,7 @@ The meaning of “read-only” applies to product data and account-management ca
 | Create Master via public API | Deny | Deny | Deny |
 | Read protected SmartSafe data | Allow | Allow read-only | Deny |
 | Mutate SmartSafe settings | Allow only for approved capabilities | Deny by read-only default | Deny |
+| Open the safe from the app (code or remote) | Allow | Deny | Deny |
 
 The account profile screenshot shows a self-profile editing UI for the Master. For a Member, the web client shows the name and email as read-only, hides `Save profile`, and hides Manage accounts. The backend still denies these operations.
 

@@ -326,6 +326,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [ ] ⏸️ Arti catatan `SHT31 125°C`.
 - [ ] ⏸️ Apakah solenoid punya sensor posisi kunci.
 - [ ] ⏸️ Kebijakan pemicu kamera & akses evidence.
+- [ ] ⏸️ Detail buka brankas dari aplikasi: hardware keypad, panjang & umur kode, batas percobaan, konfirmasi remote unlock, waktu kunci ulang, jalur perintah server → ESP32. Scope (kode keypad + remote unlock) dan hak Master saja sudah dikonfirmasi pemilik proyek (5 Nov 2026).
 
 **P1 — implementasi menyeluruh**
 
@@ -346,7 +347,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [x] Web dan API dites di browser setelah pindah ke `apps/` (dites pemilik proyek, 2 Nov 2026).
 - [x] Lisensi MIT dengan pemegang hak cipta `JagaBoxDev`. `apps/mobile/LICENSE` tetap ada karena wajib untuk template Expo.
 - [ ] 🔍 `bun run dev:api` dari root gagal di terminal pemilik proyek, tetapi berhasil saat diuji agent lewat Bash. Menunggu pesan error.
-- [ ] Persetujuan anggota tim atas lisensi MIT sebelum repo dibuka.
+- [x] Persetujuan anggota tim atas lisensi MIT sebelum repo dibuka.
 - [ ] Jika dokumen akan ditarik saat rilis, tentukan dulu sebelum repo dibuka: dokumen yang sudah publik tetap ada di riwayat Git.
 - [x] `apps/mobile/` masuk Bun workspace; lockfile terpisah miliknya dihapus. Bundle Android lewat `expo export` dan `tsc` lolos di repo asli (agent, 2 Nov 2026).
 - [ ] 🔍 Expo dev server di HP, bundle iOS, dan build EAS di struktur workspace.
