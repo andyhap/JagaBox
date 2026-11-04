@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { IconTile } from "@/components/icon";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
+import { useCurrentUser } from "@/lib/session";
 
 import { UnlockSheet } from "../unlock/unlock-sheet";
 import { ActivityList } from "./components/activity-list";
@@ -33,6 +34,8 @@ export function DashboardScreen() {
   const { top } = useSafeAreaInsets();
   // Tabs render eagerly, so only claim the status bar while this tab is showing.
   const focused = useIsFocused();
+  // Only the Master may open the safe from the app (docs/system-design/data-flow.md, section 2.3).
+  const canUnlock = useCurrentUser()?.role === "master";
   const [openSheet, setOpenSheet] = useState<DeviceSheetName | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<DemoEvent | null>(null);
 
@@ -64,7 +67,7 @@ export function DashboardScreen() {
       >
         <Hero
           onOpenDevice={() => setOpenSheet("device")}
-          onUnlock={openUnlock}
+          onUnlock={canUnlock ? openUnlock : undefined}
         />
 
         <View style={[styles.content, { backgroundColor: colors.canvas }]}>

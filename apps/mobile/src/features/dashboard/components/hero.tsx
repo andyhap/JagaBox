@@ -13,7 +13,8 @@ export function Hero({
   onUnlock,
 }: {
   onOpenDevice: () => void;
-  onUnlock: () => void;
+  // Left out for Members, who cannot open the safe from the app. The API enforces it too.
+  onUnlock?: () => void;
 }) {
   const colors = useColors();
   const t = useT();
@@ -85,21 +86,23 @@ export function Hero({
         </View>
       </Pressable>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("hero.unlock")}
-        accessibilityHint={t("hero.unlockHint")}
-        onPress={onUnlock}
-        style={({ pressed }) => [
-          styles.unlock,
-          { backgroundColor: colors.heroText, opacity: pressed ? 0.8 : 1 },
-        ]}
-      >
-        <Icon name="lockOpen" color={colors.hero} size={20} weight="semibold" />
-        <Text style={[styles.unlockLabel, { color: colors.hero }]}>
-          {t("hero.unlock")}
-        </Text>
-      </Pressable>
+      {onUnlock && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("hero.unlock")}
+          accessibilityHint={t("hero.unlockHint")}
+          onPress={onUnlock}
+          style={({ pressed }) => [
+            styles.unlock,
+            { backgroundColor: colors.heroText, opacity: pressed ? 0.8 : 1 },
+          ]}
+        >
+          <Icon name="lockOpen" color={colors.hero} size={20} weight="semibold" />
+          <Text style={[styles.unlockLabel, { color: colors.hero }]}>
+            {t("hero.unlock")}
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }
