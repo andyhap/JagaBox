@@ -29,7 +29,9 @@
   --color-brand-fill: #51475f;
   --color-on-brand: #ffffff;
   --color-hover: rgba(241, 237, 245, 0.55);
-  --color-ring: rgba(136, 123, 166, 0.55);
+  /* Focus: a thin, see-through brand line that blends into a soft brand shadow. */
+  --color-focus-line: rgba(136, 123, 166, 0.4);
+  --color-focus-glow: rgba(136, 123, 166, 0.22);
   --color-dot-muted: #bdb8c3;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -46,6 +48,7 @@
   --shadow-panel: 0 0.375rem 0.75rem rgba(73, 64, 84, 0.08);
   --shadow-sidebar: 0.375rem 0 1rem rgba(73, 64, 84, 0.04);
   --shadow-marker: 0 0.125rem 0.625rem rgba(73, 64, 84, 0.07);
+  --shadow-focus: 0 0 0 1px var(--color-focus-line), 0 0.25rem 0.875rem var(--color-focus-glow);
 
   --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
 
@@ -95,7 +98,8 @@
   --color-brand-fill: #6c5f86;
   --color-on-brand: #ffffff;
   --color-hover: rgba(54, 49, 65, 0.6);
-  --color-ring: rgba(165, 151, 196, 0.6);
+  --color-focus-line: rgba(165, 151, 196, 0.45);
+  --color-focus-glow: rgba(165, 151, 196, 0.2);
   --color-dot-muted: #5f5969;
 
   --shadow-soft: 0 0.1875rem 0.4375rem rgba(0, 0, 0, 0.3);
@@ -202,8 +206,9 @@ ul {
   list-style: none;
 }
 
+/* Keyboard focus on anything without its own focus style. */
 :focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 1px solid var(--color-focus-line);
   outline-offset: 2px;
 }
 

@@ -251,6 +251,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 - Muted lavender/plum accents; soft background and card surfaces.
 - Borderless surfaces, separated with subtle elevation/shadows rather than visible card strokes.
 - No neon/glow style.
+- Focus state, web and mobile, both themes (requested by the project owner, 5 Nov 2026): no hard outline. A focused field, the Remember me checkbox, and a selected or focused evidence card show a thin see-through brand line (1px) that blends into a soft, low-opacity brand shadow, not a neon glow. The tokens are `--color-focus-line`, `--color-focus-glow`, and `--shadow-focus` in `apps/web/src/index.css`, and `focusLine` and `shadowFocus` in `apps/mobile/src/lib/colors.ts`. Anything else shows a 1px see-through brand outline on keyboard focus only, so keyboard users still see where they are. Fields with an error keep their red line.
 - Color is secondary to textual status labels and meaningful icons.
 - Light theme follows the Figma frames. The dark theme in `apps/web/src/index.css` is implemented without a Figma reference; its palette still needs team/designer approval.
 - Design tokens currently include canvas `#F7F5F8`, surface `#FFFFFF`, soft surface `#F1EDF5`, brand primary `#887BA6`, deep plum `#51475F`, and muted status colors. These are visual tokens, not alarm thresholds.

@@ -55,7 +55,7 @@ export function TextField({
   const borderColor = error
     ? colors.critical
     : focused
-      ? colors.brand
+      ? colors.focusLine
       : "transparent";
 
   return (
@@ -69,6 +69,7 @@ export function TextField({
           {
             backgroundColor: readOnly ? colors.soft : colors.surface,
             borderColor,
+            boxShadow: focused && !error ? colors.shadowFocus : undefined,
           },
         ]}
       >
@@ -146,7 +147,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minHeight: 52,
     paddingLeft: 14,
-    borderWidth: 2,
+    borderWidth: 1,
     borderRadius: 14,
     borderCurve: "continuous",
   },

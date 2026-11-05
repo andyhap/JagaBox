@@ -167,7 +167,7 @@
 }
 
 .settings-field__control:focus-within {
-  box-shadow: 0 0 0 2px var(--color-brand);
+  box-shadow: var(--shadow-focus);
 }
 
 .settings-field__control.is-invalid {

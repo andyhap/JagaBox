@@ -22,6 +22,9 @@ const light = {
   shadowSoft: "0 3px 7px rgba(73, 64, 84, 0.05)",
   shadowPanel: "0 6px 12px rgba(73, 64, 84, 0.08)",
   shadowMarker: "0 2px 10px rgba(73, 64, 84, 0.07)",
+  // Focus: a thin, see-through brand line that blends into a soft brand shadow.
+  focusLine: "rgba(136, 123, 166, 0.4)",
+  shadowFocus: "0 4px 14px rgba(136, 123, 166, 0.22)",
   scrim: "rgba(48, 45, 54, 0.45)",
   danger: "#E60000",
   hero: "#51475F",
@@ -65,6 +68,8 @@ const dark: typeof light = {
   shadowSoft: "0 3px 7px rgba(0, 0, 0, 0.3)",
   shadowPanel: "0 6px 12px rgba(0, 0, 0, 0.38)",
   shadowMarker: "0 2px 10px rgba(0, 0, 0, 0.35)",
+  focusLine: "rgba(165, 151, 196, 0.45)",
+  shadowFocus: "0 4px 14px rgba(165, 151, 196, 0.2)",
   scrim: "rgba(0, 0, 0, 0.6)",
   danger: "#C8434F",
   hero: "#2C2834",

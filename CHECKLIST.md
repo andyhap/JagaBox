@@ -60,7 +60,8 @@ Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
 - [x] Pilihan tema disimpan di browser; default mengikuti tema sistem.
 - [x] Tema dipasang sebelum halaman tampil (script di `index.html`) → tanpa kedip putih saat refresh.
 - [x] Palet dark (lavender/plum, tanpa neon) di `apps/web/src/index.css` → `:root[data-theme='dark']`.
-- [x] Semua warna hard-coded di CSS halaman diganti token, plus token baru: `--color-on-brand`, `--color-brand-fill`, `--color-hover`, `--color-ring`, `--color-dot-muted`, `--shadow-sidebar`, `--shadow-marker`.
+- [x] Semua warna hard-coded di CSS halaman diganti token, plus token baru: `--color-on-brand`, `--color-brand-fill`, `--color-hover`, `--color-dot-muted`, `--shadow-sidebar`, `--shadow-marker`. (`--color-ring` sudah diganti token fokus di bawah.)
+- [x] Fokus tanpa garis luar tegas (web dan mobile, light dan dark): kolom pencarian, filter, login, lupa kata sandi, Settings, kolom teks dan OTP mobile, serta card bukti Camera & Evidence memakai garis ungu tipis transparan yang menyatu dengan bayangan ungu lembut (`--shadow-focus` di `apps/web/src/index.css`, `focusLine`/`shadowFocus` di `apps/mobile/src/lib/colors.ts`). Fokus keyboard lain tetap tampil sebagai garis ungu transparan 1px. Permintaan pemilik proyek, 5 Nov 2026.
 - File: `apps/web/src/lib/theme.ts`, `apps/web/src/components/ui/ThemeToggle.tsx`, `apps/web/src/components/ui/icons.tsx` (`ThemeIcon`), `apps/web/src/components/layout/PageHeader.tsx`, `Page.css`, `index.html`.
 
 **Komponen bersama** (`apps/web/src/components`, `apps/web/src/lib`)

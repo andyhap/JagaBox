@@ -47,8 +47,9 @@ export function OtpInput({
                     borderColor: error
                       ? colors.critical
                       : active
-                        ? colors.brand
+                        ? colors.focusLine
                         : "transparent",
+                    boxShadow: active && !error ? colors.shadowFocus : undefined,
                   },
                 ]}
               >
@@ -110,7 +111,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     height: 60,
-    borderWidth: 2,
+    borderWidth: 1,
     borderRadius: 14,
     borderCurve: "continuous",
   },
