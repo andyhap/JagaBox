@@ -330,7 +330,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [ ] ⏸️ Arti catatan `SHT31 125°C`.
 - [ ] ⏸️ Apakah solenoid punya sensor posisi kunci.
 - [ ] ⏸️ Kebijakan pemicu kamera & akses evidence.
-- [ ] ⏸️ Detail buka brankas dari aplikasi: hardware keypad, panjang & umur kode, batas percobaan, konfirmasi remote unlock, waktu kunci ulang, jalur perintah server → ESP32. Scope (kode keypad + remote unlock) dan hak Master saja sudah dikonfirmasi pemilik proyek (5 Nov 2026).
+- [x] Buka brankas dari aplikasi mobile **dihapus** oleh pemilik proyek (5 Nov 2026): kode keypad dan remote unlock tidak lagi masuk scope. Brankas hanya dibuka di tempat (RFID dan tombol).
 
 **P1 — implementasi menyeluruh**
 
@@ -358,7 +358,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [ ] Staging di VPS: rootless Podman, Traefik, dan Tailscale di Ubuntu 24.04. `Containerfile` dihapus sementara (4 Nov 2026) dan akan dibuat ulang mengikuti aturan VPS.
 - [ ] Jika dokumen akan ditarik saat rilis, tentukan dulu sebelum repo dibuka: dokumen yang sudah publik tetap ada di riwayat Git.
 - [x] `apps/mobile/` masuk Bun workspace; lockfile terpisah miliknya dihapus. Bundle Android lewat `expo export` dan `tsc` lolos di repo asli (agent, 2 Nov 2026).
-- [x] Mobile: sidik jari/wajah hanya membuka sesi yang masih login dan mengonfirmasi kode buka brankas; setelah logout wajib kata sandi. Kata sandi tidak lagi disimpan di HP, dan PIN HP tidak diterima (keputusan pemilik proyek, 5 Nov 2026). Perlu dites di HP asli.
+- [x] Mobile: sidik jari/wajah hanya membuka sesi yang masih login; setelah logout wajib kata sandi. Kata sandi tidak lagi disimpan di HP, dan PIN HP tidak diterima (keputusan pemilik proyek, 5 Nov 2026). Perlu dites di HP asli.
 - [ ] 🔍 Expo dev server di HP, bundle iOS, dan build EAS di struktur workspace.
 - [x] `.gitignore` mengabaikan `.env` dan `.env.*` (kecuali `.env.example`), database lokal (`*.db`, `*.sqlite`, `*.sqlite3`), `.vercel`, dan `coverage`.
 - [x] `README.md` berisi ringkasan proyek, daftar halaman, dan perintah menjalankan.

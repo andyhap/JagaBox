@@ -7,9 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { IconTile } from "@/components/icon";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
-import { useCurrentUser } from "@/lib/session";
 
-import { UnlockSheet } from "../unlock/unlock-sheet";
 import { ActivityList } from "./components/activity-list";
 import { DeviceMapSheet } from "./components/device-map-sheet";
 import { DeviceSheet } from "./components/device-sheet";
@@ -26,7 +24,7 @@ import {
   type DemoEvent,
 } from "./demo-data";
 
-type DeviceSheetName = "device" | "map" | "inventory" | "unlock";
+type DeviceSheetName = "device" | "map" | "inventory";
 
 export function DashboardScreen() {
   const colors = useColors();
@@ -34,21 +32,11 @@ export function DashboardScreen() {
   const { top } = useSafeAreaInsets();
   // Tabs render eagerly, so only claim the status bar while this tab is showing.
   const focused = useIsFocused();
-  // Only the Master may open the safe from the app (docs/system-design/data-flow.md, section 2.3).
-  const canUnlock = useCurrentUser()?.role === "master";
   const [openSheet, setOpenSheet] = useState<DeviceSheetName | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<DemoEvent | null>(null);
 
-  // A new key restarts the unlock flow from its first step on every open.
-  const [unlockKey, setUnlockKey] = useState(0);
-
   function closeSheet() {
     setOpenSheet(null);
-  }
-
-  function openUnlock() {
-    setUnlockKey((key) => key + 1);
-    setOpenSheet("unlock");
   }
 
   return (
@@ -65,10 +53,7 @@ export function DashboardScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.scroll}
       >
-        <Hero
-          onOpenDevice={() => setOpenSheet("device")}
-          onUnlock={canUnlock ? openUnlock : undefined}
-        />
+        <Hero onOpenDevice={() => setOpenSheet("device")} />
 
         <View style={[styles.content, { backgroundColor: colors.canvas }]}>
           <View style={styles.inner}>
@@ -127,11 +112,6 @@ export function DashboardScreen() {
         </View>
       </ScrollView>
 
-      <UnlockSheet
-        key={unlockKey}
-        visible={openSheet === "unlock"}
-        onClose={closeSheet}
-      />
       <DeviceSheet visible={openSheet === "device"} onClose={closeSheet} />
       <DeviceMapSheet visible={openSheet === "map"} onClose={closeSheet} />
       <InventorySheet

@@ -8,14 +8,7 @@ import { useT } from "@/lib/i18n";
 import { demoDevice } from "../demo-data";
 
 // Leads with the connection state: no data must never read as safe or normal.
-export function Hero({
-  onOpenDevice,
-  onUnlock,
-}: {
-  onOpenDevice: () => void;
-  // Left out for Members, who cannot open the safe from the app. The API enforces it too.
-  onUnlock?: () => void;
-}) {
+export function Hero({ onOpenDevice }: { onOpenDevice: () => void }) {
   const colors = useColors();
   const t = useT();
 
@@ -85,24 +78,6 @@ export function Hero({
           </Text>
         </View>
       </Pressable>
-
-      {onUnlock && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("hero.unlock")}
-          accessibilityHint={t("hero.unlockHint")}
-          onPress={onUnlock}
-          style={({ pressed }) => [
-            styles.unlock,
-            { backgroundColor: colors.heroText, opacity: pressed ? 0.8 : 1 },
-          ]}
-        >
-          <Icon name="lockOpen" color={colors.hero} size={20} weight="semibold" />
-          <Text style={[styles.unlockLabel, { color: colors.hero }]}>
-            {t("hero.unlock")}
-          </Text>
-        </Pressable>
-      )}
     </View>
   );
 }
@@ -171,20 +146,6 @@ const styles = StyleSheet.create({
   },
   pillText: {
     fontSize: 12,
-    fontWeight: "600",
-  },
-  unlock: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    minHeight: 54,
-    marginTop: 24,
-    borderRadius: 16,
-    borderCurve: "continuous",
-  },
-  unlockLabel: {
-    fontSize: 17,
     fontWeight: "600",
   },
 });

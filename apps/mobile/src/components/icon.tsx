@@ -27,7 +27,6 @@ const icons = {
   humidity: { ios: "humidity.fill", android: "humidity_percentage", web: "humidity_percentage" },
   info: { ios: "info.circle.fill", android: "info", web: "info" },
   lock: { ios: "lock.fill", android: "lock", web: "lock" },
-  lockOpen: { ios: "lock.open.fill", android: "lock_open", web: "lock_open" },
   map: { ios: "map.fill", android: "map", web: "map" },
   movement: { ios: "waveform.path", android: "vibration", web: "vibration" },
   offline: { ios: "wifi.slash", android: "wifi_off", web: "wifi_off" },

@@ -60,7 +60,7 @@ JagaBox/
 │       └── src/
 │           ├── app/                   # Expo Router screens
 │           ├── components/            # Shared UI
-│           ├── features/              # auth, dashboard, settings, unlock (demo)
+│           ├── features/              # auth, dashboard, settings
 │           └── lib/                   # API client, session, secure storage, biometrics, i18n
 │
 ├── firmware/                          # Planned: not created yet

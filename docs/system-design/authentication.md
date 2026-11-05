@@ -47,14 +47,13 @@ Do not store the session token in ordinary AsyncStorage, embed it in a URL, or w
 
 Added on request in the mobile app (4 Nov 2026) and narrowed by the project owner (5 Nov 2026). It is a convenience on the phone, not a second way to authenticate to the server: the server only ever sees a normal password login or a saved session token.
 
-**Decision recorded by the project owner (5 Nov 2026):** a fingerprint or face only resumes a session that is still signed in, and only confirms a safe unlock for that session. After a sign out, the password is the only way back in. No password is stored on the phone. This replaces the 4 Nov version, which saved the email and password behind the fingerprint so the sign-in screen could sign in again after a sign out.
+**Decision recorded by the project owner (5 Nov 2026):** a fingerprint or face only resumes a session that is still signed in. After a sign out, the password is the only way back in. No password is stored on the phone. This replaces the 4 Nov version, which saved the email and password behind the fingerprint so the sign-in screen could sign in again after a sign out.
 
 - **What is stored:** only a marker in `expo-secure-store` holding the email of the account that turned it on. The session token is stored as in section 2.2. An older build's saved email and password are deleted when the app starts.
-- **Opt-in:** offered after a password sign-in while it is off for that email, or turned on in Settings > Account security > "Biometric lock". Settings first asks for the password and checks it with a fresh sign-in, because the setting also unlocks the safe code. Turning it on asks for the fingerprint or face once. A temporary password is never followed by the offer.
+- **Opt-in:** offered after a password sign-in while it is off for that email, or turned on in Settings > Account security > "Biometric lock". Settings first asks for the password and checks it with a fresh sign-in, so someone holding an open phone cannot turn it on for themselves. Turning it on asks for the fingerprint or face once. A temporary password is never followed by the offer.
 - **App start:** with it on and a saved session, the app shows a lock screen and sends nothing to the API until the phone confirms the user. A retry after an unreachable API does not ask again in the same run. "Use password instead" ends the session.
 - **Sign-in screen:** password and Forgot password only. There is no fingerprint sign-in.
 - **Sign out:** the setting stays, but there is no session left to resume. After the next password sign-in with the same email, the lock applies again. A sign-in with a different email turns it off, so one account's setting never applies to another.
-- **Safe unlock:** the unlock code is shown only after the account password or, with the lock on, a fingerprint or face (section 2.3 of [`data-flow.md`](./data-flow.md)).
 - **Biometrics only:** the prompt does not accept the phone's PIN or pattern. Every screen that asks for a fingerprint or face also offers the account password, so nobody is locked out.
 - **Removed when:** the user turns it off, a different email signs in, or the phone has no biometrics enrolled any more.
 - **Fail closed:** if the marker cannot be read, the app locks instead of skipping the check.

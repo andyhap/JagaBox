@@ -23,9 +23,9 @@ const failureKeys = {
   failed: "biometricSetting.failed",
 } as const satisfies Record<EnableFailure, MessageKey>;
 
-// Whether a fingerprint or face opens the app while signed in and confirms a safe
-// unlock. That makes it a second way to show the unlock code, so turning it on first
-// asks for the password. The password itself is never stored.
+// Whether a fingerprint or face opens the app while signed in. Turning it on first
+// asks for the password, so someone holding an open phone cannot set it up for
+// themselves. The password itself is never stored.
 export function useBiometricSetting() {
   const [state, setState] = useState<State>({ status: "loading" });
   const [busy, setBusy] = useState(false);
