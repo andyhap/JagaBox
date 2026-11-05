@@ -356,6 +356,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [ ] Staging di VPS: rootless Podman, Traefik, dan Tailscale di Ubuntu 24.04. `Containerfile` dihapus sementara (4 Nov 2026) dan akan dibuat ulang mengikuti aturan VPS.
 - [ ] Jika dokumen akan ditarik saat rilis, tentukan dulu sebelum repo dibuka: dokumen yang sudah publik tetap ada di riwayat Git.
 - [x] `apps/mobile/` masuk Bun workspace; lockfile terpisah miliknya dihapus. Bundle Android lewat `expo export` dan `tsc` lolos di repo asli (agent, 2 Nov 2026).
+- [x] Mobile: sidik jari/wajah hanya membuka sesi yang masih login dan mengonfirmasi kode buka brankas; setelah logout wajib kata sandi. Kata sandi tidak lagi disimpan di HP, dan PIN HP tidak diterima (keputusan pemilik proyek, 5 Nov 2026). Perlu dites di HP asli.
 - [ ] 🔍 Expo dev server di HP, bundle iOS, dan build EAS di struktur workspace.
 - [x] `.gitignore` mengabaikan `.env` dan `.env.*` (kecuali `.env.example`), database lokal (`*.db`, `*.sqlite`, `*.sqlite3`), `.vercel`, dan `coverage`.
 - [x] `README.md` berisi ringkasan proyek, daftar halaman, dan perintah menjalankan.

@@ -12,10 +12,10 @@ import { IconButton } from "@/components/icon-button";
 import { TextField } from "@/components/text-field";
 import { errorMessage } from "@/lib/api/client";
 import { authenticate, biometricKind } from "@/lib/biometric";
-import { biometricSignInEmail } from "@/lib/biometric-login";
+import { biometricLockEnabledFor } from "@/lib/biometric-lock";
 import { useColors } from "@/lib/colors";
 import { translate, useT, type MessageKey } from "@/lib/i18n";
-import { reauthenticate } from "@/lib/session";
+import { reauthenticate, useCurrentUser } from "@/lib/session";
 import {
   sendUnlockNotification,
   type UnlockNotificationResult,
@@ -106,6 +106,7 @@ export function UnlockSheet({
 }) {
   const colors = useColors();
   const t = useT();
+  const email = useCurrentUser()?.email;
   const titles: Record<Step, string> = {
     confirm: t("unlock.title.confirm"),
     waiting: t("unlock.title.waiting"),
@@ -122,22 +123,23 @@ export function UnlockSheet({
     null,
   );
   const [password, setPassword] = useState("");
-  // Set when this phone has biometric sign-in on, which also unlocks the code.
+  // Set when this account turned the biometric lock on, which also shows the code.
   const [biometric, setBiometric] = useState<"face" | "fingerprint" | null>(
     null,
   );
 
   useEffect(() => {
+    if (!email) return;
     let active = true;
-    Promise.all([biometricSignInEmail(), biometricKind()]).then(
-      ([email, kind]) => {
-        if (active) setBiometric(email ? kind : null);
+    Promise.all([biometricLockEnabledFor(email), biometricKind()]).then(
+      ([enabled, kind]) => {
+        if (active) setBiometric(enabled ? kind : null);
       },
     );
     return () => {
       active = false;
     };
-  }, []);
+  }, [email]);
 
   // The code is only shown once the user proves it is them, by password or biometrics.
   async function confirmWithPassword() {

@@ -72,14 +72,7 @@ export const id: Record<MessageKey, string> = {
   "auth.forgot": "Lupa kata sandi?",
   "auth.forgotLink": "Lupa kata sandi",
   "auth.signIn": "Masuk",
-  "auth.signInFace": "Masuk dengan pembuka wajah",
-  "auth.signInFingerprint": "Masuk dengan sidik jari",
-  "auth.signsInAs": "Masuk sebagai {email}",
   "auth.passwordReset": "Kata sandi diubah. Masuk dengan kata sandi baru Anda.",
-  "auth.biometricExpired":
-    "Data masuk tersimpan Anda sudah tidak berlaku. Masuk dengan kata sandi, lalu aktifkan lagi masuk dengan biometrik.",
-  "auth.biometricFailed":
-    "Kami tidak dapat memverifikasi bahwa ini Anda. Coba lagi, atau masuk dengan kata sandi.",
   "auth.unavailableTitle": "SmartSafe tidak tersedia",
   "auth.passwordChangeTitle": "Buat kata sandi baru",
   "auth.passwordChangeBody":
@@ -96,15 +89,14 @@ export const id: Record<MessageKey, string> = {
     "Sidik jari atau pembuka wajah tidak tersedia di ponsel ini. Masuk dengan kata sandi.",
   "lock.failed": "Kami tidak dapat memverifikasi bahwa ini Anda. Coba lagi.",
   "bio.unlockPrompt": "Buka kunci SmartSafe",
-  "bio.confirmEnable": "Konfirmasi untuk mengaktifkan masuk dengan biometrik",
-  "bio.signInPrompt": "Masuk ke SmartSafe",
+  "bio.confirmEnable": "Konfirmasi untuk mengaktifkan kunci biometrik",
   "bio.confirmUnlockCode": "Konfirmasi bahwa ini Anda untuk menampilkan kode buka",
-  "offer.title": "Masuk lebih cepat?",
+  "offer.title": "Kunci SmartSafe dengan biometrik?",
   "offer.body":
-    "Lain kali gunakan sidik jari atau wajah Anda, tanpa mengetik kata sandi. Email dan kata sandi Anda disimpan terenkripsi di ponsel ini.",
+    "Selama Anda masih masuk, sidik jari atau wajah Anda membuka SmartSafe dan mengonfirmasi pembukaan brankas. Kata sandi tidak disimpan di ponsel ini, dan setelah keluar Anda masuk lagi dengan kata sandi.",
   "offer.notNow": "Nanti saja",
   "offer.turnOn": "Aktifkan",
-  "offer.offTitle": "Masuk dengan biometrik nonaktif",
+  "offer.offTitle": "Kunci biometrik nonaktif",
   "offer.unsupported":
     "Ponsel ini belum siap. Tambahkan sidik jari atau pembuka wajah di pengaturan ponsel, lalu aktifkan di Pengaturan.",
   "offer.lockout": "Terlalu banyak percobaan. Coba lagi dari Pengaturan nanti.",
@@ -144,7 +136,7 @@ export const id: Record<MessageKey, string> = {
   "settings.accounts": "Kelola akun",
   "settings.accountsSub": "Tambah atau hapus akun anggota",
   "settings.security": "Keamanan akun",
-  "settings.securitySub": "Kata sandi dan masuk dengan biometrik",
+  "settings.securitySub": "Kata sandi dan kunci biometrik",
   "settings.language": "Bahasa",
   "settings.more": "Lainnya",
   "settings.notifications": "Notifikasi",
@@ -207,12 +199,13 @@ export const id: Record<MessageKey, string> = {
   // ---- account security ----
   "security.changePassword": "Ubah kata sandi",
   "security.changePasswordSub": "Kata sandi untuk masuk ke SmartSafe",
-  "security.biometric": "Masuk dengan biometrik",
-  "security.biometricSub": "Pakai sidik jari atau wajah, tanpa mengetik kata sandi",
+  "security.biometric": "Kunci biometrik",
+  "security.biometricSub":
+    "Pakai sidik jari atau wajah untuk membuka aplikasi dan mengonfirmasi pembukaan brankas",
   "security.biometricUnavailable": "Atur sidik jari atau pembuka wajah di ponsel Anda dulu",
-  "security.biometricState": "Masuk dengan biometrik, {state}",
+  "security.biometricState": "Kunci biometrik, {state}",
   "security.biometricNote":
-    "Jika aktif, email dan kata sandi Anda disimpan terenkripsi di ponsel ini dan hanya terbuka dengan sidik jari atau wajah Anda. Keluar tidak menonaktifkannya, dan mematikannya akan menghapus data itu. Jika Anda mengganti kata sandi, masuk sekali dengan kata sandi baru lalu aktifkan lagi.",
+    "Hanya berlaku selama Anda masih masuk. Setelah keluar, masuk lagi dengan kata sandi. Kata sandi Anda tidak pernah disimpan di ponsel ini.",
   "changePassword.done": "Kata sandi diubah",
   "changePassword.doneBody":
     "Perangkat Anda yang lain telah dikeluarkan. Perangkat ini tetap masuk.",
@@ -221,15 +214,15 @@ export const id: Record<MessageKey, string> = {
   "changePassword.confirm": "Konfirmasi kata sandi baru",
   "changePassword.hint": "Minimal {n} karakter.",
   "changePassword.save": "Simpan kata sandi",
-  "biometricSheet.title": "Aktifkan masuk dengan biometrik",
+  "biometricSheet.title": "Aktifkan kunci biometrik",
   "biometricSheet.body":
-    "Masukkan kata sandi untuk {email}. Kata sandi disimpan di ponsel ini, dan hanya sidik jari atau wajah Anda yang dapat membukanya. Anda dapat menonaktifkannya kapan saja.",
+    "Masukkan kata sandi untuk {email} untuk memastikan ini Anda. Kata sandi hanya diperiksa sekali dan tidak disimpan di ponsel ini.",
   "biometricSetting.unsupported":
-    "Atur sidik jari atau pembuka wajah di pengaturan ponsel Anda dulu. Di iPhone, masuk dengan biometrik juga memerlukan development build.",
-  "biometricSetting.cancelled": "Dibatalkan. Masuk dengan biometrik tetap nonaktif.",
+    "Atur sidik jari atau pembuka wajah di pengaturan ponsel Anda dulu.",
+  "biometricSetting.cancelled": "Dibatalkan. Kunci biometrik tetap nonaktif.",
   "biometricSetting.lockout": "Terlalu banyak percobaan. Coba lagi nanti.",
   "biometricSetting.failed":
-    "Kami tidak dapat mengaktifkan masuk dengan biometrik. Fitur ini tetap nonaktif.",
+    "Kami tidak dapat mengaktifkan kunci biometrik. Fitur ini tetap nonaktif.",
 
   // ---- tabs and screens ----
   "tab.dashboard": "Dasbor",

@@ -15,8 +15,14 @@ import {
 } from "./api/endpoints";
 import { authenticate, biometricsAvailable, type BiometricFailure } from "./biometric";
 import { translate } from "./i18n";
-import { clearBiometricSetup, readCredentialsWithBiometrics } from "./biometric-login";
-import { clearToken, readBiometricAccount, readToken, saveToken } from "./token-storage";
+import { clearBiometricSetup, keepBiometricLockFor } from "./biometric-lock";
+import {
+  clearLegacyBiometricCredentials,
+  clearToken,
+  readBiometricAccount,
+  readToken,
+  saveToken,
+} from "./token-storage";
 
 // Mobile counterpart of apps/web/src/lib/session.ts. The state names match the web,
 // so screens can branch the same way. `unavailable` means the API could not be
@@ -71,7 +77,8 @@ function applySignedIn(state: SessionState) {
 function applySignedOut() {
   setAuthToken(undefined);
   clearToken().catch(() => {});
-  // Biometric sign-in stays on: signing in again with a fingerprint is its purpose.
+  // The biometric lock setting stays, but it has nothing to resume: the next way in
+  // is the password. A fingerprint never starts a new session.
   unlockedThisRun = false;
   setSession({ status: "signed-out" });
 }
@@ -105,6 +112,8 @@ async function readStoredToken(): Promise<string | null> {
 /** Restores the session from secure storage when the app starts. */
 export async function loadSession() {
   setSession({ status: "loading" });
+  // An older build may have left a saved password behind. Nothing reads it any more.
+  clearLegacyBiometricCredentials().catch(() => {});
 
   const stored = await readStoredToken();
   if (!stored) {
@@ -188,34 +197,8 @@ export async function signIn(credentials: LoginRequest) {
       translate("error.storageFailed"),
     );
   }
+  await keepBiometricLockFor(state.user.email);
   applySignedIn(state);
-}
-
-/**
- * Signs in with the email and password saved behind the fingerprint or face.
- * Resolves with why it did not sign in, or undefined when it did. `expired` means the
- * saved details no longer work (the password changed or the system dropped them), and
- * they have been removed. A failed request throws, like `signIn`.
- */
-export async function signInWithBiometrics(): Promise<
-  "cancelled" | "failed" | "expired" | undefined
-> {
-  const read = await readCredentialsWithBiometrics();
-  if (!read.ok) {
-    if (read.reason === "expired") await clearBiometricSetup();
-    return read.reason;
-  }
-
-  try {
-    await signIn({ email: read.credentials.email, password: read.credentials.password });
-  } catch (error) {
-    // Also what a deactivated account or an expired temporary password answers.
-    if (error instanceof ApiRequestError && error.code === "invalid_credentials") {
-      await clearBiometricSetup();
-      return "expired";
-    }
-    throw error;
-  }
 }
 
 /**

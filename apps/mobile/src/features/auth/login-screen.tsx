@@ -1,7 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/button";
-import { IconButton } from "@/components/icon-button";
 import { TextField } from "@/components/text-field";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
@@ -23,8 +22,6 @@ export function LoginScreen({
   const colors = useColors();
   const t = useT();
   const login = useLogin();
-
-  const faceId = login.biometricIcon === "face";
 
   return (
     <AuthLayout>
@@ -91,26 +88,11 @@ export function LoginScreen({
           </Text>
         ) : null}
 
-        <View style={styles.actions}>
-          <View style={styles.signIn}>
-            <Button
-              label={t("auth.signIn")}
-              loading={login.isSigningIn}
-              onPress={() => void login.submit()}
-            />
-          </View>
-          {login.biometricEmail ? (
-            <IconButton
-              icon={faceId ? "faceId" : "fingerprint"}
-              accessibilityLabel={
-                faceId ? t("auth.signInFace") : t("auth.signInFingerprint")
-              }
-              accessibilityHint={t("auth.signsInAs", { email: login.biometricEmail })}
-              disabled={login.isSigningIn}
-              onPress={() => void login.submitWithBiometrics()}
-            />
-          ) : null}
-        </View>
+        <Button
+          label={t("auth.signIn")}
+          loading={login.isSigningIn}
+          onPress={() => void login.submit()}
+        />
       </View>
     </AuthLayout>
   );
@@ -135,13 +117,5 @@ const styles = StyleSheet.create({
   notice: {
     fontSize: 14,
     lineHeight: 20,
-  },
-  actions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  signIn: {
-    flex: 1,
   },
 });

@@ -6,10 +6,8 @@ import { errorMessage } from "@/lib/api/client";
 import type { Gate } from "@/lib/auth-gate";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
-import { loadSession, signOut } from "@/lib/session";
-
-import { forgetBiometricSignInFor } from "@/lib/biometric-login";
 import { translate } from "@/lib/i18n";
+import { loadSession, signOut } from "@/lib/session";
 
 import { ForgotPasswordScreen } from "./forgot-password-screen";
 import { LockScreen } from "./lock-screen";
@@ -41,9 +39,7 @@ function SignedOut() {
     return (
       <ForgotPasswordScreen
         onBack={() => setView("sign-in")}
-        onDone={(email) => {
-          // The saved biometric sign-in holds the old password, so it is dropped.
-          void forgetBiometricSignInFor(email);
+        onDone={() => {
           setMessage(translate("auth.passwordReset"));
           setView("sign-in");
         }}

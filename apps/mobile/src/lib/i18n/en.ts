@@ -73,14 +73,7 @@ export const en = {
   "auth.forgot": "Forgot password?",
   "auth.forgotLink": "Forgot password",
   "auth.signIn": "Sign in",
-  "auth.signInFace": "Sign in with face unlock",
-  "auth.signInFingerprint": "Sign in with fingerprint",
-  "auth.signsInAs": "Signs in as {email}",
   "auth.passwordReset": "Password changed. Sign in with your new password.",
-  "auth.biometricExpired":
-    "Your saved sign-in no longer works. Sign in with your password, then turn biometric sign-in on again.",
-  "auth.biometricFailed":
-    "We could not verify it is you. Try again, or sign in with your password.",
   "auth.unavailableTitle": "SmartSafe is unavailable",
   "auth.passwordChangeTitle": "Set a new password",
   "auth.passwordChangeBody":
@@ -97,15 +90,14 @@ export const en = {
     "Fingerprint or face unlock is not available on this phone. Sign in with your password.",
   "lock.failed": "We could not verify it is you. Try again.",
   "bio.unlockPrompt": "Unlock SmartSafe",
-  "bio.confirmEnable": "Confirm to turn on biometric sign-in",
-  "bio.signInPrompt": "Sign in to SmartSafe",
+  "bio.confirmEnable": "Confirm to turn on the biometric lock",
   "bio.confirmUnlockCode": "Confirm it is you to show the unlock code",
-  "offer.title": "Sign in faster?",
+  "offer.title": "Lock SmartSafe with biometrics?",
   "offer.body":
-    "Use your fingerprint or face next time instead of typing your password. Your email and password are kept encrypted on this phone.",
+    "While you stay signed in, your fingerprint or face opens SmartSafe and confirms a safe unlock. Your password is not stored on this phone, and after you sign out you sign in with it again.",
   "offer.notNow": "Not now",
   "offer.turnOn": "Turn on",
-  "offer.offTitle": "Biometric sign-in is off",
+  "offer.offTitle": "Biometric lock is off",
   "offer.unsupported":
     "This phone is not set up for it. Add a fingerprint or face unlock in your phone's settings, then turn it on in Settings.",
   "offer.lockout": "Too many attempts. Try again from Settings later.",
@@ -145,7 +137,7 @@ export const en = {
   "settings.accounts": "Manage accounts",
   "settings.accountsSub": "Add or remove member accounts",
   "settings.security": "Account security",
-  "settings.securitySub": "Password and biometric sign-in",
+  "settings.securitySub": "Password and biometric lock",
   "settings.language": "Language",
   "settings.more": "More",
   "settings.notifications": "Notifications",
@@ -208,12 +200,13 @@ export const en = {
   // ---- account security ----
   "security.changePassword": "Change password",
   "security.changePasswordSub": "The password used to sign in to SmartSafe",
-  "security.biometric": "Sign in with biometrics",
-  "security.biometricSub": "Use your fingerprint or face instead of typing your password",
+  "security.biometric": "Biometric lock",
+  "security.biometricSub":
+    "Use your fingerprint or face to open the app and confirm a safe unlock",
   "security.biometricUnavailable": "Set up a fingerprint or face unlock on your phone first",
-  "security.biometricState": "Sign in with biometrics, {state}",
+  "security.biometricState": "Biometric lock, {state}",
   "security.biometricNote":
-    "With this on, your email and password are kept encrypted on this phone and open only with your fingerprint or face. Signing out keeps it on, and turning it off deletes them. If you change your password, sign in with it once and turn this on again.",
+    "This works only while you are signed in. After you sign out, sign in with your password. Your password is never stored on this phone.",
   "changePassword.done": "Password changed",
   "changePassword.doneBody":
     "Your other devices were signed out. This one stays signed in.",
@@ -222,15 +215,14 @@ export const en = {
   "changePassword.confirm": "Confirm new password",
   "changePassword.hint": "At least {n} characters.",
   "changePassword.save": "Save password",
-  "biometricSheet.title": "Turn on biometric sign-in",
+  "biometricSheet.title": "Turn on the biometric lock",
   "biometricSheet.body":
-    "Enter the password for {email}. It is kept on this phone, and only your fingerprint or face can open it. You can turn this off at any time.",
+    "Enter the password for {email} to confirm it is you. It is checked once and not stored on this phone.",
   "biometricSetting.unsupported":
-    "Set up a fingerprint or face unlock in your phone's settings first. Biometric sign-in also needs a development build on iPhone.",
-  "biometricSetting.cancelled": "Cancelled. Biometric sign-in stays off.",
+    "Set up a fingerprint or face unlock in your phone's settings first.",
+  "biometricSetting.cancelled": "Cancelled. The biometric lock stays off.",
   "biometricSetting.lockout": "Too many attempts. Try again later.",
-  "biometricSetting.failed":
-    "We could not turn on biometric sign-in. Biometric sign-in stays off.",
+  "biometricSetting.failed": "We could not turn on the biometric lock. It stays off.",
 
   // ---- tabs and screens ----
   "tab.dashboard": "Dashboard",

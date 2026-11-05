@@ -68,7 +68,7 @@ sequenceDiagram
   participant E as ESP32 main controller
   participant S as Solenoid
 
-  M->>M: Confirm the user (biometrics or device PIN)
+  M->>M: Confirm the user (account password or fingerprint/face, not the device PIN)
   M->>API: Request an unlock code
   API->>API: Check Master role, rate limit, generate a short-lived single-use code
   API-->>M: Code and expiry
@@ -90,7 +90,7 @@ sequenceDiagram
   participant E as ESP32 main controller
   participant S as Solenoid
 
-  M->>M: Confirm the user (biometrics or device PIN)
+  M->>M: Confirm the user (account password or fingerprint/face, not the device PIN)
   M->>API: Request remote unlock
   API->>API: Check Master role, rate limit, record the request
   API->>E: Authenticated command bound to this device, with expiry (transport TBD)

@@ -55,13 +55,17 @@ function failureFor(
   }
 }
 
-// The phone's own prompt is the only thing that decides; the device PIN stays
-// available as its fallback so a user is not locked out of their own phone.
+// The phone's own prompt decides. Only a fingerprint or face is accepted, not the
+// phone's PIN or pattern: the account password is the other way in, and every screen
+// that asks for this also offers it.
 export async function authenticate(promptMessage: string): Promise<BiometricResult> {
   try {
     const result = await LocalAuthentication.authenticateAsync({
       promptMessage,
       cancelLabel: "Cancel",
+      disableDeviceFallback: true,
+      // Hides the iPhone "Enter Passcode" button that appears after failed attempts.
+      fallbackLabel: "",
     });
     return result.success ? { ok: true } : { ok: false, reason: failureFor(result.error) };
   } catch {

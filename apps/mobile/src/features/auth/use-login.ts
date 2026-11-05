@@ -1,10 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { errorMessage } from "@/lib/api/client";
-import { biometricKind } from "@/lib/biometric";
-import { biometricSignInEmail } from "@/lib/biometric-login";
-import { translate } from "@/lib/i18n";
-import { signIn, signInWithBiometrics } from "@/lib/session";
+import { signIn } from "@/lib/session";
 
 import {
   firstInvalidField,
@@ -14,9 +11,10 @@ import {
 } from "./login-form";
 import { offerBiometricSetup } from "./offer-biometric";
 
-// State and submit flow of the login screen, the same steps as the web LoginPage,
-// plus the fingerprint or face sign-in. The screen owns layout and focus: `submit`
-// returns the field to focus when the form is invalid, so this hook needs no refs.
+// State and submit flow of the login screen, the same steps as the web LoginPage. There
+// is no fingerprint sign-in: after a sign out the password is the only way back in
+// (docs/system-design/authentication.md, section 2.3). The screen owns layout and
+// focus: `submit` returns the field to focus when the form is invalid.
 export function useLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -24,23 +22,6 @@ export function useLogin() {
   const [errors, setErrors] = useState<LoginErrors>({});
   const [notice, setNotice] = useState("");
   const [isSigningIn, setIsSigningIn] = useState(false);
-  // Set when this phone has biometric sign-in on, so the screen can offer the button.
-  const [biometricEmail, setBiometricEmail] = useState<string | null>(null);
-  const [biometricIcon, setBiometricIcon] = useState<"face" | "fingerprint">(
-    "fingerprint",
-  );
-
-  useEffect(() => {
-    let active = true;
-    Promise.all([biometricSignInEmail(), biometricKind()]).then(([saved, kind]) => {
-      if (!active) return;
-      setBiometricEmail(saved);
-      setBiometricIcon(kind);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   async function submit(): Promise<keyof LoginValues | undefined> {
     if (isSigningIn) return;
@@ -57,29 +38,7 @@ export function useLogin() {
       await signIn({ email, password });
       setPassword("");
       // The screen is replaced by the app now, so this runs on its own.
-      void offerBiometricSetup({ email, password });
-    } catch (error) {
-      setNotice(errorMessage(error));
-    } finally {
-      setIsSigningIn(false);
-    }
-  }
-
-  async function submitWithBiometrics() {
-    if (isSigningIn) return;
-
-    setErrors({});
-    setNotice("");
-    setIsSigningIn(true);
-    try {
-      const outcome = await signInWithBiometrics();
-      if (outcome === "expired") {
-        setBiometricEmail(null);
-        setNotice(translate("auth.biometricExpired"));
-      } else if (outcome === "failed") {
-        setNotice(translate("auth.biometricFailed"));
-      }
-      // A cancelled prompt is the user's choice, so it shows nothing.
+      void offerBiometricSetup(email);
     } catch (error) {
       setNotice(errorMessage(error));
     } finally {
@@ -98,8 +57,5 @@ export function useLogin() {
     notice,
     isSigningIn,
     submit,
-    biometricEmail,
-    biometricIcon,
-    submitWithBiometrics,
   };
 }

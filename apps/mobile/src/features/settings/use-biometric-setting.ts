@@ -4,9 +4,9 @@ import { ApiRequestError, errorMessage } from "@/lib/api/client";
 import { biometricsAvailable } from "@/lib/biometric";
 import {
   clearBiometricSetup,
-  enableBiometricSignIn,
+  enableBiometricLock,
   type EnableFailure,
-} from "@/lib/biometric-login";
+} from "@/lib/biometric-lock";
 import { translate, type MessageKey } from "@/lib/i18n";
 import { getSession, reauthenticate } from "@/lib/session";
 import { readBiometricAccount } from "@/lib/token-storage";
@@ -23,8 +23,9 @@ const failureKeys = {
   failed: "biometricSetting.failed",
 } as const satisfies Record<EnableFailure, MessageKey>;
 
-// Whether this phone can sign in with a fingerprint or face. Turning it on keeps the
-// email and password behind the phone's own prompt, so it first asks for the password.
+// Whether a fingerprint or face opens the app while signed in and confirms a safe
+// unlock. That makes it a second way to show the unlock code, so turning it on first
+// asks for the password. The password itself is never stored.
 export function useBiometricSetting() {
   const [state, setState] = useState<State>({ status: "loading" });
   const [busy, setBusy] = useState(false);
@@ -33,9 +34,12 @@ export function useBiometricSetting() {
     let active = true;
     (async () => {
       const available = await biometricsAvailable();
+      const session = getSession();
       let enabled = false;
       try {
-        enabled = (await readBiometricAccount()) !== null;
+        enabled =
+          session.status === "signed-in" &&
+          (await readBiometricAccount()) === session.user.email.trim().toLowerCase();
       } catch {
         // An unreadable marker shows as off; turning it on writes it again.
       }
@@ -58,10 +62,7 @@ export function useBiometricSetting() {
       } catch (error) {
         return errorMessage(error);
       }
-      const result = await enableBiometricSignIn({
-        email: session.user.email,
-        password,
-      });
+      const result = await enableBiometricLock(session.user.email);
       if (!result.ok) return translate(failureKeys[result.reason]);
       setState({ ...state, enabled: true });
     } catch (error) {
