@@ -50,12 +50,17 @@ JagaBox/
 │   │       ├── services/              # Account, session, and recovery logic
 │   │       └── generated/             # Prisma client from `bun run db:generate` (not committed)
 │   │
-│   └── mobile/                        # Expo (React Native) app; screens are placeholders
+│   └── mobile/                        # Expo (React Native) app; auth and Settings use the API, dashboard is demo data
 │       ├── package.json               # Mobile dependencies and scripts
+│       ├── .env.example               # EXPO_PUBLIC_API_URL, the public API address
 │       ├── AGENTS.md                  # Expo-specific rules for coding agents
 │       ├── LICENSE                    # MIT notice of the Expo template, keep this file
 │       ├── app.json                   # Expo configuration
-│       └── src/app/                   # Expo Router screens
+│       └── src/
+│           ├── app/                   # Expo Router screens
+│           ├── components/            # Shared UI
+│           ├── features/              # auth, dashboard, settings, unlock (demo)
+│           └── lib/                   # API client, session, secure storage, biometrics, i18n
 │
 ├── firmware/                          # Planned: not created yet
 │   ├── esp32-controller/              # Planned: main ESP32 firmware
