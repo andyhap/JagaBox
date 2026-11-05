@@ -34,6 +34,7 @@ JagaBox/
 │   │           ├── alerts/            # Route "/alerts-events"
 │   │           ├── camera/            # Route "/camera-evidence"
 │   │           ├── settings/          # Route "/settings", Profile tab, connected to the API
+│   │           ├── not-found/         # Any unknown path, shown inside the app shell
 │   │           └── auth/              # "/login" and "/forgot-password", connected to the API
 │   │
 │   ├── api/                           # Backend: Bun + Elysia

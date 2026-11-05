@@ -207,7 +207,7 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 ### 2.4 Belum dikerjakan
 
 - [ ] **Settings / Notifications dan Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
-- [ ] Halaman 404 (sekarang path tak dikenal menampilkan Dashboard).
+- [x] Halaman 404: path tak dikenal menampilkan "Page not found" di dalam app shell; pengunjung yang belum login tetap diarahkan ke `/login`. Belum ada frame Figma, jadi memakai gaya header, panel, dan tombol yang sudah ada (5 Nov 2026).
 - [ ] Mengganti data demo dengan data API di Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence.
 
 ### 2.5 Catatan desain yang perlu dikonfirmasi ⚠️
