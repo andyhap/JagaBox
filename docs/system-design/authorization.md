@@ -115,11 +115,11 @@ For every account-management operation (steps 1 to 4 are enforced by `apps/api/s
 7. Validate operation and lifecycle state.
 8. Apply change transactionally.
 9. Revoke target sessions on deactivation.
-10. Write a safe audit record if audit logging is implemented.
+10. Write a safe audit record in the same transaction (`account_audit_logs`, [`database.md`](./database.md) section 2.1.2).
 
 ## 6. Open decisions
 
 - Email-change verification flow.
 - Whether a deactivated Member can be reactivated.
 - Whether Member read-only access includes all dashboard data or a restricted subset.
-- Account audit log schema and retention.
+- Who may read the account audit log, and whether sign-in attempts are recorded. The schema and the recorded actions are implemented ([`database.md`](./database.md) section 2.1.2).

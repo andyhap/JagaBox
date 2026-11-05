@@ -13,7 +13,7 @@ SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button acce
 | Mobile | Expo (React Native) with Expo Router | `apps/mobile/` (Bun workspace) |
 | Firmware | ESP32 / ESP32-CAM | planned, not created yet |
 
-Database: PostgreSQL with Prisma (`users` and `sessions` tables). Web authentication: HttpOnly Cookie; Expo (React Native) mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Device transport is not decided yet. See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
+Database: PostgreSQL with Prisma (`users`, `sessions`, `password_recovery_challenges`, and `account_audit_logs` tables). Web authentication: HttpOnly Cookie; Expo (React Native) mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Device transport is not decided yet. See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
 
 ## Requirements
 

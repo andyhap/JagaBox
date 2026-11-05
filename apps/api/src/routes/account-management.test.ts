@@ -5,6 +5,7 @@ import { createPrismaClient } from '../lib/db'
 import type { ErrorBody } from '../lib/errors'
 import { hashPassword, verifyPassword } from '../lib/password'
 import { SESSION_COOKIE } from '../lib/session-guard'
+import { createMaster } from '../services/master-bootstrap'
 import { accountRoutes } from './accounts'
 import { authRoutes } from './auth'
 import { profileRoutes } from './profile'
@@ -72,6 +73,7 @@ describe.skipIf(!usableDatabase)('profile and account routes', () => {
   })
 
   beforeEach(async () => {
+    await db.accountAuditLog.deleteMany()
     await db.session.deleteMany()
     await db.user.updateMany({ data: { createdByUserId: null } })
     await db.user.deleteMany()
@@ -394,6 +396,76 @@ describe.skipIf(!usableDatabase)('profile and account routes', () => {
       ])
 
       expect(responses.map((response) => response.status).sort()).toEqual([204, 404])
+    })
+  })
+
+  describe('audit log', () => {
+    const entries = () =>
+      db.accountAuditLog.findMany({
+        orderBy: { createdAt: 'asc' },
+        select: { action: true, actorUserId: true, targetUserId: true, metadata: true },
+      })
+
+    test('records a Member from creation to removal, without secrets', async () => {
+      const { headers, userId: masterId } = await master()
+      const created = await call('POST', '/accounts', headers, { name: 'New Member', email: 'new@example.com' })
+      const { account, temporary_password } = (await created.json()) as {
+        account: { id: string }
+        temporary_password: string
+      }
+
+      const session = await signIn('new@example.com', temporary_password)
+      await call('POST', '/profile/change-password', session.headers, changeBody(temporary_password))
+      await signIn('new@example.com', newPassword)
+      expect((await call('DELETE', `/accounts/${account.id}`, headers)).status).toBe(204)
+
+      expect(await entries()).toEqual([
+        { action: 'member.created', actorUserId: masterId, targetUserId: account.id, metadata: null },
+        {
+          action: 'password.changed',
+          actorUserId: account.id,
+          targetUserId: account.id,
+          metadata: { temporary_password: true, revoked_sessions: 0 },
+        },
+        {
+          action: 'member.deactivated',
+          actorUserId: masterId,
+          targetUserId: account.id,
+          metadata: { revoked_sessions: 2 },
+        },
+      ])
+      const stored = JSON.stringify(await db.accountAuditLog.findMany())
+      expect(stored).not.toContain(temporary_password)
+      expect(stored).not.toContain(newPassword)
+      expect(stored).not.toContain('new@example.com')
+    })
+
+    test('records a rename by field name only', async () => {
+      const { headers, userId } = await master()
+      await call('PATCH', '/profile', headers, { name: 'Secret Name' })
+
+      expect(await entries()).toEqual([
+        { action: 'profile.updated', actorUserId: userId, targetUserId: userId, metadata: { fields: ['name'] } },
+      ])
+    })
+
+    test('a refused change writes nothing', async () => {
+      const { headers } = await master()
+      const { id } = await createUser('member@example.com', 'member')
+      await call('POST', '/accounts', headers, { name: 'Dup', email: 'member@example.com' })
+      await call('POST', '/profile/change-password', headers, changeBody('wrong password'))
+      await call('DELETE', `/accounts/${id}`, (await signIn('member@example.com')).headers)
+
+      expect(await db.accountAuditLog.count()).toBe(0)
+    })
+
+    test('the create-master command records the Master without an actor', async () => {
+      await createMaster(db, { name: 'First Master', email: 'first@example.com', password })
+      const { id } = await db.user.findFirstOrThrow({ where: { email: 'first@example.com' } })
+
+      expect(await entries()).toEqual([
+        { action: 'master.created', actorUserId: null, targetUserId: id, metadata: null },
+      ])
     })
   })
 })

@@ -87,6 +87,7 @@ describe.skipIf(!usableDatabase)('password recovery routes', () => {
 
   const clearTables = async () => {
     await db.passwordRecoveryChallenge.deleteMany()
+    await db.accountAuditLog.deleteMany()
     await db.session.deleteMany()
     await db.user.updateMany({ data: { createdByUserId: null } })
     await db.user.deleteMany()
@@ -307,6 +308,14 @@ describe.skipIf(!usableDatabase)('password recovery routes', () => {
       expect(await verifyPassword(newPassword, updated.passwordHash)).toBe(true)
       expect(await db.session.count({ where: { revokedAt: null } })).toBe(0)
       expect((await post('/login', { email, password: oldPassword })).status).toBe(401)
+
+      // No signed-in user acted, so the entry has no actor.
+      const entries = await db.accountAuditLog.findMany({
+        select: { action: true, actorUserId: true, targetUserId: true, metadata: true },
+      })
+      expect(entries).toEqual([
+        { action: 'password.reset', actorUserId: null, targetUserId: user.id, metadata: { revoked_sessions: 1 } },
+      ])
     })
 
     test('the new password signs in and no session was created by the reset', async () => {
@@ -332,6 +341,7 @@ describe.skipIf(!usableDatabase)('password recovery routes', () => {
       const grant = await grantFor()
       const responses = await Promise.all([reset(grant), reset(grant, 'another long passphrase')])
       expect(responses.map((response) => response.status).sort()).toEqual([204, 422])
+      expect(await db.accountAuditLog.count({ where: { action: 'password.reset' } })).toBe(1)
     })
 
     test('expired and invented grants are refused', async () => {

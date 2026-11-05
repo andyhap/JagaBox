@@ -44,8 +44,8 @@ export function accountRoutes(db: PrismaClient) {
     )
     .delete(
       '/:accountId',
-      async ({ params, set }) => {
-        await deactivateMember(db, params.accountId)
+      async ({ auth, params, set }) => {
+        await deactivateMember(db, auth.session.user.id, params.accountId)
         set.status = 204
       },
       { session: 'master', params: t.Object({ accountId: t.String({ format: 'uuid' }) }) },

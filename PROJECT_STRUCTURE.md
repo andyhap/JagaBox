@@ -41,7 +41,7 @@ JagaBox/
 │   │   ├── package.json               # API dependencies and scripts
 │   │   ├── .env.example               # Placeholder environment values
 │   │   ├── prisma.config.ts           # Prisma CLI config; connects with MIGRATION_DATABASE_URL
-│   │   ├── prisma/                    # schema.prisma and migrations (users, sessions, recovery)
+│   │   ├── prisma/                    # schema.prisma and migrations (users, sessions, recovery, audit log)
 │   │   ├── scripts/create-master.ts   # One-time CLI that creates the first Master
 │   │   └── src/
 │   │       ├── index.ts               # Validates env and starts the server

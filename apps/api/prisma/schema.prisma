@@ -1,4 +1,4 @@
-// Account and session tables. Partial unique indexes and the email check live in
+// Account, session, and account audit tables. Partial unique indexes and the email check live in
 // the migration SQL because this schema does not express them.
 
 generator client {
@@ -44,6 +44,8 @@ model User {
   createdUsers User[]    @relation("UserCreatedBy")
   sessions     Session[]
   recoveryChallenges PasswordRecoveryChallenge[]
+  auditActions AccountAuditLog[] @relation("AuditActor")
+  auditEntries AccountAuditLog[] @relation("AuditTarget")
 
   @@index([createdByUserId])
   @@map("users")
@@ -82,4 +84,24 @@ model PasswordRecoveryChallenge {
 
   @@index([userId])
   @@map("password_recovery_challenges")
+}
+
+// Security-sensitive account actions (docs/system-design/database.md, section 2.1.2).
+// Written in the same transaction as the change it records, and never updated.
+// `metadata` must never hold a password, token, code, or other secret.
+model AccountAuditLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  // Null when no signed-in user acted, such as the create-master command.
+  actorUserId  String?  @map("actor_user_id") @db.Uuid
+  targetUserId String   @map("target_user_id") @db.Uuid
+  action       String
+  metadata     Json?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor  User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+  target User  @relation("AuditTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+
+  @@index([targetUserId, createdAt])
+  @@index([actorUserId])
+  @@map("account_audit_logs")
 }

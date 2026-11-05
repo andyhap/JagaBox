@@ -4,6 +4,7 @@ import { namesMatch, normalizeEmail } from '../lib/accounts'
 import type { RecoveryMailer } from '../lib/mailer'
 import { getDecoyHash, hashPassword, verifyPassword } from '../lib/password'
 import { generateSessionToken, hashSessionToken, isSessionToken } from '../lib/session-token'
+import { recordAudit } from '../lib/audit'
 
 const CODE_LIFETIME_MS = 10 * 60 * 1000
 const GRANT_LIFETIME_MS = 10 * 60 * 1000
@@ -116,7 +117,14 @@ export async function resetPassword(
     if (count === 0) return false
 
     await tx.user.update({ where: { id: userId }, data: { passwordHash } })
-    await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } })
+    const revoked = await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } })
+    // No signed-in user acted: whoever reset it proved access to the account's email.
+    await recordAudit(tx, {
+      action: 'password.reset',
+      actorUserId: null,
+      targetUserId: userId,
+      metadata: { revoked_sessions: revoked.count },
+    })
     return true
   })
 }

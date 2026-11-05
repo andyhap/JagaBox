@@ -1,6 +1,6 @@
 # SmartSafe Database Design
 
-**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The migrations in `apps/api/prisma/migrations/` create `users`, `sessions`, and `password_recovery_challenges`, including the partial unique indexes for active email and the single Master. They have been applied to the development and staging databases, not to production. Sections 2.1, 2.1.1, and 2.2 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version, backups, and non-account IoT data-retention details remain to be finalized.
+**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The migrations in `apps/api/prisma/migrations/` create `users`, `sessions`, `password_recovery_challenges`, and `account_audit_logs`, including the partial unique indexes for active email and the single Master. The first three have been applied to the development and staging databases, not to production; `account_audit_logs` (5 Nov 2026) still needs `migrate deploy` there. Sections 2.1, 2.1.1, 2.1.2, and 2.2 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version, backups, and non-account IoT data-retention details remain to be finalized.
 
 Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow.md`](./data-flow.md) for lifecycle context. API operations live in [`api-contracts.md`](./api-contracts.md).
 
@@ -179,25 +179,40 @@ Rules:
 - Token rotation remains TBD.
 - Never log raw tokens or include them in URLs.
 
-### 2.1.2 `AccountAuditLog` (recommended; exact scope TBD)
+### 2.1.2 `AccountAuditLog` / PostgreSQL `account_audit_logs`
 
-Purpose: retain a safe audit trail for security-sensitive account actions.
+Purpose: retain a safe audit trail for security-sensitive account actions. Implemented on 5 Nov 2026 with the owner's approval (migration `20261105000000_add_account_audit_log`).
 
-Potential fields:
+Fields:
 
 - `id` — UUID primary key.
-- `actor_user_id` — user who initiated the action; nullable/system actor where appropriate.
-- `target_user_id` — affected account where applicable.
-- `action` — stable action code such as `member.created`, `member.deactivated`, `profile.updated`, `password.changed`, or `session.revoked`.
-- `metadata` — minimal non-secret JSONB metadata where justified.
+- `actor_user_id` — user who acted. Null when no signed-in user acted: the create-master command, or a password reset through email recovery.
+- `target_user_id` — affected account. Required.
+- `action` — stable action code, listed below.
+- `metadata` — optional JSONB with only the keys below.
 - `created_at`.
+
+Both user columns reference `users.id` with `ON DELETE RESTRICT`, which fits the soft-delete rule: users are never hard-deleted.
+
+Actions written by the API (`apps/api/src/lib/audit.ts`):
+
+| Action | Written by | Actor | Metadata |
+|---|---|---|---|
+| `master.created` | `master:create` command | none | none |
+| `member.created` | `POST /api/v1/accounts` | Master | none |
+| `member.deactivated` | `DELETE /api/v1/accounts/{id}` | Master | `revoked_sessions` |
+| `profile.updated` | `PATCH /api/v1/profile` | the user | `fields`, such as `["name"]`, never the values |
+| `password.changed` | `POST /api/v1/profile/change-password` | the user | `temporary_password`, `revoked_sessions` |
+| `password.reset` | `POST /api/v1/auth/password-recovery/reset` | none | `revoked_sessions` |
 
 Rules:
 
-- Never store passwords, raw session tokens, cookie values, recovery codes, temporary passwords, or provider secrets in audit metadata.
-- Avoid unnecessary personal data in metadata.
-- Audit event catalogue, retention, and access policy remain TBD.
-- This is a recommended entity, not a confirmed requirement for the first migration.
+- Each entry is written in the same transaction as the change it records. A refused or failed change writes nothing.
+- Rows are only inserted, never updated or deleted by the API. The application role still has `UPDATE` and `DELETE` through the default privileges in section 1.3; removing them is a possible hardening step.
+- The metadata type in code allows only the keys above, so passwords, raw session tokens, cookie values, recovery codes, temporary passwords, emails, and provider secrets cannot be stored.
+- Sign-in, sign-out, and failed sign-in attempts are not recorded yet. Recording them is an open decision, because a failed attempt with an unknown email has no account to point to.
+- Retention: kept with no scheduled cleanup, like deactivated accounts.
+- Access: no API route or screen reads the log yet. Who may read it is an open decision.
 
 ### 2.2 `PasswordRecoveryChallenge`
 

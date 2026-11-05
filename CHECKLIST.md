@@ -238,7 +238,8 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] `GET`/`PATCH /api/v1/profile` dan `POST /api/v1/profile/change-password` (`apps/api/src/routes/profile.ts`).
 - [x] `GET`/`POST /api/v1/accounts` dan `DELETE /api/v1/accounts/{id}` (`apps/api/src/routes/accounts.ts`).
 - [x] `request-code`, `verify-code`, dan `reset` di `/api/v1/auth/password-recovery` (`apps/api/src/routes/recovery.ts`), tabel `password_recovery_challenges`, pengiriman lewat Resend.
-- [x] `bun test` di `apps/api/` — 120 tes lulus dengan database tes; tanpa `TEST_DATABASE_URL` hanya tes non-database yang berjalan.
+- [x] Audit log akun: tabel `account_audit_logs` dan pencatatan `master.created`, `member.created`, `member.deactivated`, `profile.updated`, `password.changed`, `password.reset` dalam transaksi yang sama (`apps/api/src/lib/audit.ts`, disetujui pemilik proyek, 5 Nov 2026). Belum ada route atau layar untuk membacanya.
+- [x] `bun test` di `apps/api/` — 124 tes lulus dengan database tes; tanpa `TEST_DATABASE_URL` hanya tes non-database yang berjalan.
 
 ### 3.2 Perlu verifikasi 🔍
 
@@ -247,6 +248,7 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] `master:create` dijalankan pemilik proyek di database dev (dilaporkan pemilik proyek, 2 Nov 2026).
 - [x] Login, cookie, CSRF, logout, dan rate limit lewat HTTP sungguhan (agent, database sementara, 2 Nov 2026).
 - [x] Pengiriman email sungguhan lewat Resend (dites pemilik proyek, 2 Nov 2026).
+- [ ] 🔍 Jalankan `bun run db:migrate:deploy` untuk migration `20261105000000_add_account_audit_log` di database dev dan staging.
 - [ ] 🔍 Atribut `Secure` lewat HTTPS dan `TRUSTED_PROXY_IP_HEADER` di balik reverse proxy VPS.
 
 ### 3.3 Belum dikerjakan — persiapan teknis

@@ -1,12 +1,26 @@
 import type { PrismaClient } from '../generated/prisma/client'
 import { normalizeName } from '../lib/accounts'
+import { recordAudit } from '../lib/audit'
 import { ApiError, validationError } from '../lib/errors'
 import { hashPassword, verifyPassword } from '../lib/password'
 
 const PROFILE_FIELDS = { id: true, name: true, email: true, role: true } as const
 
 export function updateName(db: PrismaClient, userId: string, name: string) {
-  return db.user.update({ where: { id: userId }, data: { name: normalizeName(name) }, select: PROFILE_FIELDS })
+  return db.$transaction(async (tx) => {
+    const profile = await tx.user.update({
+      where: { id: userId },
+      data: { name: normalizeName(name) },
+      select: PROFILE_FIELDS,
+    })
+    await recordAudit(tx, {
+      action: 'profile.updated',
+      actorUserId: userId,
+      targetUserId: userId,
+      metadata: { fields: ['name'] },
+    })
+    return profile
+  })
 }
 
 export type PasswordChange = {
@@ -41,16 +55,22 @@ export async function changePassword(
   }
 
   const passwordHash = await hashPassword(newPassword)
-  await db.$transaction([
-    db.user.update({
+  await db.$transaction(async (tx) => {
+    await tx.user.update({
       where: { id: userId },
       data: { passwordHash, mustChangePassword: false, tempPasswordExpiresAt: null },
-    }),
-    db.session.updateMany({
+    })
+    const revoked = await tx.session.updateMany({
       where: { userId, id: { not: sessionId }, revokedAt: null },
       data: { revokedAt: now },
-    }),
+    })
     // A code or grant issued for the old password must not replace the new one.
-    db.passwordRecoveryChallenge.updateMany({ where: { userId, usedAt: null }, data: { usedAt: now } }),
-  ])
+    await tx.passwordRecoveryChallenge.updateMany({ where: { userId, usedAt: null }, data: { usedAt: now } })
+    await recordAudit(tx, {
+      action: 'password.changed',
+      actorUserId: userId,
+      targetUserId: userId,
+      metadata: { temporary_password: mustChangePassword, revoked_sessions: revoked.count },
+    })
+  })
 }

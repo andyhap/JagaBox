@@ -1,6 +1,7 @@
 import { Prisma } from '../generated/prisma/client'
 import type { PrismaClient } from '../generated/prisma/client'
 import { normalizeEmail, normalizeName } from '../lib/accounts'
+import { recordAudit } from '../lib/audit'
 import { ApiError } from '../lib/errors'
 import { generateTemporaryPassword, hashPassword } from '../lib/password'
 
@@ -33,17 +34,22 @@ export async function createMember(
   const temporaryPassword = generateTemporaryPassword()
 
   try {
-    const account = await db.user.create({
-      data: {
-        name: normalizeName(name),
-        email: normalizeEmail(email),
-        passwordHash: await hashPassword(temporaryPassword),
-        role: 'member',
-        mustChangePassword: true,
-        tempPasswordExpiresAt: new Date(now.getTime() + TEMPORARY_PASSWORD_MS),
-        createdByUserId: masterId,
-      },
-      select: ACCOUNT_FIELDS,
+    const passwordHash = await hashPassword(temporaryPassword)
+    const account = await db.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          name: normalizeName(name),
+          email: normalizeEmail(email),
+          passwordHash,
+          role: 'member',
+          mustChangePassword: true,
+          tempPasswordExpiresAt: new Date(now.getTime() + TEMPORARY_PASSWORD_MS),
+          createdByUserId: masterId,
+        },
+        select: ACCOUNT_FIELDS,
+      })
+      await recordAudit(tx, { action: 'member.created', actorUserId: masterId, targetUserId: created.id })
+      return created
     })
     return { account, temporaryPassword }
   } catch (error) {
@@ -58,7 +64,12 @@ export async function createMember(
 
 const accountNotFound = () => new ApiError(404, 'not_found', 'The account was not found.')
 
-export async function deactivateMember(db: PrismaClient, accountId: string, now = new Date()): Promise<void> {
+export async function deactivateMember(
+  db: PrismaClient,
+  masterId: string,
+  accountId: string,
+  now = new Date(),
+): Promise<void> {
   await db.$transaction(async (tx) => {
     const target = await tx.user.findFirst({
       where: { id: accountId, deletedAt: null },
@@ -76,6 +87,15 @@ export async function deactivateMember(db: PrismaClient, accountId: string, now 
     })
     if (count === 0) throw accountNotFound()
 
-    await tx.session.updateMany({ where: { userId: accountId, revokedAt: null }, data: { revokedAt: now } })
+    const revoked = await tx.session.updateMany({
+      where: { userId: accountId, revokedAt: null },
+      data: { revokedAt: now },
+    })
+    await recordAudit(tx, {
+      action: 'member.deactivated',
+      actorUserId: masterId,
+      targetUserId: accountId,
+      metadata: { revoked_sessions: revoked.count },
+    })
   })
 }

@@ -70,6 +70,7 @@ describe.skipIf(!usableDatabase)('auth routes', () => {
     })
 
   beforeEach(async () => {
+    await db.accountAuditLog.deleteMany()
     await db.session.deleteMany()
     await db.user.updateMany({ data: { createdByUserId: null } })
     await db.user.deleteMany()
