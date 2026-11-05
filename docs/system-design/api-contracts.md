@@ -173,7 +173,7 @@ The authentication architecture is **CONFIRMED**. Login, logout, and `/auth/me` 
 | `POST` | `/api/v1/auth/password-recovery/verify-code` | Verify the six-digit code | 5 attempts per code, 10-minute expiry, one-time use; success returns a short-lived, one-time recovery grant; the challenge is found through the email |
 | `POST` | `/api/v1/auth/password-recovery/reset` | Set a new password after successful verification | Called from the new-password overlay on `/forgot-password` with the recovery grant; revokes all sessions of that user, invalidates the grant and challenge, creates no session; the client then redirects to `/login` |
 
-The Login screen's `Remember me` selects the 30-day server-side session; it must not be implemented as storing credentials or a raw token in browser storage.
+The Login screen's `Remember me` selects the 30-day server-side session, and the mobile app always sends `remember_me: true`; it must not be implemented as storing credentials or a raw token in browser storage.
 
 The Forgot Password UI combines the six-digit code input and `Send verification code` action in one visual field/container. That layout does not imply that the send action is part of the code input payload. Name, email, and code are sent to their appropriate separate operations.
 

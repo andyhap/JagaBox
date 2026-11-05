@@ -174,7 +174,7 @@ Rules:
 - Both resolve to the same user/session validation logic.
 - Validate account active state, expiry, and revocation on every protected request.
 - Logout revokes the current session server-side.
-- `expires_at` is 7 days after login, or 30 days with Remember me. There is no idle timeout, and `last_activity_at` is informational.
+- `expires_at` is 7 days after login, or 30 days with Remember me. The mobile app always asks for 30 days. There is no idle timeout, and `last_activity_at` is informational.
 - A password change revokes all other sessions of that user. The current session stays active.
 - Token rotation remains TBD.
 - Never log raw tokens or include them in URLs.

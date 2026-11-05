@@ -98,6 +98,9 @@ export async function apiRequest<T>(
     response = await fetch(url, {
       method,
       headers,
+      // Mobile authenticates with the Bearer header only. Never send or keep a cookie,
+      // so a cookie can never stand in for the token.
+      credentials: "omit",
       signal: controller.signal,
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });

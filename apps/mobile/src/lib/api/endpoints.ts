@@ -22,9 +22,6 @@ export type SessionState = {
 export type LoginRequest = {
   email: string;
   password: string;
-  // Left out until the mobile Remember me behavior is decided
-  // (docs/system-design/authentication.md, section 9). The server then uses 7 days.
-  remember_me?: boolean;
 };
 
 export type LoginResponse = SessionState & { token: string };
@@ -46,6 +43,9 @@ export async function requestLogin(
   const response = await apiRequest<LoginResponse>("POST", "/auth/login", {
     ...credentials,
     client_type: clientType(),
+    // The app always asks for the 30-day session; it has no Remember me checkbox
+    // (docs/system-design/authentication.md, section 6).
+    remember_me: true,
   });
   // The token is the whole point of a native login, so a response without it is a failure.
   if (typeof response.token !== "string" || !response.token) {

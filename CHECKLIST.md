@@ -311,7 +311,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 | 6 | Hak akses Member | Read-only. Tidak dapat mengelola akun, mengubah konfigurasi, atau mengubah nama dan email. Boleh mengganti password sendiri kapan saja. | **CONFIRMED** |
 | 7 | Email unik | Unik di antara akun aktif, jadi email akun nonaktif bisa dipakai lagi. Email hanya-baca sampai ada proses verifikasi. | **CONFIRMED** |
 | 8 | Pemulihan password | Resend lewat HTTP API dari `no-reply@malp.web.id`. Kode berlaku 10 menit, 5 percobaan, kirim ulang setelah 60 detik. Maksimal 5 permintaan per jam per email dan per IP. Password baru diisi lewat overlay di `/forgot-password`, lalu semua session dicabut dan pengguna kembali ke `/login`. Grant berlaku 10 menit. Akun berpassword sementara tidak bisa memakai pemulihan, dan nama harus cocok dengan akun. | **CONFIRMED** |
-| 9 | Session | 7 hari, atau 30 hari dengan Remember me, tanpa idle timeout. Login multi-perangkat boleh. Ganti password mencabut session lain. | **CONFIRMED** |
+| 9 | Session | 7 hari, atau 30 hari dengan Remember me, tanpa idle timeout. Aplikasi mobile selalu 30 hari dan tidak memakai cookie (5 Nov 2026). Login multi-perangkat boleh. Ganti password mencabut session lain. | **CONFIRMED** |
 | 10 | Password | 12 sampai 128 karakter. | **CONFIRMED** |
 | 11 | Cookie dan CSRF | `SameSite=Lax`, ditambah token CSRF di header. | **CONFIRMED** |
 | 12 | Hosting | Web, API, dan PostgreSQL di satu VPS. Satu domain: web di `/`, API di `/api`. | **CONFIRMED** |

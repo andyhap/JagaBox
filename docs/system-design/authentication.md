@@ -40,6 +40,7 @@ Do not store web session credentials in localStorage or sessionStorage.
 4. Mobile stores the token using platform secure storage backed by Android Keystore / iOS Keychain, such as `expo-secure-store`.
 5. Protected requests include `Authorization: Bearer <opaque-token>`.
 6. Logout revokes the session server-side and clears the local secure-storage value.
+7. The app sends requests with `credentials: "omit"`, so it neither sends nor keeps cookies. The API sets no cookie for `android` or `ios` logins.
 
 Do not store the session token in ordinary AsyncStorage, embed it in a URL, or write it to logs. The app must not assume that Bearer tokens are JWTs.
 
@@ -157,7 +158,7 @@ The existing web UI contains a Remember me checkbox. It must not be implemented 
 | Idle timeout | None |
 | Concurrent sessions | Allowed on multiple devices, with no session limit |
 
-The mobile login screen is not designed yet, so its Remember me behavior is decided with that screen.
+The mobile app has no Remember me checkbox. It always asks for the 30-day session (decided by the project owner, 5 Nov 2026). The biometric lock in section 2.3 guards the app while that session lasts, and after it expires the user signs in with the password again.
 
 ## 7. Recovery
 
@@ -222,5 +223,4 @@ Implemented in `apps/api/src/routes/recovery.ts` and `apps/api/src/services/reco
 ## 9. Open decisions
 
 1. Token rotation strategy.
-2. Remember-me behavior on the mobile login screen.
-3. Whether the mobile app locks again after returning from the background, and after how long (section 2.3).
+2. Whether the mobile app locks again after returning from the background, and after how long (section 2.3).
