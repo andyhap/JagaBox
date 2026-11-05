@@ -7,6 +7,7 @@ import { LoginPage } from './features/auth/LoginPage'
 import { CameraEvidencePage } from './features/camera/CameraEvidencePage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { MonitoringPage } from './features/monitoring/MonitoringPage'
+import { NotFoundPage } from './features/not-found/NotFoundPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { redirect, useCurrentPath } from './lib/router'
 import { loadSession, redirectFor, useSession } from './lib/session'
@@ -29,12 +30,14 @@ const routes: Record<string, Route> = {
   '/forgot-password': { title: 'Forgot password', Page: ForgotPasswordPage, standalone: true },
 }
 
+// Any other path. Signed-out visitors are still sent to Login first, so an unknown
+// address does not reveal anything before sign-in.
+const notFound: Route = { title: 'Page not found', Page: NotFoundPage }
+
 function App() {
-  const currentPath = useCurrentPath()
+  const path = useCurrentPath()
   const session = useSession()
-  // Unknown paths fall back to the Dashboard until a not-found page is designed.
-  const path = currentPath in routes ? currentPath : '/'
-  const { title, Page, standalone } = routes[path]
+  const { title, Page, standalone } = Object.hasOwn(routes, path) ? routes[path] : notFound
   const target = redirectFor(path, session)
 
   useEffect(() => {

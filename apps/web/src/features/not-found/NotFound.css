@@ -1,0 +1,33 @@
+.not-found {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding-block: 3rem;
+  text-align: center;
+}
+
+.not-found__code {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-brand);
+}
+
+.not-found__text {
+  max-width: 28rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.not-found__path {
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+}
+
+.not-found__action {
+  margin-top: 0.5rem;
+  text-decoration: none;
+}

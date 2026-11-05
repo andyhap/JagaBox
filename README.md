@@ -52,6 +52,7 @@ To develop the web against a shared API instead of a local one, copy `apps/web/.
 | `/settings` | Settings / Profile (connected to the API) |
 | `/login` | Login (connected to the API), with the required first-login password change |
 | `/forgot-password` | Forgot Password (connected to the API; codes are sent through Resend) |
+| any other path | Page not found, inside the app shell (signed-out visitors go to Login first) |
 
 Client-side routes need a production fallback to `index.html`. This is not configured yet.
 

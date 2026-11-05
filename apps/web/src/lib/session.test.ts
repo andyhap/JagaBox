@@ -42,6 +42,12 @@ describe('redirectFor', () => {
     expect(redirectFor('/login', signedIn(true))).toBeUndefined()
   })
 
+  test('treats an unknown path like any protected page', () => {
+    expect(redirectFor('/no-such-page', signedOut)).toBe('/login')
+    expect(redirectFor('/no-such-page', signedIn())).toBeUndefined()
+    expect(redirectFor('/no-such-page', signedIn(true))).toBe('/login')
+  })
+
   test('waits while the session is unknown', () => {
     expect(redirectFor('/settings', { status: 'loading' })).toBeUndefined()
     expect(redirectFor('/settings', { status: 'unavailable' })).toBeUndefined()
