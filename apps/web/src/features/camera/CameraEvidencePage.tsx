@@ -5,6 +5,7 @@ import { Pagination } from '../../components/ui/Pagination'
 import { dateRanges } from '../../lib/dateRanges'
 import type { DateRangeId } from '../../lib/dateRanges'
 import { paginate } from '../../lib/paginate'
+import { moveSamplesToRecentDays } from '../../lib/sampleDates'
 import { EvidenceCard } from './components/EvidenceCard'
 import { EvidenceDetail } from './components/EvidenceDetail'
 import { demoEvidence, triggerLabels, uploadStatusLabels } from './demoData'
@@ -35,8 +36,10 @@ export function CameraEvidencePage() {
   const [selectedId, setSelectedId] = useState('EV-0268')
   // Relative date ranges are evaluated against the time the page was opened.
   const [now] = useState(() => Date.now())
+  // The sample items keep their design dates, so move them to the last few days.
+  const evidence = useMemo(() => moveSamplesToRecentDays(demoEvidence, 'capturedAt', now), [now])
 
-  const matches = useMemo(() => filterEvidence(demoEvidence, filters, now), [filters, now])
+  const matches = useMemo(() => filterEvidence(evidence, filters, now), [evidence, filters, now])
   const current = paginate(matches, page, PAGE_SIZE)
   // Keep the chosen item while it is visible; otherwise inspect the first visible one.
   const selected =

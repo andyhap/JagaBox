@@ -4,6 +4,7 @@ import { Pagination } from '../../components/ui/Pagination'
 import { paginate } from '../../lib/paginate'
 import { EventTable } from './components/EventTable'
 import { EventToolbar } from './components/EventToolbar'
+import { moveSamplesToRecentDays } from '../../lib/sampleDates'
 import { demoLogEvents } from './demoData'
 import { defaultFilters, filterEvents, isDefaultFilters } from './eventFilters'
 import type { EventFilters } from './eventFilters'
@@ -25,8 +26,10 @@ export function AlertsEventsPage() {
   const [page, setPage] = useState(1)
   // Relative date ranges are evaluated against the time the page was opened.
   const [now] = useState(() => Date.now())
+  // The sample rows keep their design dates, so move them to the last few days.
+  const events = useMemo(() => moveSamplesToRecentDays(demoLogEvents, 'occurredAt', now), [now])
 
-  const matches = useMemo(() => filterEvents(demoLogEvents, filters, now), [filters, now])
+  const matches = useMemo(() => filterEvents(events, filters, now), [events, filters, now])
   const current = paginate(matches, page, PAGE_SIZE)
 
   const updateFilters = (patch: Partial<EventFilters>) => {
