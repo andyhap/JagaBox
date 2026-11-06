@@ -64,6 +64,8 @@ Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
 - [x] Fokus tanpa garis luar tegas (web dan mobile, light dan dark): kolom pencarian, filter, login, lupa kata sandi, Settings, kolom teks dan OTP mobile, serta card bukti Camera & Evidence memakai garis ungu tipis transparan yang menyatu dengan bayangan ungu lembut (`--shadow-focus` di `apps/web/src/index.css`, `focusLine`/`shadowFocus` di `apps/mobile/src/lib/colors.ts`). Fokus keyboard lain tetap tampil sebagai garis ungu transparan 1px. Permintaan pemilik proyek, 5 Nov 2026.
 - File: `apps/web/src/lib/theme.ts`, `apps/web/src/components/ui/ThemeToggle.tsx`, `apps/web/src/components/ui/icons.tsx` (`ThemeIcon`), `apps/web/src/components/layout/PageHeader.tsx`, `Page.css`, `index.html`.
 
+- [x] Logo "S" di sidebar, panel kiri Login/Lupa kata sandi, dan card Lupa kata sandi diganti logo resmi lewat komponen `BrandLogo`: mode terang memakai `apps/web/public/logo.svg` (latar transparan), mode gelap memakai `logo-with-bg.svg` (latar lavender, sedikit lebih besar tanpa menggeser tata letak), karena huruf gelapnya tenggelam di latar gelap. Kedua file dikecilkan dengan SVGO dari ±920 KB ke ±330 KB tanpa perubahan tampilan. Jarak logo ke nama ditambah 4 px. Logo di aplikasi mobile dan ikon aplikasi mobile menyusul (7 Nov 2026).
+
 **Komponen bersama** (`apps/web/src/components`, `apps/web/src/lib`)
 
 - [x] Sidebar: highlight yang meluncur antar menu + ikon titik → lingkaran ungu dengan belah ketupat.

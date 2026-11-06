@@ -15,21 +15,17 @@
 .sidebar__brand {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 1rem;
   padding: 0 0.625rem;
 }
 
 .sidebar__logo {
-  display: grid;
-  place-items: center;
+  --logo-size: 2.625rem;
+  display: block;
   flex: none;
-  width: 2.625rem;
-  height: 2.625rem;
-  border-radius: var(--radius-nav);
-  background: var(--color-brand);
-  color: var(--color-on-brand);
-  font-size: 1.375rem;
-  font-weight: 600;
+  width: var(--logo-size);
+  height: var(--logo-size);
+  object-fit: contain;
 }
 
 .sidebar__name {

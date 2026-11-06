@@ -26,20 +26,16 @@
 .auth-brand__identity {
   display: flex;
   align-items: center;
-  gap: 0.9375rem;
+  gap: 1.1875rem;
 }
 
 .auth-brand__logo {
-  display: grid;
+  --logo-size: 3rem;
+  display: block;
   flex: none;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: var(--radius-nav);
-  background: var(--color-brand);
-  color: var(--color-on-brand);
-  font-size: 1.5rem;
-  font-weight: 600;
+  width: var(--logo-size);
+  height: var(--logo-size);
+  object-fit: contain;
 }
 
 .auth-brand__name {
@@ -296,15 +292,11 @@
 }
 
 .auth-card__logo {
-  display: grid;
-  place-items: center;
-  width: 2.375rem;
-  height: 2.375rem;
-  border-radius: var(--radius-nav);
-  background: var(--color-brand);
-  color: var(--color-on-brand);
-  font-size: 1.1875rem;
-  font-weight: 600;
+  --logo-size: 2.375rem;
+  display: block;
+  width: var(--logo-size);
+  height: var(--logo-size);
+  object-fit: contain;
 }
 
 .auth-card__eyebrow {

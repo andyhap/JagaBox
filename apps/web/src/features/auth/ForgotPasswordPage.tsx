@@ -8,6 +8,7 @@ import { AuthBrand } from './AuthBrand'
 import { CODE_LENGTH, sanitizeCode, validateCodeRequest, validateVerification } from './forgotPasswordForm'
 import { PASSWORD_RESET_PARAM } from './loginForm'
 import { NewPasswordModal } from './NewPasswordModal'
+import { BrandLogo } from '../../components/ui/BrandLogo'
 import './Auth.css'
 
 type FieldErrors = Partial<Record<'name' | 'email' | 'code', string>>
@@ -87,9 +88,7 @@ export function ForgotPasswordPage() {
       <AuthBrand />
 
       <section className="auth-card auth-card--recovery" aria-labelledby="recovery-title">
-        <span className="auth-card__logo" aria-hidden="true">
-          S
-        </span>
+        <BrandLogo className="auth-card__logo" />
         <p className="auth-card__eyebrow">Account recovery</p>
         <h1 className="auth-card__title" id="recovery-title">
           Forgot password?

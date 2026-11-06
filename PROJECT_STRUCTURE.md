@@ -20,7 +20,7 @@ JagaBox/
 │   │   ├── index.html                 # Vite HTML entry; applies the saved theme before first paint
 │   │   ├── vite.config.ts             # Vite configuration, including the /api dev proxy
 │   │   ├── tsconfig*.json             # TypeScript configs
-│   │   ├── public/                    # Public assets
+│   │   ├── public/                    # Public assets: favicon.svg, logo.svg (light theme), logo-with-bg.svg (dark theme)
 │   │   └── src/
 │   │       ├── App.tsx                # Routes; app shell with sidebar, or standalone auth pages
 │   │       ├── App.css                # App shell layout

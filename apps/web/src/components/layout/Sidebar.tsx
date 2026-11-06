@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { followLink } from '../../lib/router'
 import { NavIcon } from '../ui/icons'
+import { BrandLogo } from '../ui/BrandLogo'
 import './Sidebar.css'
 
 type NavItem = {
@@ -76,9 +77,7 @@ export function Sidebar({ activePath }: SidebarProps) {
   return (
     <aside className="sidebar">
       <div className="sidebar__brand">
-        <span className="sidebar__logo" aria-hidden="true">
-          S
-        </span>
+        <BrandLogo className="sidebar__logo" />
         <div>
           <p className="sidebar__name">SmartSafe</p>
           <p className="sidebar__tagline">IoT security</p>
