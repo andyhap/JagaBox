@@ -360,6 +360,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [ ] Jika dokumen akan ditarik saat rilis, tentukan dulu sebelum repo dibuka: dokumen yang sudah publik tetap ada di riwayat Git.
 - [x] `apps/mobile/` masuk Bun workspace; lockfile terpisah miliknya dihapus. Bundle Android lewat `expo export` dan `tsc` lolos di repo asli (agent, 2 Nov 2026).
 - [x] Mobile: sidik jari/wajah hanya membuka sesi yang masih login; setelah logout wajib kata sandi. Kata sandi tidak lagi disimpan di HP, dan PIN HP tidak diterima (keputusan pemilik proyek, 5 Nov 2026). Perlu dites di HP asli.
+- [x] Mobile: Member dengan kata sandi sementara langsung menggantinya di aplikasi (layar penuh dengan kata sandi sementara, kata sandi baru, konfirmasi, dan Keluar), tidak perlu lewat web lagi. Form sama dengan Settings > Ubah kata sandi. Setelah berhasil, aplikasi terbuka dan tawaran kunci biometrik muncul (6 Nov 2026). Perlu dites di HP asli.
 - [ ] 🔍 Expo dev server di HP, bundle iOS, dan build EAS di struktur workspace.
 - [x] `.gitignore` mengabaikan `.env` dan `.env.*` (kecuali `.env.example`), database lokal (`*.db`, `*.sqlite`, `*.sqlite3`), `.vercel`, dan `coverage`.
 - [x] `README.md` berisi ringkasan proyek, daftar halaman, dan perintah menjalankan.

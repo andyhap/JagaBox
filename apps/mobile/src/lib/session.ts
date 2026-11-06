@@ -236,6 +236,12 @@ export function updateCurrentUser(patch: Partial<SessionUser>) {
   setSession({ ...session, user: { ...session.user, ...patch } });
 }
 
+/** The server accepted the new password, so the temporary-password gate lifts. */
+export function completePasswordChange() {
+  if (session.status !== "signed-in") return;
+  setSession({ ...session, mustChangePassword: false });
+}
+
 /** Clears local state only after the server revokes the session. */
 export async function signOut() {
   try {

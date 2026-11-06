@@ -51,7 +51,7 @@ Added on request in the mobile app (4 Nov 2026) and narrowed by the project owne
 **Decision recorded by the project owner (5 Nov 2026):** a fingerprint or face only resumes a session that is still signed in. After a sign out, the password is the only way back in. No password is stored on the phone. This replaces the 4 Nov version, which saved the email and password behind the fingerprint so the sign-in screen could sign in again after a sign out.
 
 - **What is stored:** only a marker in `expo-secure-store` holding the email of the account that turned it on. The session token is stored as in section 2.2. An older build's saved email and password are deleted when the app starts.
-- **Opt-in:** offered after a password sign-in while it is off for that email, or turned on in Settings > Account security > "Biometric lock". Settings first asks for the password and checks it with a fresh sign-in, so someone holding an open phone cannot turn it on for themselves. Turning it on asks for the fingerprint or face once. A temporary password is never followed by the offer.
+- **Opt-in:** offered after a password sign-in while it is off for that email, or turned on in Settings > Account security > "Biometric lock". Settings first asks for the password and checks it with a fresh sign-in, so someone holding an open phone cannot turn it on for themselves. Turning it on asks for the fingerprint or face once. A temporary password is never followed by the offer; it comes after the user replaces it (section 5.2).
 - **App start:** with it on and a saved session, the app shows a lock screen and sends nothing to the API until the phone confirms the user. A retry after an unreachable API does not ask again in the same run. "Use password instead" ends the session.
 - **Sign-in screen:** password and Forgot password only. There is no fingerprint sign-in.
 - **Sign out:** the setting stays, but there is no session left to resume. After the next password sign-in with the same email, the lock applies again. A sign-in with a different email turns it off, so one account's setting never applies to another.
@@ -146,6 +146,16 @@ Counters live in the API process, which fits the single process on the VPS, and 
 5. After the backend confirms the change, the flag is cleared and the client enters the application.
 
 The backend gate is the security boundary; the overlay is only the user interface. This form has no Figma design yet, so it reuses the Settings password modal in a required mode: it cannot be dismissed, and Sign out replaces Cancel.
+
+### 5.2 First-login password change on mobile
+
+Added on 6 Nov 2026. Before that, the app only asked the Member to change the password on the web.
+
+1. Member signs in with the temporary password on the sign-in screen.
+2. The app shows a full screen in place of the tabs, on the same backdrop as sign-in. It has temporary password, new password, and confirmation fields, plus Sign out. Nothing else in the app loads.
+3. The fields and request are the same as Settings > Change password (`ChangePasswordForm`), with "Temporary password" as the first label.
+4. After the backend confirms the change, the flag is cleared and the app opens. Other sessions of the account are revoked; this one stays. If the phone supports it, the biometric lock offer from section 2.3 follows.
+5. An expired temporary password shows the server's message, and the user signs out.
 
 ## 6. Remember me and session lifetime
 

@@ -2,16 +2,16 @@ import { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/button";
-import { errorMessage } from "@/lib/api/client";
 import type { Gate } from "@/lib/auth-gate";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 import { translate } from "@/lib/i18n";
-import { loadSession, signOut } from "@/lib/session";
+import { loadSession } from "@/lib/session";
 
 import { ForgotPasswordScreen } from "./forgot-password-screen";
 import { LockScreen } from "./lock-screen";
 import { LoginScreen } from "./login-screen";
+import { TemporaryPasswordScreen } from "./temporary-password-screen";
 
 // What the root layout shows instead of the tabs while the session does not allow them.
 export function AuthGate({ gate }: { gate: Exclude<Gate, "app"> }) {
@@ -25,7 +25,7 @@ export function AuthGate({ gate }: { gate: Exclude<Gate, "app"> }) {
     case "sign-in":
       return <SignedOut />;
     case "password-change":
-      return <PasswordChangeRequired />;
+      return <TemporaryPasswordScreen />;
   }
 }
 
@@ -91,53 +91,6 @@ function Unavailable() {
       </Text>
       <View style={styles.action}>
         <Button label={t("common.tryAgain")} onPress={() => void loadSession()} />
-      </View>
-    </Centered>
-  );
-}
-
-// The API allows only a few routes until the temporary password is replaced, and the
-// mobile change-password step is not built yet, so the user can only sign out here.
-function PasswordChangeRequired() {
-  const colors = useColors();
-  const t = useT();
-  const [signingOut, setSigningOut] = useState(false);
-  const [notice, setNotice] = useState("");
-
-  async function handleSignOut() {
-    setSigningOut(true);
-    setNotice("");
-    try {
-      await signOut();
-    } catch (error) {
-      setNotice(errorMessage(error));
-      setSigningOut(false);
-    }
-  }
-
-  return (
-    <Centered>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-        {t("auth.passwordChangeTitle")}
-      </Text>
-      <Text style={[styles.body, { color: colors.textSecondary }]}>
-        {t("auth.passwordChangeBody")}
-      </Text>
-      {notice ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[styles.body, { color: colors.critical }]}
-        >
-          {notice}
-        </Text>
-      ) : null}
-      <View style={styles.action}>
-        <Button
-          label={t("common.signOut")}
-          variant="secondary"
-          loading={signingOut}
-          onPress={() => void handleSignOut()}
-        />
       </View>
     </Centered>
   );

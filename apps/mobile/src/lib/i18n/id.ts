@@ -76,7 +76,7 @@ export const id: Record<MessageKey, string> = {
   "auth.unavailableTitle": "SmartSafe tidak tersedia",
   "auth.passwordChangeTitle": "Buat kata sandi baru",
   "auth.passwordChangeBody":
-    "Akun ini masih memakai kata sandi sementara. Ganti di dasbor web SmartSafe, lalu masuk lagi di sini.",
+    "Akun ini masih memakai kata sandi sementara. Ganti dulu untuk melanjutkan ke SmartSafe. Perangkat lain yang masuk ke akun ini akan dikeluarkan.",
 
   // ---- lock screen and biometric prompts ----
   "lock.title": "SmartSafe terkunci",
@@ -208,6 +208,7 @@ export const id: Record<MessageKey, string> = {
   "changePassword.doneBody":
     "Perangkat Anda yang lain telah dikeluarkan. Perangkat ini tetap masuk.",
   "changePassword.current": "Kata sandi saat ini",
+  "changePassword.temporary": "Kata sandi sementara",
   "changePassword.new": "Kata sandi baru",
   "changePassword.confirm": "Konfirmasi kata sandi baru",
   "changePassword.hint": "Minimal {n} karakter.",

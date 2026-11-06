@@ -77,7 +77,7 @@ export const en = {
   "auth.unavailableTitle": "SmartSafe is unavailable",
   "auth.passwordChangeTitle": "Set a new password",
   "auth.passwordChangeBody":
-    "This account still uses a temporary password. Change it on the SmartSafe web dashboard, then sign in again here.",
+    "This account still uses a temporary password. Replace it to continue to SmartSafe. Other devices signed in to this account will be signed out.",
 
   // ---- lock screen and biometric prompts ----
   "lock.title": "SmartSafe is locked",
@@ -209,6 +209,7 @@ export const en = {
   "changePassword.doneBody":
     "Your other devices were signed out. This one stays signed in.",
   "changePassword.current": "Current password",
+  "changePassword.temporary": "Temporary password",
   "changePassword.new": "New password",
   "changePassword.confirm": "Confirm new password",
   "changePassword.hint": "At least {n} characters.",
