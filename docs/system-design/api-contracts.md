@@ -9,7 +9,7 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - The Bun + Elysia API is the trusted server-side boundary for application authentication, authorization, data validation, account lifecycle, notification configuration, device ingestion, and protected evidence access.
 - The frontend is a React + TypeScript + Vite SPA in `apps/web/`; the Bun + Elysia API lives in `apps/api/`. It must not treat a Figma prototype or mock state as a real API result.
 - Validate all input server-side, including query parameters, request bodies, upload content, and device messages.
-- Do not expose passwords, password hashes, recovery codes, Telegram bot tokens, Discord webhooks, device secrets, raw internal errors, or unnecessary sensitive RFID identifiers.
+- Do not expose passwords, password hashes, recovery codes, Telegram bot tokens, device secrets, raw internal errors, or unnecessary sensitive RFID identifiers.
 - Use a consistent timestamp policy and explicit timezone; ISO 8601 with timezone is preferred for API timestamps.
 - Return safe, consistent validation/auth/not-found/rate-limit/service errors. Do not return stack traces or provider secrets.
 - Bound request sizes and result counts. Paginate event/evidence collections where needed.
@@ -20,7 +20,7 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - Store only a hash of opaque session tokens in PostgreSQL. Do not use JWT as an implicit substitute for the agreed opaque token.
 - Web and Mobile share the same user identity, session table, expiry/revocation checks, and authorization service.
 - Device authentication mechanism remains TBD.
-- Route notification delivery from the server. Never send a Telegram token or Discord webhook to a browser client to deliver a message directly.
+- Route Telegram notification delivery from the server. Never send the Bot Token to a browser client to deliver a message directly.
 - Do not create a remote solenoid-unlock endpoint unless the team explicitly approves remote control scope and threat model.
 
 ## 2. Status vocabulary
@@ -282,32 +282,44 @@ Do not create a public Master-registration endpoint. Do not log generated passwo
 
 ## 7. Notification settings and delivery (PROPOSAL)
 
+The current UI design uses **one Telegram bot and one configured Telegram group**. Discord and multiple destination/channel management are not in scope.
+
 | Method | Candidate endpoint | Purpose | Security notes |
 |---|---|---|---|
-| `GET` | `/api/v1/settings/notifications` | Retrieve safe destination/routing configuration | Never return full token or webhook secret |
-| `PUT` | `/api/v1/settings/notifications/destinations/telegram` | Create/update Telegram destination configuration | Bot token must remain server-side; request/response field policy TBD |
-| `POST` | `/api/v1/settings/notifications/destinations/telegram/test` | Test configured Telegram destination | Return a verifiable safe result; don't expose provider credentials/errors |
-| `PUT` | `/api/v1/settings/notifications/destinations/discord` | Create/update Discord destination | Webhook is a secret; server-side storage only |
-| `POST` | `/api/v1/settings/notifications/destinations/discord/test` | Test Discord destination | Return a verifiable safe result |
-| `PUT` | `/api/v1/settings/notifications/routing` | Set destination per event category | Route only known event categories; does not change fixed alarm rules |
+| `GET` | `/api/v1/settings/notifications` | Retrieve safe Telegram configuration status, global enablement, and event routing | Never return the full Bot Token |
+| `PUT` | `/api/v1/settings/notifications/destinations/telegram` | Create/update the single Telegram bot/group configuration | Bot Token remains server-side; request/response field policy TBD |
+| `POST` | `/api/v1/settings/notifications/destinations/telegram/test` | Send a test message to the configured Telegram group | Return a verifiable safe result; do not expose provider credentials/raw errors |
+| `PUT` | `/api/v1/settings/notifications/routing` | Set Telegram delivery enablement per known event category | Routing does not change fixed alarm rules |
+| `GET` | `/api/v1/settings/notifications/deliveries` | Read delivery summary and recent Telegram delivery history | Return safe status metadata only; pagination and retention policy TBD |
 
-The frontend can show masked credential placeholders and statuses such as Not configured, Testing, Connected, Test failed, or Delivery failed only when the backend reports the corresponding verified state. The final set of categories, channel defaults, request payloads, retries, delivery-attempt history, and secret rotation process are TBD.
+These are candidate operations, not implemented routes. The final request/response payloads, global delivery toggle behavior, event catalogue, retries, timeout, delivery guarantees, and secret rotation process remain TBD.
 
-### Conceptual notification-routing body (illustrative)
+The frontend may show a masked Bot Token placeholder and statuses such as Not configured, Testing, Connected, Test failed, or Delivery failed only when the backend reports the corresponding verified state. The exact state vocabulary and visual states beyond the current Figma reference need to be agreed.
+
+### Conceptual Telegram-routing body (illustrative)
 
 ```json
 {
   "routes": [
     {
       "event_type": "motion.detected",
-      "destinations": ["telegram", "discord"],
-      "enabled": true
+      "telegram_enabled": true
     }
   ]
 }
 ```
 
-The event code and destinations in this example are illustrative. Do not treat them as the team's final delivery matrix.
+The event code is illustrative and not the final event catalogue. Each event category routes to the one configured Telegram group; there is no destination array or Discord entry.
+
+### Delivery history response needs (TBD)
+
+The Delivery History UI needs:
+- Summary counts for Sent, Delivered, and Failed over the requested period.
+- A bounded list of recent attempts with timestamp, event/category, and a safe status.
+- A refresh operation that reads the latest persisted/backend delivery state.
+- A verifiable mapping from provider/API outcomes to the displayed status.
+
+`Sent`, `Delivered`, and `Failed` must have explicit server-side definitions. Do not claim that a message was read by a recipient unless the system has evidence for that. Full-history pagination/filter parameters and the target UI for `View full history` remain TBD.
 
 ## 8. Device connection and status operations (PROPOSAL / TBD)
 

@@ -18,6 +18,7 @@ Updated from the owner-provided `JagaBox(3).zip`.
 - `docs/system-design/authorization.md`
 - `docs/DOCUMENTATION-UPDATE.md` (this change manifest)
 - `docs/design/handoffs/settings-account-design-handoff.md`
+- `docs/design/handoffs/settings-notifications-design-handoff.md`
 
 ## Files updated
 - `docs/system-design/architecture.md`
@@ -30,6 +31,10 @@ Updated from the owner-provided `JagaBox(3).zip`.
 - `PROJECT_STRUCTURE.md`
 - `docs/design/README.md`
 - `docs/design/handoffs/login-design-handoff.md`
+- Notification-specific sections in `docs/system-design/architecture.md`
+- Notification-specific sections in `docs/system-design/api-contracts.md`
+- Notification-specific sections in `docs/system-design/data-flow.md`
+- Notification-specific sections in `docs/system-design/database.md`
 
 Additional contract coverage: proposed profile read/update and change-password endpoints; optional account audit-log model is documented as recommended, not mandatory.
 
@@ -66,7 +71,19 @@ Additional contract coverage: proposed profile read/update and change-password e
 - PostgreSQL version, backups, domain name, reverse-proxy software, and API process manager.
 - Token rotation.
 - Email-change verification flow and Member reactivation.
-- Settings Notifications and Device Connection designs.
-- All previously TBD IoT/device/firmware/notification/evidence/deployment decisions.
+- Settings Device Connection design.
+- Notification backend details still to be decided: Bot Token storage/rotation, final API payloads, delivery status semantics, history retention, message templates, retries, and full-history navigation.
+- All previously TBD IoT/device/firmware/notification/evidence/deployment decisions not superseded by the Settings / Notifications handoff.
 
 The manifest above records documentation decisions. Implementation status lives in `CHECKLIST.md`.
+
+## Settings Notifications handoff added on 7 Nov 2026
+
+- Added `docs/design/handoffs/settings-notifications-design-handoff.md` for Figma frame `Settings / Notifications / Desktop - 1440` (node ID `65:1464`).
+- The notification integration scope is Telegram only: one bot configuration and one Telegram group destination. Discord and multiple-group/channel management are out of scope.
+- Added the `Delivery history` card with illustrative summary and recent sample rows. Production counts and records must come from verifiable backend delivery data.
+- Notification routing exposes only Telegram and changes delivery selection only; alarm thresholds and trigger rules remain fixed.
+- Updated the notification-specific sections of architecture, API contracts, data flow, and database design to remove Discord as a planned destination and reflect the single Telegram group scope.
+- Bot Token storage/rotation, final API payloads, delivery status semantics, history retention, retry policy, and full-history navigation remain unresolved.
+- The existing screenshot `docs/design/reference/settings-notification-reference.png` already matches the updated Figma frame and was retained.
+- No other handoff, settings tab, repository structure, or unrelated documentation section was changed.

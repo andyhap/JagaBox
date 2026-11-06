@@ -39,7 +39,7 @@ Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow
 - Event/alert separation and exact catalogue/severity vocabulary.
 - Session token rotation.
 - Evidence storage provider, retention, object key, signed URL/access policy, size limits.
-- Notification delivery attempts/history and audit requirements.
+- Final schema details, retention, retry metadata, and audit requirements for Telegram delivery attempts/history.
 - Device heartbeat retention and sensor sampling/retention schedules.
 
 Migrations for non-account entities wait until their schema is agreed.
@@ -297,28 +297,30 @@ The binary image should normally reside in a dedicated storage service/object bu
 
 ### 2.8 `NotificationDestination`
 
-Purpose: configured endpoint/channel for Telegram or Discord notifications.
+Purpose: store the single Telegram bot/group configuration used by the SmartSafe installation/workspace.
 
 Conceptual fields:
 
-- `id`, provider (`telegram`/`discord`), display label, destination metadata (such as chat/channel identifier), configuration status, last test/delivery result and timestamp.
-- Secret reference/secret-manager key or encrypted server-side material, according to approved implementation.
+- `id`, fixed provider (`telegram`), display label, one group chat identifier, configuration status, last test/delivery result and timestamp.
+- A secret reference/secret-manager key or encrypted server-side Bot Token material, according to the approved implementation.
 
-Security: never store full bot tokens/webhook URLs in browser-visible fields or logs. How secrets are stored, rotated, and tested is TBD. Only backend-owned configuration should hold the actual secret.
+Scope: one configured Telegram bot and one group destination. The current product does not require multiple groups, multiple channels, or a second notification provider.
+
+Security: never return or log the full Bot Token. How the secret is stored, rotated, and tested is TBD. Only backend-owned configuration may hold the actual secret.
 
 ### 2.9 `NotificationRoute`
 
-Purpose: configure which event categories are delivered to which notification destinations.
+Purpose: configure whether each known event category is delivered to the one configured Telegram group.
 
-Conceptual fields: `id`, event type/category, destination reference, enabled flag, timestamps, optional delivery preference metadata.
+Conceptual fields: `id`, event type/category, `telegram_enabled`, timestamps, optional delivery preference metadata.
 
-Routing changes delivery only. It does not change the project's fixed alarm thresholds, physical outputs, access validation, or local alarm behavior. The final event-category matrix and default routes remain TBD.
+Routing changes Telegram delivery only. It does not change the project's fixed alarm thresholds, trigger rules, physical outputs, access validation, or local alarm behavior. The final event-category matrix and default route values remain subject to the approved project rules.
 
-### 2.10 `NotificationDelivery` (optional but likely useful)
+### 2.10 `NotificationDelivery`
 
-Purpose: track verifiable attempts/results for notification delivery if auditability or UI status is required.
+Purpose: retain verifiable Telegram delivery attempts/results so the Settings / Notifications Delivery History card can show recent history and summary counts.
 
-Potential fields: destination reference, event reference, attempt number, provider status, safe response classification, attempted/delivered timestamps, and retry scheduling metadata. Do not store provider secrets or full sensitive provider responses. Whether to use a separate entity and its retention is TBD.
+Potential fields: notification destination reference, event reference, attempt number, provider status, safe response classification, attempted/delivered timestamps, and retry scheduling metadata. Do not store the Bot Token or full sensitive provider responses. Final schema, provider-status mapping, retry metadata, and retention period remain TBD.
 
 ### 2.11 `AccessRecord` (optional separate entity)
 

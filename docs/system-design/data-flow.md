@@ -16,8 +16,7 @@ flowchart TD
   ELYSIA -. "evidence file storage TBD" .-> OBJ[(Private object storage TBD)]
   WEB[React + TypeScript + Vite dashboard] -->|HTTPS + HttpOnly Cookie session| ELYSIA
   MOBILE[Expo (React Native) app] -->|HTTPS + Bearer opaque session token| ELYSIA
-  ELYSIA -->|server-side delivery| TG[Telegram]
-  ELYSIA -->|server-side delivery| DC[Discord]
+  ELYSIA -->|server-side delivery to one configured group| TG[Telegram]
   ELYSIA -->|HTTPS API, server-side| EMAIL[Resend]
   EMAIL -. "recovery code" .-> USER[User inbox]
 ```
@@ -90,12 +89,12 @@ The flow separates **event/rule detection** from **notification destination**:
 1. Device/authoritative logic detects a condition using the group's approved fixed rules.
 2. The system emits or records a canonical event with its event code, timestamp, source, and severity if applicable.
 3. The Elysia backend applies configured notification routing for that event category.
-4. The Elysia backend sends to Telegram and/or Discord server-side, records the verifiable delivery/test result, and exposes safe status metadata to the dashboard.
+4. The Elysia backend sends to the one configured Telegram group server-side, records the verifiable delivery/test result, and exposes safe status metadata/history to the dashboard.
 5. The UI shows failure/unknown when delivery could not be verified; it must not claim that an alert was delivered merely because a channel is configured.
 
-Settings/Notifications may turn delivery on/off per event category and channel after that capability is agreed. These controls do **not** change thresholds, alarm triggers, solenoid behavior, buzzer behavior, or other fixed physical rules.
+Settings/Notifications has one global Telegram delivery enablement control and an On/Off route per event category. These controls do **not** change thresholds, alarm triggers, solenoid behavior, buzzer behavior, or other fixed physical rules.
 
-Telegram bot tokens and Discord webhook URLs are secrets. Keep full values server-side; the browser may show masked values and connection/delivery status only. Final event catalogue, message templates, retries, delivery guarantees, and storage of delivery history are TBD.
+The Telegram Bot Token is a secret. Keep the full value server-side; the browser may show only a masked indicator and connection/delivery status. The final event catalogue, message templates, retries, delivery guarantees, delivery-status semantics, and history retention are TBD.
 
 ## 5. Camera and evidence flow
 
@@ -208,7 +207,7 @@ The implementation should have explicit behavior and tests for:
 - Image capture/upload failure and unavailable evidence file.
 - Email provider failure, invalid/expired code, too many attempts, and resend cooldown.
 - Unauthorized account creation/removal, master-target removal attempts, and concurrent account changes.
-- Telegram/Discord configuration/test/delivery failures, provider timeout, and retries.
+- Telegram configuration/test/delivery failures, provider timeout, and retries.
 - Bun + Elysia API unavailable or unauthorized/expired session.
 
 Until specific timing policies are selected, do not bake guessed stale/offline thresholds or OTP lifetimes into multiple UI components.
