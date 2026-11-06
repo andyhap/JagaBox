@@ -71,6 +71,7 @@ JagaBox/
     ├── frontend.md                    # General frontend guidelines
     ├── backend.md                     # General backend/API guidelines
     ├── DOCUMENTATION-UPDATE.md        # Record of documentation decisions
+    ├── assets/badges/                 # README badges that shields.io has no logo for (Elysia)
     ├── system-design/
     │   ├── architecture.md            # System architecture and decisions
     │   ├── data-flow.md               # Device, API, and user flows
