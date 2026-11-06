@@ -27,6 +27,15 @@
   color: var(--color-text-secondary);
 }
 
+a.settings-tab {
+  text-decoration: none;
+  transition: background-color 0.25s ease;
+}
+
+a.settings-tab:not(.is-active):hover {
+  background: var(--color-hover);
+}
+
 .settings-tab.is-active {
   background: var(--color-soft);
   font-weight: 600;

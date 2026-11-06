@@ -104,7 +104,8 @@ export function Sidebar({ activePath }: SidebarProps) {
                 }
 
                 const path = item.path
-                const isActive = path === activePath
+                // A section stays active on its sub-pages, such as /settings/notifications.
+                const isActive = path === activePath || activePath.startsWith(`${path}/`)
                 return (
                   <li key={item.label}>
                     <a

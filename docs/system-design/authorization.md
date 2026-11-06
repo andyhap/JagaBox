@@ -40,6 +40,7 @@ Any future permission expansion remains TBD.
 - Create Member accounts with temporary passwords.
 - Deactivate Member accounts using soft delete.
 - Cannot remove/deactivate the sole Master through member-management operations.
+- Manage Settings / Notifications (Telegram configuration, test, delivery history, routing). Decided by the project owner on 7 Nov 2026. The web shows the tab to the Master only; the notification API, when built, must enforce the same rule.
 
 ### Member
 
@@ -96,6 +97,7 @@ The meaning of “read-only” applies to product data and account-management ca
 | Create Master via public API | Deny | Deny | Deny |
 | Read protected SmartSafe data | Allow | Allow read-only | Deny |
 | Mutate SmartSafe settings | Allow only for approved capabilities | Deny by read-only default | Deny |
+| Read or change notification settings and delivery history | Allow (API not built yet) | Deny | Deny |
 
 The account profile screenshot shows a self-profile editing UI for the Master. For a Member, the web client shows the name and email as read-only, hides `Save profile`, and hides Manage accounts. The backend still denies these operations.
 

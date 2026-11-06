@@ -99,7 +99,7 @@ Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
   - [x] Dark mode lewat token, animasi masuk, layout bertumpuk di < 1024px; di < 640px tombol *Send* turun ke bawah input kode.
   - File: `apps/web/src/features/auth/ForgotPasswordPage.tsx`, `forgotPasswordForm.ts` (+ tes), `AuthBrand.tsx`, `Auth.css` (gaya bersama Login & Forgot Password, dulu `Login.css`), ikon `UserIcon`/`CodeIcon`/`ArrowLeftIcon`, route di `apps/web/src/App.tsx`.
 - [x] **Settings / Profile** (`/settings`, terhubung API) — sesuai `settings-account-design-handoff.md`:
-  - [x] Tab Profile aktif; Notifications dan Device connection tampil tetapi nonaktif.
+  - [x] Tab Profile aktif; Notifications bisa dibuka Master (Member melihatnya nonaktif); Device connection tampil tetapi nonaktif.
   - [x] Profile information: nama bisa diedit Master, hanya-baca untuk Member; email hanya-baca untuk semua role; *Save profile* aktif hanya jika ada perubahan.
   - [x] Manage accounts: daftar akun contoh, role tertulis sebagai teks, *Remove* hanya pada Member. Card disembunyikan untuk Member.
   - [x] Modal Add account, Remove account, dan Change password: bisa dipakai keyboard, Esc menutup modal, fokus kembali ke tombol pembuka.
@@ -209,7 +209,15 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 ### 2.4 Belum dikerjakan
 
-- [ ] **Settings / Notifications dan Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
+- [x] **Settings / Notifications** (`/settings/notifications`, preview frontend, hanya Master; keputusan pemilik proyek 7 Nov 2026) — sesuai `settings-notifications-design-handoff.md`:
+  - [x] Kartu Telegram: satu bot dan satu grup (Bot token tersamar, Chat ID grup), toggle global, *Test Telegram*, *Configure Telegram*. Tidak ada Discord atau banyak tujuan.
+  - [x] Delivery history: ringkasan Sent/Delivered/Failed, 4 baris contoh, *Refresh*, dan *View full history* yang nonaktif karena layarnya belum didesain.
+  - [x] Notification routing: 6 kategori event, aturan pemicu hanya teks, toggle On/Off per kategori.
+  - [x] Tidak ada sukses palsu: *Configure*, *Test*, dan *Refresh* hanya memberi tahu bahwa backend belum terhubung. Banner menjelaskan bahwa perubahan tidak disimpan dan riwayat adalah data contoh. Bot token tidak dikirim ke mana pun.
+  - [x] Layout bertumpuk di < 1024px; tabel routing menjadi kartu di < 640px.
+  - File: `apps/web/src/features/settings/NotificationSettingsPage.tsx`, folder `notifications/` (kartu, `demoData.ts`, `Notifications.css`), `components/SettingsTabs.tsx`, ikon `RefreshIcon`/`ArrowUpRightIcon`/`CrossIcon`, route di `App.tsx`. Sidebar tetap menandai Settings di sub-halaman.
+- [ ] Backend notifikasi: tabel, endpoint (`api-contracts.md` bagian 7), penyimpanan Bot Token, pengiriman ke Telegram, dan riwayat. Menunggu keputusan di handoff bagian 13.
+- [ ] **Settings / Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
 - [x] Halaman 404: path tak dikenal menampilkan "Page not found" di dalam app shell; pengunjung yang belum login tetap diarahkan ke `/login`. Belum ada frame Figma, jadi memakai gaya header, panel, dan tombol yang sudah ada (5 Nov 2026).
 - [ ] Mengganti data demo dengan data API di Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence.
 

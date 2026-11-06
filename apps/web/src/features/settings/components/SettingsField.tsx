@@ -9,6 +9,7 @@ type SettingsFieldProps = {
   type?: 'text' | 'email' | 'password'
   name?: string
   autoComplete?: string
+  placeholder?: string
   helper?: string
   error?: string
   readOnly?: boolean
@@ -22,6 +23,7 @@ export function SettingsField({
   type = 'text',
   name,
   autoComplete,
+  placeholder,
   helper,
   error,
   readOnly,
@@ -45,6 +47,7 @@ export function SettingsField({
           type={isPassword && revealed ? 'text' : type}
           name={name}
           autoComplete={autoComplete}
+          placeholder={placeholder}
           value={value}
           readOnly={readOnly}
           onChange={(event) => onChange?.(event.target.value)}

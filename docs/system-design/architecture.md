@@ -34,7 +34,7 @@ The repository uses this layout by design:
 - `docs/`: shared engineering guidance and these project-specific system-design documents.
 - `AGENTS.md`: the single shared coding-agent instruction file.
 
-The frontend implements the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile, Login, and Forgot Password screens, with light and dark themes. Login, Forgot Password, and Settings / Profile use the real API, and every app page requires a session. Dashboard, Monitoring, Alerts & Events, and Camera & Evidence still show static, labeled sample data. Settings / Notifications and Device Connection are not implemented.
+The frontend implements the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile, Settings / Notifications, Login, and Forgot Password screens, with light and dark themes. Login, Forgot Password, and Settings / Profile use the real API, and every app page requires a session. Dashboard, Monitoring, Alerts & Events, and Camera & Evidence still show static, labeled sample data. Settings / Notifications is a frontend preview for the Master only: it saves and sends nothing, and its delivery history is sample data, because the notification API is not built yet. Settings / Device Connection is not implemented.
 
 The API implements authentication, sessions, password recovery, profile, and account management on PostgreSQL. `api-contracts.md` section 2.1 lists the routes. Notifications, device communication, and evidence storage are not implemented merely because they appear in this design.
 
@@ -53,7 +53,7 @@ The web, API, and PostgreSQL will be hosted on one VPS. No production deployment
 - Alarm thresholds/rules are fixed by the project team for dashboard users. The dashboard must not expose editable threshold controls.
 - Settings areas: Profile, Notifications, Device Connection. Account management is part of Profile; there is no separate Manage Accounts tab and no Alert Rules tab.
 - Master account can add and remove member accounts. The master account itself must not be removable through the account list. Permissions and provisioning are defined in [`authorization.md`](./authorization.md).
-- Telegram and Discord are planned notification destinations. Routing decides where an event is delivered, not whether the fixed alarm rule triggers.
+- Telegram is the only planned notification integration: one bot sends to one configured group. Routing decides whether an event is delivered to that group, not whether the fixed alarm rule triggers.
 - Remote solenoid unlock from the dashboard is not in scope unless the team explicitly approves it later. The mobile app does not open the safe either: the project owner removed that on 5 Nov 2026 ([`data-flow.md`](./data-flow.md), section 2.3).
 
 ### Not confirmed as working features
@@ -91,8 +91,7 @@ flowchart LR
   WEB[React + TypeScript + Vite SPA] -->|HTTP API proposal| API
   API --> DB[(PostgreSQL)]
   API -. "private image storage TBD" .-> STORE[(Object storage / bucket TBD)]
-  API -. "server-side delivery" .-> TG[Telegram]
-  API -. "server-side delivery" .-> DC[Discord]
+  API -. "server-side delivery to one configured group" .-> TG[Telegram]
   ESP -. "board-to-board link TBD" .- CAM
 ```
 
@@ -119,7 +118,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 
 - Own server-side authentication and authorization, account management, data validation, telemetry/event ingestion, query APIs, notification-provider integration, and evidence metadata.
 - Persist data only after the database schema is agreed.
-- Keep Telegram bot tokens, Discord webhooks, device credentials, and other secrets server-side.
+- Keep the Telegram bot token, device credentials, and other secrets server-side.
 - Return verified connection/delivery status; the frontend must not mark an operation successful until the backend reports a verifiable result.
 
 ### Frontend SPA
@@ -240,7 +239,7 @@ The primary consolidated design page is `04 Dashboard Desktop`. Supporting pages
 | `Alerts & Events / Desktop — 1440` | Timestamped event log, source/severity, search/sort/filter | Frontend UI at `/alerts-events`; search, filters, and pagination work on sample rows; backend TBD |
 | `Camera & Evidence / Desktop — 1440` | Evidence gallery, timestamp, trigger, upload status, related event | Frontend UI at `/camera-evidence`; thumbnails are illustrative until real camera uploads exist |
 | `Settings / Profile / Desktop - 1440` | Profile, account security, master/member account list, Add account, Remove member | Frontend at `/settings` connected to the API; handoff: `settings-account-design-handoff.md` |
-| `Settings / Notifications / Desktop - 1440` | Telegram/Discord setup and event-to-channel routing | Figma design only, under revision; server integration and delivery status TBD |
+| `Settings / Notifications / Desktop - 1440` | One Telegram bot/group configuration, Delivery History, and event-to-Telegram routing | Frontend preview at `/settings/notifications`, Master only (7 Nov 2026); handoff: `settings-notifications-design-handoff.md`. Nothing is saved or sent; API integration and delivery status TBD |
 | `Settings / Device Connection / Desktop - 1440` | ESP32/ESP32-CAM status, registration/setup, endpoint/heartbeat placeholder | Figma design only, under revision; transport and enrollment TBD |
 
 Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and **Device Connection** only. Manage accounts stays in Profile; there is no Alert Rules tab because thresholds are fixed for dashboard users.
@@ -283,7 +282,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 3. Polling/SSE/WebSocket choice, sampling interval, heartbeat cadence, and stale/offline cutoffs.
 4. Set up the VPS deployment, including the domain, HTTPS, reverse proxy, API process manager, environment variables, Prisma production migrations, SPA route fallback, and production behavior.
 5. Account decisions are confirmed in [`authentication.md`](./authentication.md) and [`authorization.md`](./authorization.md). Remaining account items are listed in their open-decisions sections.
-6. Telegram/Discord credentials, event routing catalogue, message format, retries, and delivery status.
+6. Telegram Bot Token storage/rotation, one group configuration, event routing catalogue, message format, delivery status/history, and retries.
 7. Image storage provider, object key structure, size limits, retention, private access, and signed URLs.
 
 ## 10. Change control

@@ -8,6 +8,7 @@ import { CameraEvidencePage } from './features/camera/CameraEvidencePage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { MonitoringPage } from './features/monitoring/MonitoringPage'
 import { NotFoundPage } from './features/not-found/NotFoundPage'
+import { NotificationSettingsPage } from './features/settings/NotificationSettingsPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { redirect, useCurrentPath } from './lib/router'
 import { loadSession, redirectFor, useSession } from './lib/session'
@@ -26,6 +27,7 @@ const routes: Record<string, Route> = {
   '/alerts-events': { title: 'Alerts & Events', Page: AlertsEventsPage },
   '/camera-evidence': { title: 'Camera & Evidence', Page: CameraEvidencePage },
   '/settings': { title: 'Settings', Page: SettingsPage },
+  '/settings/notifications': { title: 'Notification settings', Page: NotificationSettingsPage },
   '/login': { title: 'Sign in', Page: LoginPage, standalone: true },
   '/forgot-password': { title: 'Forgot password', Page: ForgotPasswordPage, standalone: true },
 }
