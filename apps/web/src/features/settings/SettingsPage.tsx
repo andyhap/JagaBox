@@ -17,7 +17,7 @@ export function SettingsPage() {
     <div className="page settings">
       <PageHeader title="Settings" subtitle="Manage your profile and account security." />
 
-      <SettingsTabs active="profile" canManageNotifications={isMaster} />
+      <SettingsTabs active="profile" />
 
       <ProfileCard user={user} canEdit={isMaster} />
       {isMaster && <ManageAccountsCard currentAccountId={user.id} />}

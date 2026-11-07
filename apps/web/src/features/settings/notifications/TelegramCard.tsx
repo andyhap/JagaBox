@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { TelegramIcon } from '../../../components/ui/icons'
 import { SettingsField } from '../components/SettingsField'
 import { BACKEND_NOT_CONNECTED } from './demoData'
 
@@ -15,8 +16,8 @@ export function TelegramCard() {
   return (
     <section className="channel-card" aria-labelledby="telegram-title">
       <header className="channel-card__header">
-        <span className="telegram-mark" aria-hidden="true">
-          TG
+        <span className="channel-card__mark" aria-hidden="true">
+          <TelegramIcon className="channel-card__mark-icon channel-card__mark-icon--telegram" />
         </span>
         <div className="channel-card__heading">
           <h3 className="channel-card__title" id="telegram-title">

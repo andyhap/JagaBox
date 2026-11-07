@@ -31,6 +31,41 @@ export const sampleDeliveries: SampleDelivery[] = [
   { id: 'd4', time: '08:41', event: 'Camera evidence uploaded', status: 'delivered' },
 ]
 
+export type SampleHistoryEntry = {
+  id: string
+  sentAt: string
+  event: string
+  status: DeliveryStatus
+  // A short, safe reason only; raw Telegram errors can contain the Bot Token.
+  failureReason?: string
+}
+
+// Older records behind "View full history". The four newest match the card above.
+export const sampleHistory: SampleHistoryEntry[] = [
+  { id: 'h1', sentAt: '2026-10-15T14:32:08+07:00', event: 'Unexpected movement detected', status: 'delivered' },
+  { id: 'h2', sentAt: '2026-10-15T13:17:41+07:00', event: 'RFID access denied', status: 'delivered' },
+  { id: 'h3', sentAt: '2026-10-15T10:04:15+07:00', event: 'Door state changed', status: 'delivered' },
+  { id: 'h4', sentAt: '2026-10-15T08:41:52+07:00', event: 'Camera evidence uploaded', status: 'delivered' },
+  { id: 'h5', sentAt: '2026-10-14T22:15:30+07:00', event: 'Device reconnected', status: 'delivered' },
+  {
+    id: 'h6',
+    sentAt: '2026-10-14T21:58:02+07:00',
+    event: 'Device offline',
+    status: 'failed',
+    failureReason: 'Telegram did not respond in time',
+  },
+  { id: 'h7', sentAt: '2026-10-14T16:20:47+07:00', event: 'Temperature / humidity alert', status: 'delivered' },
+  { id: 'h8', sentAt: '2026-10-13T19:46:11+07:00', event: 'RFID access denied', status: 'delivered' },
+  {
+    id: 'h9',
+    sentAt: '2026-10-13T09:12:36+07:00',
+    event: 'Unexpected movement detected',
+    status: 'failed',
+    failureReason: 'Rejected by Telegram',
+  },
+  { id: 'h10', sentAt: '2026-10-12T07:55:19+07:00', event: 'Unexpected movement detected', status: 'delivered' },
+]
+
 export const deliveryStatusLabels: Record<DeliveryStatus, string> = {
   delivered: 'Delivered',
   failed: 'Failed',

@@ -6,8 +6,6 @@ type SettingsTab = 'profile' | 'notifications'
 
 type SettingsTabsProps = {
   active: SettingsTab
-  // Hiding the tab is only a usability choice; the notification API will enforce it too.
-  canManageNotifications: boolean
 }
 
 function TabLink({ path, isActive, children }: { path: string; isActive: boolean; children: ReactNode }) {
@@ -32,27 +30,18 @@ function UnavailableTab({ reason, children }: { reason: string; children: ReactN
   )
 }
 
-export function SettingsTabs({ active, canManageNotifications }: SettingsTabsProps) {
-  const notifications = (
-    <>
-      <BellIcon className="settings-tab__icon" />
-      Notifications
-    </>
-  )
-
+export function SettingsTabs({ active }: SettingsTabsProps) {
   return (
     <nav className="settings-tabs" aria-label="Settings sections">
       <TabLink path="/settings" isActive={active === 'profile'}>
         <UserIcon className="settings-tab__icon" />
         Profile
       </TabLink>
-      {canManageNotifications ? (
-        <TabLink path="/settings/notifications" isActive={active === 'notifications'}>
-          {notifications}
-        </TabLink>
-      ) : (
-        <UnavailableTab reason="Master account only">{notifications}</UnavailableTab>
-      )}
+      {/* Everyone can open it; a Member sees the delivery history only. */}
+      <TabLink path="/settings/notifications" isActive={active === 'notifications'}>
+        <BellIcon className="settings-tab__icon" />
+        Notifications
+      </TabLink>
       {/* Still being redesigned, so it stays visible but unavailable. */}
       <UnavailableTab reason="not available in this preview">
         <ChipIcon className="settings-tab__icon" />

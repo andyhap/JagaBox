@@ -290,7 +290,7 @@ The current UI design uses **one Telegram bot and one configured Telegram group*
 | `PUT` | `/api/v1/settings/notifications/destinations/telegram` | Create/update the single Telegram bot/group configuration | Bot Token remains server-side; request/response field policy TBD |
 | `POST` | `/api/v1/settings/notifications/destinations/telegram/test` | Send a test message to the configured Telegram group | Return a verifiable safe result; do not expose provider credentials/raw errors |
 | `PUT` | `/api/v1/settings/notifications/routing` | Set Telegram delivery enablement per known event category | Routing does not change fixed alarm rules |
-| `GET` | `/api/v1/settings/notifications/deliveries` | Read delivery summary and recent Telegram delivery history | Return safe status metadata only; pagination and retention policy TBD |
+| `GET` | `/api/v1/settings/notifications/deliveries` | Read delivery summary and recent Telegram delivery history | Master and Member; the other routes in this table are Master only. Return time, event category, status, and a short error code only: never the Bot Token, chat ID, message body, or raw provider error. Pagination and retention policy TBD |
 
 These are candidate operations, not implemented routes. The final request/response payloads, global delivery toggle behavior, event catalogue, retries, timeout, delivery guarantees, and secret rotation process remain TBD.
 

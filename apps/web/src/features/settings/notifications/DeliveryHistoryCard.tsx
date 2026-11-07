@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { ComponentType } from 'react'
-import { ArrowUpRightIcon, CheckIcon, CrossIcon, RefreshIcon } from '../../../components/ui/icons'
+import { ArrowUpRightIcon, CheckIcon, CrossIcon, HistoryIcon, RefreshIcon } from '../../../components/ui/icons'
 import { BACKEND_NOT_CONNECTED, deliveryStatusLabels, sampleDeliveries, sampleSummary } from './demoData'
+import { DeliveryHistoryModal } from './DeliveryHistoryModal'
 
 type SummaryTile = {
   value: number
@@ -20,12 +21,16 @@ const summary: SummaryTile[] = [
 // delivery results on the backend.
 export function DeliveryHistoryCard() {
   const [notice, setNotice] = useState('')
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false)
 
   return (
     <section className="channel-card delivery-card" aria-labelledby="delivery-title">
-      <header className="delivery-card__header">
-        <div>
-          <h3 className="delivery-card__title" id="delivery-title">
+      <header className="channel-card__header">
+        <span className="channel-card__mark" aria-hidden="true">
+          <HistoryIcon className="channel-card__mark-icon" />
+        </span>
+        <div className="channel-card__heading">
+          <h3 className="channel-card__title" id="delivery-title">
             Delivery history
           </h3>
           <p className="channel-card__subtitle">Illustrative sample records · last 24 hours</p>
@@ -80,15 +85,15 @@ export function DeliveryHistoryCard() {
         </tbody>
       </table>
 
-      {/* The full-history screen is not designed yet, so the link has nowhere to go. */}
-      <span className="delivery-card__more" aria-disabled="true">
+      <button type="button" className="delivery-card__more" onClick={() => setIsHistoryOpen(true)}>
         View full history <span aria-hidden="true">→</span>
-        <span className="visually-hidden"> (not available in this preview)</span>
-      </span>
+      </button>
 
       <p className="settings-notice" role="status">
         {notice}
       </p>
+
+      {isHistoryOpen && <DeliveryHistoryModal onClose={() => setIsHistoryOpen(false)} />}
     </section>
   )
 }

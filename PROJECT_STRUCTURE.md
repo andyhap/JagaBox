@@ -33,7 +33,7 @@ JagaBox/
 │   │           ├── monitoring/        # Route "/monitoring"
 │   │           ├── alerts/            # Route "/alerts-events"
 │   │           ├── camera/            # Route "/camera-evidence"
-│   │           ├── settings/          # "/settings" Profile tab (API); "/settings/notifications" preview (Master only)
+│   │           ├── settings/          # "/settings" Profile tab (API); "/settings/notifications" preview (Member: history only)
 │   │           ├── not-found/         # Any unknown path, shown inside the app shell
 │   │           └── auth/              # "/login" and "/forgot-password", connected to the API
 │   │

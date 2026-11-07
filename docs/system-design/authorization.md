@@ -40,7 +40,7 @@ Any future permission expansion remains TBD.
 - Create Member accounts with temporary passwords.
 - Deactivate Member accounts using soft delete.
 - Cannot remove/deactivate the sole Master through member-management operations.
-- Manage Settings / Notifications (Telegram configuration, test, delivery history, routing). Decided by the project owner on 7 Nov 2026. The web shows the tab to the Master only; the notification API, when built, must enforce the same rule.
+- Manage Settings / Notifications (Telegram configuration, test message, routing). Decided by the project owner on 7 Nov 2026. The notification API, when built, must enforce this; the web hides these controls from a Member only as a usability choice.
 
 ### Member
 
@@ -49,6 +49,7 @@ Any future permission expansion remains TBD.
 - Cannot change roles or permissions.
 - Read own profile, change own password at any time, and sign out.
 - Cannot edit own name or email unless a later decision explicitly permits it.
+- Read the Telegram delivery history (time, event category, delivery status, short error code) on Settings / Notifications. The Member cannot see or change the Telegram configuration or routing and cannot send a test message. The history must never carry the Bot Token, the Telegram chat ID, message bodies, or raw provider errors; the Telegram API URL contains the Bot Token, so errors are reduced to a short code before they are stored. Trial decision, 7 Nov 2026.
 
 The meaning of “read-only” applies to product data and account-management capabilities. Authentication necessities such as completing mandatory first-login password change must still be supported as narrowly scoped flows.
 
@@ -97,7 +98,8 @@ The meaning of “read-only” applies to product data and account-management ca
 | Create Master via public API | Deny | Deny | Deny |
 | Read protected SmartSafe data | Allow | Allow read-only | Deny |
 | Mutate SmartSafe settings | Allow only for approved capabilities | Deny by read-only default | Deny |
-| Read or change notification settings and delivery history | Allow (API not built yet) | Deny | Deny |
+| Read or change notification settings (Telegram configuration, routing) or send a test message | Allow (API not built yet) | Deny | Deny |
+| Read notification delivery history (safe status fields only) | Allow (API not built yet) | Allow (API not built yet) | Deny |
 
 The account profile screenshot shows a self-profile editing UI for the Master. For a Member, the web client shows the name and email as read-only, hides `Save profile`, and hides Manage accounts. The backend still denies these operations.
 

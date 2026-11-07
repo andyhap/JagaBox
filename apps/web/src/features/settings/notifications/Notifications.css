@@ -44,10 +44,15 @@
   box-shadow: var(--shadow-soft);
 }
 
+/*
+ * Both cards share this header, so their titles and subtitles line up side by side. The
+ * row is as tall as the Telegram logo, and the side controls (status, Refresh) sit centred.
+ */
 .channel-card__header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.625rem;
+  min-height: 2.25rem;
 }
 
 .channel-card__heading {
@@ -66,7 +71,8 @@
   color: var(--color-text-secondary);
 }
 
-.telegram-mark {
+/* The icon tile at the start of each card header. */
+.channel-card__mark {
   display: grid;
   flex: none;
   place-items: center;
@@ -74,9 +80,18 @@
   height: 2.25rem;
   border-radius: var(--radius-nav);
   background: var(--color-soft);
-  font-size: 0.6875rem;
-  font-weight: 600;
   color: var(--color-brand);
+}
+
+.channel-card__mark-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* The filled plane looks heavier than the stroked history icon, so it is drawn smaller. */
+.channel-card__mark-icon--telegram {
+  width: 0.9375rem;
+  height: 0.9375rem;
 }
 
 .config-status {
@@ -90,6 +105,16 @@
   text-align: center;
   text-transform: uppercase;
   color: var(--color-text-secondary);
+}
+
+/* Member view: the delivery history alone, across the full panel width. */
+
+.channels--history-only .channels__grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.channels--history-only .channel-card {
+  min-height: 0;
 }
 
 /* Telegram */
@@ -174,24 +199,8 @@
 
 /* Delivery history */
 
-.delivery-card {
-  padding: 0.875rem 1.125rem 0.75rem;
-}
-
-.delivery-card__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.delivery-card__title {
-  margin-top: 0.375rem;
-  font-size: 1rem;
-  font-weight: 600;
-}
-
 .delivery-card__refresh {
+  flex: none;
   gap: 0.5rem;
   min-width: 7rem;
   min-height: 2.125rem;
@@ -200,7 +209,7 @@
 
 .delivery-summary {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 9.25rem));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.625rem;
   margin-top: 0.75rem;
 }
@@ -209,8 +218,8 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 3.125rem;
-  padding: 0.5rem 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.75rem;
   border-radius: var(--radius-row);
   background: var(--color-chart-surface);
 }
@@ -333,10 +342,66 @@
 .delivery-card__more {
   align-self: flex-start;
   margin-top: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-size: 0.5625rem;
   font-weight: 500;
   color: var(--color-brand);
-  cursor: not-allowed;
+  cursor: pointer;
+}
+
+.delivery-card__more:hover {
+  color: var(--color-brand-deep);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* Full delivery history (modal) */
+
+.modal.history-modal {
+  width: min(38rem, calc(100vw - 2rem));
+}
+
+.history-modal__body {
+  margin-top: 1rem;
+}
+
+.history-table {
+  margin-top: 0;
+}
+
+.history-table th {
+  font-size: 0.5625rem;
+}
+
+.history-table td {
+  padding-block: 0.4375rem;
+  font-size: 0.6875rem;
+  vertical-align: middle;
+}
+
+.history-table .history-table__time {
+  width: 7.5rem;
+  line-height: 1.35;
+  white-space: pre-line;
+  color: var(--color-text-secondary);
+}
+
+.history-table .delivery-table__event {
+  display: block;
+}
+
+.history-table__reason {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.5625rem;
+  color: var(--color-critical);
+}
+
+.history-table .delivery-status {
+  font-size: 0.5625rem;
 }
 
 /* Notification routing */
@@ -428,7 +493,6 @@
   }
 
   .channel-card__title,
-  .delivery-card__title,
   .routing-table__category,
   .delivery-table__event {
     font-size: 0.875rem;
@@ -454,8 +518,9 @@
     font-size: 0.6875rem;
   }
 
-  .delivery-summary {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .history-table__reason,
+  .history-table .delivery-status {
+    font-size: 0.6875rem;
   }
 
   .routing-table__category {
@@ -466,6 +531,11 @@
 @media (max-width: 640px) {
   .channel-card__header {
     flex-wrap: wrap;
+  }
+
+  /* Refresh stays beside the title; the subtitle wraps instead. */
+  .delivery-card .channel-card__header {
+    flex-wrap: nowrap;
   }
 
   .config-status {
@@ -480,6 +550,28 @@
 
   .delivery-summary {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .modal.history-modal {
+    padding: 1.25rem 1rem;
+  }
+
+  .history-table th,
+  .history-table td {
+    padding-inline: 0.5rem;
+  }
+
+  .history-table .history-table__time {
+    width: 6rem;
+  }
+
+  .history-table th:last-child,
+  .history-table td:last-child {
+    width: auto;
+  }
+
+  .history-table .delivery-status {
+    min-width: 0;
   }
 
   /* Each route becomes a card: category and toggle on top, the fixed rule below. */

@@ -8,11 +8,13 @@ type ModalProps = {
   onClose?: () => void
   // False keeps the dialog open on Escape, for steps that must not be skipped.
   dismissable?: boolean
+  // Extra class, for example to widen the dialog.
+  className?: string
   children: ReactNode
 }
 
 // The native <dialog> provides focus trapping, Escape, the backdrop, and focus return.
-export function Modal({ title, description, onClose, dismissable = true, children }: ModalProps) {
+export function Modal({ title, description, onClose, dismissable = true, className, children }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -39,7 +41,7 @@ export function Modal({ title, description, onClose, dismissable = true, childre
   return (
     <dialog
       ref={dialogRef}
-      className="modal"
+      className={className ? `modal ${className}` : 'modal'}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onCancel={handleCancel}
