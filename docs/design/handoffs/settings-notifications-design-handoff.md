@@ -88,7 +88,7 @@ Kartu kiri berjudul `Telegram`, dengan supporting text:
 
 Header kartu menampilkan:
 
-- Monogram `TG` di atas soft lavender background.
+- Monogram `TG` di atas soft lavender background. Keputusan pemilik proyek (7 Nov 2026): monogram diganti ikon pesawat kertas Telegram (vektor dari logo Telegram, tanpa lingkaran) dengan latar yang sama. Kartu Delivery history memakai kotak serupa dengan ikon history, dan kedua header disejajarkan.
 - Nama integrasi `Telegram`.
 - Badge status `NOT CONFIGURED` pada screenshot.
 - Tidak ada kartu Discord atau kartu integrasi provider lain.
@@ -170,7 +170,8 @@ Angka `24`, `24`, `0`, keempat waktu, judul event, dan status pada screenshot ad
 - `Refresh` meminta data terbaru dari backend dan memperbarui ringkasan serta row setelah response berhasil.
 - Loading, empty, dan error state harus ditangani. Referensi Figma hanya menunjukkan state berisi data contoh; desain khusus untuk state kosong/loading/error belum tersedia.
 - Baris riwayat menampilkan waktu, kategori/event, dan status hasil pengiriman yang berasal dari backend.
-- `View full history` ditampilkan sebagai text link, bukan tombol besar. Frame atau halaman tujuan untuk seluruh riwayat belum didesain; jangan membuat screen baru atau menentukan navigasi tanpa keputusan/desain lanjutan.
+- `View full history` ditampilkan sebagai text link, bukan tombol besar. Keputusan pemilik proyek (7 Nov 2026): link membuka modal di halaman yang sama (gaya modal Settings yang sudah ada) berisi tabel Time, Event, Status, dengan alasan singkat yang aman untuk baris gagal. Tidak ada screen atau route baru. Filter dan pagination masih terbuka.
+- Akses (keputusan pemilik proyek, 7 Nov 2026): Master melihat seluruh halaman. Member hanya melihat Delivery history (termasuk modal riwayat), tanpa kartu Telegram dan Notification routing; lihat `docs/system-design/authorization.md`.
 - Jangan menampilkan `Delivered` hanya karena Telegram terkonfigurasi atau request pengiriman baru dimulai. Status harus mengikuti hasil yang benar-benar dapat diverifikasi oleh backend.
 - Definisi tepat status `Sent`, `Delivered`, dan `Failed`, termasuk makna acknowledgement dari provider, perlu diselaraskan dengan kontrak backend. Jangan menyamakan status terkirim dengan pesan telah dibaca penerima.
 
@@ -252,7 +253,7 @@ Kebutuhan UI yang perlu dipetakan ke backend:
 | Delivery history summary | Return summary Sent/Delivered/Failed untuk periode yang diminta |
 | Recent delivery rows | Return record terbaru dengan waktu, event, dan status aman |
 | Refresh | Baca ulang history/summary dari backend |
-| View full history | Tujuan UI dan pagination belum ditetapkan; jangan mengarang screen baru |
+| View full history | Modal di halaman yang sama (7 Nov 2026); pagination/filter belum ditetapkan |
 
 Web tetap menggunakan mekanisme autentikasi session yang telah ditetapkan proyek. Endpoint konfigurasi dan history harus mengikuti authentication/authorization boundary yang berlaku.
 
@@ -293,7 +294,7 @@ Screenshot hanya memberikan acuan desktop `1440 × 1080 px`. Aturan responsive b
 - [ ] Refresh memuat ulang history dan summary.
 - [ ] Loading, empty, dan error state ditangani.
 - [ ] Status Delivered tidak berarti pesan dibaca oleh penerima kecuali sistem memiliki bukti tersebut.
-- [ ] Tujuan `View full history` tidak dikarang sebelum desain/navigasi disepakati.
+- [ ] `View full history` membuka modal riwayat di halaman yang sama (keputusan 7 Nov 2026), tanpa screen atau route baru.
 - [ ] Label tombol Refresh serta status pill berada di tengah.
 
 ### Notification routing
@@ -318,7 +319,7 @@ Hal berikut belum ditentukan oleh frame atau keputusan produk yang tercatat. Jan
 2. Mekanisme penyimpanan dan rotasi Bot Token di backend.
 3. Makna final `Sent`, `Delivered`, dan `Failed` berdasarkan hasil provider.
 4. Apakah delivery history disimpan permanen, berapa lama retensinya, dan metadata attempt/retry yang dipertahankan.
-5. Filter, pagination, dan tujuan interaksi `View full history`.
+5. Filter dan pagination untuk `View full history` (tujuannya sudah diputuskan: modal, 7 Nov 2026).
 6. Empty/loading/error visual state untuk Delivery History.
 7. Pesan test Telegram dan template pesan event.
 8. Retry/backoff, rate limit, timeout, dan delivery guarantee.

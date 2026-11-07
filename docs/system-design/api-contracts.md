@@ -319,7 +319,7 @@ The Delivery History UI needs:
 - A refresh operation that reads the latest persisted/backend delivery state.
 - A verifiable mapping from provider/API outcomes to the displayed status.
 
-`Sent`, `Delivered`, and `Failed` must have explicit server-side definitions. Do not claim that a message was read by a recipient unless the system has evidence for that. Full-history pagination/filter parameters and the target UI for `View full history` remain TBD.
+`Sent`, `Delivered`, and `Failed` must have explicit server-side definitions. Do not claim that a message was read by a recipient unless the system has evidence for that. `View full history` opens a modal on the same page (project owner, 7 Nov 2026); its pagination/filter parameters remain TBD.
 
 ## 8. Device connection and status operations (PROPOSAL / TBD)
 
