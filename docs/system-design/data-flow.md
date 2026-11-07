@@ -94,7 +94,7 @@ The flow separates **event/rule detection** from **notification destination**:
 
 Settings/Notifications has one global Telegram delivery enablement control and an On/Off route per event category. These controls do **not** change thresholds, alarm triggers, solenoid behavior, buzzer behavior, or other fixed physical rules.
 
-The Telegram Bot Token is a secret. Keep the full value server-side; the browser may show only a masked indicator and connection/delivery status. The final event catalogue, message templates, retries, delivery guarantees, delivery-status semantics, and history retention are TBD.
+The Telegram Bot Token is a secret. Keep the full value server-side; the browser may show only a masked indicator and connection/delivery status. Decided on 7 Nov 2026 and implemented: the six routable categories, plain English message templates, the queue with retries, best-effort delivery, the meaning of Sent, Delivered, and Failed, and 90-day history retention (`api-contracts.md` section 7, `database.md` sections 2.8 to 2.10). Which device events map to each category waits for the official alarm rules table; until device ingestion exists, step 4 only runs for test messages.
 
 ## 5. Camera and evidence flow
 

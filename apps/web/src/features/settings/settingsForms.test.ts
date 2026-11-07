@@ -22,7 +22,7 @@ describe('fullNameError', () => {
   })
 
   test('accepts a name with surrounding spaces', () => {
-    expect(fullNameError('  Hikmal ')).toBeUndefined()
+    expect(fullNameError('  Rani ')).toBeUndefined()
   })
 })
 
@@ -129,7 +129,7 @@ describe('accountStatus', () => {
 
 describe('nameInitial', () => {
   test('uses the first letter in upper case', () => {
-    expect(nameInitial('  hikmal')).toBe('H')
+    expect(nameInitial('  rani')).toBe('R')
   })
 
   test('falls back when the name is empty', () => {

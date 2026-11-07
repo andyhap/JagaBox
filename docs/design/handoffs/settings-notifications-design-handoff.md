@@ -44,7 +44,7 @@ Screenshot adalah acuan komposisi dan copy visual. Angka ringkasan, waktu, event
 - Pengiriman Telegram dilakukan oleh backend; browser tidak berkomunikasi langsung menggunakan Bot Token.
 - Dashboard hanya mengatur tujuan notifikasi. Alarm threshold dan trigger rule ditetapkan oleh tim dan tidak dapat diedit pengguna dashboard.
 
-Handoff ini tidak menetapkan detail endpoint baru sebagai kontrak final. Lihat `docs/system-design/api-contracts.md` bagian 7 untuk operasi yang masih berstatus proposal.
+Kontrak endpoint final ada di `docs/system-design/api-contracts.md` bagian 7 (diputuskan dan diimplementasikan 7 Nov 2026).
 
 ## 4. Struktur halaman
 
@@ -119,7 +119,7 @@ Semua teks di dalam tombol harus berada di tengah secara horizontal dan vertikal
 ### 5.3 Perilaku yang diharapkan
 
 - Saat belum dikonfigurasi, tampilkan status `NOT CONFIGURED` seperti pada referensi.
-- `Configure Telegram` memulai penyimpanan atau pembaruan Bot Token dan Group Chat ID. Detail flow save/verify dan feedback setelah konfigurasi perlu diselaraskan dengan API contract sebelum implementasi.
+- `Configure Telegram` memulai penyimpanan atau pembaruan Bot Token dan Group Chat ID. Token baru dicek ke Telegram sebelum disimpan; kolom token yang dikosongkan mempertahankan token lama; error tampil per kolom (api-contracts bagian 7.1).
 - `Test Telegram` meminta backend mengirim pesan uji ke grup yang dikonfigurasi.
 - Tampilkan hasil berhasil hanya setelah backend memberikan hasil yang dapat diverifikasi. Jika gagal, tampilkan status/pesan yang aman dan dapat ditindaklanjuti.
 - Toggle global mengatur apakah backend boleh mengirim notifikasi Telegram. Toggle ini tidak mengubah aturan alarm lokal.
@@ -131,7 +131,7 @@ Semua teks di dalam tombol harus berada di tengah secara horizontal dan vertikal
 - Jangan memasukkan Bot Token ke bundle frontend, variabel `VITE_*`, URL, browser storage, analytics, atau log.
 - Backend tidak boleh mengembalikan full Bot Token ketika konfigurasi dibaca.
 - Jika UI perlu menunjukkan bahwa token sudah tersimpan, gunakan masked indicator atau status aman, bukan nilai token asli.
-- Mekanisme penyimpanan/rotasi secret masih perlu diputuskan pada desain backend. Jangan mengarangnya dalam implementasi UI.
+- Penyimpanan dan rotasi secret sudah diputuskan (7 Nov 2026): Bot Token dienkripsi AES-256-GCM di database dengan `NOTIFICATION_SECRET_KEY`; lihat `database.md` bagian 2.8.
 
 ## 6. Delivery history
 
@@ -140,6 +140,8 @@ Semua teks di dalam tombol harus berada di tengah secara horizontal dan vertikal
 Kartu kanan berjudul `Delivery history`, dengan supporting text:
 
 `Illustrative sample records · last 24 hours`
+
+Setelah tersambung ke API (7 Nov 2026), teks ini menjadi `Telegram messages · summary of the last 24 hours`, karena datanya bukan contoh lagi.
 
 Di kanan atas terdapat tombol `Refresh` dengan ikon refresh. Label dan ikon ditata sebagai satu kelompok yang berada di tengah area tombol.
 
@@ -173,7 +175,7 @@ Angka `24`, `24`, `0`, keempat waktu, judul event, dan status pada screenshot ad
 - `View full history` ditampilkan sebagai text link, bukan tombol besar. Keputusan pemilik proyek (7 Nov 2026): link membuka modal di halaman yang sama (gaya modal Settings yang sudah ada) berisi tabel Time, Event, Status, dengan alasan singkat yang aman untuk baris gagal. Tidak ada screen atau route baru. Filter dan pagination masih terbuka.
 - Akses (keputusan pemilik proyek, 7 Nov 2026): Master melihat seluruh halaman. Member hanya melihat Delivery history (termasuk modal riwayat), tanpa kartu Telegram dan Notification routing; lihat `docs/system-design/authorization.md`.
 - Jangan menampilkan `Delivered` hanya karena Telegram terkonfigurasi atau request pengiriman baru dimulai. Status harus mengikuti hasil yang benar-benar dapat diverifikasi oleh backend.
-- Definisi tepat status `Sent`, `Delivered`, dan `Failed`, termasuk makna acknowledgement dari provider, perlu diselaraskan dengan kontrak backend. Jangan menyamakan status terkirim dengan pesan telah dibaca penerima.
+- Definisi status sudah diputuskan (7 Nov 2026, `database.md` bagian 2.10): Delivered berarti Telegram menjawab `ok: true` (masuk grup, bukan dibaca); Failed berarti semua percobaan gagal; Sent menghitung semua pesan yang diantrekan; selama retry tampil Sending.
 
 ### 6.3 Data dan persistensi
 
@@ -181,7 +183,7 @@ Delivery History memerlukan sumber data pengiriman yang dapat dibaca kembali, bu
 
 - Catatan sekurang-kurangnya perlu dapat mengidentifikasi event, waktu attempt, dan hasil/status yang aman untuk UI.
 - Jangan simpan Bot Token atau response provider yang mengandung secret/sensitive data di riwayat.
-- Pilihan skema, retensi, retry metadata, pagination, dan detail response masih perlu disepakati sebelum migrasi dan implementasi final.
+- Skema, retensi 90 hari, metadata retry, pagination, dan response sudah diputuskan dan diimplementasikan (7 Nov 2026); lihat `database.md` bagian 2.10 dan api-contracts bagian 7.3.
 - Konsep entity `NotificationDelivery` dibahas di `docs/system-design/database.md`; status skema final tetap mengikuti dokumen database dan keputusan tim.
 
 ## 7. Notification routing
@@ -239,7 +241,7 @@ Catatan di bawah tabel:
 
 ## 9. API integration boundary
 
-Bagian 7 di `docs/system-design/api-contracts.md` memuat operasi yang masih berstatus **PROPOSAL**, bukan endpoint yang sudah diimplementasikan.
+Bagian 7 di `docs/system-design/api-contracts.md` memuat kontrak yang sudah diimplementasikan (7 Nov 2026), dan web memakainya lewat `apps/web/src/lib/api/endpoints.ts`.
 
 Kebutuhan UI yang perlu dipetakan ke backend:
 
@@ -336,6 +338,6 @@ Sebelum implementasi:
 5. Implementasikan hanya Settings / Notifications sesuai dokumen ini.
 6. Jangan mengubah tab Device Connection.
 7. Jangan menambahkan Discord atau dukungan banyak grup.
-8. Cocokkan endpoint dengan API contract dan implementasi aktual; jangan menganggap proposal sebagai endpoint yang sudah tersedia.
+8. Cocokkan endpoint dengan API contract dan implementasi aktual di `apps/api/src/routes/notifications.ts`.
 9. Jangan mengubah alarm threshold atau trigger rules.
 10. Jalankan check yang relevan dan laporkan hasil aktualnya.
