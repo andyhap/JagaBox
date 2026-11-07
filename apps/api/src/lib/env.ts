@@ -13,6 +13,24 @@ export function readResendApiKey(source: Record<string, string | undefined> = pr
   return key
 }
 
+const NOTIFICATION_KEY_PLACEHOLDER = 'your-notification-secret-key-here'
+
+/**
+ * The key that encrypts the Telegram Bot Token in the database: 32 random bytes in
+ * base64. Read separately so the CLI, which sends no notification, does not need it.
+ */
+export function readNotificationSecretKey(source: Record<string, string | undefined> = process.env): Uint8Array {
+  const value = source.NOTIFICATION_SECRET_KEY?.trim()
+  if (!value || value === NOTIFICATION_KEY_PLACEHOLDER) {
+    throw new Error('NOTIFICATION_SECRET_KEY is required. See apps/api/.env.example.')
+  }
+  const key = /^[A-Za-z0-9+/]{43}=$/.test(value) ? Buffer.from(value, 'base64') : undefined
+  if (key?.length !== 32) {
+    throw new Error('NOTIFICATION_SECRET_KEY must be 32 random bytes in base64. See apps/api/.env.example.')
+  }
+  return key
+}
+
 // Messages never include the values, because the database URL holds a password.
 export function readEnv(source: Record<string, string | undefined> = process.env): Env {
   const databaseUrl = source.DATABASE_URL?.trim()

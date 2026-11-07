@@ -313,19 +313,17 @@ Screenshot hanya memberikan acuan desktop `1440 × 1080 px`. Aturan responsive b
 
 ## 13. Open decisions
 
-Hal berikut belum ditentukan oleh frame atau keputusan produk yang tercatat. Jangan mengarang jawabannya saat implementasi:
+Semua keputusan di bawah diputuskan pemilik proyek pada 7 Nov 2026. Kontrak lengkapnya ada di `docs/system-design/api-contracts.md` bagian 7, dan penyimpanannya di `database.md` bagian 2.8 sampai 2.10.
 
-1. Detail request/response dan endpoint final untuk menyimpan/menguji konfigurasi Telegram.
-2. Mekanisme penyimpanan dan rotasi Bot Token di backend.
-3. Makna final `Sent`, `Delivered`, dan `Failed` berdasarkan hasil provider.
-4. Apakah delivery history disimpan permanen, berapa lama retensinya, dan metadata attempt/retry yang dipertahankan.
-5. Filter dan pagination untuk `View full history` (tujuannya sudah diputuskan: modal, 7 Nov 2026).
-6. Empty/loading/error visual state untuk Delivery History.
-7. Pesan test Telegram dan template pesan event.
-8. Retry/backoff, rate limit, timeout, dan delivery guarantee.
-9. Event catalogue final dan default routing yang disetujui tim.
-
-Keputusan implementasi backend harus dicatat pada dokumen system design terkait sebelum dianggap sebagai kontrak final.
+1. Endpoint dan payload: rute di api-contracts bagian 7. Token baru dicek ke Telegram (`getMe`) sebelum disimpan; `bot_token` boleh dikosongkan untuk mempertahankan token lama.
+2. Bot Token dienkripsi AES-256-GCM di database dengan kunci `NOTIFICATION_SECRET_KEY` dari `.env`. Ganti token lewat Configure Telegram; ganti kunci lalu masukkan ulang token.
+3. Delivered = Telegram menjawab `ok: true` (masuk grup, bukan dibaca). Failed = semua percobaan gagal. Sent = semua pesan yang diantrekan. Selama retry tampil Sending.
+4. Riwayat disimpan 90 hari, lalu dihapus pembersihan otomatis. Disimpan: kategori, waktu, status, jumlah percobaan, kode error. Tidak disimpan: token, chat ID, isi pesan, error mentah.
+5. `View full history`: modal, 20 baris per halaman dengan Load more, tanpa filter dulu.
+6. Empty/loading/error: teks di dalam kartu ("Loading…", "No notifications sent yet.", "Couldn't load delivery history."), coba lagi lewat Refresh.
+7. Pesan berbahasa Inggris: pesan uji `✅ SmartSafe test message`, pesan event `🚨 SmartSafe · <kategori>` + detail singkat + waktu WIB.
+8. Timeout 10 detik; percobaan pertama + maksimal 3 retry (5 detik, 30 detik, 2 menit) untuk timeout, jaringan, 429, dan 5xx; antrean di database; jarak antarpesan minimal 3 detik; best effort.
+9. Enam kategori dari Figma dengan default On/Off sesuai frame. Pemetaan event perangkat ke kategori menunggu tabel aturan alarm resmi.
 
 ## 14. Catatan untuk coding agent
 

@@ -39,10 +39,9 @@ Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow
 - Event/alert separation and exact catalogue/severity vocabulary.
 - Session token rotation.
 - Evidence storage provider, retention, object key, signed URL/access policy, size limits.
-- Final schema details, retention, retry metadata, and audit requirements for Telegram delivery attempts/history.
 - Device heartbeat retention and sensor sampling/retention schedules.
 
-Migrations for non-account entities wait until their schema is agreed.
+Migrations for other non-account entities wait until their schema is agreed. The notification tables (sections 2.8 to 2.10) were agreed on 7 Nov 2026.
 
 ### 1.1 Database roles
 
@@ -204,6 +203,9 @@ Actions written by the API (`apps/api/src/lib/audit.ts`):
 | `profile.updated` | `PATCH /api/v1/profile` | the user | `fields`, such as `["name"]`, never the values |
 | `password.changed` | `POST /api/v1/profile/change-password` | the user | `temporary_password`, `revoked_sessions` |
 | `password.reset` | `POST /api/v1/auth/password-recovery/reset` | none | `revoked_sessions` |
+| `notifications.telegram_saved` | `PUT /api/v1/settings/notifications/destinations/telegram` | Master (also the target) | `notification_fields`, such as `["bot_token", "enabled"]`, never the values |
+| `notifications.test_sent` | `POST /api/v1/settings/notifications/destinations/telegram/test` | Master (also the target) | `delivery_status` |
+| `notifications.routing_updated` | `PUT /api/v1/settings/notifications/routing` | Master (also the target) | `categories` that changed |
 
 Rules:
 
@@ -295,32 +297,70 @@ Conceptual fields:
 
 The binary image should normally reside in a dedicated storage service/object bucket rather than ordinary event rows. Actual provider, private/public access model, signed URL expiry, key layout, file type/size limits, retention, deletion process, and upload ownership are TBD.
 
-### 2.8 `NotificationDestination`
+### 2.8 `NotificationDestination` / PostgreSQL `notification_destinations`
 
-Purpose: store the single Telegram bot/group configuration used by the SmartSafe installation/workspace.
+Purpose: the single Telegram bot and group used by this SmartSafe installation. Decided by the project owner on 7 Nov 2026 and implemented in migration `20261107000000_add_notifications`.
 
-Conceptual fields:
+Fields:
 
-- `id`, fixed provider (`telegram`), display label, one group chat identifier, configuration status, last test/delivery result and timestamp.
-- A secret reference/secret-manager key or encrypted server-side Bot Token material, according to the approved implementation.
+- `id` — always `1`. A check constraint keeps the table to one row: one bot, one group, no other provider.
+- `enabled` — the global Telegram switch on the Telegram card.
+- `chat_id` — the Telegram group chat ID, for example `-1001234567890`. Shown to the Master only.
+- `bot_token_ciphertext` — the Bot Token encrypted with AES-256-GCM: base64 of a 12-byte IV, the 16-byte authentication tag, and the ciphertext. Associated data binds it to this purpose.
+- `bot_token_key_id` — the first 16 hex characters of the SHA-256 digest of the encryption key. It tells whether the token was sealed with the key the API has now, without storing the key.
+- `bot_token_hint` — the last 4 characters of the token, for a masked `••••AbCd` indicator.
+- `bot_username` — the bot's username reported by Telegram when the token was checked.
+- `updated_by_user_id` — the Master who saved it (`users.id`, `ON DELETE RESTRICT`), and `created_at`, `updated_at`.
 
-Scope: one configured Telegram bot and one group destination. The current product does not require multiple groups, multiple channels, or a second notification provider.
+Secret handling:
 
-Security: never return or log the full Bot Token. How the secret is stored, rotated, and tested is TBD. Only backend-owned configuration may hold the actual secret.
+- The encryption key is `NOTIFICATION_SECRET_KEY` in `apps/api/.env`: 32 random bytes in base64, one key per environment. The API refuses to start without a valid key. It is never stored in the database.
+- The full Bot Token is never returned by the API, written to a log, or sent to the browser.
+- Replacing the token: the Master saves a new one through Configure Telegram. Replacing the key: put a new key in `.env`, restart the API, then the Master enters the Bot Token again. A token sealed with an old key reads as unreadable (`bot_token_key_id` differs or decryption fails), and nothing is sent until it is replaced. If the key may have leaked, also revoke the token in @BotFather.
 
-### 2.9 `NotificationRoute`
+### 2.9 `NotificationRoute` / PostgreSQL `notification_routes`
 
-Purpose: configure whether each known event category is delivered to the one configured Telegram group.
+Purpose: whether each event category is delivered to the configured Telegram group.
 
-Conceptual fields: `id`, event type/category, `telegram_enabled`, timestamps, optional delivery preference metadata.
+Fields: `category` (primary key, a code from the catalogue below), `telegram_enabled`, `updated_by_user_id` (`ON DELETE RESTRICT`), `updated_at`.
 
-Routing changes Telegram delivery only. It does not change the project's fixed alarm thresholds, trigger rules, physical outputs, access validation, or local alarm behavior. The final event-category matrix and default route values remain subject to the approved project rules.
+The catalogue and its defaults live in code (`apps/api/src/lib/notification-catalogue.ts`). A category with no row uses its default, so the table holds only what the Master changed. Defaults follow the Figma frame (7 Nov 2026):
 
-### 2.10 `NotificationDelivery`
+| Category code | Label | Default |
+|---|---|---|
+| `motion.unexpected` | Unexpected movement | On |
+| `access.denied` | RFID access denied | On |
+| `door.state_changed` | Door state changed | Off |
+| `environment.threshold` | Temperature / humidity alert | On |
+| `device.connectivity` | Device offline / reconnected | On |
+| `camera.upload_failed` | Camera upload failed | Off |
 
-Purpose: retain verifiable Telegram delivery attempts/results so the Settings / Notifications Delivery History card can show recent history and summary counts.
+Routing changes Telegram delivery only. It does not change the fixed alarm thresholds, trigger rules, physical outputs, access validation, or local alarm behavior. Which device events map to each category is decided with the official alarm rules table and the event ingestion work.
 
-Potential fields: notification destination reference, event reference, attempt number, provider status, safe response classification, attempted/delivered timestamps, and retry scheduling metadata. Do not store the Bot Token or full sensitive provider responses. Final schema, provider-status mapping, retry metadata, and retention period remain TBD.
+### 2.10 `NotificationDelivery` / PostgreSQL `notification_deliveries`
+
+Purpose: each Telegram message the API tried to send, for the Delivery history card, its summary, and the full-history modal.
+
+Fields:
+
+- `id` — UUID.
+- `category` — a catalogue code, or `test` for a test message.
+- `status` — `pending` (waiting for its first attempt or a retry), `delivered`, or `failed`.
+- `attempt_count`, `next_attempt_at` (set while pending), `error_code` (the last failure, from the short list in `api-contracts.md` section 7), `finished_at`.
+- `detail` — a short, safe line for the message text of an event, kept only while the row is pending and cleared when it finishes. Test messages have none.
+- `occurred_at` — when the event happened; `created_at` — when the message was queued, shown as the delivery time.
+
+Meaning of the statuses (decided 7 Nov 2026):
+
+- **Delivered**: Telegram answered `ok: true` to `sendMessage`, so the message reached the group. It does not mean anyone read it.
+- **Failed**: every attempt failed, or the failure cannot be retried.
+- **Sent** in the summary: every message queued in the period, including pending and failed ones. While a message is being retried the UI shows **Sending**.
+
+Never stored: the Bot Token, the chat ID, the full message text after delivery, and raw Telegram responses or errors. The Telegram API URL contains the Bot Token, so failures are reduced to a code before they are saved or logged.
+
+Retention: finished rows are deleted 90 days after `created_at` by the cleanup that runs every 6 hours. Pending rows are never deleted by it.
+
+Audit: saving the Telegram configuration, sending a test message, and changing routing write `account_audit_logs` entries (section 2.1.2). There is no account to point at, so the target is the Master who acted.
 
 ### 2.11 `AccessRecord` (optional separate entity)
 
@@ -369,5 +409,5 @@ These are design recommendations to review after the DB engine and query pattern
 4. Are Alert and Event different persisted entities or two views of the same event model?
 5. What retention/audit rules apply to deactivated Member accounts and their historical records?
 6. Where are evidence files stored, with which privacy/retention/size rules?
-7. Are notification deliveries and device heartbeat histories persisted, and for how long?
+7. How long is device heartbeat history kept? (Notification deliveries: 90 days, section 2.10.)
 8. Which physical/access events are logged and how are credential identifiers minimized?

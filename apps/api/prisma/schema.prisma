@@ -46,6 +46,8 @@ model User {
   recoveryChallenges PasswordRecoveryChallenge[]
   auditActions AccountAuditLog[] @relation("AuditActor")
   auditEntries AccountAuditLog[] @relation("AuditTarget")
+  notificationDestinations NotificationDestination[]
+  notificationRoutes       NotificationRoute[]
 
   @@index([createdByUserId])
   @@map("users")
@@ -104,4 +106,67 @@ model AccountAuditLog {
   @@index([targetUserId, createdAt])
   @@index([actorUserId])
   @@map("account_audit_logs")
+}
+
+enum NotificationDeliveryStatus {
+  pending
+  delivered
+  failed
+
+  @@map("notification_delivery_status")
+}
+
+// The one Telegram bot and group (docs/system-design/database.md, section 2.8). The id is
+// always 1, enforced by a check constraint in the migration SQL.
+model NotificationDestination {
+  id                 Int      @id @default(1)
+  enabled            Boolean  @default(false)
+  chatId             String   @map("chat_id")
+  // AES-256-GCM, sealed with NOTIFICATION_SECRET_KEY. Never returned or logged.
+  botTokenCiphertext String   @map("bot_token_ciphertext")
+  botTokenKeyId      String   @map("bot_token_key_id")
+  botTokenHint       String   @map("bot_token_hint")
+  botUsername        String?  @map("bot_username")
+  updatedByUserId    String?  @map("updated_by_user_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation(fields: [updatedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([updatedByUserId])
+  @@map("notification_destinations")
+}
+
+// Only categories the Master changed have a row; the rest use the catalogue default
+// (docs/system-design/database.md, section 2.9).
+model NotificationRoute {
+  category        String   @id
+  telegramEnabled Boolean  @map("telegram_enabled")
+  updatedByUserId String?  @map("updated_by_user_id") @db.Uuid
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation(fields: [updatedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([updatedByUserId])
+  @@map("notification_routes")
+}
+
+// Each Telegram message the API tried to send (docs/system-design/database.md, section
+// 2.10). Never holds the Bot Token, chat ID, or a raw Telegram response.
+model NotificationDelivery {
+  id            String                     @id @default(uuid()) @db.Uuid
+  category      String
+  status        NotificationDeliveryStatus @default(pending)
+  attemptCount  Int                        @default(0) @map("attempt_count")
+  nextAttemptAt DateTime?                  @map("next_attempt_at") @db.Timestamptz(6)
+  errorCode     String?                    @map("error_code")
+  // Message detail for an event, cleared once the row finishes.
+  detail        String?
+  occurredAt    DateTime                   @map("occurred_at") @db.Timestamptz(6)
+  createdAt     DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  finishedAt    DateTime?                  @map("finished_at") @db.Timestamptz(6)
+
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([status, nextAttemptAt])
+  @@map("notification_deliveries")
 }

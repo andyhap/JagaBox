@@ -1,24 +1,32 @@
 import { createApp } from './app'
 import { createPrismaClient } from './lib/db'
-import { readEnv, readResendApiKey } from './lib/env'
+import { readEnv, readNotificationSecretKey, readResendApiKey } from './lib/env'
 import { createResendMailer } from './lib/mailer'
+import { createSecretBox } from './lib/secret-box'
+import { createTelegramClient } from './lib/telegram'
 import { accountRoutes } from './routes/accounts'
 import { authRoutes } from './routes/auth'
+import { notificationRoutes } from './routes/notifications'
 import { profileRoutes } from './routes/profile'
 import { recoveryRoutes } from './routes/recovery'
 import { deleteExpiredRecords } from './services/cleanup'
+import { NotificationService } from './services/notifications'
 
 const CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000
+const NOTIFICATION_WORKER_INTERVAL_MS = 5000
 
 const { databaseUrl, host, port, secureCookies, trustedProxyIpHeader } = readEnv()
 const mailer = createResendMailer(readResendApiKey())
+const secrets = createSecretBox(readNotificationSecretKey(), 'telegram-bot-token')
 
 const db = createPrismaClient(databaseUrl)
+const notifications = new NotificationService({ db, secrets, telegram: createTelegramClient() })
 const app = createApp()
   .use(authRoutes({ db, secureCookies, trustedProxyIpHeader }))
   .use(recoveryRoutes({ db, mailer, trustedProxyIpHeader }))
   .use(profileRoutes({ db }))
   .use(accountRoutes(db))
+  .use(notificationRoutes({ db, notifications }))
   .listen({ hostname: host, port })
 
 console.log(`SmartSafe API listening at http://${app.server?.hostname}:${app.server?.port}`)
@@ -31,3 +39,13 @@ function runCleanup() {
 
 runCleanup()
 setInterval(runCleanup, CLEANUP_INTERVAL_MS)
+
+// Sends queued Telegram messages, including ones left from before a restart.
+function runNotificationWorker() {
+  notifications.processDue().catch((error: unknown) => {
+    console.error(`Notification worker failed: ${error instanceof Error ? error.name : typeof error}`)
+  })
+}
+
+runNotificationWorker()
+setInterval(runNotificationWorker, NOTIFICATION_WORKER_INTERVAL_MS)

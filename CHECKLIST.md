@@ -217,7 +217,11 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
   - [x] Tidak ada sukses palsu: *Configure*, *Test*, dan *Refresh* hanya memberi tahu bahwa backend belum terhubung. Banner menjelaskan bahwa perubahan tidak disimpan dan riwayat adalah data contoh. Bot token tidak dikirim ke mana pun.
   - [x] Layout bertumpuk di < 1024px; tabel routing menjadi kartu di < 640px.
   - File: `apps/web/src/features/settings/NotificationSettingsPage.tsx`, folder `notifications/` (kartu, `demoData.ts`, `Notifications.css`), `components/SettingsTabs.tsx`, ikon `RefreshIcon`/`ArrowUpRightIcon`/`CrossIcon`, route di `App.tsx`. Sidebar tetap menandai Settings di sub-halaman.
-- [ ] Backend notifikasi: tabel, endpoint (`api-contracts.md` bagian 7), penyimpanan Bot Token, pengiriman ke Telegram, dan riwayat. Menunggu keputusan di handoff bagian 13.
+- [x] Backend notifikasi (keputusan pemilik proyek 7 Nov 2026, handoff bagian 13): tabel `notification_destinations`, `notification_routes`, `notification_deliveries` (migrasi `20261107000000_add_notifications`), lima endpoint di `api-contracts.md` bagian 7, Bot Token terenkripsi AES-256-GCM dengan `NOTIFICATION_SECRET_KEY`, cek token lewat `getMe`, pesan uji, antrean dengan retry (5 dtk, 30 dtk, 2 mnt), jarak antarpesan 3 dtk, retensi riwayat 90 hari, audit log, dan tes.
+- [ ] Terapkan migrasi `20261107000000_add_notifications` di dev (dan test) lalu isi `NOTIFICATION_SECRET_KEY` di `apps/api/.env`. Tanpa kunci itu API menolak start.
+- [ ] Jalankan tes database notifikasi (`apps/api/src/routes/notifications.test.ts`) dengan `TEST_DATABASE_URL`; belum pernah dijalankan.
+- [ ] Hubungkan tab Notifications web ke API (ganti data contoh, state loading/kosong/error, Load more di modal riwayat).
+- [ ] Panggil `enqueueEvent` dari ingestion event perangkat setelah tabel aturan alarm dan transport ESP32 disepakati.
 - [ ] **Settings / Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
 - [x] Halaman 404: path tak dikenal menampilkan "Page not found" di dalam app shell; pengunjung yang belum login tetap diarahkan ke `/login`. Belum ada frame Figma, jadi memakai gaya header, panel, dan tombol yang sudah ada (5 Nov 2026).
 - [ ] Mengganti data demo dengan data API di Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence.
@@ -250,7 +254,8 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] `GET`/`PATCH /api/v1/profile` dan `POST /api/v1/profile/change-password` (`apps/api/src/routes/profile.ts`).
 - [x] `GET`/`POST /api/v1/accounts` dan `DELETE /api/v1/accounts/{id}` (`apps/api/src/routes/accounts.ts`).
 - [x] `request-code`, `verify-code`, dan `reset` di `/api/v1/auth/password-recovery` (`apps/api/src/routes/recovery.ts`), tabel `password_recovery_challenges`, pengiriman lewat Resend.
-- [x] Audit log akun: tabel `account_audit_logs` dan pencatatan `master.created`, `member.created`, `member.deactivated`, `profile.updated`, `password.changed`, `password.reset` dalam transaksi yang sama (`apps/api/src/lib/audit.ts`, disetujui pemilik proyek, 5 Nov 2026). Belum ada route atau layar untuk membacanya.
+- [x] Audit log akun: tabel `account_audit_logs` dan pencatatan `master.created`, `member.created`, `member.deactivated`, `profile.updated`, `password.changed`, `password.reset` dalam transaksi yang sama (`apps/api/src/lib/audit.ts`, disetujui pemilik proyek, 5 Nov 2026). Sejak 7 Nov 2026 juga `notifications.telegram_saved`, `notifications.test_sent`, dan `notifications.routing_updated` (target = Master yang bertindak). Belum ada route atau layar untuk membacanya.
+- [x] Notifikasi Telegram: `GET /api/v1/settings/notifications`, `PUT …/destinations/telegram`, `POST …/destinations/telegram/test`, `PUT …/routing` (khusus Master), dan `GET …/deliveries` (Master dan Member) di `apps/api/src/routes/notifications.ts`; logika di `apps/api/src/services/notifications.ts`; worker antrean tiap 5 detik di `apps/api/src/index.ts`.
 - [x] `bun test` di `apps/api/` — 124 tes lulus dengan database tes; tanpa `TEST_DATABASE_URL` hanya tes non-database yang berjalan.
 
 ### 3.2 Perlu verifikasi 🔍
@@ -270,7 +275,7 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] Pola tiga role (owner, migrate, app) untuk `jagabox_dev` didokumentasikan di `database.md` bagian 1.3. Diuji agent di cluster PostgreSQL 18 sementara (4 Nov 2026): migrasi sebagai role migrate, tabel dimiliki owner, role app tanpa `CREATE`, `migrate dev` lewat `SHADOW_DATABASE_URL`, dan 120 tes API lolos sebagai role app.
 - [ ] 🔍 Arahkan `apps/api/.env` lokal ke `jagabox_dev` dengan role baru (pemilik proyek), lalu jalankan migrasi.
 - [x] `tsconfig` untuk `apps/api/` dan setup `bun test`.
-- [x] Konfigurasi env dengan validasi (server menolak jalan jika `DATABASE_URL` atau `RESEND_API_KEY` tidak ada) + `.env.example` berisi placeholder.
+- [x] Konfigurasi env dengan validasi (server menolak jalan jika `DATABASE_URL`, `RESEND_API_KEY`, atau `NOTIFICATION_SECRET_KEY` tidak ada atau tidak valid) + `.env.example` berisi placeholder.
 - [x] Bentuk error yang aman dan konsisten, tanpa mengulang nilai input.
 - [x] Proxy `/api` di Vite dev server agar web dan API tetap satu origin.
 - [x] Batas ukuran request (1 MB). Ditolak langsung oleh Bun, tanpa format error JSON; samakan batasnya di reverse proxy VPS.

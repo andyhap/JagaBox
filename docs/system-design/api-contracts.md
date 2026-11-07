@@ -1,6 +1,6 @@
 # SmartSafe API Contracts
 
-**Status:** Section 2.1 lists the implemented routes, and their contracts are in sections 4.3, 5.3, 5.4, and 6. All other routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport and final deployment configuration remain TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
+**Status:** Section 2.1 lists the implemented routes, and their contracts are in sections 4.3, 5.3, 5.4, 6, and 7. All other routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport and final deployment configuration remain TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
 
 Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-flow.md), [`database.md`](./database.md), [`authentication.md`](./authentication.md), and [`authorization.md`](./authorization.md).
 
@@ -29,7 +29,7 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - **PROPOSAL** — candidate route/operation for implementation review.
 - **TBD** — request/response details or policies are not yet decided.
 
-All candidate routes below are PROPOSAL unless explicitly found in the actual `apps/api/` source code and verified. Section 2.1 lists the routes currently implemented. The web client calls the auth, recovery, profile, and account routes through `apps/web/src/lib/api/`.
+All candidate routes below are PROPOSAL unless explicitly found in the actual `apps/api/` source code and verified. Section 2.1 lists the routes currently implemented. The web client calls the auth, recovery, profile, and account routes through `apps/web/src/lib/api/`. It does not call the notification routes yet.
 
 ## 2.1 Routes currently implemented in the repository
 
@@ -49,6 +49,11 @@ All candidate routes below are PROPOSAL unless explicitly found in the actual `a
 | `GET` | `/api/v1/accounts` | Lists active accounts | Implemented, see section 6.2 |
 | `POST` | `/api/v1/accounts` | Creates a Member | Implemented, see section 6.2 |
 | `DELETE` | `/api/v1/accounts/{accountId}` | Deactivates a Member | Implemented, see section 6.2 |
+| `GET` | `/api/v1/settings/notifications` | Returns the Telegram configuration status and routing | Implemented, see section 7.1 |
+| `PUT` | `/api/v1/settings/notifications/destinations/telegram` | Saves the Telegram bot and group | Implemented, see section 7.1 |
+| `POST` | `/api/v1/settings/notifications/destinations/telegram/test` | Sends a test message | Implemented, see section 7.1 |
+| `PUT` | `/api/v1/settings/notifications/routing` | Saves per-category routing | Implemented, see section 7.2 |
+| `GET` | `/api/v1/settings/notifications/deliveries` | Returns the delivery summary and history | Implemented, see section 7.3 |
 
 Schema validation runs before the session check, so a request with an invalid body gets `422` even without a session. This reveals only the field shape documented here, never account data.
 
@@ -280,46 +285,118 @@ Do not create a public Master-registration endpoint. Do not log generated passwo
 | `409` | `email_taken` | The email belongs to an active account |
 | `422` | `validation_failed` | Invalid `name`, `email`, or malformed `accountId` |
 
-## 7. Notification settings and delivery (PROPOSAL)
+## 7. Notification settings and delivery
 
-The current UI design uses **one Telegram bot and one configured Telegram group**. Discord and multiple destination/channel management are not in scope.
+Decided by the project owner on 7 Nov 2026 and implemented in `apps/api/src/routes/notifications.ts`. There is **one Telegram bot and one Telegram group**; Discord and multiple destinations are out of scope. Storage is described in `database.md` sections 2.8 to 2.10.
 
-| Method | Candidate endpoint | Purpose | Security notes |
+| Method | Endpoint | Purpose | Access |
 |---|---|---|---|
-| `GET` | `/api/v1/settings/notifications` | Retrieve safe Telegram configuration status, global enablement, and event routing | Never return the full Bot Token |
-| `PUT` | `/api/v1/settings/notifications/destinations/telegram` | Create/update the single Telegram bot/group configuration | Bot Token remains server-side; request/response field policy TBD |
-| `POST` | `/api/v1/settings/notifications/destinations/telegram/test` | Send a test message to the configured Telegram group | Return a verifiable safe result; do not expose provider credentials/raw errors |
-| `PUT` | `/api/v1/settings/notifications/routing` | Set Telegram delivery enablement per known event category | Routing does not change fixed alarm rules |
-| `GET` | `/api/v1/settings/notifications/deliveries` | Read delivery summary and recent Telegram delivery history | Master and Member; the other routes in this table are Master only. Return time, event category, status, and a short error code only: never the Bot Token, chat ID, message body, or raw provider error. Pagination and retention policy TBD |
+| `GET` | `/api/v1/settings/notifications` | Telegram configuration status and routing | Master |
+| `PUT` | `/api/v1/settings/notifications/destinations/telegram` | Save the Bot Token, group chat ID, and global switch | Master |
+| `POST` | `/api/v1/settings/notifications/destinations/telegram/test` | Send a test message now and return its result | Master |
+| `PUT` | `/api/v1/settings/notifications/routing` | Turn Telegram delivery on or off per event category | Master |
+| `GET` | `/api/v1/settings/notifications/deliveries` | Delivery summary and history | Master and Member |
 
-These are candidate operations, not implemented routes. The final request/response payloads, global delivery toggle behavior, event catalogue, retries, timeout, delivery guarantees, and secret rotation process remain TBD.
+All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from the Master routes. Messages to Telegram are sent only by the API; the browser never receives the Bot Token.
 
-The frontend may show a masked Bot Token placeholder and statuses such as Not configured, Testing, Connected, Test failed, or Delivery failed only when the backend reports the corresponding verified state. The exact state vocabulary and visual states beyond the current Figma reference need to be agreed.
+### 7.1 Telegram configuration
 
-### Conceptual Telegram-routing body (illustrative)
+`GET /api/v1/settings/notifications` returns:
 
 ```json
 {
+  "telegram": {
+    "configured": true,
+    "enabled": true,
+    "token_readable": true,
+    "bot_token_hint": "AbCd",
+    "bot_username": "smartsafe_bot",
+    "chat_id": "-1001234567890",
+    "updated_at": "2026-11-07T08:00:00.000Z",
+    "last_test": { "id": "…", "category": "test", "status": "delivered", "error_code": null, "sent_at": "2026-11-07T08:01:00.000Z" }
+  },
   "routes": [
-    {
-      "event_type": "motion.detected",
-      "telegram_enabled": true
-    }
+    { "category": "motion.unexpected", "telegram_enabled": true }
   ]
 }
 ```
 
-The event code is illustrative and not the final event catalogue. Each event category routes to the one configured Telegram group; there is no destination array or Discord entry.
+- Before the first save, `configured`, `enabled`, and `token_readable` are `false`, and the other `telegram` fields are `null`.
+- `bot_token_hint` is the last 4 characters of the token, shown as `••••AbCd`. The full token is never returned.
+- `token_readable` is `false` when the stored token was sealed with a different `NOTIFICATION_SECRET_KEY`. Nothing is sent until the Master saves the token again.
+- `last_test` is the newest test message still in the delivery history, or `null`.
+- `routes` always lists the six categories in `database.md` section 2.9, in that order.
 
-### Delivery history response needs (TBD)
+`PUT /api/v1/settings/notifications/destinations/telegram` takes:
 
-The Delivery History UI needs:
-- Summary counts for Sent, Delivered, and Failed over the requested period.
-- A bounded list of recent attempts with timestamp, event/category, and a safe status.
-- A refresh operation that reads the latest persisted/backend delivery state.
-- A verifiable mapping from provider/API outcomes to the displayed status.
+```json
+{ "bot_token": "123456789:AA…", "chat_id": "-1001234567890", "enabled": true }
+```
 
-`Sent`, `Delivered`, and `Failed` must have explicit server-side definitions. Do not claim that a message was read by a recipient unless the system has evidence for that. `View full history` opens a modal on the same page (project owner, 7 Nov 2026); its pagination/filter parameters remain TBD.
+- `bot_token` is optional once a readable token is saved: leave it out to keep the current token. It is required on the first save and when the stored token is unreadable.
+- Format checks: `bot_token` is `<digits>:<30 to 60 letters, digits, _ or ->`; `chat_id` is a whole number, optionally negative, of up to 20 digits.
+- A new token is checked with Telegram `getMe` before it is saved. The chat ID is not checked here; Test Telegram does that.
+- Returns `200` with `{ "telegram": … }` as above.
+
+`POST /api/v1/settings/notifications/destinations/telegram/test` sends one message straight away, without retries, records it in the history with category `test`, and returns `200` with `{ "delivery": … }` (fields as in section 7.3). A failed send is still `200`, with `status: "failed"` and an `error_code`. It works while the global switch is off, so the Master can test before turning it on. Limited to 5 per Master per 10 minutes.
+
+| Status | `error.code` | Meaning |
+|---|---|---|
+| `403` | `forbidden` | The caller is not the Master |
+| `409` | `telegram_not_configured` | Test requested before a configuration is saved |
+| `409` | `telegram_token_unreadable` | Test requested while the stored token is unreadable |
+| `422` | `validation_failed` | Bad format, missing `bot_token`, or Telegram rejected the token (`fields.bot_token`) |
+| `429` | `rate_limited` | Too many test messages; `Retry-After` says when to try again |
+| `502` | `telegram_unavailable` | Telegram could not be reached to check a new token. Nothing was saved |
+
+### 7.2 Routing
+
+`PUT /api/v1/settings/notifications/routing` takes `{ "routes": [{ "category": "door.state_changed", "telegram_enabled": true }] }` with 1 to 6 entries, each category once, and returns `200` with the full `{ "routes": [...] }`. An unknown or repeated category is `422 validation_failed`. Routing decides whether a category is sent to the group; it never changes the fixed alarm rules.
+
+### 7.3 Delivery history
+
+`GET /api/v1/settings/notifications/deliveries?limit=20&cursor=…` returns:
+
+```json
+{
+  "summary": { "since": "2026-11-06T08:00:00.000Z", "sent": 24, "delivered": 23, "failed": 1 },
+  "deliveries": [
+    { "id": "…", "category": "motion.unexpected", "status": "delivered", "error_code": null, "sent_at": "2026-11-07T07:32:00.000Z" }
+  ],
+  "next_cursor": "…"
+}
+```
+
+- `summary` covers the last 24 hours. `sent` counts every queued message, including pending and failed ones.
+- `deliveries` is newest first. `limit` is 1 to 50 (default 20). Pass `next_cursor` back as `cursor` for the next page; it is `null` on the last page. The card asks for 4 rows and the full-history modal pages by 20 with Load more. A malformed cursor is `422 validation_failed`.
+- `status` is `pending` (shown as Sending), `delivered`, or `failed`. **Delivered** means Telegram accepted the message into the group, not that anyone read it.
+- Each row carries only these fields. The Bot Token, chat ID, message text, and raw Telegram errors never appear.
+
+`error_code` values:
+
+| Code | Meaning | Retried |
+|---|---|---|
+| `timeout` | Telegram did not answer within 10 seconds | Yes |
+| `network_error` | Telegram could not be reached | Yes |
+| `rate_limited` | Telegram asked to slow down (HTTP 429) | Yes, after its `retry_after` |
+| `provider_error` | Telegram returned a server error or an unreadable answer | Yes |
+| `token_invalid` | Telegram rejected the Bot Token | No |
+| `chat_not_found` | The group chat ID does not exist for this bot | No |
+| `bot_forbidden` | The bot is not in the group or was removed | No |
+| `bad_request` | Telegram rejected the message for another reason | No |
+| `telegram_disabled` | The global switch was turned off before the message was sent | No |
+| `not_configured` | The configuration was missing when the message was due | No |
+| `token_unreadable` | The stored token could not be decrypted with the current key | No |
+
+### 7.4 Sending
+
+- Event messages are queued in `notification_deliveries` only when the configuration exists, the global switch is on, and the category is routed to Telegram. Device events are not ingested yet, so today only test messages appear in the history.
+- A worker in the API process sends due messages every 5 seconds, one at a time and at least 3 seconds apart. A queued message survives an API restart.
+- Retries: the first attempt plus up to 3 retries, after 5 seconds, 30 seconds, and 2 minutes, for the retryable codes above. After that the message is `failed`. Delivery is best effort: a message is not guaranteed to arrive.
+- Messages are plain English text (decided 7 Nov 2026):
+  - Test: `✅ SmartSafe test message` and `Telegram notifications are working.`
+  - Event: `🚨 SmartSafe · <category label>`, an optional short detail line, and the time in WIB, such as `7 Nov 2026, 14:32 WIB`.
+  - Messages never contain secrets, full RFID identifiers, or photos.
 
 ## 8. Device connection and status operations (PROPOSAL / TBD)
 

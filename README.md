@@ -78,7 +78,7 @@ Client-side routes need a production fallback to `index.html`. This is not confi
 
 ### API
 
-From the root, `bun run dev:api` starts the API and `bun run test:api` runs its tests. The API needs PostgreSQL and `apps/api/.env`; copy `apps/api/.env.example` and replace its placeholders, including `RESEND_API_KEY`, which the API requires to start. The running API connects with `DATABASE_URL` as a restricted application role, and Prisma CLI commands such as migrations connect with `MIGRATION_DATABASE_URL` as a separate migration role. Section 1.3 of [`docs/system-design/database.md`](./docs/system-design/database.md#13-local-development-setup) creates the local database and both roles. Percent-encode special characters in a password, such as `@` as `%40` and `$` as `%24`; Bun cuts a raw `$` out of `.env` values. Run from `apps/api/`:
+From the root, `bun run dev:api` starts the API and `bun run test:api` runs its tests. The API needs PostgreSQL and `apps/api/.env`; copy `apps/api/.env.example` and replace its placeholders, including `RESEND_API_KEY` and `NOTIFICATION_SECRET_KEY`, which the API requires to start (the example file shows how to generate the second one). The running API connects with `DATABASE_URL` as a restricted application role, and Prisma CLI commands such as migrations connect with `MIGRATION_DATABASE_URL` as a separate migration role. Section 1.3 of [`docs/system-design/database.md`](./docs/system-design/database.md#13-local-development-setup) creates the local database and both roles. Percent-encode special characters in a password, such as `@` as `%40` and `$` as `%24`; Bun cuts a raw `$` out of `.env` values. Run from `apps/api/`:
 
 ```sh
 cd apps/api

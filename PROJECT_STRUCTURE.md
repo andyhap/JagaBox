@@ -46,9 +46,9 @@ JagaBox/
 │   │   └── src/
 │   │       ├── index.ts               # Validates env and starts the server
 │   │       ├── app.ts                 # Elysia app, safe error handler, GET / and GET /health
-│   │       ├── lib/                   # Env, database, errors, passwords, tokens, rate limit, guard, mailer
-│   │       ├── routes/                # HTTP routes: auth, recovery, profile, accounts
-│   │       ├── services/              # Account, session, and recovery logic
+│   │       ├── lib/                   # Env, database, errors, passwords, tokens, rate limit, guard, mailer, secret box, Telegram client, notification catalogue and messages
+│   │       ├── routes/                # HTTP routes: auth, recovery, profile, accounts, notifications
+│   │       ├── services/              # Account, session, recovery, cleanup, and notification logic (settings, history, send queue)
 │   │       └── generated/             # Prisma client from `bun run db:generate` (not committed)
 │   │
 │   └── mobile/                        # Expo (React Native) app; auth and Settings use the API, dashboard is demo data
