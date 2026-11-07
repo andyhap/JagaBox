@@ -1,4 +1,8 @@
+import { useEffect, useState } from 'react'
 import { PageHeader } from '../../components/layout/PageHeader'
+import { errorMessage } from '../../lib/api/client'
+import { fetchNotificationSettings } from '../../lib/api/endpoints'
+import type { NotificationRoute, TelegramSettings } from '../../lib/api/endpoints'
 import { useCurrentUser } from '../../lib/session'
 import { SettingsTabs } from './components/SettingsTabs'
 import { DeliveryHistoryCard } from './notifications/DeliveryHistoryCard'
@@ -7,11 +11,10 @@ import { TelegramCard } from './notifications/TelegramCard'
 import './Settings.css'
 import './notifications/Notifications.css'
 
-// Settings / Notifications (docs/design/handoffs/settings-notifications-design-handoff.md).
-// Frontend preview only: nothing on this page is saved or sent until the notification
-// API exists. The Master manages Telegram and routing; a Member reads the delivery history
-// only (docs/system-design/authorization.md). Hiding the controls is a usability choice:
-// the notification API must enforce the same split.
+// Settings / Notifications (docs/design/handoffs/settings-notifications-design-handoff.md,
+// docs/system-design/api-contracts.md section 7). The Master manages Telegram and routing;
+// a Member reads the delivery history only. Hiding the controls is a usability choice:
+// the API enforces the same split.
 export function NotificationSettingsPage() {
   const user = useCurrentUser()
   if (!user) return null
@@ -32,20 +35,7 @@ export function NotificationSettingsPage() {
       <SettingsTabs active="notifications" />
 
       {isMaster ? (
-        <>
-          <section className="panel settings-card channels" aria-labelledby="channels-title">
-            <h2 className="panel__title" id="channels-title">
-              Notification channels
-            </h2>
-            <p className="panel__subtitle">Configure Telegram and monitor notification delivery.</p>
-            <div className="channels__grid">
-              <TelegramCard />
-              <DeliveryHistoryCard />
-            </div>
-          </section>
-
-          <NotificationRoutingCard />
-        </>
+        <MasterNotifications />
       ) : (
         <section className="panel settings-card channels channels--history-only" aria-labelledby="channels-title">
           <h2 className="panel__title" id="channels-title">
@@ -58,23 +48,78 @@ export function NotificationSettingsPage() {
         </section>
       )}
 
-      <section className="settings-banner" aria-labelledby="notifications-banner-title">
-        <span className="settings-banner__icon" aria-hidden="true">
-          i
-        </span>
-        <div>
-          <h2 className="settings-banner__title" id="notifications-banner-title">
-            Notifications preview
-          </h2>
-          <p className="settings-banner__text">
-            {isMaster
-              ? 'The SmartSafe backend does not send Telegram notifications yet. Changes on this page are not saved, and the delivery history shows sample records.'
-              : 'The SmartSafe backend does not send Telegram notifications yet, so the delivery history shows sample records.'}
-          </p>
+      <footer className="page-footer">SmartSafe dashboard · Design preview</footer>
+    </div>
+  )
+}
+
+type Settings = { telegram: TelegramSettings; routes: NotificationRoute[] }
+
+function MasterNotifications() {
+  const [settings, setSettings] = useState<Settings | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const [historyVersion, setHistoryVersion] = useState(0)
+
+  useEffect(() => {
+    let isCurrent = true
+    fetchNotificationSettings()
+      .then((result) => {
+        if (isCurrent) setSettings(result)
+      })
+      .catch((error: unknown) => {
+        if (isCurrent) setLoadError(errorMessage(error))
+      })
+    return () => {
+      isCurrent = false
+    }
+  }, [loadAttempt])
+
+  function retryLoading() {
+    setLoadError('')
+    setLoadAttempt((attempt) => attempt + 1)
+  }
+
+  const settingsState = loadError ? (
+    <div className="channel-card notifications-state" role="alert">
+      <p>Couldn't load the Telegram settings. {loadError}</p>
+      <button type="button" className="button button--soft" onClick={retryLoading}>
+        Try again
+      </button>
+    </div>
+  ) : (
+    <p className="channel-card notifications-state" role="status">
+      Loading Telegram settings…
+    </p>
+  )
+
+  return (
+    <>
+      <section className="panel settings-card channels" aria-labelledby="channels-title">
+        <h2 className="panel__title" id="channels-title">
+          Notification channels
+        </h2>
+        <p className="panel__subtitle">Configure Telegram and monitor notification delivery.</p>
+        <div className="channels__grid">
+          {settings ? (
+            <TelegramCard
+              telegram={settings.telegram}
+              onSaved={(telegram) => setSettings((current) => current && { ...current, telegram })}
+              onTested={() => setHistoryVersion((version) => version + 1)}
+            />
+          ) : (
+            settingsState
+          )}
+          <DeliveryHistoryCard version={historyVersion} />
         </div>
       </section>
 
-      <footer className="page-footer">SmartSafe dashboard · Design preview</footer>
-    </div>
+      {settings && (
+        <NotificationRoutingCard
+          routes={settings.routes}
+          onSaved={(routes) => setSettings((current) => current && { ...current, routes })}
+        />
+      )}
+    </>
   )
 }

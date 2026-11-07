@@ -22,7 +22,7 @@
 
 SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button access, door, movement, and temperature/humidity sensing, local alarm outputs, and a separate ESP32-CAM for photo evidence. This repository holds the web dashboard, the backend API, and the project's design documentation.
 
-> **Status:** in development. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Login, and Forgot Password screens exist, with dark and light themes. Sign-in, the first-login password change, password recovery, Settings / Profile, and account management work against the real API, and every app page requires a session. Settings / Notifications is a frontend preview for the Master that saves and sends nothing yet; Device Connection remains under design revision. Device communication, notifications, and evidence storage are not implemented. Sensor values, events, and evidence shown in the UI are illustrative placeholders, not live data.
+> **Status:** in development. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Login, and Forgot Password screens exist, with dark and light themes. Sign-in, the first-login password change, password recovery, Settings / Profile, account management, and Settings / Notifications (Telegram setup, test messages, routing, and delivery history) work against the real API, and every app page requires a session. Device Connection remains under design revision. Device communication and evidence storage are not implemented, so no device event triggers a Telegram message yet. Sensor values, events, and evidence shown in the UI are illustrative placeholders, not live data.
 
 ## Stack
 

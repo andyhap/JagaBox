@@ -1,15 +1,34 @@
 import { useState } from 'react'
-import { sampleRoutes } from './demoData'
+import { errorMessage } from '../../../lib/api/client'
+import { saveNotificationRoutes } from '../../../lib/api/endpoints'
+import type { NotificationRoute } from '../../../lib/api/endpoints'
+import { categoryText } from './notificationLabels'
+
+type NotificationRoutingCardProps = {
+  routes: NotificationRoute[]
+  onSaved: (routes: NotificationRoute[]) => void
+}
 
 /*
  * Routing only chooses whether an event category reaches the Telegram group. Trigger
  * rules are fixed by the project team and are shown here as plain text (handoff section 7).
+ * Each switch saves straight away.
  */
-export function NotificationRoutingCard() {
-  const [routes, setRoutes] = useState(sampleRoutes)
+export function NotificationRoutingCard({ routes, onSaved }: NotificationRoutingCardProps) {
+  const [saving, setSaving] = useState<string | null>(null)
+  const [notice, setNotice] = useState('')
 
-  function toggle(id: string) {
-    setRoutes((current) => current.map((route) => (route.id === id ? { ...route, telegram: !route.telegram } : route)))
+  async function toggle({ category, telegram_enabled }: NotificationRoute) {
+    setNotice('')
+    setSaving(category)
+    try {
+      const result = await saveNotificationRoutes([{ category, telegram_enabled: !telegram_enabled }])
+      onSaved(result.routes)
+    } catch (error) {
+      setNotice(`Not saved. ${errorMessage(error)}`)
+    } finally {
+      setSaving(null)
+    }
   }
 
   return (
@@ -33,28 +52,36 @@ export function NotificationRoutingCard() {
           </tr>
         </thead>
         <tbody>
-          {routes.map((route) => (
-            <tr key={route.id}>
-              <th scope="row" className="routing-table__category">
-                {route.category}
-              </th>
-              <td className="routing-table__rule">{route.triggerRule}</td>
-              <td className="routing-table__telegram">
-                <button
-                  type="button"
-                  className={`route-toggle${route.telegram ? ' is-on' : ''}`}
-                  role="switch"
-                  aria-checked={route.telegram}
-                  aria-label={`Send ${route.category} to Telegram`}
-                  onClick={() => toggle(route.id)}
-                >
-                  {route.telegram ? 'On' : 'Off'}
-                </button>
-              </td>
-            </tr>
-          ))}
+          {routes.map((route) => {
+            const { label, triggerRule } = categoryText(route.category)
+            return (
+              <tr key={route.category}>
+                <th scope="row" className="routing-table__category">
+                  {label}
+                </th>
+                <td className="routing-table__rule">{triggerRule}</td>
+                <td className="routing-table__telegram">
+                  <button
+                    type="button"
+                    className={`route-toggle${route.telegram_enabled ? ' is-on' : ''}`}
+                    role="switch"
+                    aria-checked={route.telegram_enabled}
+                    aria-label={`Send ${label} to Telegram`}
+                    disabled={saving !== null}
+                    onClick={() => void toggle(route)}
+                  >
+                    {saving === route.category ? '…' : route.telegram_enabled ? 'On' : 'Off'}
+                  </button>
+                </td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
+
+      <p className="settings-notice" role="status">
+        {notice}
+      </p>
 
       <p className="routing-card__note">
         Alarm detection thresholds are not editable in this dashboard; notification routing only selects where an

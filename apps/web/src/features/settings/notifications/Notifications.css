@@ -107,6 +107,38 @@
   color: var(--color-text-secondary);
 }
 
+.config-status--active {
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
+}
+
+.config-status--warning {
+  background: var(--color-critical-soft);
+  color: var(--color-critical);
+}
+
+/* Loading, empty, and error text inside a card (no Figma state yet). */
+
+.notifications-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.75rem;
+  font-size: 0.625rem;
+  color: var(--color-text-secondary);
+}
+
+.delivery-card__state {
+  margin-top: 1rem;
+  font-size: 0.5625rem;
+  color: var(--color-text-secondary);
+}
+
+.delivery-card__state--error {
+  color: var(--color-critical);
+}
+
 /* Member view: the delivery history alone, across the full panel width. */
 
 .channels--history-only .channels__grid {
@@ -171,11 +203,12 @@
   transform: translateX(1rem);
 }
 
+/* Test Telegram sits right beside Configure Telegram, both on the right. */
 .telegram-form__actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  justify-content: flex-end;
+  gap: 0.5rem;
   margin-top: auto;
   padding-top: 0.25rem;
 }
@@ -337,6 +370,16 @@
 .delivery-status--failed {
   background: var(--color-critical-soft);
   color: var(--color-critical);
+}
+
+.delivery-status--pending {
+  background: var(--color-soft-strong);
+  color: var(--color-brand-deep);
+}
+
+.route-toggle:disabled {
+  cursor: progress;
+  opacity: 0.7;
 }
 
 .delivery-card__more {
@@ -505,6 +548,11 @@
   .delivery-table td,
   .routing-table__rule,
   .delivery-card__more {
+    font-size: 0.8125rem;
+  }
+
+  .notifications-state,
+  .delivery-card__state {
     font-size: 0.8125rem;
   }
 

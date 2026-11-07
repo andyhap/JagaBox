@@ -51,6 +51,53 @@ export const saveProfileName =(name: string) => apiRequest<SessionUser>('PATCH',
 export const changePassword = (body: PasswordChangeRequest) =>
   apiRequest<void>('POST', '/profile/change-password', body)
 
+// Notifications (docs/system-design/api-contracts.md, section 7).
+
+export type DeliveryStatus = 'pending' | 'delivered' | 'failed'
+
+export type NotificationDelivery = {
+  id: string
+  category: string
+  status: DeliveryStatus
+  error_code: string | null
+  sent_at: string
+}
+
+export type TelegramSettings = {
+  configured: boolean
+  enabled: boolean
+  token_readable: boolean
+  bot_token_hint: string | null
+  bot_username: string | null
+  chat_id: string | null
+  updated_at: string | null
+  last_test: NotificationDelivery | null
+}
+
+export type NotificationRoute = { category: string; telegram_enabled: boolean }
+
+export type DeliveryHistory = {
+  summary: { since: string; sent: number; delivered: number; failed: number }
+  deliveries: NotificationDelivery[]
+  next_cursor: string | null
+}
+
+const NOTIFICATIONS_PATH = '/settings/notifications'
+
+export const fetchNotificationSettings = () =>
+  apiRequest<{ telegram: TelegramSettings; routes: NotificationRoute[] }>('GET', NOTIFICATIONS_PATH)
+// Leave bot_token out to keep the saved token.
+export const saveTelegramSettings = (body: { bot_token?: string; chat_id: string; enabled: boolean }) =>
+  apiRequest<{ telegram: TelegramSettings }>('PUT', `${NOTIFICATIONS_PATH}/destinations/telegram`, body)
+export const sendTelegramTest = () =>
+  apiRequest<{ delivery: NotificationDelivery }>('POST', `${NOTIFICATIONS_PATH}/destinations/telegram/test`)
+export const saveNotificationRoutes = (routes: NotificationRoute[]) =>
+  apiRequest<{ routes: NotificationRoute[] }>('PUT', `${NOTIFICATIONS_PATH}/routing`, { routes })
+export const fetchDeliveries = ({ limit, cursor }: { limit: number; cursor?: string }) => {
+  const query = new URLSearchParams({ limit: String(limit), ...(cursor && { cursor }) })
+  return apiRequest<DeliveryHistory>('GET', `${NOTIFICATIONS_PATH}/deliveries?${query}`)
+}
+
 export const fetchAccounts = () => apiRequest<{ accounts: Account[] }>('GET', '/accounts')
 export const createAccount = (body: { name: string; email: string }) =>
   apiRequest<{ account: Account; temporary_password: string }>('POST', '/accounts', body)

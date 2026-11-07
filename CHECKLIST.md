@@ -209,18 +209,17 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 
 ### 2.4 Belum dikerjakan
 
-- [x] **Settings / Notifications** (`/settings/notifications`, preview frontend; keputusan pemilik proyek 7 Nov 2026) — sesuai `settings-notifications-design-handoff.md`:
-  - [x] Master melihat seluruh halaman. Member (uji coba) hanya melihat Delivery history selebar panel, tanpa kartu Telegram dan routing. Endpoint riwayat tidak boleh memuat Bot Token, chat ID, isi pesan, atau error mentah dari Telegram.
-  - [x] Kartu Telegram (ikon pesawat kertas Telegram dari Simple Icons di kotak ungu muda; header sejajar dengan kartu Delivery history yang memakai kotak dan ikon history yang sama gayanya): satu bot dan satu grup (Bot token tersamar, Chat ID grup), toggle global, *Test Telegram*, *Configure Telegram*. Tidak ada Discord atau banyak tujuan.
-  - [x] Delivery history: ringkasan Sent/Delivered/Failed (tiga kotak selebar kartu), 4 baris contoh, *Refresh*, dan *View full history* yang membuka modal berisi 10 catatan contoh beberapa hari terakhir (waktu WIB, alasan singkat untuk yang gagal). Belum ada frame Figma untuk riwayat lengkap, jadi memakai gaya modal yang sudah ada.
-  - [x] Notification routing: 6 kategori event, aturan pemicu hanya teks, toggle On/Off per kategori.
-  - [x] Tidak ada sukses palsu: *Configure*, *Test*, dan *Refresh* hanya memberi tahu bahwa backend belum terhubung. Banner menjelaskan bahwa perubahan tidak disimpan dan riwayat adalah data contoh. Bot token tidak dikirim ke mana pun.
+- [x] **Settings / Notifications** (`/settings/notifications`, terhubung ke API; keputusan pemilik proyek 7 Nov 2026) — sesuai `settings-notifications-design-handoff.md`:
+  - [x] Master melihat seluruh halaman. Member hanya melihat Delivery history selebar panel, tanpa kartu Telegram dan routing. Endpoint riwayat tidak memuat Bot Token, chat ID, isi pesan, atau error mentah dari Telegram.
+  - [x] Kartu Telegram (ikon pesawat kertas Telegram dari Simple Icons di kotak ungu muda; header sejajar dengan kartu Delivery history): satu bot dan satu grup. Bot token tidak pernah ditampilkan; kolom kosong berarti token tersimpan dipakai lagi, dengan petunjuk `••••AbCd`. Chat ID dan toggle global diisi dari API. Pill status: Not configured, Active, Paused, atau Token needed. *Configure Telegram* menyimpan (error per kolom dari API), *Test Telegram* mengirim pesan uji dan menampilkan hasilnya. Tidak ada Discord atau banyak tujuan.
+  - [x] Delivery history dari API: ringkasan Sent/Delivered/Failed 24 jam, 4 baris terbaru (waktu WIB), status Sending/Delivered/Failed, *Refresh*, muat ulang otomatis tiap 10 detik selama ada pesan Sending, dan *View full history* membuka modal 20 baris per halaman dengan *Load more* serta alasan singkat untuk yang gagal.
+  - [x] Notification routing dari API: 6 kategori, aturan pemicu hanya teks, toggle On/Off langsung tersimpan per kategori.
+  - [x] State loading, kosong ("No notifications sent yet."), dan error (dengan *Try again* atau *Refresh*) berupa teks di kartu, karena belum ada frame Figma.
   - [x] Layout bertumpuk di < 1024px; tabel routing menjadi kartu di < 640px.
-  - File: `apps/web/src/features/settings/NotificationSettingsPage.tsx`, folder `notifications/` (kartu, `demoData.ts`, `Notifications.css`), `components/SettingsTabs.tsx`, ikon `RefreshIcon`/`ArrowUpRightIcon`/`CrossIcon`, route di `App.tsx`. Sidebar tetap menandai Settings di sub-halaman.
+  - File: `apps/web/src/features/settings/NotificationSettingsPage.tsx`, folder `notifications/` (kartu, modal, `notificationLabels.ts` + tes, `Notifications.css`), endpoint di `apps/web/src/lib/api/endpoints.ts`, `components/SettingsTabs.tsx`, route di `App.tsx`.
 - [x] Backend notifikasi (keputusan pemilik proyek 7 Nov 2026, handoff bagian 13): tabel `notification_destinations`, `notification_routes`, `notification_deliveries` (migrasi `20261107000000_add_notifications`), lima endpoint di `api-contracts.md` bagian 7, Bot Token terenkripsi AES-256-GCM dengan `NOTIFICATION_SECRET_KEY`, cek token lewat `getMe`, pesan uji, antrean dengan retry (5 dtk, 30 dtk, 2 mnt), jarak antarpesan 3 dtk, retensi riwayat 90 hari, audit log, dan tes.
 - [ ] Terapkan migrasi `20261107000000_add_notifications` di dev (dan test) lalu isi `NOTIFICATION_SECRET_KEY` di `apps/api/.env`. Tanpa kunci itu API menolak start.
 - [ ] Jalankan tes database notifikasi (`apps/api/src/routes/notifications.test.ts`) dengan `TEST_DATABASE_URL`; belum pernah dijalankan.
-- [ ] Hubungkan tab Notifications web ke API (ganti data contoh, state loading/kosong/error, Load more di modal riwayat).
 - [ ] Panggil `enqueueEvent` dari ingestion event perangkat setelah tabel aturan alarm dan transport ESP32 disepakati.
 - [ ] **Settings / Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
 - [x] Halaman 404: path tak dikenal menampilkan "Page not found" di dalam app shell; pengunjung yang belum login tetap diarahkan ke `/login`. Belum ada frame Figma, jadi memakai gaya header, panel, dan tombol yang sudah ada (5 Nov 2026).
