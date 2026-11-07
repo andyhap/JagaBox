@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
+import type { ComponentType } from 'react'
 import { followLink } from '../../lib/router'
-import { NavIcon } from '../ui/icons'
+import { AlertTriangleIcon, CameraOutlineIcon, GridIcon, NavIcon, PulseIcon, SlidersIcon } from '../ui/icons'
 import { BrandLogo } from '../ui/BrandLogo'
 import './Sidebar.css'
 
 type NavItem = {
   label: string
+  Icon: ComponentType<{ className?: string }>
   // Only implemented pages get a path; the rest stay visible but unavailable.
   path?: string
 }
@@ -14,15 +16,15 @@ const navGroups: { title: string; items: NavItem[] }[] = [
   {
     title: 'Workspace',
     items: [
-      { label: 'Dashboard', path: '/' },
-      { label: 'Monitoring', path: '/monitoring' },
-      { label: 'Alerts & Events', path: '/alerts-events' },
-      { label: 'Camera & Evidence', path: '/camera-evidence' },
+      { label: 'Dashboard', Icon: GridIcon, path: '/' },
+      { label: 'Monitoring', Icon: PulseIcon, path: '/monitoring' },
+      { label: 'Alerts & Events', Icon: AlertTriangleIcon, path: '/alerts-events' },
+      { label: 'Camera & Evidence', Icon: CameraOutlineIcon, path: '/camera-evidence' },
     ],
   },
   {
     title: 'System',
-    items: [{ label: 'Settings', path: '/settings' }],
+    items: [{ label: 'Settings', Icon: SlidersIcon, path: '/settings' }],
   },
 ]
 
@@ -91,11 +93,12 @@ export function Sidebar({ activePath }: SidebarProps) {
             <p className="sidebar__group-title">{group.title}</p>
             <ul className="sidebar__list">
               {group.items.map((item) => {
+                const { Icon } = item
                 if (!item.path) {
                   return (
                     <li key={item.label}>
                       <span className="sidebar__item is-disabled" aria-disabled="true">
-                        <NavIcon className="sidebar__icon" />
+                        <Icon className="sidebar__icon" />
                         {item.label}
                         <span className="visually-hidden"> (not available in this preview)</span>
                       </span>
@@ -114,8 +117,10 @@ export function Sidebar({ activePath }: SidebarProps) {
                       aria-current={isActive ? 'page' : undefined}
                       onClick={(event) => followLink(event, path)}
                     >
-                      <NavIcon className="sidebar__icon" />
-                      {item.label}
+                      <Icon className="sidebar__icon" />
+                      <span className="sidebar__label">{item.label}</span>
+                      {/* The active marker: a dot that fills and a diamond that draws around it. */}
+                      <NavIcon className="sidebar__marker" />
                     </a>
                   </li>
                 )

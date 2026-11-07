@@ -116,21 +116,44 @@ a.sidebar__item:not(.is-active):hover {
   cursor: default;
 }
 
-/*
- * Nav icon: inactive items show a small ring. The active item's ring fills
- * with brand purple and a diamond outline draws itself around it.
- */
+/* Menu icon on the left; it turns brand purple on the active item. */
 .sidebar__icon {
   flex: none;
   width: 1rem;
   height: 1rem;
-  overflow: visible;
   color: var(--color-text-secondary);
   transition: color 0.35s ease;
 }
 
 .sidebar__item.is-active .sidebar__icon {
   color: var(--color-brand);
+}
+
+.sidebar__label {
+  flex: 1;
+  min-width: 0;
+}
+
+/*
+ * Active marker at the right end, shown on the active item only: its ring fills
+ * with brand purple and a diamond outline draws itself around it.
+ */
+.sidebar__marker {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  overflow: visible;
+  color: var(--color-brand);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.3s ease,
+    transform 0.5s var(--ease-out);
+}
+
+.sidebar__item.is-active .sidebar__marker {
+  opacity: 1;
+  transform: none;
 }
 
 .nav-icon__dot {
