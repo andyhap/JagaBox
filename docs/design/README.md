@@ -1,6 +1,6 @@
 # SmartSafe Dashboard — Screen Handoff
 
-Folder ini berisi dokumentasi Markdown dan screenshot acuan untuk **frame web SmartSafe**. Handoff tersedia untuk enam frame utama, Settings / Profile (Account), dan Settings / Notifications. Settings / Device Connection masih direvisi dan sengaja belum dibuatkan handoff. Kehadiran handoff mendokumentasikan desain dan batas implementasi; tidak otomatis berarti integrasi backend sudah tersedia.
+Folder ini berisi dokumentasi Markdown dan screenshot acuan untuk frame web SmartSafe serta landing page publik JagaBox. Handoff tersedia untuk enam frame utama, Settings / Profile (Account), Settings / Notifications, dan satu landing page dengan tiga breakpoint. Settings / Device Connection masih direvisi dan sengaja belum dibuatkan handoff. Kehadiran handoff mendokumentasikan desain dan batas implementasi; tidak otomatis berarti integrasi backend sudah tersedia.
 
 ## Struktur
 
@@ -24,7 +24,8 @@ docs/design/
     ├── login-design-handoff.md
     ├── forgot-password-design-handoff.md
     ├── settings-account-design-handoff.md
-    └── settings-notifications-design-handoff.md
+    ├── settings-notifications-design-handoff.md
+    └── landing-page-design-handoff.md
 ```
 
 ## Frame yang didokumentasikan
@@ -38,6 +39,7 @@ docs/design/
 | `login-design-handoff.md` | Login / Desktop — 1440 | `109:535` |
 | `forgot-password-design-handoff.md` | Forgot Password / Desktop — 1440 | `109:610` |
 | `settings-notifications-design-handoff.md` | Settings / Notifications / Desktop - 1440 | `65:1464` |
+| `landing-page-design-handoff.md` | JagaBox Landing / Desktop 1440, Tablet 768, Mobile 390 | `214:3`, `214:620`, `214:1233` |
 
 Sumber Figma: [SmartSafe Dashboard — Desktop](https://www.figma.com/design/dY7HjncxRnpJky5C4LCD3X/SmartSafe-Dashboard--Desktop).
 
@@ -64,3 +66,11 @@ Screenshot frame yang memiliki referensi ada di `reference/` dan berukuran 1440 
 - Nilai sensor, event, timestamp, dan status yang tampak di desain adalah contoh/mockup kecuali dinyatakan sebagai data nyata oleh backend.
 - Tidak ada dokumen Foundations, Component Library, UI States, Design Review Notes terpisah, atau prompt khusus Claude dalam paket ini.
 - Jika Figma berisi teks lama yang menyebut Laravel, sesuaikan saat implementasi dengan stack yang dipilih, Bun + Elysia.
+
+## Landing Page handoff
+
+- `handoffs/landing-page-design-handoff.md` mendokumentasikan landing page publik JagaBox pada page Figma `05 Landing Page`: Desktop 1440 (`214:3`), Tablet 768 (`214:620`), dan Mobile 390 (`214:1233`).
+- Landing page mengikuti revisi terakhir: light-only, satu aksi eksternal ke GitHub, tanpa Sign in, CTA `See the features`, atau tombol `Live demo`.
+- Tiga breakpoint berada dalam satu dokumen handoff; tidak dibuat folder atau struktur dokumentasi baru.
+- Screenshot landing page belum dimasukkan ke `reference/`; handoff mencantumkan nama file yang dapat digunakan saat frame diekspor manual.
+

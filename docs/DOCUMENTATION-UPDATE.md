@@ -87,3 +87,13 @@ The manifest above records documentation decisions. Implementation status lives 
 - Bot Token storage/rotation, final API payloads, delivery status semantics, history retention, retry policy, and full-history navigation remain unresolved.
 - The existing screenshot `docs/design/reference/settings-notification-reference.png` already matches the updated Figma frame and was retained.
 - No other handoff, settings tab, repository structure, or unrelated documentation section was changed.
+
+## Landing Page handoff added on 7 Nov 2026
+
+- Added `docs/design/handoffs/landing-page-design-handoff.md` for the public JagaBox landing page on Figma page `05 Landing Page`.
+- One handoff covers all three responsive frames: Desktop 1440 (`214:3`), Tablet 768 (`214:620`), and Mobile 390 (`214:1233`).
+- The handoff follows the latest owner revision: light-only landing page, GitHub as the only external CTA, and no Sign in, `See the features`, or `Live demo` button.
+- The handoff records the current light visual treatment and soft purple shadow values aligned with the SmartSafe Dashboard.
+- No screenshot assets were added; manual export filenames are documented in the handoff.
+- No existing handoff, Settings Notifications documentation, system-design document, or unrelated repository structure was changed.
+
