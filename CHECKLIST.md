@@ -69,7 +69,7 @@ Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
 **Komponen bersama** (`apps/web/src/components`, `apps/web/src/lib`)
 
 - [x] Sidebar: highlight yang meluncur antar menu + ikon titik → lingkaran ungu dengan belah ketupat.
-- [x] Sidebar: setiap menu punya ikon sendiri di kiri (Dashboard grid, Monitoring garis denyut, Alerts & Events segitiga peringatan, Camera & Evidence kamera, Settings slider). Penanda titik + belah ketupat pindah ke ujung kanan dan hanya tampil di menu aktif, dengan animasi yang sama (`apps/web/src/components/ui/icons.tsx`, `Sidebar.tsx`, `Sidebar.css`; permintaan pemilik proyek, 7 Nov 2026).
+- [x] Sidebar: setiap menu punya ikon sendiri di kiri (Dashboard grid, Monitoring garis denyut, Alerts & Events segitiga peringatan, Camera & Evidence kamera, Settings slider). Penanda titik + belah ketupat pindah ke ujung kanan dan hanya tampil di menu aktif, dengan animasi yang sama. Di layar < 1024px (sidebar jadi deretan chip), chip yang tidak aktif tidak menyisakan ruang untuk penanda, sehingga tetap ringkas; penanda di chip aktif tetap muncul dengan animasi lewat `@starting-style` (`apps/web/src/components/ui/icons.tsx`, `Sidebar.tsx`, `Sidebar.css`; permintaan pemilik proyek, 7 Nov 2026).
 - [x] `PageHeader`, `PreviewBanner`, `MetricCard`/`MetricGrid`, tombol `.button`, `Modal` (berbasis `<dialog>` native).
 - [x] `FilterControls` (search, select, Clear filters) dan `Pagination`.
 - [x] Helper: rentang tanggal relatif, pagination, format waktu WIB, metrik demo bersama.

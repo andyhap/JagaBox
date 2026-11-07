@@ -263,6 +263,33 @@ a.sidebar__item:not(.is-active):hover {
     gap: 0.375rem;
   }
 
+  /*
+   * As chips, only the active item keeps room for the marker, so inactive chips stay
+   * compact. The marker then appears from display: none, so @starting-style gives it the
+   * same entry as on desktop: the dot fills and the diamond draws itself.
+   */
+  .sidebar__item:not(.is-active) .sidebar__marker {
+    display: none;
+  }
+
+  @starting-style {
+    .sidebar__item.is-active .sidebar__marker {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+
+    .sidebar__item.is-active .nav-icon__dot {
+      fill: transparent;
+      transform: none;
+    }
+
+    .sidebar__item.is-active .nav-icon__diamond {
+      stroke-dashoffset: 1;
+      opacity: 0;
+      transform: rotate(-90deg) scale(0.5);
+    }
+  }
+
   .sidebar__workspace {
     margin: 1.25rem 0 0;
   }
