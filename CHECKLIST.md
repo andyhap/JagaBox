@@ -403,7 +403,8 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 ### Catatan
 
 - [ ] ⚠️ `main` lokal belum punya upstream. Atur sekali dengan `git push -u origin main`.
-- [ ] ⚠️ Sebelum repo publik: email pribadi terlihat di metadata commit, dan akses file Figma harus dibatasi ke orang yang diundang.
+- [x] Email di metadata commit: diterima apa adanya oleh pemilik proyek (7 Nov 2026), tidak perlu ditindaklanjuti.
+- [ ] ⚠️ Sebelum repo publik: akses file Figma harus dibatasi ke orang yang diundang.
 - [ ] ⚠️ Teks Figma yang masih menyebut Laravel harus diganti netral ("backend") saat halaman berikutnya diimplementasikan. Kode saat ini sudah bersih dari kata Laravel.
 
 ---
