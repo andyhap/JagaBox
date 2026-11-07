@@ -77,3 +77,6 @@ jobs:
       - name: Mobile typecheck
         working-directory: apps/mobile
         run: bunx tsc --noEmit
+
+      - name: Mobile lint
+        run: bun run lint:mobile

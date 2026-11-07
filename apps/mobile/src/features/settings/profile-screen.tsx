@@ -13,6 +13,14 @@ type Load =
   | { status: "error"; message: string }
   | { status: "ready"; profile: Account };
 
+async function fetchProfile(): Promise<Load> {
+  try {
+    return { status: "ready", profile: await accountService.getProfile() };
+  } catch (failure) {
+    return { status: "error", message: errorMessage(failure) };
+  }
+}
+
 export function ProfileScreen() {
   const t = useT();
   const user = useCurrentUser();
@@ -20,16 +28,19 @@ export function ProfileScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   async function loadProfile() {
-    try {
-      setLoad({ status: "ready", profile: await accountService.getProfile() });
-    } catch (failure) {
-      setLoad({ status: "error", message: errorMessage(failure) });
-    }
+    setLoad(await fetchProfile());
   }
 
-  // Runs once, when the page opens.
+  // Runs once, when the page opens. The state is set only when the answer arrives,
+  // and never after the page has closed.
   useEffect(() => {
-    void loadProfile();
+    let isCurrent = true;
+    void fetchProfile().then((next) => {
+      if (isCurrent) setLoad(next);
+    });
+    return () => {
+      isCurrent = false;
+    };
   }, []);
 
   async function refresh() {

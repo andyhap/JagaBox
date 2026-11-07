@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Animated,
@@ -61,19 +61,27 @@ export function TabBar({
   const reduceMotion = useReduceMotion();
   const [rowWidth, setRowWidth] = useState(0);
   const [indicatorX] = useState(() => new Animated.Value(0));
-  const [placed, setPlaced] = useState(false);
+  // The indicator's first position is set in onLayout, before it is ever shown.
+  const placedRef = useRef(false);
 
   const tabWidth = rowWidth / state.routes.length;
+
+  function handleRowLayout(width: number) {
+    if (!placedRef.current) {
+      indicatorX.setValue(state.index * (width / state.routes.length));
+      placedRef.current = true;
+    }
+    setRowWidth(width);
+  }
 
   useEffect(() => {
     if (!tabWidth) {
       return;
     }
     const toValue = state.index * tabWidth;
-    // The first position, and any move for reduced motion, is set without animating.
-    if (!placed || reduceMotion) {
+    // With reduced motion, the indicator jumps instead of sliding.
+    if (reduceMotion) {
       indicatorX.setValue(toValue);
-      setPlaced(true);
       return;
     }
     Animated.spring(indicatorX, {
@@ -83,7 +91,7 @@ export function TabBar({
       mass: 1,
       useNativeDriver: true,
     }).start();
-  }, [state.index, tabWidth, reduceMotion, placed, indicatorX]);
+  }, [state.index, tabWidth, reduceMotion, indicatorX]);
 
   return (
     <View
@@ -106,9 +114,9 @@ export function TabBar({
       >
         <View
           style={styles.row}
-          onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}
+          onLayout={(event) => handleRowLayout(event.nativeEvent.layout.width)}
         >
-          {placed && (
+          {tabWidth > 0 && (
             <Animated.View
               aria-hidden
               style={[

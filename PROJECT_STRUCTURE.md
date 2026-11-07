@@ -11,7 +11,7 @@ JagaBox/
 ├── CHECKLIST.md                       # Progress: done, fixes, to verify, pending team decisions
 ├── package.json                       # Workspace declaration, shared scripts, ESLint tooling
 ├── bun.lock                           # The only lockfile, shared by every workspace
-├── eslint.config.js                   # ESLint config for web and API
+├── eslint.config.js                   # ESLint config for web, API, and landing (mobile has its own)
 ├── .github/workflows/ci.yml           # Lint, tests, builds, and migrations on GitHub Actions
 │
 ├── apps/
@@ -57,6 +57,7 @@ JagaBox/
 │   │   ├── AGENTS.md                  # Expo-specific rules for coding agents
 │   │   ├── LICENSE                    # MIT notice of the Expo template, keep this file
 │   │   ├── app.json                   # Expo configuration
+│   │   ├── eslint.config.js           # ESLint via eslint-config-expo, run with `bun run lint:mobile`
 │   │   └── src/
 │   │       ├── app/                   # Expo Router screens
 │   │       ├── components/            # Shared UI

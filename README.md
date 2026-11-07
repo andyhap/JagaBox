@@ -118,6 +118,7 @@ bun run start           # start the Expo dev server
 bunx expo install <pkg> # add a package at a version that matches the Expo SDK
 bunx expo install --check  # check package versions against the SDK
 bunx tsc --noEmit       # type-check the app
+bun run lint            # ESLint with eslint-config-expo (bun run lint:mobile from the root)
 ```
 
 ### Landing page

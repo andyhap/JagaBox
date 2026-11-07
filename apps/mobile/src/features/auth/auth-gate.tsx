@@ -4,8 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/button";
 import type { Gate } from "@/lib/auth-gate";
 import { useColors } from "@/lib/colors";
-import { useT } from "@/lib/i18n";
-import { translate } from "@/lib/i18n";
+import { translate, useT } from "@/lib/i18n";
 import { loadSession } from "@/lib/session";
 
 import { ForgotPasswordScreen } from "./forgot-password-screen";

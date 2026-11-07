@@ -391,12 +391,13 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [x] Mobile: sidik jari/wajah hanya membuka sesi yang masih login; setelah logout wajib kata sandi. Kata sandi tidak lagi disimpan di HP, dan PIN HP tidak diterima (keputusan pemilik proyek, 5 Nov 2026). Perlu dites di HP asli.
 - [x] Mobile: Member dengan kata sandi sementara langsung menggantinya di aplikasi (layar penuh dengan kata sandi sementara, kata sandi baru, konfirmasi, dan Keluar), tidak perlu lewat web lagi. Form sama dengan Settings > Ubah kata sandi. Setelah berhasil, aplikasi terbuka dan tawaran kunci biometrik muncul (6 Nov 2026). Perlu dites di HP asli.
 - [ ] 🔍 Expo dev server di HP, bundle iOS, dan build EAS di struktur workspace.
+- [x] Lint mobile jalan lagi (7 Nov 2026): `apps/mobile/eslint.config.js` memakai `eslint-config-expo/flat` (dipasang dengan `expo install`, SDK 58). Versi React ditulis eksplisit karena deteksi otomatis `eslint-plugin-react` memakai API yang dihapus ESLint 10, dan aturan `import/namespace`/`named`/`default` dimatikan untuk TypeScript (sudah dicek `tsc`). Tujuh temuan lama diperbaiki: import ganda, import tak terpakai, dan setState di effect pada tab bar, Profile, dan Accounts. Script root `lint:mobile`, dan CI menjalankannya. Perilaku layar tidak berubah; perlu dicek di HP asli.
 - [x] `.gitignore` mengabaikan `.env` dan `.env.*` (kecuali `.env.example`), database lokal (`*.db`, `*.sqlite`, `*.sqlite3`), `.vercel`, dan `coverage`.
 - [x] `README.md` berisi ringkasan proyek, daftar halaman, dan perintah menjalankan.
 - [x] `PROJECT_STRUCTURE.md` mengikuti struktur terbaru.
 - [x] Dokumen arahan disinkronkan dengan kondisi kode dan keputusan Account terbaru per 1 Nov 2026; status implementasi tetap dibedakan dari keputusan desain.
 - [x] Handoff desain: path `frontend/` → root, `npm` → Bun (diperbaiki oleh pemilik proyek).
-- [x] Script root: `dev`, `build`, `lint`, `test`, `preview`; file `*.test.ts` dikecualikan dari build.
+- [x] Script root: `dev`, `build`, `lint`, `test`, `preview`, plus `dev:landing`, `build:landing`, `test:landing`, dan `lint:mobile`; file `*.test.ts` dikecualikan dari build.
 - [x] Pemindaian sebelum repo publik: tidak ada secret atau file `.env` di file maupun riwayat commit.
 
 ### Catatan
@@ -423,6 +424,12 @@ bun run db:migrate:deploy  # terapkan migration
 bun run typecheck          # type-check API
 bun run test               # unit test API; test auth butuh TEST_DATABASE_URL (lihat README)
 bun run dev                # API di http://localhost:3000
+
+# Landing dan mobile (dari root repo)
+bun run test:landing       # tes copy EN/ID dan link repository
+bun run build:landing      # type-check + build landing
+bun run lint:mobile        # ESLint mobile (eslint-config-expo)
+cd apps/mobile && bunx tsc --noEmit   # type-check mobile
 ```
 
 Saat memperbarui file ini: pindahkan item dari 🔍/⏸️ ke `[x]` hanya setelah benar-benar dicek atau disetujui, lalu perbarui tanggal di atas.

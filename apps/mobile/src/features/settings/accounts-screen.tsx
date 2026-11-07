@@ -20,6 +20,14 @@ type Load =
   | { status: "error"; message: string }
   | { status: "ready"; accounts: Account[] };
 
+async function fetchAccounts(): Promise<Load> {
+  try {
+    return { status: "ready", accounts: await accountService.listAccounts() };
+  } catch (failure) {
+    return { status: "error", message: errorMessage(failure) };
+  }
+}
+
 export function AccountsScreen() {
   const colors = useColors();
   const t = useT();
@@ -33,20 +41,21 @@ export function AccountsScreen() {
   const [sheetKey, setSheetKey] = useState(0);
 
   async function loadAccounts() {
-    try {
-      setLoad({
-        status: "ready",
-        accounts: await accountService.listAccounts(),
-      });
-    } catch (failure) {
-      setLoad({ status: "error", message: errorMessage(failure) });
-    }
+    setLoad(await fetchAccounts());
   }
 
   // Runs once, when the page opens. Only the Master may list accounts; the API
-  // refuses everyone else, so a Member is not asked at all.
+  // refuses everyone else, so a Member is not asked at all. The state is set
+  // only when the answer arrives, and never after the page has closed.
   useEffect(() => {
-    if (isMaster) void loadAccounts();
+    if (!isMaster) return;
+    let isCurrent = true;
+    void fetchAccounts().then((next) => {
+      if (isCurrent) setLoad(next);
+    });
+    return () => {
+      isCurrent = false;
+    };
   }, [isMaster]);
 
   async function refresh() {
