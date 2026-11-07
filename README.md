@@ -31,6 +31,7 @@ SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button acce
 | Frontend | React + TypeScript + Vite SPA | `apps/web/` (Bun workspace) |
 | Backend/API | Bun + Elysia | `apps/api/` (Bun workspace) |
 | Mobile | Expo (React Native) with Expo Router | `apps/mobile/` (Bun workspace) |
+| Landing page | Static React + TypeScript + Vite site on Vercel | `apps/landing/` (Bun workspace) |
 | Firmware | ESP32 / ESP32-CAM | planned, not created yet |
 
 Database: PostgreSQL with Prisma (`users`, `sessions`, `password_recovery_challenges`, and `account_audit_logs` tables). Web authentication: HttpOnly Cookie; Expo (React Native) mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Device transport is not decided yet. See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
@@ -119,6 +120,18 @@ bunx expo install --check  # check package versions against the SDK
 bunx tsc --noEmit       # type-check the app
 ```
 
+### Landing page
+
+The public landing page lives in `apps/landing/`. It is a separate static site with no API, login, cookie, or form, deployed to Vercel so it stays online when the VPS is down. From the root:
+
+```sh
+bun run dev:landing     # start its Vite dev server
+bun run build:landing   # type-check and build to apps/landing/dist/
+bun run test:landing    # check the EN/ID copy and the repository links
+```
+
+The GitHub buttons stay disabled until `REPOSITORY_URL` in `apps/landing/src/config.ts` holds the public repository URL. Screenshots go in `apps/landing/public/screens/` and are listed in `apps/landing/src/screens.ts`. On Vercel, set the project's Root Directory to `apps/landing`; `apps/landing/vercel.json` sets the install and build commands, the `dist` output, a few security headers, and skips builds when nothing in `apps/landing` changed.
+
 ## Deployment
 
 The VPS runs only the web and the API. It never needs the Expo packages, so install with a filter:
@@ -135,6 +148,8 @@ bun run start                  # connects with DATABASE_URL; keep it running wit
 The reverse proxy serves `apps/web/dist/` with a fallback to `index.html` and forwards `/api` to the API process. The VPS is not configured yet. Staging is planned as rootless Podman behind Traefik; its container files will be added once the VPS layout is settled.
 
 CI runs lint, tests, builds, and migrations against a throwaway PostgreSQL on every push to `main` or `staging` and on pull requests.
+
+The landing page is not deployed to the VPS either; Vercel builds it from `apps/landing/`.
 
 The mobile app is not deployed to the VPS. It is built with EAS as an Android or iOS app, then installed on the phone, and it calls the API at `https://<domain>/api/v1`.
 

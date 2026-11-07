@@ -9,11 +9,14 @@
     "dev": "bun run --cwd apps/web dev",
     "dev:api": "bun run --cwd apps/api dev",
     "dev:mobile": "bun run --cwd apps/mobile start",
+    "dev:landing": "bun run --cwd apps/landing dev",
     "build": "bun run --cwd apps/web build",
+    "build:landing": "bun run --cwd apps/landing build",
     "preview": "bun run --cwd apps/web preview",
     "lint": "eslint .",
     "test": "bun run --cwd apps/web test",
-    "test:api": "bun run --cwd apps/api test"
+    "test:api": "bun run --cwd apps/api test",
+    "test:landing": "bun run --cwd apps/landing test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

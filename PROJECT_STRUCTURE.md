@@ -63,8 +63,19 @@ JagaBox/
 │   │       ├── features/              # auth, dashboard, settings
 │   │       └── lib/                   # API client, session, secure storage, biometrics, i18n
 │   │
-│   └── landing/                       # Planned, not created yet: public landing page, a static
-│                                      # React + Vite app on Vercel with no API or login
+│   └── landing/                       # Public landing page: static React + TypeScript + Vite site on Vercel, no API or login
+│       ├── package.json               # Landing dependencies and scripts
+│       ├── vercel.json                # Vercel install/build commands, dist output, security headers, skip unchanged builds
+│       ├── index.html                 # Light-only HTML entry, Inter from Google Fonts
+│       ├── public/                    # logo.svg and favicon.svg (copies); screenshots go in screens/ once taken
+│       └── src/
+│           ├── content.ts             # Every EN/ID string on the page
+│           ├── config.ts              # REPOSITORY_URL; empty keeps GitHub links disabled
+│           ├── screens.ts             # Screenshot per previewed screen (none yet: placeholders show)
+│           ├── language.ts            # Language choice, remembered in the visitor's browser
+│           ├── components/            # Preview frame, GitHub link, status pill, section header, icons
+│           ├── sections/              # Navbar, Hero, About, HowItWorks, Features, Demo, TechStack, Faq, Footer
+│           └── styles.css             # Dashboard light tokens and the three breakpoints
 │
 ├── firmware/                          # Planned: not created yet
 │   ├── esp32-controller/              # Planned: main ESP32 firmware
@@ -92,7 +103,7 @@ JagaBox/
 
 The root `package.json` declares `apps/*` as Bun workspaces, holds the shared ESLint tooling, and offers shortcut scripts. It is not an application. Each app owns its dependencies and scripts in its own `package.json`.
 
-One root `bun.lock` covers every workspace, so do not add a lockfile inside an app. Run `bun install` from the root. The VPS installs only the web and the API, see `README.md`. The planned landing app is deployed separately to Vercel, with `apps/landing` as its root directory.
+One root `bun.lock` covers every workspace, so do not add a lockfile inside an app. Run `bun install` from the root. The VPS installs only the web and the API, see `README.md`. The landing app is deployed separately to Vercel, with `apps/landing` as its root directory.
 
 ## Agent instructions
 
@@ -100,6 +111,6 @@ One root `bun.lock` covers every workspace, so do not add a lockfile inside an a
 
 ## Current versus planned
 
-**Current:** Bun workspaces for web, API, and mobile, system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence as static previews with labeled demo data, Login, Forgot Password, Settings / Profile, and Settings / Notifications connected to the API, session-based route protection, and light/dark themes.
+**Current:** Bun workspaces for web, API, mobile, and the landing page, system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence as static previews with labeled demo data, Login, Forgot Password, Settings / Profile, and Settings / Notifications connected to the API, session-based route protection, light/dark themes, and the static landing page in `apps/landing` with screenshot placeholders and disabled GitHub links.
 
-**Planned, not yet implemented:** the public landing page in `apps/landing` (Vercel), Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile login and data screens, production SPA route fallback, notifications triggered by device events, evidence storage, firmware code, automated deployment, and verified VPS deployment. The Settings / Device Connection design remains under revision. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** real screenshots and the public GitHub link on the landing page, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile login and data screens, production SPA route fallback, notifications triggered by device events, evidence storage, firmware code, automated deployment, and verified VPS deployment. The Settings / Device Connection design remains under revision. Empty planned folders need not be created until work begins.

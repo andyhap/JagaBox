@@ -223,15 +223,19 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 - [ ] Jalankan tes database notifikasi (`apps/api/src/routes/notifications.test.ts`) dengan `TEST_DATABASE_URL`; belum pernah dijalankan.
 - [ ] Panggil `enqueueEvent` dari ingestion event perangkat setelah tabel aturan alarm dan transport ESP32 disepakati.
 - [ ] **Settings / Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
-- [ ] **Landing page** (`apps/landing`, aplikasi statis terpisah di Vercel; keputusan pemilik proyek 7 Nov 2026) — sesuai `landing-page-design-handoff.md`:
-  - [ ] Buat app `apps/landing` (React + TypeScript + Vite), light-only, tanpa API, login, cookie, atau form.
-  - [ ] Sembilan section, layout desktop/tablet/mobile, navbar menempel dengan hamburger di tablet dan mobile, pemilih bahasa EN/ID untuk seluruh copy, FAQ accordion yang bisa dipakai dengan keyboard.
-  - [ ] Logo asli JagaBox, shadow sama dengan token Dashboard.
-  - [ ] Tombol GitHub dan link MIT License tidak aktif ("Repository coming soon") sampai URL repository diisi.
-  - [ ] Placeholder "Screenshot coming soon" di semua area preview.
-- [ ] Ambil screenshot asli untuk landing (Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Notifications, Login) sesuai aturan di handoff bagian 15.
-- [ ] Hubungkan `apps/landing` ke Vercel (Root Directory `apps/landing`, output `dist`) — dikerjakan pemilik proyek.
-- [ ] Isi URL repository GitHub di landing setelah repository publik.
+- [x] **Landing page** (`apps/landing`, aplikasi statis terpisah di Vercel; keputusan pemilik proyek, dibuat 7 Nov 2026) — sesuai `landing-page-design-handoff.md`:
+  - [x] App `apps/landing` (React + TypeScript + Vite), light-only, tanpa API, login, cookie, atau form. Satu-satunya yang disimpan adalah pilihan bahasa di browser pengunjung.
+  - [x] Sembilan section, layout desktop/tablet/mobile, navbar menempel dengan hamburger di bawah 1024px (tablet dan mobile), pemilih bahasa EN/ID untuk seluruh copy, judul tab, dan atribut `lang`, FAQ accordion yang bisa dipakai dengan keyboard, dan tautan "Skip to content".
+  - [x] Logo asli JagaBox, shadow sama dengan token Dashboard.
+  - [x] Tombol GitHub dan link MIT License tidak aktif ("Repository coming soon") sampai `REPOSITORY_URL` di `apps/landing/src/config.ts` diisi; hanya URL `https://github.com/...` yang diterima.
+  - [x] Placeholder "Screenshot coming soon" di semua area preview; chip "Sample data" otomatis muncul saat screenshot berisi data contoh dipasang (`apps/landing/src/screens.ts`).
+  - [x] `vercel.json`: install hanya workspace landing, build `dist`, header keamanan dasar, dan build dilewati kalau `apps/landing` tidak berubah. Script root `dev:landing`, `build:landing`, `test:landing`; CI menjalankan tes dan build landing.
+  - [x] Tes copy (EN dan ID sama lengkap, tidak ada CTA Sign in atau Live demo) dan tes link repository.
+  - Teks kecil di frame (7–9px) dinaikkan minimal 11–12px supaya terbaca; monogram Solenoid memakai `SOL` karena `LOCK` terpotong di frame.
+- [ ] 🔍 Cek landing di browser sungguhan pada 1440, 768, dan 390 (sudah dicek dengan screenshot headless Edge pada 7 Nov 2026, termasuk tanpa scroll horizontal di 390).
+- [ ] Ambil screenshot asli untuk landing (Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Notifications, Login) sesuai aturan di handoff bagian 15, simpan di `apps/landing/public/screens/`, lalu daftarkan di `apps/landing/src/screens.ts`.
+- [ ] Hubungkan `apps/landing` ke Vercel (Root Directory `apps/landing`) — dikerjakan pemilik proyek.
+- [ ] Isi `REPOSITORY_URL` di `apps/landing/src/config.ts` setelah repository publik.
 - [x] Halaman 404: path tak dikenal menampilkan "Page not found" di dalam app shell; pengunjung yang belum login tetap diarahkan ke `/login`. Belum ada frame Figma, jadi memakai gaya header, panel, dan tombol yang sudah ada (5 Nov 2026).
 - [ ] Mengganti data demo dengan data API di Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence.
 

@@ -50,6 +50,12 @@ jobs:
       - name: Web build
         run: bun run build
 
+      - name: Landing tests
+        run: bun run test:landing
+
+      - name: Landing build
+        run: bun run build:landing
+
       - name: Prepare the database
         working-directory: apps/api
         run: |

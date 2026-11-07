@@ -131,7 +131,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 
 ### Public landing page
 
-- Planned as a separate static app in `apps/landing/` (React + TypeScript + Vite), in the same repository and Bun workspace. Decided by the project owner on 7 Nov 2026.
+- A separate static app in `apps/landing/` (React + TypeScript + Vite), in the same repository and Bun workspace. Decided by the project owner and built on 7 Nov 2026. Previews show "Screenshot coming soon" until real screenshots are added.
 - Deployed to Vercel, not the VPS, so the page stays online for presentations and the portfolio when the VPS is down.
 - Branding only: it calls no API, sets no cookie, has no form or login, and never links to the dashboard. It depends on neither `apps/web` nor `apps/api`; the logo and screenshots are copied into it.
 - Light theme only, English and Indonesian copy, and static screenshots as previews. GitHub links stay disabled until the repository is public. Details: `docs/design/handoffs/landing-page-design-handoff.md`.
@@ -248,7 +248,7 @@ The primary consolidated design page is `04 Dashboard Desktop`. Supporting pages
 | `Settings / Profile / Desktop - 1440` | Profile, account security, master/member account list, Add account, Remove member | Frontend at `/settings` connected to the API; handoff: `settings-account-design-handoff.md` |
 | `Settings / Notifications / Desktop - 1440` | One Telegram bot/group configuration, Delivery History, and event-to-Telegram routing | Implemented at `/settings/notifications` against the API (`api-contracts.md` section 7): the Master sees the whole page, a Member sees the delivery history only (7 Nov 2026); handoff: `settings-notifications-design-handoff.md`. Loading, empty, and error states are text in the cards, as no Figma frame shows them |
 | `Settings / Device Connection / Desktop - 1440` | ESP32/ESP32-CAM status, registration/setup, endpoint/heartbeat placeholder | Figma design only, under revision; transport and enrollment TBD |
-| `JagaBox Landing / Desktop 1440, Tablet 768, Mobile 390` (page `05 Landing Page`) | Public landing page: hero, about, how it works, features, demo, tech stack, FAQ | Planned as `apps/landing` on Vercel, not built yet; handoff: `landing-page-design-handoff.md` |
+| `JagaBox Landing / Desktop 1440, Tablet 768, Mobile 390` (page `05 Landing Page`) | Public landing page: hero, about, how it works, features, demo, tech stack, FAQ | Built in `apps/landing` for Vercel (the owner connects the Vercel project); screenshot placeholders and disabled GitHub links until screenshots exist and the repository is public; handoff: `landing-page-design-handoff.md` |
 
 Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and **Device Connection** only. Manage accounts stays in Profile; there is no Alert Rules tab because thresholds are fixed for dashboard users.
 
