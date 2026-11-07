@@ -25,6 +25,8 @@ async function createAndroidChannel() {
   }
 }
 
+// Asked in context only, when the user presses Test notification; never at app launch.
+// Future server push notifications should ask after sign-in, with an explanation first.
 export async function requestNotificationPermission(): Promise<boolean> {
   // Android 13+ only shows the permission prompt once a channel exists.
   await createAndroidChannel();

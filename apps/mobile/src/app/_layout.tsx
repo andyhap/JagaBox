@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { useEffect } from "react";
-import { Platform, useColorScheme } from "react-native";
+import { useColorScheme } from "react-native";
 
 import { AuthGate } from "@/features/auth/auth-gate";
 import { TabBar } from "@/components/tab-bar";
@@ -9,7 +9,6 @@ import { gateFor } from "@/lib/auth-gate";
 import { useColors } from "@/lib/colors";
 import { loadLanguage, useT } from "@/lib/i18n";
 import { loadSession, useSession } from "@/lib/session";
-import { requestNotificationPermission } from "@/lib/test-notification";
 
 export default function RootLayout() {
   const base = useColorScheme() === "dark" ? DarkTheme : DefaultTheme;
@@ -37,13 +36,8 @@ export default function RootLayout() {
     },
   };
 
-  useEffect(() => {
-    if (Platform.OS === "web") {
-      return;
-    }
-    // A failure here is not fatal: the test button asks again and reports it.
-    requestNotificationPermission().catch(() => {});
-  }, []);
+  // Notification permission is not asked here, at launch, before the user has signed
+  // in or knows what it is for. The Test notification button asks when pressed.
 
   return (
     <ThemeProvider value={theme}>
