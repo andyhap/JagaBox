@@ -51,17 +51,20 @@ JagaBox/
 │   │       ├── services/              # Account, session, recovery, cleanup, and notification logic (settings, history, send queue)
 │   │       └── generated/             # Prisma client from `bun run db:generate` (not committed)
 │   │
-│   └── mobile/                        # Expo (React Native) app; auth and Settings use the API, dashboard is demo data
-│       ├── package.json               # Mobile dependencies and scripts
-│       ├── .env.example               # EXPO_PUBLIC_API_URL, the public API address
-│       ├── AGENTS.md                  # Expo-specific rules for coding agents
-│       ├── LICENSE                    # MIT notice of the Expo template, keep this file
-│       ├── app.json                   # Expo configuration
-│       └── src/
-│           ├── app/                   # Expo Router screens
-│           ├── components/            # Shared UI
-│           ├── features/              # auth, dashboard, settings
-│           └── lib/                   # API client, session, secure storage, biometrics, i18n
+│   ├── mobile/                        # Expo (React Native) app; auth and Settings use the API, dashboard is demo data
+│   │   ├── package.json               # Mobile dependencies and scripts
+│   │   ├── .env.example               # EXPO_PUBLIC_API_URL, the public API address
+│   │   ├── AGENTS.md                  # Expo-specific rules for coding agents
+│   │   ├── LICENSE                    # MIT notice of the Expo template, keep this file
+│   │   ├── app.json                   # Expo configuration
+│   │   └── src/
+│   │       ├── app/                   # Expo Router screens
+│   │       ├── components/            # Shared UI
+│   │       ├── features/              # auth, dashboard, settings
+│   │       └── lib/                   # API client, session, secure storage, biometrics, i18n
+│   │
+│   └── landing/                       # Planned, not created yet: public landing page, a static
+│                                      # React + Vite app on Vercel with no API or login
 │
 ├── firmware/                          # Planned: not created yet
 │   ├── esp32-controller/              # Planned: main ESP32 firmware
@@ -81,15 +84,15 @@ JagaBox/
     │   └── api-contracts.md           # Implemented and proposed API contracts
     └── design/                        # Figma design handoff for each screen
         ├── README.md                  # How to use the design references
-        ├── reference/                 # Visual targets, one *-reference.png per screen
-        └── handoffs/                  # One *-design-handoff.md per screen
+        ├── reference/                 # Visual targets, one *-reference.png per screen (three for the landing page)
+        └── handoffs/                  # One *-design-handoff.md per screen or page
 ```
 
 ## Root package and workspaces
 
 The root `package.json` declares `apps/*` as Bun workspaces, holds the shared ESLint tooling, and offers shortcut scripts. It is not an application. Each app owns its dependencies and scripts in its own `package.json`.
 
-One root `bun.lock` covers every workspace, so do not add a lockfile inside an app. Run `bun install` from the root. The VPS installs only the web and the API, see `README.md`.
+One root `bun.lock` covers every workspace, so do not add a lockfile inside an app. Run `bun install` from the root. The VPS installs only the web and the API, see `README.md`. The planned landing app is deployed separately to Vercel, with `apps/landing` as its root directory.
 
 ## Agent instructions
 
@@ -99,4 +102,4 @@ One root `bun.lock` covers every workspace, so do not add a lockfile inside an a
 
 **Current:** Bun workspaces for web, API, and mobile, system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence as static previews with labeled demo data, Login, Forgot Password, Settings / Profile, and Settings / Notifications connected to the API, session-based route protection, and light/dark themes.
 
-**Planned, not yet implemented:** Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile login and data screens, production SPA route fallback, notifications triggered by device events, evidence storage, firmware code, automated deployment, and verified VPS deployment. The Settings / Device Connection design remains under revision. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** the public landing page in `apps/landing` (Vercel), Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile login and data screens, production SPA route fallback, notifications triggered by device events, evidence storage, firmware code, automated deployment, and verified VPS deployment. The Settings / Device Connection design remains under revision. Empty planned folders need not be created until work begins.

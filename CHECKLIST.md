@@ -223,6 +223,15 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 - [ ] Jalankan tes database notifikasi (`apps/api/src/routes/notifications.test.ts`) dengan `TEST_DATABASE_URL`; belum pernah dijalankan.
 - [ ] Panggil `enqueueEvent` dari ingestion event perangkat setelah tabel aturan alarm dan transport ESP32 disepakati.
 - [ ] **Settings / Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
+- [ ] **Landing page** (`apps/landing`, aplikasi statis terpisah di Vercel; keputusan pemilik proyek 7 Nov 2026) — sesuai `landing-page-design-handoff.md`:
+  - [ ] Buat app `apps/landing` (React + TypeScript + Vite), light-only, tanpa API, login, cookie, atau form.
+  - [ ] Sembilan section, layout desktop/tablet/mobile, navbar menempel dengan hamburger di tablet dan mobile, pemilih bahasa EN/ID untuk seluruh copy, FAQ accordion yang bisa dipakai dengan keyboard.
+  - [ ] Logo asli JagaBox, shadow sama dengan token Dashboard.
+  - [ ] Tombol GitHub dan link MIT License tidak aktif ("Repository coming soon") sampai URL repository diisi.
+  - [ ] Placeholder "Screenshot coming soon" di semua area preview.
+- [ ] Ambil screenshot asli untuk landing (Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Notifications, Login) sesuai aturan di handoff bagian 15.
+- [ ] Hubungkan `apps/landing` ke Vercel (Root Directory `apps/landing`, output `dist`) — dikerjakan pemilik proyek.
+- [ ] Isi URL repository GitHub di landing setelah repository publik.
 - [x] Halaman 404: path tak dikenal menampilkan "Page not found" di dalam app shell; pengunjung yang belum login tetap diarahkan ke `/login`. Belum ada frame Figma, jadi memakai gaya header, panel, dan tombol yang sudah ada (5 Nov 2026).
 - [ ] Mengganti data demo dengan data API di Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence.
 

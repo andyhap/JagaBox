@@ -97,3 +97,16 @@ The manifest above records documentation decisions. Implementation status lives 
 - No screenshot assets were added; manual export filenames are documented in the handoff.
 - No existing handoff, Settings Notifications documentation, system-design document, or unrelated repository structure was changed.
 
+## Landing Page handoff revised on 7 Nov 2026
+
+Owner decisions recorded after reviewing the handoff against the repository:
+
+- The three frame exports are now in `docs/design/reference/landing-page-{desktop,tablet,mobile}-reference.png`.
+- The landing page is a separate static app in `apps/landing/`, deployed to Vercel so it stays online when the VPS is down. It is not a page of `apps/web`, and it has no API, login, cookie, or form.
+- The repository is private for now: GitHub buttons and the MIT License link read their URL from one constant and stay visibly disabled ("Repository coming soon") until it is filled in.
+- The real JagaBox logo replaces the round `J` placeholder; tablet uses the hamburger menu like mobile; shadows use the Dashboard tokens (`--shadow-soft`, `--shadow-panel`).
+- All EN/ID copy now lives in the handoff, including the feature translations from the removed brief and the Tech and FAQ subtitles that appeared only in the frame (ID marked as proposed).
+- The Demo subtitle says "sending a Telegram test message" until device notifications work.
+- Screenshot areas show a clear "Screenshot coming soon" placeholder until real screenshots exist.
+- `architecture.md`, `PROJECT_STRUCTURE.md`, and `CHECKLIST.md` record the landing app as planned.
+

@@ -4,12 +4,13 @@
 
 - Figma file: **SmartSafe Dashboard — Desktop**.
 - Figma page: `05 Landing Page`.
-- Sumber brief: `landing-page-brief.md`.
+- Brief awal tidak disimpan di repository. Semua copy EN/ID yang dipakai sudah dicatat di dokumen ini.
 - Frame Desktop: `JagaBox Landing / Desktop 1440` — node ID `214:3` — `1440 × 4970 px`.
 - Frame Tablet: `JagaBox Landing / Tablet 768` — node ID `214:620` — `768 × 5769 px`.
 - Frame Mobile: `JagaBox Landing / Mobile 390` — node ID `214:1233` — `390 × 7518 px`.
 - Figma: [SmartSafe Dashboard — Desktop](https://www.figma.com/design/dY7HjncxRnpJky5C4LCD3X/SmartSafe-Dashboard--Desktop?node-id=214-2).
-- Screenshot manual belum disertakan dalam arsip dokumentasi ini. Jika screenshot frame diperlukan untuk review implementasi, ekspor masing-masing frame dan simpan sebagai `../reference/landing-page-desktop-reference.png`, `../reference/landing-page-tablet-reference.png`, dan `../reference/landing-page-mobile-reference.png`.
+- Referensi frame (ekspor penuh tiap breakpoint): `../reference/landing-page-desktop-reference.png` (1440 × 4970), `../reference/landing-page-tablet-reference.png` (768 × 5769), dan `../reference/landing-page-mobile-reference.png` (390 × 7518).
+- Logo bulat berhuruf `J` dan mockup browser/dashboard di frame adalah placeholder. Lihat bagian 5 untuk logo dan bagian 15 untuk preview.
 
 Dokumen ini mencakup satu landing page dalam tiga breakpoint. Gunakan frame Figma terbaru sebagai acuan visual; jangan membuat tiga halaman/route terpisah hanya karena tersedia tiga frame.
 
@@ -26,7 +27,7 @@ Keputusan desain terbaru yang menggantikan bagian brief awal yang sudah tidak di
 - Tidak ada tombol `Sign in`, `Sign in to the dashboard`, atau `See the features`.
 - Tidak ada tombol `Live demo — coming soon`.
 - Navigasi `Features` tetap ada sebagai anchor ke section Features, bukan CTA kedua.
-- URL repository GitHub belum ditetapkan di dokumen ini. Gunakan URL repository resmi yang diberikan pemilik proyek; jangan mengarang URL.
+- URL repository GitHub belum ada, karena repository masih privat. Keputusan pemilik proyek (7 Nov 2026): tombol tetap dibuat sesuai desain. URL disimpan di **satu konstanta** kode landing. Selama konstanta itu kosong, semua tombol dan link GitHub (navbar, hero, footer, dan link `MIT License`) tampil tetapi tidak bisa diklik (`aria-disabled`), dengan keterangan `Repository coming soon` / `Repository segera tersedia`. Setelah repository publik, pemilik proyek mengisi konstanta itu dan semua link aktif. Jangan mengarang URL atau memakai `#` sebagai link.
 
 Section tim, kontak, atau kampus tidak termasuk scope saat ini.
 
@@ -55,8 +56,10 @@ Gunakan warna aksen tambahan terutama di mockup UI dan status; jangan mengubah k
 
 Desain terakhir mengikuti efek permukaan dari Dashboard utama. **Jangan memberi border tegas pada setiap card.** Gunakan fill putih dan shadow ungu keabu-abuan agar permukaan tampak terangkat lembut dari canvas.
 
-- Soft shadow untuk navbar dan card konten: `DROP_SHADOW`, offset `0px 3px`, blur/radius `14px`, spread `-3px`, warna `rgba(73, 64, 84, 0.055)`.
-- Raised shadow untuk panel preview Dashboard/fitur: `DROP_SHADOW`, offset `0px 6px`, blur/radius `24px`, spread `-5px`, warna `rgba(73, 64, 84, 0.075)`.
+Nilai shadow mengikuti token Dashboard (`apps/web/src/index.css`, tema terang), keputusan pemilik proyek 7 Nov 2026. Nilai di Figma (blur 14/24px dengan spread negatif) tidak dipakai.
+
+- Soft shadow untuk navbar dan card konten: `0 3px 7px rgba(73, 64, 84, 0.05)`, sama dengan `--shadow-soft`.
+- Raised shadow untuk panel preview Dashboard/fitur: `0 6px 12px rgba(73, 64, 84, 0.08)`, sama dengan `--shadow-panel`.
 - Outer stroke/border card dihilangkan. Bila suatu komponen kecil memang memerlukan pemisah, gunakan garis sangat tipis dan hampir transparan; jangan mengganti shadow dengan outline kontras.
 - Radius mengikuti frame Figma: umumnya 12–14px untuk card konten, 14px untuk preview, dan lebih besar untuk pill/navbar.
 - Semua label di dalam tombol harus terpusat horizontal dan vertikal.
@@ -77,11 +80,24 @@ Urutan section yang harus dipertahankan:
 8. FAQ.
 9. Footer.
 
-Pertahankan pemisah antar-section berupa garis horizontal yang sangat halus dan whitespace yang cukup. Jangan menambah section baru di luar brief.
+Pertahankan pemisah antar-section berupa garis horizontal yang sangat halus dan whitespace yang cukup. Jangan menambah section baru di luar dokumen ini.
+
+Label kecil di atas heading setiap section:
+
+| EN | ID (usulan) |
+|---|---|
+| `ABOUT` | `TENTANG` |
+| `HOW IT WORKS` | `CARA KERJA` |
+| `FEATURES` | `FITUR` |
+| `DEMO` | `DEMO` |
+| `TECH STACK` | `TEKNOLOGI` |
+| `FAQ` | `FAQ` |
 
 ## 5. Navbar
 
-Navbar menggunakan permukaan putih, pill radius, dan soft shadow. Implementasikan sebagai navigasi halaman yang menempel di bagian atas saat scroll sesuai brief.
+Navbar menggunakan permukaan putih, pill radius, dan soft shadow. Navbar menempel di bagian atas saat halaman di-scroll.
+
+Brand mark memakai **logo asli JagaBox** (versi tanpa latar, sama dengan `apps/web/public/logo.svg` di tema terang), bukan lingkaran berhuruf `J` dari frame. Salin file logo ke aset landing; jangan merujuk langsung ke folder `apps/web`. Logo yang sama dipakai di footer.
 
 ### Desktop — 1440
 
@@ -95,8 +111,7 @@ Navbar menggunakan permukaan putih, pill radius, dan soft shadow. Implementasika
 
 - Frame navbar sekitar `680 × 58px`, posisi x=`44px`, y=`24px`.
 - Brand mark dan wordmark di kiri.
-- Menu yang terlihat: `About`, `Features`, `Demo`.
-- Language selector `EN/ID` dan tombol GitHub di kanan.
+- Language selector `EN/ID`, tombol GitHub, dan **tombol hamburger** di kanan. Keputusan pemilik proyek (7 Nov 2026): frame tablet hanya menampilkan `About`, `Features`, dan `Demo`, sehingga `Home`, `Tech`, dan `FAQ` tidak terjangkau. Karena itu tablet memakai menu hamburger seperti mobile, berisi keenam anchor.
 - Jangan memaksakan semua item menu desktop hingga saling berhimpitan.
 
 ### Mobile — 390
@@ -118,7 +133,7 @@ Navbar menggunakan permukaan putih, pill radius, dan soft shadow. Implementasika
 | FAQ | FAQ |
 | GitHub | GitHub |
 
-Pemilih bahasa harus mengganti seluruh copy halaman. Default bahasa visual pada frame saat ini adalah Inggris. Copy Indonesia di brief dipakai untuk string yang tersedia; usulan terjemahan untuk copy tambahan diberi catatan pada bagian terkait.
+Pemilih bahasa harus mengganti seluruh copy halaman, termasuk alt text dan atribut `lang` halaman. Bahasa awal adalah Inggris, sesuai frame. Pilihan pengunjung diingat di browser masing-masing; kalau penyimpanan browser tidak tersedia, halaman tetap berfungsi dalam bahasa Inggris. Semua copy ID ada di dokumen ini; copy yang ditandai "usulan" boleh dipakai, tetapi bisa diganti pemilik proyek.
 
 ## 6. Home / Hero
 
@@ -135,7 +150,9 @@ Hero memperkenalkan produk dengan headline besar, deskripsi singkat, satu CTA Gi
 | Status | `In development · sample data shown` | `Dalam pengembangan · menampilkan data contoh` |
 | Preview caption | `DASHBOARD PREVIEW / SAMPLE DATA` | `PRATINJAU DASHBOARD / DATA CONTOH` |
 
-Terjemahan eyebrow, CTA, dan preview caption merupakan copy usulan karena tidak semuanya tercantum sebagai string final di brief; minta konfirmasi pemilik proyek sebelum mengunci copy ID.
+Terjemahan ID untuk eyebrow, CTA, dan preview caption adalah usulan.
+
+Selama URL repository kosong, CTA tampil tidak aktif dengan keterangan `Repository coming soon` / `Repository segera tersedia` (bagian 2).
 
 ### Layout per breakpoint
 
@@ -147,7 +164,7 @@ Preview hero menampilkan chip `SAMPLE DATA`. Saat implementasi, gunakan screensh
 
 ## 7. About
 
-Heading pada frame: `Why JagaBox`. Subtitle: `A regular safe stays silent. JagaBox adds visibility, evidence, and alerts.` (terjemahan Indonesia untuk subtitle ini belum ditetapkan di brief; usulan: `Brankas biasa tidak memberi kabar. JagaBox menambahkan pemantauan, bukti, dan notifikasi.`).
+Heading pada frame: `Why JagaBox`. Subtitle: `A regular safe stays silent. JagaBox adds visibility, evidence, and alerts.` ID (usulan): `Brankas biasa tidak memberi kabar. JagaBox menambahkan pemantauan, bukti, dan notifikasi.`
 
 ### Problem dan solution
 
@@ -181,7 +198,7 @@ Catatan fixed rules: `Alarm rules are fixed by the project team and cannot be ch
 
 ## 8. How it works
 
-Frame menggunakan heading `Four steps. One safer view.` dan subtitle `From local sensing to a notification your group can act on.`. Terjemahan usulan: `Empat langkah. Satu tampilan yang lebih aman.` dan `Dari sensor di brankas hingga notifikasi yang bisa ditindaklanjuti grupmu.`; minta konfirmasi pemilik proyek sebelum mengunci copy ID.
+Frame menggunakan heading `Four steps. One safer view.` dan subtitle `From local sensing to a notification your group can act on.`. ID (usulan): `Empat langkah. Satu tampilan yang lebih aman.` dan `Dari sensor di brankas hingga notifikasi yang bisa ditindaklanjuti grupmu.`
 
 | # | Judul EN | Deskripsi EN | Judul ID | Deskripsi ID |
 |---|---|---|---|---|
@@ -204,30 +221,30 @@ Jangan mengklaim alur server, pengiriman data perangkat, dan notifikasi event su
 
 Heading: `What JagaBox does` / `Apa yang dilakukan JagaBox`.
 
-Subtitle EN: `One place to watch the safe, review what happened, and get alerted.` / ID dari brief: `Satu tempat untuk memantau brankas, memeriksa kejadian, dan menerima kabar.`
+Subtitle: `One place to watch the safe, review what happened, and get alerted.` / `Satu tempat untuk memantau brankas, memeriksa kejadian, dan menerima kabar.`
 
 ### Lima fitur utama
 
-| # | Judul EN | Deskripsi EN | Status yang tampil | Layar preview |
+| # | Judul EN / ID | Deskripsi EN / ID | Status EN / ID | Layar preview |
 |---|---|---|---|---|
-| 01 | `Everything at a glance` | `Recent alerts, the device map, sensors and actuators, and the latest evidence in one view.` | `Available · sample data` | Dashboard |
-| 02 | `Sensor readings` | `Current readings, temperature and humidity trends, actuator status, and device health.` | `Available · sample data` | Monitoring |
-| 03 | `Every event, searchable` | `Search and filter by date, type, severity, and source.` | `Available · sample data` | Alerts & Events |
-| 04 | `Evidence photos` | `Photos from the ESP32-CAM, linked to the event that triggered them.` | `Available · sample data` | Camera & Evidence |
-| 05 | `Alerts in your group` | `One bot, one group, and an On/Off switch per event type, with delivery history.` | `Available (test messages) · device alerts in development` | Settings / Notifications |
+| 01 | `Everything at a glance` / `Semua dalam satu layar` | `Recent alerts, the device map, sensors and actuators, and the latest evidence in one view.` / `Peringatan terbaru, peta perangkat, sensor dan aktuator, serta bukti terbaru dalam satu tampilan.` | `Available · sample data` / `Tersedia · data contoh` | Dashboard |
+| 02 | `Sensor readings` / `Pembacaan sensor` | `Current readings, temperature and humidity trends, actuator status, and device health.` / `Pembacaan terkini, tren suhu dan kelembapan, status aktuator, dan kesehatan perangkat.` | `Available · sample data` / `Tersedia · data contoh` | Monitoring |
+| 03 | `Every event, searchable` / `Semua event, bisa dicari` | `Search and filter by date, type, severity, and source.` / `Cari dan saring berdasarkan tanggal, jenis, tingkat, dan sumber.` | `Available · sample data` / `Tersedia · data contoh` | Alerts & Events |
+| 04 | `Evidence photos` / `Foto bukti` | `Photos from the ESP32-CAM, linked to the event that triggered them.` / `Foto dari ESP32-CAM, terhubung ke event pemicunya.` | `Available · sample data` / `Tersedia · data contoh` | Camera & Evidence |
+| 05 | `Alerts in your group` / `Kabar di grupmu` | `One bot, one group, and an On/Off switch per event type, with delivery history.` / `Satu bot, satu grup, dan sakelar On/Off per jenis event, lengkap dengan riwayat pengiriman.` | `Available (test messages) · device alerts in development` / `Tersedia (pesan uji) · notifikasi perangkat dalam pengembangan` | Settings / Notifications |
 
-Terjemahan deskripsi ID tersedia di `landing-page-brief.md`; pertahankan maknanya saat mengimplementasikan pemilih bahasa. Label status harus terlihat dan tidak hanya disampaikan dengan warna.
+Label status harus terlihat dan tidak hanya disampaikan dengan warna.
 
 ### Empat fitur ringkas
 
 Di bawah lima fitur utama, frame menampilkan empat kartu ringkas tanpa screenshot besar:
 
-| Fitur | Deskripsi EN | Status |
+| Judul EN / ID | Deskripsi EN / ID | Status EN / ID |
 |---|---|---|
-| `Master and Members` | `One Master manages the safe; Members get read-only access.` | `Available` |
-| `Secure sign-in` | `Server-side sessions, required temporary-password changes, and email-code recovery.` | `Available` |
-| `Light and dark` | `Follows your system, or pick one yourself.` | `Available` |
-| `On your phone` | `Sign in with biometrics and check the safe on the go.` | `In development` |
+| `Master and Members` / `Master dan Member` | `One Master manages the safe; Members get read-only access.` / `Satu Master mengelola brankas; Member hanya bisa melihat.` | `Available` / `Tersedia` |
+| `Secure sign-in` / `Masuk dengan aman` | `Server-side sessions, required temporary-password changes, and email-code recovery.` / `Session di server, wajib ganti password sementara, dan pemulihan dengan kode email.` | `Available` / `Tersedia` |
+| `Light and dark` / `Terang dan gelap` | `Follows your system, or pick one yourself.` / `Mengikuti sistem, atau pilih sendiri.` | `Available` / `Tersedia` |
+| `On your phone` / `Di ponselmu` | `Sign in with biometrics and check the safe on the go.` / `Masuk dengan biometrik dan cek brankas di mana saja.` | `In development` / `Dalam pengembangan` |
 
 **Catatan:** landing page itu sendiri tetap light-only dan tidak memiliki theme toggle. Kartu `Light and dark` adalah klaim fitur produk yang dipertahankan dari brief dan frame; jangan menambahkan dark mode ke landing page. Sebelum rilis publik, pastikan fitur aplikasi yang disebut `Available` memang sudah tersedia.
 
@@ -243,7 +260,9 @@ Gunakan screenshot statis untuk preview ketika aset tersedia. Figma saat ini ber
 
 Heading: `A quick walkthrough` / `Tur singkat`.
 
-Subtitle EN: `Four screens, from signing in to getting a Telegram alert.` / ID dari brief: `Empat layar, dari masuk sampai menerima kabar Telegram.`
+Subtitle: `Four screens, from signing in to sending a Telegram test message.` / `Empat layar, dari masuk sampai mengirim pesan uji Telegram.`
+
+Frame masih bertuliskan `…to getting a Telegram alert.` Keputusan pemilik proyek (7 Nov 2026): pakai kalimat di atas, karena notifikasi dari event perangkat belum berjalan. Setelah notifikasi perangkat aktif, subtitle boleh kembali ke versi frame (`Empat layar, dari masuk sampai menerima kabar Telegram.`).
 
 Empat kartu demo:
 
@@ -264,16 +283,18 @@ Empat kartu demo:
 
 Heading: `Built with` / `Dibangun dengan`.
 
+Subtitle (ada di frame): `A practical stack across web, mobile, API, devices, and notifications.` / ID (usulan): `Teknologi yang dipakai di web, mobile, API, perangkat, dan notifikasi.`
+
 Tampilkan enam lapisan dengan badge teknologi:
 
-| Lapisan | Badge |
+| Lapisan EN / ID | Badge |
 |---|---|
-| Web dashboard | `React`, `TypeScript`, `Vite` |
-| Mobile app | `Expo`, `React Native` |
-| API | `Bun`, `Elysia` |
-| Database | `PostgreSQL`, `Prisma` |
-| Device | `ESP32`, `ESP32-CAM` |
-| Notifications | `Telegram Bot API` |
+| `Web dashboard` / `Dashboard web` | `React`, `TypeScript`, `Vite` |
+| `Mobile app` / `Aplikasi mobile` | `Expo`, `React Native` |
+| `API` / `API` | `Bun`, `Elysia` |
+| `Database` / `Database` | `PostgreSQL`, `Prisma` |
+| `Device` / `Perangkat` | `ESP32`, `ESP32-CAM` |
+| `Notifications` / `Notifikasi` | `Telegram Bot API` |
 
 - Desktop: tiga kolom × dua baris.
 - Tablet: dua kolom × tiga baris.
@@ -282,6 +303,10 @@ Tampilkan enam lapisan dengan badge teknologi:
 Daftar ini adalah teknologi yang ditampilkan pada frame/brief. Detail implementasi dan status penggunaan aktual tetap mengikuti dokumentasi engineering proyek.
 
 ## 12. FAQ
+
+Heading (ada di frame): `Questions, answered.` / ID (usulan): `Pertanyaan, terjawab.`
+
+Subtitle (ada di frame): `A few things worth knowing before you connect a safe.` / ID (usulan): `Beberapa hal yang perlu diketahui sebelum menghubungkan brankas.`
 
 Gunakan pola accordion: pertanyaan selalu terlihat dan jawaban dibuka saat dipilih. Pada frame, pertanyaan pertama tampak terbuka sebagai contoh state. Implementasikan kontrol keyboard dan state `aria-expanded` yang sesuai.
 
@@ -302,14 +327,14 @@ Gunakan pola accordion: pertanyaan selalu terlihat dan jawaban dibuka saat dipil
 
 ## 13. Footer
 
-- Brand mark dan wordmark `JagaBox`.
+- Logo asli JagaBox (bagian 5) dan wordmark `JagaBox`.
 - Tagline EN: `Smart safe monitoring with a web dashboard, a mobile app, and Telegram alerts.`
 - Tagline ID: `Pemantauan brankas pintar dengan dashboard web, aplikasi mobile, dan notifikasi Telegram.`
 - Link: `GitHub ↗` dan `MIT License`.
 - Status: `IN DEVELOPMENT` / `DALAM PENGEMBANGAN`.
 - Copyright: `© 2026 JagaBox · SmartSafe project`.
 
-URL GitHub harus memakai repository resmi yang ditentukan pemilik proyek. Link MIT License mengarah ke file lisensi repository bila tersedia.
+`GitHub ↗` memakai konstanta URL repository dari bagian 2. `MIT License` mengarah ke file `LICENSE` di repository yang sama (`<URL repository>/blob/main/LICENSE`). Selama URL kosong, keduanya tampil tidak aktif.
 
 ## 14. Responsivitas dan ukuran
 
@@ -331,7 +356,7 @@ Aturan tambahan:
 
 ## 15. Aset screenshot dan preview
 
-Brief meminta preview fitur memakai screenshot statis, bukan GIF atau video. Mockup browser/dashboard yang saat ini terlihat pada frame Figma adalah **placeholder vektor editable** untuk menunjukkan posisi dan komposisi preview. Itu bukan aset screenshot produk final.
+Preview fitur memakai screenshot statis, bukan GIF atau video. Selama screenshot asli belum diambil, setiap area preview menampilkan placeholder yang jelas dengan nama layarnya dan teks `Screenshot coming soon` / `Screenshot segera hadir` (keputusan pemilik proyek, 7 Nov 2026). Jangan memakai mockup vektor dari Figma sebagai pengganti screenshot. Mockup browser/dashboard yang saat ini terlihat pada frame Figma adalah **placeholder vektor editable** untuk menunjukkan posisi dan komposisi preview. Itu bukan aset screenshot produk final.
 
 Aset screenshot yang perlu diekspor/dipersiapkan:
 
@@ -363,7 +388,8 @@ Saat mengambil screenshot:
 - Navbar links melakukan scroll/anchor ke section yang sesuai. Navbar tetap dapat diakses saat scroll.
 - Language selector mengganti seluruh copy EN/ID, bukan hanya label navbar.
 - Tombol hamburger membuka/menutup navigasi pada mobile.
-- GitHub di navbar, hero, dan footer mengarah ke repository resmi. Tidak ada link dashboard/login dari landing page.
+- GitHub di navbar, hero, dan footer mengarah ke repository resmi dari satu konstanta; selama kosong, tombol dan link tampil tidak aktif (bagian 2). Tidak ada link dashboard/login dari landing page.
+- Landing page tidak memanggil API, tidak memakai cookie, dan tidak memiliki form. Satu-satunya data yang disimpan adalah pilihan bahasa di browser pengunjung.
 - FAQ accordion berfungsi dan dapat dioperasikan dengan keyboard.
 - Preview layar memakai gambar statis final jika sudah diekspor; tidak menggunakan video/GIF.
 - Landing page tidak memiliki autentikasi, dashboard route, form sign-in, atau CTA `See the features`.
@@ -373,11 +399,18 @@ Saat mengambil screenshot:
 
 ## 17. Implementasi dan validasi
 
-- Implementasikan landing page sebagai halaman publik di aplikasi web yang sudah ada. Jangan membuat aplikasi/repository baru.
-- Gunakan React + TypeScript + Vite dan konfigurasi package manager Bun yang sudah ada di repository.
+Keputusan pemilik proyek (7 Nov 2026):
+
+- Landing page adalah **aplikasi statis terpisah di `apps/landing/`**, satu repository dengan dashboard (workspace Bun yang sama). Bukan halaman di `apps/web`.
+- Landing di-deploy ke **Vercel** (Root Directory `apps/landing`, output `dist`), sehingga tetap bisa dibuka walaupun VPS dashboard/API mati. Konfigurasi akun dan domain Vercel diatur pemilik proyek.
+- Landing tidak bergantung pada `apps/web` maupun `apps/api` saat build atau saat dijalankan. Logo dan screenshot disalin ke `apps/landing/public/`. Font Inter dimuat dari Google Fonts seperti Dashboard. Token warna dan shadow ditulis ulang di CSS landing dengan nilai yang sama dengan Dashboard.
+
+Implementasi:
+
+- Gunakan React + TypeScript + Vite dan Bun, seperti `apps/web`.
 - Ikuti `AGENTS.md`, `docs/frontend.md`, dan dokumentasi engineering terkait. Jangan mengubah halaman Dashboard, Monitoring, Settings, Login, atau halaman lain sebagai bagian dari scope handoff ini.
 - Bangun elemen halaman dari komponen React/CSS yang dapat diakses; jangan memakai screenshot penuh sebagai background untuk menggantikan UI halaman.
-- Jalankan `bun run build` dan `bun run lint` dari root repository.
+- Jalankan build dan lint untuk landing (`bun run build` dari `apps/landing`, `bun run lint` dari root repository).
 - Uji tampilan pada 1440px, 768px, dan 390px; periksa juga lebar antara breakpoint, keyboard navigation, anchor links, language switch, menu mobile, dan FAQ accordion.
 - Bandingkan browser dengan ekspor frame Figma terbaru. Jangan mengklaim validasi visual lulus jika belum benar-benar membandingkan hasil.
 

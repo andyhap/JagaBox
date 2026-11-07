@@ -15,7 +15,10 @@ docs/design/
 │   ├── login-reference.png
 │   ├── forgot-password-reference.png
 │   ├── settings-profile-reference.png
-│   └── settings-notification-reference.png
+│   ├── settings-notification-reference.png
+│   ├── landing-page-desktop-reference.png
+│   ├── landing-page-tablet-reference.png
+│   └── landing-page-mobile-reference.png
 └── handoffs/
     ├── dashboard-design-handoff.md
     ├── monitoring-design-handoff.md
@@ -52,7 +55,7 @@ Sumber Figma: [SmartSafe Dashboard — Desktop](https://www.figma.com/design/dY7
 
 ## Referensi gambar
 
-Screenshot frame yang memiliki referensi ada di `reference/` dan berukuran 1440 × 1080 px. Jika desain Figma berubah, ekspor ulang frame terkait secara manual dengan nama file yang sama.
+Screenshot frame yang memiliki referensi ada di `reference/`. Referensi layar dashboard berukuran 1440 × 1080 px. Referensi landing page adalah ekspor halaman penuh: 1440 × 4970 (desktop), 768 × 5769 (tablet), dan 390 × 7518 (mobile). Jika desain Figma berubah, ekspor ulang frame terkait secara manual dengan nama file yang sama.
 
 ## Settings scope
 
@@ -72,5 +75,7 @@ Screenshot frame yang memiliki referensi ada di `reference/` dan berukuran 1440 
 - `handoffs/landing-page-design-handoff.md` mendokumentasikan landing page publik JagaBox pada page Figma `05 Landing Page`: Desktop 1440 (`214:3`), Tablet 768 (`214:620`), dan Mobile 390 (`214:1233`).
 - Landing page mengikuti revisi terakhir: light-only, satu aksi eksternal ke GitHub, tanpa Sign in, CTA `See the features`, atau tombol `Live demo`.
 - Tiga breakpoint berada dalam satu dokumen handoff; tidak dibuat folder atau struktur dokumentasi baru.
-- Screenshot landing page belum dimasukkan ke `reference/`; handoff mencantumkan nama file yang dapat digunakan saat frame diekspor manual.
+- Referensi ketiga frame ada di `reference/landing-page-*-reference.png`.
+- Landing page adalah aplikasi statis terpisah di `apps/landing/`, di-deploy ke Vercel, tanpa API dan tanpa login (keputusan pemilik proyek, 7 Nov 2026). Tombol GitHub tampil tidak aktif sampai repository publik.
+- Logo bulat berhuruf `J` dan mockup browser/dashboard di frame adalah placeholder: implementasi memakai logo asli dan, nantinya, screenshot statis asli.
 
