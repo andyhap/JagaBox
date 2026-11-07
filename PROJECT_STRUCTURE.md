@@ -97,6 +97,6 @@ One root `bun.lock` covers every workspace, so do not add a lockfile inside an a
 
 ## Current versus planned
 
-**Current:** Bun workspaces for web, API, and mobile, system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence as static previews with labeled demo data, Login, Forgot Password, and Settings / Profile connected to the API, session-based route protection, and light/dark themes.
+**Current:** Bun workspaces for web, API, and mobile, system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence as static previews with labeled demo data, Login, Forgot Password, Settings / Profile, and Settings / Notifications connected to the API, session-based route protection, and light/dark themes.
 
 **Planned, not yet implemented:** Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile login and data screens, production SPA route fallback, notifications triggered by device events, evidence storage, firmware code, automated deployment, and verified VPS deployment. The Settings / Device Connection design remains under revision. Empty planned folders need not be created until work begins.
