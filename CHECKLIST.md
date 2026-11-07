@@ -252,7 +252,7 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 - [ ] Login dan Forgot Password tidak punya tombol tema (tidak ada di desain); tema mengikuti pilihan terakhir / sistem.
 - [ ] Forgot Password: pesan error dan catatan di bawah form dibuat agent (tidak ada di Figma).
 - [ ] Forgot Password: teks panel brand di referensi sedikit lebih kecil daripada di Login; dibuat sama (komponen bersama). Perlu dibedakan?
-- [x] Filter default "Last 30 days" di Alerts & Events dan Camera & Evidence tidak lagi kosong setelah 14 Nov 2026: tanggal data contoh digeser per hari penuh saat halaman dibuka, sehingga sampel terbaru selalu dalam 24 jam terakhir. Jam dan jarak antarsampel tetap seperti desain (`apps/web/src/lib/sampleDates.ts` + tes, 7 Nov 2026). Teks "15 Oct" di tabel Monitoring masih statis.
+- [x] Filter default "Last 30 days" di Alerts & Events dan Camera & Evidence tidak lagi kosong setelah 14 Nov 2026: tanggal data contoh digeser per hari penuh saat halaman dibuka, sehingga sampel terbaru selalu dalam 24 jam terakhir. Jam dan jarak antarsampel tetap seperti desain (`apps/web/src/lib/sampleDates.ts` + tes, 7 Nov 2026). Kolom Updated di tabel Sensor readings (Monitoring) memakai cara yang sama: waktu disimpan sebagai ISO, digeser ke hari terakhir saat halaman dibuka, dan ditampilkan dalam WIB seperti desain, misalnya "7 Nov · 18:42:10" (`formatWibShortDateTime` di `apps/web/src/lib/formatTime.ts` + tes).
 
 ---
 

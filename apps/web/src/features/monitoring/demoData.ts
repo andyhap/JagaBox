@@ -33,7 +33,8 @@ export type DemoReading = {
   value: string
   unit?: string
   state: ReadingState
-  updated: string
+  // ISO time in the design reference; MonitoringPage moves it to the last few days.
+  updatedAt: string
 }
 
 export type DemoActuator = {
@@ -78,7 +79,7 @@ export const demoReadings: DemoReading[] = [
     value: '27.4',
     unit: '°C',
     state: 'normal',
-    updated: '15 Oct · 18:42:10',
+    updatedAt: '2026-10-15T18:42:10+07:00',
   },
   {
     id: 'sht31-humidity',
@@ -87,7 +88,7 @@ export const demoReadings: DemoReading[] = [
     value: '58',
     unit: '%',
     state: 'normal',
-    updated: '15 Oct · 18:42:10',
+    updatedAt: '2026-10-15T18:42:10+07:00',
   },
   {
     id: 'reed',
@@ -95,7 +96,7 @@ export const demoReadings: DemoReading[] = [
     detail: 'Door open / closed',
     value: 'Closed',
     state: 'unknown',
-    updated: '15 Oct · 18:41:58',
+    updatedAt: '2026-10-15T18:41:58+07:00',
   },
   {
     id: 'mpu6050',
@@ -103,7 +104,7 @@ export const demoReadings: DemoReading[] = [
     detail: 'Motion / shock',
     value: 'Stable',
     state: 'unknown',
-    updated: '15 Oct · 18:41:55',
+    updatedAt: '2026-10-15T18:41:55+07:00',
   },
 ]
 

@@ -1,6 +1,8 @@
+import { useMemo, useState } from 'react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { MetricGrid } from '../../components/ui/MetricGrid'
 import { PreviewBanner } from '../../components/ui/PreviewBanner'
+import { moveSamplesToRecentDays } from '../../lib/sampleDates'
 import { ActuatorStatusPanel } from './components/ActuatorStatusPanel'
 import { DeviceHealthPanel } from './components/DeviceHealthPanel'
 import { SensorReadingsPanel } from './components/SensorReadingsPanel'
@@ -9,6 +11,11 @@ import { demoActuators, demoDeviceHealth, demoReadings, demoTrends } from './dem
 import './Monitoring.css'
 
 export function MonitoringPage() {
+  const [now] = useState(() => Date.now())
+  // The sample readings keep their design dates, so move them to the last day, like
+  // the Alerts & Events and Camera & Evidence samples.
+  const readings = useMemo(() => moveSamplesToRecentDays(demoReadings, 'updatedAt', now), [now])
+
   return (
     <div className="page monitoring">
       <PageHeader
@@ -21,7 +28,7 @@ export function MonitoringPage() {
       <div className="page-grid monitoring-grid">
         <SensorTrendsPanel series={demoTrends} />
         <DeviceHealthPanel devices={demoDeviceHealth} />
-        <SensorReadingsPanel readings={demoReadings} />
+        <SensorReadingsPanel readings={readings} />
         <ActuatorStatusPanel actuators={demoActuators} />
       </div>
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { isWithinRange } from './dateRanges'
-import { formatWibDateTime } from './formatTime'
+import { formatWibDateTime, formatWibShortDateTime } from './formatTime'
 import { paginate } from './paginate'
 
 describe('isWithinRange', () => {
@@ -38,5 +38,12 @@ describe('formatWibDateTime', () => {
 
   test('supports a custom date/time separator', () => {
     expect(formatWibDateTime('2026-10-15T08:42:12+07:00', ', ')).toBe('15 Oct 2026, 08:42:12 WIB')
+  })
+})
+
+describe('formatWibShortDateTime', () => {
+  test('drops the year and zone, and still converts to WIB', () => {
+    expect(formatWibShortDateTime('2026-10-15T18:42:10+07:00')).toBe('15 Oct · 18:42:10')
+    expect(formatWibShortDateTime('2026-11-06T20:05:00Z')).toBe('7 Nov · 03:05:00')
   })
 })

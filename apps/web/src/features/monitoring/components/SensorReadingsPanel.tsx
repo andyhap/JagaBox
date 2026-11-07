@@ -1,3 +1,4 @@
+import { formatWibShortDateTime } from '../../../lib/formatTime'
 import type { DemoReading, ReadingState } from '../demoData'
 
 const stateLabel: Record<ReadingState, string> = {
@@ -53,7 +54,7 @@ export function SensorReadingsPanel({ readings }: SensorReadingsPanelProps) {
                 </span>
               </td>
               <td className="readings-row__updated" role="cell">
-                {reading.updated}
+                <time dateTime={reading.updatedAt}>{formatWibShortDateTime(reading.updatedAt)}</time>
               </td>
             </tr>
           ))}
