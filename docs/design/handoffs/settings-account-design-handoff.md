@@ -37,7 +37,7 @@ Screenshot adalah acuan visual. Nilai nama, email, akun, dan status yang tampak 
 - Package manager: Bun.
 - Backend: Bun + Elysia.
 - Database: PostgreSQL di VPS proyek, diakses melalui Prisma (keputusan proyek yang telah disepakati).
-- Aplikasi mobile direncanakan menggunakan Expo (React Native).
+- Aplikasi mobile menggunakan Expo (React Native) di `apps/mobile/`.
 - Web dan mobile menggunakan backend dan sistem identitas yang sama.
 - Authentication menggunakan pendekatan hybrid:
   - Web: HTTPS + HttpOnly Cookie.

@@ -2,13 +2,13 @@
 
 ## Status
 
-**CONFIRMED and implemented:** PostgreSQL accessed through Prisma, Bun + Elysia backend, hybrid Web/Mobile authentication, server-side sessions, opaque random session tokens, session lifetime, multi-device sessions, password policy, cookie and CSRF approach, the first-login flow, and the password recovery flow. The mobile client itself is not built yet. Decisions from 1 and 2 Nov 2026 are recorded in the sections below.
+**CONFIRMED and implemented:** PostgreSQL accessed through Prisma, Bun + Elysia backend, hybrid Web/Mobile authentication, server-side sessions, opaque random session tokens, session lifetime, multi-device sessions, password policy, cookie and CSRF approach, the first-login flow, and the password recovery flow. The Expo mobile client in `apps/mobile/` uses these flows: sign-in, the temporary-password change (section 5.2), password recovery, sign-out, and an optional biometric lock (section 2.3). Decisions from 1 and 2 Nov 2026 are recorded in the sections below.
 
 **TBD:** token rotation. Session tokens are not rotated unless a later decision adds it.
 
 ## 1. Goals
 
-- One identity system for the React + Vite web client and planned Expo (React Native) mobile client.
+- One identity system for the React + Vite web client and the Expo (React Native) mobile client.
 - No WebView requirement for mobile; React Native uses native UI and the same API.
 - Server-side revocation and logout.
 - Least-privilege credential handling.

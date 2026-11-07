@@ -39,7 +39,7 @@ Screenshot adalah acuan komposisi dan copy visual. Angka ringkasan, waktu, event
 - Package manager: Bun.
 - Backend: Bun + Elysia.
 - Database proyek: PostgreSQL dengan Prisma.
-- Aplikasi mobile direncanakan menggunakan Expo (React Native).
+- Aplikasi mobile menggunakan Expo (React Native) di `apps/mobile/`.
 - API menjadi trusted boundary untuk konfigurasi bot, pengiriman Telegram, routing, dan status riwayat.
 - Pengiriman Telegram dilakukan oleh backend; browser tidak berkomunikasi langsung menggunakan Bot Token.
 - Dashboard hanya mengatur tujuan notifikasi. Alarm threshold dan trigger rule ditetapkan oleh tim dan tidak dapat diedit pengguna dashboard.
