@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { GitHubLink } from '../components/GitHubLink'
-import { ArrowUpRightIcon, CloseIcon, MenuIcon } from '../components/icons'
+import { CloseIcon, GitHubIcon, GlobeIcon, MenuIcon } from '../components/icons'
 import type { Copy, Language } from '../content'
 
 type NavbarProps = {
@@ -66,31 +66,24 @@ export function Navbar({ copy, language, onLanguageChange }: NavbarProps) {
         <ul className="navbar__links">{links}</ul>
 
         <div className="navbar__actions">
-          <div className="language" role="group" aria-label={copy.nav.language}>
-            {(['en', 'id'] as const).map((option, index) => (
-              <span key={option} className="language__item">
-                {index > 0 && (
-                  <span className="language__divider" aria-hidden="true">
-                    /
-                  </span>
-                )}
-                <button
-                  type="button"
-                  className="language__option"
-                  lang={option}
-                  aria-pressed={language === option}
-                  aria-label={option === 'en' ? 'English' : 'Bahasa Indonesia'}
-                  onClick={() => onLanguageChange(option)}
-                >
-                  {option.toUpperCase()}
-                </button>
-              </span>
-            ))}
-          </div>
+          {/* Shows only the current language; pressing it switches to the other one. */}
+          <button
+            type="button"
+            className="language-toggle"
+            aria-label={copy.nav.switchLanguage}
+            title={copy.nav.switchLanguage}
+            onClick={() => onLanguageChange(language === 'en' ? 'id' : 'en')}
+          >
+            <GlobeIcon className="language-toggle__icon" />
+            {/* The key restarts the slide-in each time the language changes. */}
+            <span key={language} className="language-toggle__code" aria-hidden="true">
+              {language.toUpperCase()}
+            </span>
+          </button>
 
           <GitHubLink className="button button--soft navbar__github" copy={copy.github}>
+            <GitHubIcon className="button__icon" />
             {copy.github.label}
-            <ArrowUpRightIcon className="button__icon" />
           </GitHubLink>
 
           <button

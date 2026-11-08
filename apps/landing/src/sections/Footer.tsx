@@ -1,5 +1,5 @@
 import { GitHubLink } from '../components/GitHubLink'
-import { ArrowUpRightIcon } from '../components/icons'
+import { GitHubIcon } from '../components/icons'
 import { licenseUrl, REPOSITORY_URL } from '../config'
 import type { Copy } from '../content'
 
@@ -20,8 +20,8 @@ export function Footer({ copy }: { copy: Copy }) {
         <div className="footer__side">
           <p className="footer__links">
             <GitHubLink className="footer__link" copy={copy.github}>
+              <GitHubIcon className="footer__link-icon" />
               {copy.github.label}
-              <ArrowUpRightIcon className="footer__link-icon" />
             </GitHubLink>
             <span aria-hidden="true">·</span>
             <GitHubLink className="footer__link" copy={copy.github} href={licenseUrl(REPOSITORY_URL)}>

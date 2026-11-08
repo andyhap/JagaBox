@@ -231,6 +231,7 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
   - [x] Placeholder "Screenshot coming soon" di semua area preview; chip "Sample data" otomatis muncul saat screenshot berisi data contoh dipasang (`apps/landing/src/screens.ts`).
   - [x] `vercel.json`: install hanya workspace landing, build `dist`, header keamanan dasar, dan build dilewati kalau `apps/landing` tidak berubah. Script root `dev:landing`, `build:landing`, `test:landing`; CI menjalankan tes dan build landing.
   - [x] Tes copy (EN dan ID sama lengkap, tidak ada CTA Sign in atau Live demo) dan tes link repository.
+  - [x] Penyesuaian 8 Nov 2026 (permintaan pemilik proyek): hover link navbar menjadi deep plum dengan glow brand; panah `↗` di tombol GitHub (navbar, hero, footer) diganti logo GitHub yang mengikuti warna tombol; pemilih bahasa hanya menampilkan bahasa aktif (globe + `EN`/`ID`), ditekan untuk berganti, dengan animasi yang menghormati pengaturan kurangi animasi.
   - Teks kecil di frame (7–9px) dinaikkan minimal 11–12px supaya terbaca; monogram Solenoid memakai `SOL` karena `LOCK` terpotong di frame.
 - [ ] 🔍 Cek landing di browser sungguhan pada 1440, 768, dan 390 (sudah dicek dengan screenshot headless Edge pada 7 Nov 2026, termasuk tanpa scroll horizontal di 390).
 - [ ] Ambil screenshot asli untuk landing (Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Notifications, Login) sesuai aturan di handoff bagian 15, simpan di `apps/landing/public/screens/`, lalu daftarkan di `apps/landing/src/screens.ts`.

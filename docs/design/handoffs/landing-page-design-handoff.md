@@ -23,7 +23,7 @@ Halaman ini **bukan** dashboard aplikasi dan **bukan** halaman autentikasi.
 Keputusan desain terbaru yang menggantikan bagian brief awal yang sudah tidak dipakai:
 
 - Landing page menggunakan **light theme saja**. Jangan membuat dark theme, theme toggle, atau versi dark untuk halaman ini.
-- Aksi eksternal utama hanya GitHub. CTA hero adalah `View project on GitHub ↗`; tombol navbar bertuliskan `GitHub ↗`.
+- Aksi eksternal utama hanya GitHub. CTA hero adalah `View project on GitHub`; tombol navbar bertuliskan `GitHub`. Keputusan pemilik proyek (8 Nov 2026): panah `↗` di frame diganti logo GitHub (vektor Simple Icons) yang mengikuti warna teks tombol, diletakkan di kiri label. Hal yang sama berlaku untuk link GitHub di footer.
 - Tidak ada tombol `Sign in`, `Sign in to the dashboard`, atau `See the features`.
 - Tidak ada tombol `Live demo — coming soon`.
 - Navigasi `Features` tetap ada sebagai anchor ke section Features, bukan CTA kedua.
@@ -104,22 +104,29 @@ Brand mark memakai **logo asli JagaBox** (versi tanpa latar, sama dengan `apps/w
 - Frame navbar sekitar `1080 × 58px`, posisi x=`180px`, y=`24px`.
 - Brand mark dan wordmark `JagaBox` di kiri.
 - Anchor: `Home`, `About`, `Features`, `Demo`, `Tech`, `FAQ`.
-- Language selector: `EN / ID`.
+- Tombol bahasa (lihat "Tombol bahasa" di bawah), lalu tombol GitHub.
 - Tombol GitHub di kanan.
 
 ### Tablet — 768
 
 - Frame navbar sekitar `680 × 58px`, posisi x=`44px`, y=`24px`.
 - Brand mark dan wordmark di kiri.
-- Language selector `EN/ID`, tombol GitHub, dan **tombol hamburger** di kanan. Keputusan pemilik proyek (7 Nov 2026): frame tablet hanya menampilkan `About`, `Features`, dan `Demo`, sehingga `Home`, `Tech`, dan `FAQ` tidak terjangkau. Karena itu tablet memakai menu hamburger seperti mobile, berisi keenam anchor.
+- Tombol bahasa, tombol GitHub, dan **tombol hamburger** di kanan. Keputusan pemilik proyek (7 Nov 2026): frame tablet hanya menampilkan `About`, `Features`, dan `Demo`, sehingga `Home`, `Tech`, dan `FAQ` tidak terjangkau. Karena itu tablet memakai menu hamburger seperti mobile, berisi keenam anchor.
 - Jangan memaksakan semua item menu desktop hingga saling berhimpitan.
 
 ### Mobile — 390
 
 - Frame navbar sekitar `358 × 52px`, posisi x=`16px`, y=`24px`.
 - Brand mark dan wordmark di kiri.
-- Language selector, tombol GitHub, dan tombol hamburger di kanan.
+- Tombol bahasa, tombol GitHub, dan tombol hamburger di kanan.
 - Item navigasi desktop masuk ke menu hamburger. Implementasikan buka/tutup menu; pastikan seluruh kontrol tetap berada di dalam lebar viewport.
+
+### Hover menu dan tombol bahasa
+
+Keputusan pemilik proyek (8 Nov 2026), menggantikan pemilih `EN / ID` di frame:
+
+- **Hover menu:** saat kursor di atas link navbar (atau link mendapat fokus keyboard), teks berubah ke deep plum `#51475F` dengan glow lembut warna brand (`text-shadow: 0 2px 10px rgba(136, 123, 166, 0.45)`). Di menu hamburger, item yang di-hover juga mendapat latar soft surface.
+- **Tombol bahasa:** hanya menampilkan bahasa yang aktif (ikon globe + `EN` atau `ID`), bukan keduanya berdampingan. Menekan tombol langsung berganti ke bahasa lain; kode bahasa baru masuk dengan animasi geser ke atas, dan ikon globe berputar saat hover dan ditekan. Animasi dimatikan bila pengguna memilih mengurangi animasi. Label aksesibilitas menyebut bahasa aktif dan aksinya, misalnya `Language: English. Switch to Bahasa Indonesia`.
 
 ### Label navigasi
 
@@ -146,7 +153,7 @@ Hero memperkenalkan produk dengan headline besar, deskripsi singkat, satu CTA Gi
 | Eyebrow | `SMART SAFE MONITORING` | `PEMANTAUAN BRANKAS PINTAR` |
 | Headline | `Know what happens to your safe, even when you are away.` | `Tahu apa yang terjadi pada brankasmu, bahkan saat kamu jauh.` |
 | Description | `JagaBox watches the door, movement, temperature, and access attempts of a smart safe, records evidence photos, and alerts your Telegram group.` | `JagaBox memantau pintu, guncangan, suhu, dan percobaan akses pada brankas pintar, merekam foto bukti, dan memberi kabar ke grup Telegram.` |
-| CTA | `View project on GitHub ↗` | `Lihat proyek di GitHub ↗` |
+| CTA | logo GitHub + `View project on GitHub` | logo GitHub + `Lihat proyek di GitHub` |
 | Status | `In development · sample data shown` | `Dalam pengembangan · menampilkan data contoh` |
 | Preview caption | `DASHBOARD PREVIEW / SAMPLE DATA` | `PRATINJAU DASHBOARD / DATA CONTOH` |
 
@@ -330,11 +337,11 @@ Gunakan pola accordion: pertanyaan selalu terlihat dan jawaban dibuka saat dipil
 - Logo asli JagaBox (bagian 5) dan wordmark `JagaBox`.
 - Tagline EN: `Smart safe monitoring with a web dashboard, a mobile app, and Telegram alerts.`
 - Tagline ID: `Pemantauan brankas pintar dengan dashboard web, aplikasi mobile, dan notifikasi Telegram.`
-- Link: `GitHub ↗` dan `MIT License`.
+- Link: logo GitHub + `GitHub`, dan `MIT License`.
 - Status: `IN DEVELOPMENT` / `DALAM PENGEMBANGAN`.
 - Copyright: `© 2026 JagaBox · SmartSafe project`.
 
-`GitHub ↗` memakai konstanta URL repository dari bagian 2. `MIT License` mengarah ke file `LICENSE` di repository yang sama (`<URL repository>/blob/main/LICENSE`). Selama URL kosong, keduanya tampil tidak aktif.
+Link `GitHub` memakai konstanta URL repository dari bagian 2. `MIT License` mengarah ke file `LICENSE` di repository yang sama (`<URL repository>/blob/main/LICENSE`). Selama URL kosong, keduanya tampil tidak aktif.
 
 ## 14. Responsivitas dan ukuran
 
@@ -386,7 +393,7 @@ Saat mengambil screenshot:
 ## 16. Perilaku dan batas implementasi
 
 - Navbar links melakukan scroll/anchor ke section yang sesuai. Navbar tetap dapat diakses saat scroll.
-- Language selector mengganti seluruh copy EN/ID, bukan hanya label navbar.
+- Tombol bahasa mengganti seluruh copy EN/ID, bukan hanya label navbar.
 - Tombol hamburger membuka/menutup navigasi pada mobile.
 - GitHub di navbar, hero, dan footer mengarah ke repository resmi dari satu konstanta; selama kosong, tombol dan link tampil tidak aktif (bagian 2). Tidak ada link dashboard/login dari landing page.
 - Landing page tidak memanggil API, tidak memakai cookie, dan tidak memiliki form. Satu-satunya data yang disimpan adalah pilihan bahasa di browser pengunjung.

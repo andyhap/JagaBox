@@ -31,7 +31,8 @@ const en = {
     faq: 'FAQ',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
-    language: 'Language',
+    // Describes what the language button does: it shows the current language.
+    switchLanguage: 'Language: English. Switch to Bahasa Indonesia',
     skip: 'Skip to content',
   },
   github: {
@@ -203,7 +204,7 @@ const id: Copy = {
     faq: 'FAQ',
     openMenu: 'Buka menu',
     closeMenu: 'Tutup menu',
-    language: 'Bahasa',
+    switchLanguage: 'Bahasa: Indonesia. Ganti ke English',
     skip: 'Langsung ke konten',
   },
   github: {
