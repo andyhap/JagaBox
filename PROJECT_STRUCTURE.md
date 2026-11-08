@@ -67,13 +67,15 @@ JagaBox/
 │   └── landing/                       # Public landing page: static React + TypeScript + Vite site on Vercel, no API or login
 │       ├── package.json               # Landing dependencies and scripts
 │       ├── vercel.json                # Vercel install/build commands, dist output, security headers, skip unchanged builds
-│       ├── index.html                 # Light-only HTML entry, Inter from Google Fonts
-│       ├── public/                    # logo.svg and favicon.svg (copies); screenshots go in screens/ once taken
+│       ├── index.html                 # HTML entry: theme and reveal set before first paint, boot skeleton, Inter from Google Fonts
+│       ├── public/                    # logo.svg, logo-with-bg.svg (dark), favicon.svg (copies); screenshots go in screens/ once taken
 │       └── src/
 │           ├── content.ts             # Every EN/ID string on the page
 │           ├── config.ts              # REPOSITORY_URL; empty keeps GitHub links disabled
 │           ├── screens.ts             # Screenshot per previewed screen (none yet: placeholders show)
 │           ├── language.ts            # Language choice, remembered in the visitor's browser
+│           ├── theme.ts               # Light/dark choice and the top-centre circle switch
+│           ├── motion.ts              # Eased section scrolling and reveal on scroll
 │           ├── components/            # Preview frame, GitHub link, status pill, section header, icons
 │           ├── sections/              # Navbar, Hero, About, HowItWorks, Features, Demo, TechStack, Faq, Footer
 │           └── styles.css             # Dashboard light tokens and the three breakpoints

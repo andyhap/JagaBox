@@ -134,7 +134,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 - A separate static app in `apps/landing/` (React + TypeScript + Vite), in the same repository and Bun workspace. Decided by the project owner and built on 7 Nov 2026. Previews show "Screenshot coming soon" until real screenshots are added.
 - Deployed to Vercel, not the VPS, so the page stays online for presentations and the portfolio when the VPS is down.
 - Branding only: it calls no API, sets no cookie, has no form or login, and never links to the dashboard. It depends on neither `apps/web` nor `apps/api`; the logo and screenshots are copied into it.
-- Light theme only, English and Indonesian copy, and static screenshots as previews. GitHub links stay disabled until the repository is public. Details: `docs/design/handoffs/landing-page-design-handoff.md`.
+- Light and dark themes (dark added on 9 Nov 2026, with the dashboard's dark colours), English and Indonesian copy, and static screenshots as previews. GitHub links stay disabled until the repository is public. Details: `docs/design/handoffs/landing-page-design-handoff.md`.
 
 ### Database and evidence storage
 
