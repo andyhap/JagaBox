@@ -32,6 +32,19 @@ export function GlobeIcon({ className }: IconProps) {
   )
 }
 
+// A wrench, for the build-it-yourself note.
+export function WrenchIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="20" height="20" viewBox="0 0 20 20" {...svgProps}>
+      <path
+        d="M12.9 3.6a3.75 3.75 0 0 0-4.6 4.9l-4.6 4.6a1.55 1.55 0 0 0 2.2 2.2l4.6-4.6a3.75 3.75 0 0 0 4.9-4.6l-2.25 2.25-2.15-.55-.55-2.15Z"
+        {...strokeProps}
+        strokeWidth={1.5}
+      />
+    </svg>
+  )
+}
+
 export function MenuIcon({ className }: IconProps) {
   return (
     <svg className={className} width="20" height="20" viewBox="0 0 20 20" {...svgProps}>

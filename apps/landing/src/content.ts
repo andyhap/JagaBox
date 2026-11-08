@@ -6,6 +6,9 @@ export type Language = 'en' | 'id'
 
 export type Status = 'available' | 'sample' | 'partial' | 'development'
 
+// Hardware in "Why JagaBox", in the order of about.components.
+export type DeviceId = 'esp32' | 'esp32Cam' | 'rfid' | 'reed' | 'mpu6050' | 'sht31' | 'solenoid' | 'buzzer'
+
 // Screens that get a preview. Their images are listed in screens.ts.
 export type ScreenId = 'dashboard' | 'monitoring' | 'alerts' | 'evidence' | 'notifications' | 'login'
 
@@ -86,16 +89,19 @@ const en = {
     solution:
       'JagaBox adds sensors and a camera to the safe, sends what it sees to a secure server, and shows it in one dashboard.',
     components: [
-      { mark: 'MC', name: 'ESP32', role: 'Main controller' },
-      { mark: 'CAM', name: 'ESP32-CAM', role: 'Evidence photos' },
-      { mark: 'RF', name: 'RFID + button', role: 'Access to open the safe' },
-      { mark: 'RS', name: 'Reed switch', role: 'Door open or closed' },
-      { mark: 'MPU', name: 'MPU6050', role: 'Movement and shock' },
-      { mark: 'SHT', name: 'SHT31', role: 'Temperature and humidity' },
-      { mark: 'SOL', name: 'Solenoid', role: 'Lock' },
-      { mark: 'BZ', name: 'Buzzer', role: 'Local alarm' },
+      { name: 'ESP32', role: 'Main controller' },
+      { name: 'ESP32-CAM', role: 'Evidence photos' },
+      { name: 'RFID + button', role: 'Access to open the safe' },
+      { name: 'Reed switch', role: 'Door open or closed' },
+      { name: 'MPU6050', role: 'Movement and shock' },
+      { name: 'SHT31', role: 'Temperature and humidity' },
+      { name: 'Solenoid', role: 'Lock' },
+      { name: 'Buzzer', role: 'Local alarm' },
     ],
     note: 'Alarm rules are fixed by the project team and cannot be changed from the dashboard.',
+    buildTitle: 'Build it yourself',
+    buildText:
+      'JagaBox is software for a do-it-yourself smart safe, not a product you can buy. To use it, build the safe with the sensors and actuators above, or compatible parts. The ESP32 firmware is still in development.',
   },
   how: {
     label: 'How it works',
@@ -258,16 +264,19 @@ const id: Copy = {
     solution:
       'JagaBox menambahkan sensor dan kamera ke brankas, mengirim datanya ke server yang aman, dan menampilkannya di satu dashboard.',
     components: [
-      { mark: 'MC', name: 'ESP32', role: 'Pengendali utama' },
-      { mark: 'CAM', name: 'ESP32-CAM', role: 'Foto bukti' },
-      { mark: 'RF', name: 'RFID + button', role: 'Akses untuk membuka brankas' },
-      { mark: 'RS', name: 'Reed switch', role: 'Pintu terbuka atau tertutup' },
-      { mark: 'MPU', name: 'MPU6050', role: 'Gerakan dan guncangan' },
-      { mark: 'SHT', name: 'SHT31', role: 'Suhu dan kelembapan' },
-      { mark: 'SOL', name: 'Solenoid', role: 'Kunci' },
-      { mark: 'BZ', name: 'Buzzer', role: 'Alarm di tempat' },
+      { name: 'ESP32', role: 'Pengendali utama' },
+      { name: 'ESP32-CAM', role: 'Foto bukti' },
+      { name: 'RFID + button', role: 'Akses untuk membuka brankas' },
+      { name: 'Reed switch', role: 'Pintu terbuka atau tertutup' },
+      { name: 'MPU6050', role: 'Gerakan dan guncangan' },
+      { name: 'SHT31', role: 'Suhu dan kelembapan' },
+      { name: 'Solenoid', role: 'Kunci' },
+      { name: 'Buzzer', role: 'Alarm di tempat' },
     ],
     note: 'Aturan alarm ditetapkan tim proyek dan tidak bisa diubah dari dashboard.',
+    buildTitle: 'Rakit sendiri',
+    buildText:
+      'JagaBox adalah perangkat lunak untuk brankas pintar rakitan sendiri, bukan produk siap beli. Untuk memakainya, rakit brankasnya dengan sensor dan aktuator di atas, atau komponen yang setara. Firmware ESP32 masih dalam pengembangan.',
   },
   how: {
     label: 'Cara kerja',
@@ -359,6 +368,19 @@ const id: Copy = {
 }
 
 export const copy: Record<Language, Copy> = { en, id }
+
+// Icon and tile colour per component, in the order of about.components. The tones come
+// from the palette in the handoff: brand lavender, preview blue, warm, and status green.
+export const devices: { id: DeviceId; tone: 'brand' | 'blue' | 'warm' | 'green' }[] = [
+  { id: 'esp32', tone: 'brand' },
+  { id: 'esp32Cam', tone: 'blue' },
+  { id: 'rfid', tone: 'green' },
+  { id: 'reed', tone: 'green' },
+  { id: 'mpu6050', tone: 'warm' },
+  { id: 'sht31', tone: 'blue' },
+  { id: 'solenoid', tone: 'brand' },
+  { id: 'buzzer', tone: 'warm' },
+]
 
 // Order and screens are not translated, so they live outside the copy.
 export const mainFeatures: { screen: ScreenId; status: Status }[] = [

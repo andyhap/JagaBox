@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { licenseUrl, publicRepositoryUrl, REPOSITORY_URL } from './config'
-import { compactFeatures, copy, demoScreens, mainFeatures, techBadges } from './content'
+import { compactFeatures, copy, demoScreens, devices, mainFeatures, techBadges } from './content'
 import { isLanguage } from './language'
 import { screenshots } from './screens'
 
@@ -32,7 +32,7 @@ describe('copy', () => {
       expect(language.demo.steps).toHaveLength(demoScreens.length)
       expect(language.tech.layers).toHaveLength(techBadges.length)
       expect(language.how.steps).toHaveLength(4)
-      expect(language.about.components).toHaveLength(8)
+      expect(language.about.components).toHaveLength(devices.length)
       expect(language.faq.items).toHaveLength(6)
     }
   })

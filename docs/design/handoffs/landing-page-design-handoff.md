@@ -182,7 +182,9 @@ Heading pada frame: `Why JagaBox`. Subtitle: `A regular safe stays silent. JagaB
 
 ### Grid komponen
 
-Tampilkan ikon/monogram, nama perangkat, dan fungsi. Jangan menggambar ulang sebagai diagram wiring.
+Tampilkan ikon, nama perangkat, dan fungsi. Jangan menggambar ulang sebagai diagram wiring.
+
+Keputusan pemilik proyek (8 Nov 2026): monogram teks di frame (`MC`, `CAM`, `RF`, …) diganti **ikon garis** yang mirip komponennya, di lingkaran berwarna lembut dari palet: chip untuk ESP32 dan kamera untuk ESP32-CAM, kartu tanpa kontak untuk RFID, pintu untuk reed switch, kotak bergetar untuk MPU6050, termometer dan tetes air untuk SHT31, gembok untuk solenoid, speaker untuk buzzer. Warna lingkaran: lavender brand (ESP32, solenoid), biru (ESP32-CAM, SHT31), hijau (RFID, reed switch), dan hangat (MPU6050, buzzer). Ikon dan teks sejajar di tengah secara vertikal pada setiap kartu.
 
 | Komponen | EN | ID |
 |---|---|---|
@@ -194,6 +196,15 @@ Tampilkan ikon/monogram, nama perangkat, dan fungsi. Jangan menggambar ulang seb
 | SHT31 | Temperature and humidity | Suhu dan kelembapan |
 | Solenoid | Lock | Kunci |
 | Buzzer | Local alarm | Alarm di tempat |
+
+Catatan **Build it yourself** (tambahan pemilik proyek, 8 Nov 2026), kotak lavender lembut dengan ikon kunci pas, tepat di bawah grid komponen. JagaBox adalah perangkat lunak, jadi pengunjung perlu tahu bahwa brankasnya dirakit sendiri:
+
+| EN | ID |
+|---|---|
+| `Build it yourself` | `Rakit sendiri` |
+| `JagaBox is software for a do-it-yourself smart safe, not a product you can buy. To use it, build the safe with the sensors and actuators above, or compatible parts. The ESP32 firmware is still in development.` | `JagaBox adalah perangkat lunak untuk brankas pintar rakitan sendiri, bukan produk siap beli. Untuk memakainya, rakit brankasnya dengan sensor dan aktuator di atas, atau komponen yang setara. Firmware ESP32 masih dalam pengembangan.` |
+
+Kalimat terakhir mengikuti aturan kejujuran isi: firmware belum dibuat, jadi jangan menjanjikan panduan rakit yang belum ada. Ganti kalimat itu saat firmware dan panduan wiring tersedia.
 
 Catatan fixed rules: `Alarm rules are fixed by the project team and cannot be changed from the dashboard.` / `Aturan alarm ditetapkan tim proyek dan tidak bisa diubah dari dashboard.`
 

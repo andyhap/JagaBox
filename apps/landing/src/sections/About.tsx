@@ -1,4 +1,7 @@
+import { DeviceIcon } from '../components/DeviceIcon'
+import { WrenchIcon } from '../components/icons'
 import { SectionHeader } from '../components/SectionHeader'
+import { devices } from '../content'
 import type { Copy } from '../content'
 import { revealOrder } from '../motion'
 
@@ -21,18 +24,34 @@ export function About({ copy }: { copy: Copy }) {
       </div>
 
       <ul className="devices">
-        {about.components.map((component, index) => (
-          <li key={component.mark} className="card device" data-reveal style={revealOrder(index)}>
-            <span className="monogram" aria-hidden="true">
-              {component.mark}
-            </span>
-            <span>
-              <span className="device__name">{component.name}</span>
-              <span className="device__role">{component.role}</span>
-            </span>
-          </li>
-        ))}
+        {devices.map(({ id, tone }, index) => {
+          const component = about.components[index]
+          return (
+            <li key={id} className="card device" data-reveal style={revealOrder(index)}>
+              <span className={`device__icon device__icon--${tone}`}>
+                <DeviceIcon device={id} />
+              </span>
+              <span className="device__text">
+                <span className="device__name">{component?.name}</span>
+                <span className="device__role">{component?.role}</span>
+              </span>
+            </li>
+          )
+        })}
       </ul>
+
+      {/* JagaBox is the software; the safe itself is built by whoever uses it. */}
+      <aside className="build-note" data-reveal aria-labelledby="build-note-title">
+        <span className="build-note__icon" aria-hidden="true">
+          <WrenchIcon />
+        </span>
+        <div>
+          <h3 className="build-note__title" id="build-note-title">
+            {about.buildTitle}
+          </h3>
+          <p className="build-note__text">{about.buildText}</p>
+        </div>
+      </aside>
 
       <p className="section__note">{about.note}</p>
     </section>
