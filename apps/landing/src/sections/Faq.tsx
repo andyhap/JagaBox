@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PlusMinusIcon } from '../components/icons'
 import type { Copy } from '../content'
+import { revealOrder } from '../motion'
 
 // Accordion: questions always show; the first answer starts open, as in the frame.
 export function Faq({ copy }: { copy: Copy }) {
@@ -9,7 +10,7 @@ export function Faq({ copy }: { copy: Copy }) {
 
   return (
     <section className="section container faq" id="faq" aria-labelledby="faq-title">
-      <header className="faq__intro">
+      <header className="faq__intro" data-reveal>
         <p className="section__label">{faq.label}</p>
         <h2 className="section__title faq__title" id="faq-title">
           {faq.title}
@@ -23,7 +24,7 @@ export function Faq({ copy }: { copy: Copy }) {
           const buttonId = `faq-question-${index}`
           const panelId = `faq-answer-${index}`
           return (
-            <div key={index} className={`faq__item${isOpen ? ' is-open' : ''}`}>
+            <div key={index} className={`faq__item${isOpen ? ' is-open' : ''}`} data-reveal style={revealOrder(index)}>
               <h3 className="faq__question">
                 <button
                   type="button"

@@ -8,7 +8,7 @@ export function Footer({ copy }: { copy: Copy }) {
 
   return (
     <footer className="footer container">
-      <div className="footer__main">
+      <div className="footer__main" data-reveal>
         <div>
           <a className="brand" href="#home">
             <img className="brand__logo" src="/logo.svg" alt="" width="34" height="34" />

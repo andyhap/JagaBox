@@ -65,11 +65,7 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-}
+/* In-page scrolling is eased in src/motion.ts, so the browser's own smooth scroll stays off. */
 
 body {
   margin: 0;
@@ -155,6 +151,58 @@ a {
 .container {
   width: min(var(--content-width), 100% - 2 * var(--gutter));
   margin-inline: auto;
+}
+
+/*
+ * Reveal on scroll (src/motion.ts). index.html adds .reveal-ready before the first paint
+ * unless the visitor prefers reduced motion, so content is never hidden without it.
+ * --reveal-order staggers items in a list.
+ */
+.reveal-ready [data-reveal] {
+  transition:
+    opacity 0.7s var(--ease-out),
+    transform 0.7s var(--ease-out);
+  transition-delay: calc(min(var(--reveal-order, 0), 8) * 70ms);
+}
+
+.reveal-ready [data-reveal]:not([data-revealed]) {
+  opacity: 0;
+  transform: translateY(1.5rem);
+}
+
+/* Left the screen at the top (scrolling down), so on the way back up it drops in from above. */
+.reveal-ready [data-reveal][data-reveal-from='above']:not([data-revealed]) {
+  transform: translateY(-1.5rem);
+}
+
+/* Skeleton: a soft shimmer while something loads. */
+.skeleton {
+  display: block;
+  border-radius: var(--radius-small);
+  background: linear-gradient(
+    100deg,
+    var(--color-soft) 20%,
+    rgba(255, 255, 255, 0.85) 40%,
+    var(--color-soft) 60%
+  );
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
 }
 
 /* Shared pieces */
@@ -678,6 +726,17 @@ a {
   height: 100%;
   object-fit: cover;
   object-position: top left;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.preview__image.is-loaded {
+  opacity: 1;
+}
+
+.preview__skeleton {
+  position: absolute;
+  inset: 0.75rem;
 }
 
 .preview__placeholder {

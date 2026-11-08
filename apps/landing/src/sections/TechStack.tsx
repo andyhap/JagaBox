@@ -1,6 +1,7 @@
 import { SectionHeader } from '../components/SectionHeader'
 import { techBadges } from '../content'
 import type { Copy } from '../content'
+import { revealOrder } from '../motion'
 
 export function TechStack({ copy }: { copy: Copy }) {
   const { tech } = copy
@@ -11,7 +12,7 @@ export function TechStack({ copy }: { copy: Copy }) {
 
       <ul className="tech-list">
         {tech.layers.map((layer, index) => (
-          <li key={index} className="card tech">
+          <li key={index} className="card tech" data-reveal style={revealOrder(index)}>
             <span className="tech__number" aria-hidden="true">
               {String(index + 1).padStart(2, '0')}
             </span>

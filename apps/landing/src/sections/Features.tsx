@@ -4,6 +4,7 @@ import { SectionHeader } from '../components/SectionHeader'
 import { StatusPill } from '../components/StatusPill'
 import { compactFeatures, mainFeatures } from '../content'
 import type { Copy } from '../content'
+import { revealOrder } from '../motion'
 
 export function Features({ copy }: { copy: Copy }) {
   const { features } = copy
@@ -17,7 +18,7 @@ export function Features({ copy }: { copy: Copy }) {
         {mainFeatures.map(({ screen, status }, index) => {
           const text = features.main[index]
           return (
-            <li key={screen} className={`feature${index % 2 === 1 ? ' feature--reversed' : ''}`}>
+            <li key={screen} className={`feature${index % 2 === 1 ? ' feature--reversed' : ''}`} data-reveal>
               <Preview screen={screen} copy={copy} />
               <div className="feature__text">
                 <span className="feature__number" aria-hidden="true">
@@ -36,7 +37,7 @@ export function Features({ copy }: { copy: Copy }) {
         {compactFeatures.map(({ mark, status }, index) => {
           const text = features.compact[index]
           return (
-            <li key={mark + index} className="card compact-feature">
+            <li key={index} className="card compact-feature" data-reveal style={revealOrder(index)}>
               <div className="compact-feature__heading">
                 <span className="monogram" aria-hidden="true">
                   {mark === '◐' ? <HalfCircleIcon /> : mark}

@@ -1,5 +1,6 @@
 import { SectionHeader } from '../components/SectionHeader'
 import type { Copy } from '../content'
+import { revealOrder } from '../motion'
 
 export function About({ copy }: { copy: Copy }) {
   const { about } = copy
@@ -9,19 +10,19 @@ export function About({ copy }: { copy: Copy }) {
       <SectionHeader id="about-title" label={about.label} title={about.title} subtitle={about.subtitle} />
 
       <div className="about__cards">
-        <article className="card about__card">
+        <article className="card about__card" data-reveal>
           <h3 className="card__label">{about.problemLabel}</h3>
           <p className="about__text">{about.problem}</p>
         </article>
-        <article className="card about__card">
+        <article className="card about__card" data-reveal style={revealOrder(1)}>
           <h3 className="card__label">{about.solutionLabel}</h3>
           <p className="about__text">{about.solution}</p>
         </article>
       </div>
 
       <ul className="devices">
-        {about.components.map((component) => (
-          <li key={component.name} className="card device">
+        {about.components.map((component, index) => (
+          <li key={component.mark} className="card device" data-reveal style={revealOrder(index)}>
             <span className="monogram" aria-hidden="true">
               {component.mark}
             </span>

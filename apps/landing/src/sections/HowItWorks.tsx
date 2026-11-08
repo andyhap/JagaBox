@@ -1,5 +1,6 @@
 import { SectionHeader } from '../components/SectionHeader'
 import type { Copy } from '../content'
+import { revealOrder } from '../motion'
 
 export function HowItWorks({ copy }: { copy: Copy }) {
   const { how } = copy
@@ -10,7 +11,7 @@ export function HowItWorks({ copy }: { copy: Copy }) {
 
       <ol className="steps">
         {how.steps.map((step, index) => (
-          <li key={step.title} className="card step">
+          <li key={index} className="card step" data-reveal style={revealOrder(index)}>
             <span className="step__number" aria-hidden="true">
               {String(index + 1).padStart(2, '0')}
             </span>

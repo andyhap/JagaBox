@@ -11,6 +11,33 @@
       name="description"
       content="JagaBox watches the door, movement, temperature, and access attempts of a smart safe, records evidence photos, and alerts your Telegram group."
     />
+    <script>
+      // Turn on the reveal-on-scroll styles before the first paint, so content never
+      // flashes visible and then hides. Skipped when the visitor prefers reduced motion.
+      ;(function () {
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.add('reveal-ready')
+        }
+      })()
+    </script>
+    <style>
+      /* Boot skeleton, shown until React replaces #root. Inline so it needs no other file. */
+      body { margin: 0; background: #f7f5f8; }
+      .boot { width: min(67.5rem, 100% - 2rem); margin: 0 auto; padding-top: 1.5rem; font-family: system-ui, sans-serif; }
+      .boot__nav { height: 3.25rem; border-radius: 999px; background: #fff; box-shadow: 0 3px 7px rgba(73, 64, 84, 0.05); }
+      .boot__hero { display: grid; gap: 2.5rem; padding-top: 4rem; }
+      .boot__bone { display: block; border-radius: 0.75rem; background: linear-gradient(100deg, #f1edf5 20%, rgba(255, 255, 255, 0.85) 40%, #f1edf5 60%); background-size: 220% 100%; animation: boot-shimmer 1.4s ease-in-out infinite; }
+      .boot__eyebrow { width: 12rem; height: 1.5rem; border-radius: 999px; }
+      .boot__title { height: 2.75rem; margin-top: 0.875rem; }
+      .boot__eyebrow + .boot__title { margin-top: 1.75rem; }
+      .boot__text { height: 1rem; margin-top: 0.75rem; }
+      .boot__button { width: 13.75rem; height: 2.875rem; margin-top: 1.75rem; border-radius: 999px; }
+      .boot__preview { aspect-ratio: 16 / 10; border-radius: 0.875rem; }
+      @media (min-width: 640px) { .boot { width: min(67.5rem, 100% - 5.5rem); } }
+      @media (min-width: 720px) { .boot__hero { grid-template-columns: 1fr minmax(0, 32.5rem); gap: 4rem; } }
+      @keyframes boot-shimmer { from { background-position: 100% 0; } to { background-position: -120% 0; } }
+      @media (prefers-reduced-motion: reduce) { .boot__bone { animation: none; } }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -20,7 +47,23 @@
     <title>JagaBox — Smart safe monitoring</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-label="Loading JagaBox">
+        <div class="boot__nav"></div>
+        <div class="boot__hero">
+          <div>
+            <span class="boot__bone boot__eyebrow"></span>
+            <span class="boot__bone boot__title" style="width: 92%"></span>
+            <span class="boot__bone boot__title" style="width: 78%"></span>
+            <span class="boot__bone boot__title" style="width: 64%"></span>
+            <span class="boot__bone boot__text" style="width: 90%"></span>
+            <span class="boot__bone boot__text" style="width: 72%"></span>
+            <span class="boot__bone boot__button"></span>
+          </div>
+          <span class="boot__bone boot__preview"></span>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

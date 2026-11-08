@@ -393,6 +393,11 @@ Saat mengambil screenshot:
 ## 16. Perilaku dan batas implementasi
 
 - Navbar links melakukan scroll/anchor ke section yang sesuai. Navbar tetap dapat diakses saat scroll.
+- Gerak (keputusan pemilik proyek, 8 Nov 2026), tanpa library animasi:
+  - **Scroll ke section** memakai easing ala GSAP (cubic in-out, `power2.inOut`), 600–1400 ms tergantung jarak, berhenti di bawah navbar. Scroll dihentikan begitu pengunjung memutar roda mouse, menyentuh layar, atau menekan tombol. Alamat di address bar ikut berubah (`#about`, dst.) dan fokus pindah ke section tujuan.
+  - **Animasi muncul**: judul section, kartu, baris fitur, item FAQ, dan footer naik dan memudar masuk saat terlihat di layar (0,7 s), berurutan dengan jeda 70 ms per item dalam satu daftar. Animasi diputar ulang setiap kali elemen masuk layar lagi: dari bawah saat scroll turun, dari atas saat scroll naik.
+  - **Skeleton**: kerangka navbar dan hero yang berkilau tampil sampai halaman selesai dimuat, dan setiap screenshot menampilkan shimmer sampai gambarnya termuat (gagal dimuat kembali ke placeholder `Screenshot coming soon`).
+  - Semua gerak mati bila pengunjung memilih mengurangi animasi; konten langsung tampil.
 - Tombol bahasa mengganti seluruh copy EN/ID, bukan hanya label navbar.
 - Tombol hamburger membuka/menutup navigasi pada mobile.
 - GitHub di navbar, hero, dan footer mengarah ke repository resmi dari satu konstanta; selama kosong, tombol dan link tampil tidak aktif (bagian 2). Tidak ada link dashboard/login dari landing page.

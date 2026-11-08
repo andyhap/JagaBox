@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { useLanguage } from './language'
+import { enableReveal, enableSmoothAnchors } from './motion'
 import { About } from './sections/About'
 import { Demo } from './sections/Demo'
 import { Faq } from './sections/Faq'
@@ -13,6 +15,10 @@ import { TechStack } from './sections/TechStack'
 // Static and light-only: no API, no login, no cookies, no forms.
 export function App() {
   const { language, setLanguage, t } = useLanguage()
+
+  useEffect(() => enableSmoothAnchors(), [])
+  // Runs again after a language change, so anything newly mounted is revealed too.
+  useEffect(() => enableReveal(), [language])
 
   return (
     <>
