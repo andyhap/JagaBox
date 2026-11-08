@@ -4,19 +4,33 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- The landing page is light-only (docs/design/handoffs/landing-page-design-handoff.md). -->
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f7f5f8" />
     <meta
       name="description"
       content="JagaBox watches the door, movement, temperature, and access attempts of a smart safe, records evidence photos, and alerts your Telegram group."
     />
     <script>
-      // Turn on the reveal-on-scroll styles before the first paint, so content never
-      // flashes visible and then hides. Skipped when the visitor prefers reduced motion.
+      // Before the first paint: apply the saved theme (else the system one), so a dark page
+      // never flashes light, and turn on the reveal-on-scroll styles unless the visitor
+      // prefers reduced motion. Keep the storage key in sync with src/theme.ts.
       ;(function () {
+        var root = document.documentElement
+        var theme
+        try {
+          theme = localStorage.getItem('jagabox-landing-theme')
+        } catch (error) {
+          theme = null
+        }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        }
+        root.dataset.theme = theme
+        if (theme === 'dark') {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#16141a')
+        }
         if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          document.documentElement.classList.add('reveal-ready')
+          root.classList.add('reveal-ready')
         }
       })()
     </script>
@@ -37,6 +51,9 @@
       @media (min-width: 720px) { .boot__hero { grid-template-columns: 1fr minmax(0, 32.5rem); gap: 4rem; } }
       @keyframes boot-shimmer { from { background-position: 100% 0; } to { background-position: -120% 0; } }
       @media (prefers-reduced-motion: reduce) { .boot__bone { animation: none; } }
+      [data-theme='dark'] body { background: #16141a; }
+      [data-theme='dark'] .boot__nav { background: #211e27; box-shadow: 0 3px 7px rgba(0, 0, 0, 0.3); }
+      [data-theme='dark'] .boot__bone { background-image: linear-gradient(100deg, #2c2834 20%, rgba(255, 255, 255, 0.08) 40%, #2c2834 60%); }
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

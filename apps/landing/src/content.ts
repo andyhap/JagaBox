@@ -36,6 +36,8 @@ const en = {
     closeMenu: 'Close menu',
     // Describes what the language button does: it shows the current language.
     switchLanguage: 'Language: English. Switch to Bahasa Indonesia',
+    toDark: 'Switch to dark mode',
+    toLight: 'Switch to light mode',
     skip: 'Skip to content',
   },
   github: {
@@ -211,6 +213,8 @@ const id: Copy = {
     openMenu: 'Buka menu',
     closeMenu: 'Tutup menu',
     switchLanguage: 'Bahasa: Indonesia. Ganti ke English',
+    toDark: 'Ganti ke mode gelap',
+    toLight: 'Ganti ke mode terang',
     skip: 'Langsung ke konten',
   },
   github: {

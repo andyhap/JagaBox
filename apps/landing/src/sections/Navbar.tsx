@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { BrandLogo } from '../components/BrandLogo'
 import { GitHubLink } from '../components/GitHubLink'
-import { CloseIcon, GitHubIcon, GlobeIcon, MenuIcon } from '../components/icons'
+import { CloseIcon, GitHubIcon, GlobeIcon, MenuIcon, ThemeIcon } from '../components/icons'
+import { switchTheme, useTheme } from '../theme'
 import type { Copy, Language } from '../content'
 
 type NavbarProps = {
@@ -17,6 +19,7 @@ const sections = ['home', 'about', 'features', 'demo', 'tech', 'faq'] as const
  */
 export function Navbar({ copy, language, onLanguageChange }: NavbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const theme = useTheme()
   const navRef = useRef<HTMLElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -59,7 +62,7 @@ export function Navbar({ copy, language, onLanguageChange }: NavbarProps) {
     <div className="navbar-wrap">
       <nav className="navbar" aria-label={copy.nav.label} ref={navRef}>
         <a className="brand" href="#home">
-          <img className="brand__logo" src="/logo.svg" alt="" width="34" height="34" />
+          <BrandLogo />
           <span className="brand__name">JagaBox</span>
         </a>
 
@@ -81,9 +84,20 @@ export function Navbar({ copy, language, onLanguageChange }: NavbarProps) {
             </span>
           </button>
 
+          <button
+            type="button"
+            className="theme-toggle"
+            aria-label={theme === 'dark' ? copy.nav.toLight : copy.nav.toDark}
+            title={theme === 'dark' ? copy.nav.toLight : copy.nav.toDark}
+            onClick={() => switchTheme(theme === 'dark' ? 'light' : 'dark')}
+          >
+            <ThemeIcon className="theme-icon" />
+          </button>
+
           <GitHubLink className="button button--soft navbar__github" copy={copy.github}>
             <GitHubIcon className="button__icon" />
-            {copy.github.label}
+            {/* On phones only the logo shows; the label stays for screen readers. */}
+            <span className="navbar__github-label">{copy.github.label}</span>
           </GitHubLink>
 
           <button

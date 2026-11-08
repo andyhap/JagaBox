@@ -1,3 +1,4 @@
+import { BrandLogo } from '../components/BrandLogo'
 import { GitHubLink } from '../components/GitHubLink'
 import { GitHubIcon } from '../components/icons'
 import { licenseUrl, REPOSITORY_URL } from '../config'
@@ -11,7 +12,7 @@ export function Footer({ copy }: { copy: Copy }) {
       <div className="footer__main" data-reveal>
         <div>
           <a className="brand" href="#home">
-            <img className="brand__logo" src="/logo.svg" alt="" width="34" height="34" />
+            <BrandLogo />
             <span className="brand__name">JagaBox</span>
           </a>
           <p className="footer__tagline">{footer.tagline}</p>

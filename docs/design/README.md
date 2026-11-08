@@ -73,7 +73,7 @@ Screenshot frame yang memiliki referensi ada di `reference/`. Referensi layar da
 ## Landing Page handoff
 
 - `handoffs/landing-page-design-handoff.md` mendokumentasikan landing page publik JagaBox pada page Figma `05 Landing Page`: Desktop 1440 (`214:3`), Tablet 768 (`214:620`), dan Mobile 390 (`214:1233`).
-- Landing page mengikuti revisi terakhir: light-only, satu aksi eksternal ke GitHub, tanpa Sign in, CTA `See the features`, atau tombol `Live demo`.
+- Landing page mengikuti revisi terakhir: tema terang dan gelap (gelap ditambahkan 9 Nov 2026, warna dari dark mode Dashboard), satu aksi eksternal ke GitHub, tanpa Sign in, CTA `See the features`, atau tombol `Live demo`.
 - Tiga breakpoint berada dalam satu dokumen handoff; tidak dibuat folder atau struktur dokumentasi baru.
 - Referensi ketiga frame ada di `reference/landing-page-*-reference.png`.
 - Landing page adalah aplikasi statis terpisah di `apps/landing/`, di-deploy ke Vercel, tanpa API dan tanpa login (keputusan pemilik proyek, 7 Nov 2026). Tombol GitHub tampil tidak aktif sampai repository publik.

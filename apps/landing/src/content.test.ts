@@ -3,6 +3,7 @@ import { licenseUrl, publicRepositoryUrl, REPOSITORY_URL } from './config'
 import { compactFeatures, copy, demoScreens, devices, mainFeatures, techBadges } from './content'
 import { isLanguage } from './language'
 import { screenshots } from './screens'
+import { isTheme } from './theme'
 
 // Lists every string in a copy tree with its path, so EN and ID can be compared.
 function leaves(value: unknown, path = ''): [string, string][] {
@@ -74,6 +75,15 @@ describe('repository links', () => {
 
   test('the license link points at the LICENSE file on main', () => {
     expect(licenseUrl('https://github.com/owner/JagaBox')).toBe('https://github.com/owner/JagaBox/blob/main/LICENSE')
+  })
+})
+
+describe('theme', () => {
+  test('accepts only light and dark', () => {
+    expect(isTheme('light')).toBe(true)
+    expect(isTheme('dark')).toBe(true)
+    expect(isTheme('sepia')).toBe(false)
+    expect(isTheme(null)).toBe(false)
   })
 })
 

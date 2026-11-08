@@ -22,7 +22,7 @@ Halaman ini **bukan** dashboard aplikasi dan **bukan** halaman autentikasi.
 
 Keputusan desain terbaru yang menggantikan bagian brief awal yang sudah tidak dipakai:
 
-- Landing page menggunakan **light theme saja**. Jangan membuat dark theme, theme toggle, atau versi dark untuk halaman ini.
+- Landing page punya **tema terang dan gelap**. Keputusan pemilik proyek (9 Nov 2026), menggantikan keputusan awal "light theme saja": warna gelap sama dengan dark mode Dashboard, dan tombol tema ada di navbar. Lihat "Tema gelap" di bagian 3.
 - Aksi eksternal utama hanya GitHub. CTA hero adalah `View project on GitHub`; tombol navbar bertuliskan `GitHub`. Keputusan pemilik proyek (8 Nov 2026): panah `↗` di frame diganti logo GitHub (vektor Simple Icons) yang mengikuti warna teks tombol, diletakkan di kiri label. Hal yang sama berlaku untuk link GitHub di footer.
 - Tidak ada tombol `Sign in`, `Sign in to the dashboard`, atau `See the features`.
 - Tidak ada tombol `Live demo — coming soon`.
@@ -51,6 +51,15 @@ Arah visual mengikuti versi light landing page dan bahasa visual Dashboard Smart
 | Aksen status hijau | `#6F9B7D` |
 
 Gunakan warna aksen tambahan terutama di mockup UI dan status; jangan mengubah keseluruhan identitas lavender.
+
+### Tema gelap
+
+Keputusan pemilik proyek (9 Nov 2026). Tidak ada frame Figma untuk versi gelap, jadi warnanya **sama dengan dark mode Dashboard** (`apps/web/src/index.css`, `:root[data-theme='dark']`): canvas `#16141A`, surface `#211E27`, soft surface `#2C2834`, brand `#A597C4`, deep plum `#D8CFE8`, teks `#ECE8F1` / `#AAA3B5`, shadow hitam lembut. Tombol utama memakai isian `#6C5F86` agar teks putih tetap kontras. Logo memakai versi berlatar lavender (`logo-with-bg.svg`), seperti Dashboard.
+
+- Tombol tema (ikon matahari yang berubah jadi bulan) ada di navbar, di sebelah tombol bahasa.
+- Pilihan tema diingat di browser pengunjung. Tanpa pilihan tersimpan, tema mengikuti pengaturan sistem, dan dipasang sebelum halaman digambar sehingga tidak ada kedipan terang.
+- **Animasi ganti tema:** lingkaran yang **melebar dari tengah atas** layar (bukan dari pojok kiri seperti Dashboard). Ke gelap, tampilan gelap tumbuh dari titik itu; ke terang, tampilan gelap menyusut kembali ke titik itu. Durasi 0,9 detik. Tanpa animasi bila browser tidak mendukung View Transitions atau pengunjung memilih mengurangi animasi.
+- Di HP (< 640px) tombol GitHub di navbar menjadi tombol bulat berisi logo saja agar semua kontrol muat; labelnya tetap terbaca pembaca layar.
 
 ### Card, panel, dan shadow
 
@@ -264,7 +273,7 @@ Di bawah lima fitur utama, frame menampilkan empat kartu ringkas tanpa screensho
 | `Light and dark` / `Terang dan gelap` | `Follows your system, or pick one yourself.` / `Mengikuti sistem, atau pilih sendiri.` | `Available` / `Tersedia` |
 | `On your phone` / `Di ponselmu` | `Sign in with biometrics and check the safe on the go.` / `Masuk dengan biometrik dan cek brankas di mana saja.` | `In development` / `Dalam pengembangan` |
 
-**Catatan:** landing page itu sendiri tetap light-only dan tidak memiliki theme toggle. Kartu `Light and dark` adalah klaim fitur produk yang dipertahankan dari brief dan frame; jangan menambahkan dark mode ke landing page. Sebelum rilis publik, pastikan fitur aplikasi yang disebut `Available` memang sudah tersedia.
+**Catatan:** kartu `Light and dark` adalah klaim fitur dashboard. Sejak 9 Nov 2026 landing page sendiri juga punya tema gelap. Sebelum rilis publik, pastikan fitur aplikasi yang disebut `Available` memang sudah tersedia.
 
 ### Layout per breakpoint
 
@@ -398,7 +407,7 @@ Saat mengambil screenshot:
 - Gunakan data dummy yang konsisten; jangan tampilkan nama, email, Bot Token, Chat ID, atau data pribadi/rahasia nyata.
 - Notifications harus menyamarkan Bot Token dan Chat ID. Gunakan akun/grup contoh.
 - Hilangkan DevTools, bookmark bar, tab lain, dan notifikasi sistem.
-- Untuk website ini gunakan screenshot versi terang. Jangan ekspor atau menambahkan dark-theme landing asset.
+- Gunakan screenshot dashboard versi terang. Screenshot yang sama dipakai di kedua tema landing; tidak perlu versi gelap.
 - Jangan menganggap mockup Figma sebagai data live. Beri label `Sample data` pada preview yang berisi nilai contoh.
 
 ## 16. Perilaku dan batas implementasi
@@ -416,7 +425,7 @@ Saat mengambil screenshot:
 - FAQ accordion berfungsi dan dapat dioperasikan dengan keyboard.
 - Preview layar memakai gambar statis final jika sudah diekspor; tidak menggunakan video/GIF.
 - Landing page tidak memiliki autentikasi, dashboard route, form sign-in, atau CTA `See the features`.
-- Tidak ada dark mode atau theme toggle pada landing page.
+- Tombol tema di navbar mengganti terang/gelap dengan animasi lingkaran dari tengah atas (bagian 3, "Tema gelap"). Pilihan diingat di browser; tanpa pilihan, mengikuti pengaturan sistem.
 - Data sensor, event, status, dan evidence dalam screenshot merupakan contoh kecuali dibuktikan sebagai data nyata oleh backend.
 - Jangan mengklaim integrasi data perangkat, kamera, atau notifikasi sudah sepenuhnya tersedia bila status produk masih dalam pengembangan.
 
@@ -442,7 +451,7 @@ Implementasi:
 1. Baca root `AGENTS.md` terlebih dahulu.
 2. Baca handoff ini secara penuh sebelum membuat komponen.
 3. Implementasikan hanya landing page publik JagaBox.
-4. Pertahankan keputusan final: light-only dan GitHub-only; jangan menghidupkan kembali CTA Sign in, See the features, atau Live demo.
+4. Pertahankan keputusan final: tema terang dan gelap, GitHub-only; jangan menghidupkan kembali CTA Sign in, See the features, atau Live demo.
 5. Jangan mengubah layout Figma atau halaman produk lain saat mengimplementasikan landing page.
 6. Jangan menambahkan section tim/kontak/kampus tanpa brief baru dari pemilik proyek.
 7. Jika screenshot final belum tersedia, pertahankan placeholder yang jelas dan laporkan aset yang masih dibutuhkan; jangan mengklaim mockup vektor sebagai screenshot produk.

@@ -1,6 +1,6 @@
 /*
  * JagaBox landing page (docs/design/handoffs/landing-page-design-handoff.md).
- * Light theme only. Tokens repeat the light values of the SmartSafe Dashboard
+ * Light and dark themes. The tokens repeat the values of the SmartSafe Dashboard
  * (apps/web/src/index.css) so the two look like one product without sharing code.
  * Reference frames: Desktop 1440, Tablet 768, Mobile 390.
  */
@@ -28,6 +28,13 @@
   --color-dot-green: #6f9b7d;
   --color-focus-line: rgba(136, 123, 166, 0.4);
   --color-focus-glow: rgba(136, 123, 166, 0.22);
+  --color-outline: rgba(136, 123, 166, 0.14);
+  --color-navbar: rgba(255, 255, 255, 0.92);
+  --color-shimmer: rgba(255, 255, 255, 0.85);
+  --color-placeholder: linear-gradient(135deg, rgba(241, 237, 245, 0.9), rgba(255, 255, 255, 0.6));
+  --color-primary-fill: #887ba6;
+  --color-primary-hover: #51475f;
+  --color-on-primary: #ffffff;
 
   --shadow-soft: 0 0.1875rem 0.4375rem rgba(73, 64, 84, 0.05);
   --shadow-panel: 0 0.375rem 0.75rem rgba(73, 64, 84, 0.08);
@@ -47,6 +54,103 @@
   --navbar-offset: 6.5rem;
 
   color-scheme: light;
+}
+
+/*
+ * Dark theme: the dashboard's dark values. index.html sets data-theme before the first
+ * paint (saved choice, else the system setting); the navbar button switches it.
+ */
+:root[data-theme='dark'] {
+  --color-canvas: #16141a;
+  --color-surface: #211e27;
+  --color-soft: #2c2834;
+  --color-soft-strong: #363141;
+  --color-brand: #a597c4;
+  --color-brand-deep: #d8cfe8;
+  --color-text: #ece8f1;
+  --color-text-secondary: #aaa3b5;
+  --color-text-tertiary: #8e8799;
+  --color-line: rgba(236, 232, 241, 0.1);
+  --color-success: #82b39c;
+  --color-success-soft: #1f3029;
+  --color-warning: #cba574;
+  --color-warning-soft: #33291e;
+  --color-accent-blue: #8fb6cc;
+  --color-accent-blue-soft: #1f2b33;
+  --color-focus-line: rgba(165, 151, 196, 0.45);
+  --color-focus-glow: rgba(165, 151, 196, 0.2);
+  --color-outline: rgba(165, 151, 196, 0.16);
+  --color-navbar: rgba(33, 30, 39, 0.9);
+  --color-shimmer: rgba(255, 255, 255, 0.08);
+  --color-placeholder: linear-gradient(135deg, rgba(44, 40, 52, 0.9), rgba(33, 30, 39, 0.6));
+  --color-primary-fill: #6c5f86;
+  --color-primary-hover: #7d6f99;
+  --color-on-primary: #ffffff;
+
+  --shadow-soft: 0 0.1875rem 0.4375rem rgba(0, 0, 0, 0.3);
+  --shadow-panel: 0 0.375rem 0.75rem rgba(0, 0, 0, 0.38);
+  --text-shadow-hover: 0 0.125rem 0.625rem rgba(165, 151, 196, 0.55);
+
+  color-scheme: dark;
+}
+
+/* The dark logo carries its own lavender tile, drawn a little larger so the mark inside
+   matches the light logo's size, as on the dashboard. */
+:root[data-theme='dark'] .brand__logo {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.3125rem;
+}
+
+/*
+ * Theme switch (View Transitions API, started from src/theme.ts). The circle is anchored
+ * at the top centre: going dark, the new dark view grows from there; going light, the old
+ * dark view shrinks back into it. 150vmax covers the screen from that point on any shape.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@keyframes theme-circle-grow {
+  from {
+    clip-path: circle(0 at 50% 0);
+  }
+
+  to {
+    clip-path: circle(150vmax at 50% 0);
+  }
+}
+
+@keyframes theme-circle-shrink {
+  from {
+    clip-path: circle(150vmax at 50% 0);
+  }
+
+  to {
+    clip-path: circle(0 at 50% 0);
+  }
+}
+
+:root.theme-reveal::view-transition-new(root) {
+  animation: theme-circle-grow 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+:root.theme-rollback::view-transition-old(root) {
+  z-index: 2;
+  animation: theme-circle-shrink 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+:root.theme-rollback::view-transition-new(root) {
+  z-index: 1;
+}
+
+/* Colour transitions would smear inside the circle, so they pause while switching. */
+:root.theme-switching *,
+:root.theme-switching *::before,
+:root.theme-switching *::after {
+  transition: none !important;
 }
 
 @media (min-width: 640px) {
@@ -185,7 +289,7 @@ a {
   background: linear-gradient(
     100deg,
     var(--color-soft) 20%,
-    rgba(255, 255, 255, 0.85) 40%,
+    var(--color-shimmer) 40%,
     var(--color-soft) 60%
   );
   background-size: 220% 100%;
@@ -237,17 +341,17 @@ a {
 }
 
 .button--primary {
-  background: var(--color-brand);
-  color: #ffffff;
+  background: var(--color-primary-fill);
+  color: var(--color-on-primary);
 }
 
 .button--primary:hover:not(.is-disabled) {
-  background: var(--color-brand-deep);
+  background: var(--color-primary-hover);
 }
 
 .button--soft {
   background: var(--color-soft);
-  box-shadow: inset 0 0 0 1px rgba(136, 123, 166, 0.14);
+  box-shadow: inset 0 0 0 1px var(--color-outline);
   color: var(--color-brand-deep);
 }
 
@@ -271,7 +375,7 @@ a {
   padding: 0.3125rem 1.25rem;
   border-radius: var(--radius-pill);
   background: var(--color-soft);
-  box-shadow: inset 0 0 0 1px rgba(136, 123, 166, 0.14);
+  box-shadow: inset 0 0 0 1px var(--color-outline);
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -336,7 +440,7 @@ a {
   margin-inline: auto;
   padding: 0.5rem 0.75rem 0.5rem 1rem;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--color-navbar);
   box-shadow: var(--shadow-soft);
   backdrop-filter: blur(10px);
 }
@@ -386,6 +490,78 @@ a {
   align-items: center;
   gap: 0.5rem;
   margin-left: auto;
+}
+
+/* Theme button: the sun turns into the moon (and back), as on the dashboard. */
+.theme-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-brand-deep);
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.theme-toggle:hover {
+  background: var(--color-soft);
+  box-shadow: var(--shadow-soft);
+}
+
+.theme-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  overflow: visible;
+}
+
+.theme-icon__sun,
+.theme-icon__moon,
+.theme-icon__rays {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+/* Keeps animating even while other transitions pause during the theme switch. */
+:root .theme-icon__sun,
+:root .theme-icon__moon,
+:root .theme-icon__rays {
+  transition:
+    transform 0.7s var(--ease-out),
+    opacity 0.45s ease !important;
+}
+
+.theme-icon__moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.4);
+}
+
+:root[data-theme='dark'] .theme-icon__sun {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.4);
+}
+
+:root[data-theme='dark'] .theme-icon__rays {
+  transform: scale(0.6);
+}
+
+:root[data-theme='dark'] .theme-icon__moon {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .theme-icon__sun,
+  :root .theme-icon__moon,
+  :root .theme-icon__rays {
+    transition: none !important;
+  }
 }
 
 /*
@@ -524,7 +700,7 @@ a {
   }
 
   .navbar__actions {
-    gap: 1.5rem;
+    gap: 1rem;
     margin-left: 0;
   }
 
@@ -539,13 +715,34 @@ a {
 }
 
 /* Small phones: keep every control inside the viewport. */
-@media (max-width: 380px) {
-  .brand__name {
-    font-size: 0.9375rem;
+/* Phones: the GitHub button becomes a round logo button so every control fits. */
+@media (max-width: 639px) {
+  .navbar__actions {
+    gap: 0.25rem;
   }
 
   .navbar__github {
-    padding: 0 0.75rem;
+    width: 2.25rem;
+    padding: 0;
+  }
+
+  .navbar__github-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .language-toggle {
+    padding: 0 0.5rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .brand__name {
+    font-size: 0.9375rem;
   }
 }
 
@@ -751,7 +948,7 @@ a {
   height: 100%;
   padding: 1rem;
   background:
-    linear-gradient(135deg, rgba(241, 237, 245, 0.9), rgba(255, 255, 255, 0.6)),
+    var(--color-placeholder),
     var(--color-surface);
   text-align: center;
 }
@@ -1176,7 +1373,7 @@ a {
   padding: 0.3125rem 1rem;
   border-radius: var(--radius-pill);
   background: var(--color-soft);
-  box-shadow: inset 0 0 0 1px rgba(136, 123, 166, 0.14);
+  box-shadow: inset 0 0 0 1px var(--color-outline);
   font-size: 0.75rem;
   font-weight: 600;
   overflow-wrap: anywhere;

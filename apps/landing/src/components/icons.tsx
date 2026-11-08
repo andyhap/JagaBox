@@ -45,6 +45,28 @@ export function WrenchIcon({ className }: IconProps) {
   )
 }
 
+// Sun and moon share one SVG, as on the dashboard; styles.css turns one into the other
+// based on <html data-theme>.
+export function ThemeIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="20" height="20" viewBox="0 0 24 24" {...svgProps}>
+      <g className="theme-icon__sun">
+        <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8" />
+        <g className="theme-icon__rays" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <path d="M12 2.5v2M12 19.5v2M21.5 12h-2M4.5 12h-2M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4M18.7 18.7l-1.4-1.4M6.7 6.7 5.3 5.3" />
+        </g>
+      </g>
+      <path
+        className="theme-icon__moon"
+        d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 export function MenuIcon({ className }: IconProps) {
   return (
     <svg className={className} width="20" height="20" viewBox="0 0 20 20" {...svgProps}>
