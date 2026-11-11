@@ -12,6 +12,7 @@ JagaBox/
 ├── package.json                       # Workspace declaration, shared scripts, ESLint tooling
 ├── bun.lock                           # The only lockfile, shared by every workspace
 ├── eslint.config.js                   # ESLint config for web, API, and landing (mobile has its own)
+├── .containerignore                   # Keeps secrets and local files out of container build contexts
 ├── .github/workflows/ci.yml           # Lint, tests, builds, and migrations on GitHub Actions
 │
 ├── apps/
@@ -40,6 +41,7 @@ JagaBox/
 │   ├── api/                           # Backend: Bun + Elysia
 │   │   ├── package.json               # API dependencies and scripts
 │   │   ├── .env.example               # Placeholder environment values
+│   │   ├── Containerfile              # API image; built from the repository root
 │   │   ├── prisma.config.ts           # Prisma CLI config; connects with MIGRATION_DATABASE_URL
 │   │   ├── prisma/                    # schema.prisma and migrations (users, sessions, recovery, audit log)
 │   │   ├── scripts/create-master.ts   # One-time CLI that creates the first Master
@@ -79,6 +81,11 @@ JagaBox/
 │           ├── components/            # Preview frame, GitHub link, status pill, section header, icons
 │           ├── sections/              # Navbar, Hero, About, HowItWorks, Features, Demo, TechStack, Faq, Footer
 │           └── styles.css             # Dashboard light tokens and the three breakpoints
+│
+├── deploy/
+│   └── staging/                       # Staging API on the VPS: README.md, Quadlet and Traefik templates, env and
+│                                      # config templates, deploy-api.ps1 (laptop), remote-deploy-api.sh (VPS).
+│                                      # Real server values stay in ignored *.local.* files
 │
 ├── firmware/                          # Planned: not created yet
 │   ├── esp32-controller/              # Planned: main ESP32 firmware

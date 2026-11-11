@@ -146,7 +146,9 @@ bun run db:migrate:deploy      # connects with MIGRATION_DATABASE_URL
 bun run start                  # connects with DATABASE_URL; keep it running with a process manager
 ```
 
-The reverse proxy serves `apps/web/dist/` with a fallback to `index.html` and forwards `/api` to the API process. The VPS is not configured yet. Staging is planned as rootless Podman behind Traefik; its container files will be added once the VPS layout is settled.
+The reverse proxy serves `apps/web/dist/` with a fallback to `index.html` and forwards `/api` to the API process. Production is not set up yet.
+
+Staging runs the API only, as a rootless Podman container behind Traefik, reachable only through Tailscale under the `/jagabox` path. The VPS keeps no clone of the repository: `.\deploy\staging\deploy-api.ps1` sends the committed code from a laptop, builds the image on the VPS, restarts the service, and rolls back if `/health` fails. Migrations still run from the laptop with `MIGRATION_DATABASE_URL`. How it works and the client settings are in [`deploy/staging/README.md`](./deploy/staging/README.md); server addresses, users, and ports stay in ignored `deploy/staging/*.local.*` files.
 
 CI runs lint, tests, builds, and migrations against a throwaway PostgreSQL on every push to `main` or `staging` and on pull requests.
 

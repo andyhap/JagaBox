@@ -1,0 +1,45 @@
+# API image. Build from the repository root, because the lockfile lives there:
+#   podman build -f apps/api/Containerfile -t jagabox-api .
+# Staging builds it on the VPS through deploy/staging/deploy-api.ps1.
+# Secrets come from the environment at runtime, never from the image.
+
+ARG BUN_IMAGE=docker.io/oven/bun:1.4.3-slim
+
+# Every workspace manifest is needed to satisfy the frozen lockfile.
+FROM ${BUN_IMAGE} AS manifests
+WORKDIR /app
+COPY package.json bun.lock ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY apps/mobile/package.json apps/mobile/
+COPY apps/landing/package.json apps/landing/
+
+# Generates the Prisma client, which needs the Prisma CLI from devDependencies.
+FROM manifests AS build
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl \
+  && rm -rf /var/lib/apt/lists/*
+RUN bun install --frozen-lockfile --filter '@jagabox/api'
+COPY apps/api apps/api
+WORKDIR /app/apps/api
+RUN bun run db:generate
+
+# Runtime: no apt packages and no build output beyond the generated client. Bun still adds
+# the Prisma CLI as a peer of @prisma/client, but migrations run from a workstation, not here.
+FROM manifests AS runtime
+RUN bun install --frozen-lockfile --production --filter '@jagabox/api' \
+  && bun pm cache rm
+WORKDIR /app/apps/api
+COPY apps/api/package.json apps/api/tsconfig.json ./
+COPY apps/api/src ./src
+COPY --from=build /app/apps/api/src/generated ./src/generated
+
+# Listens on every container interface; the host publishes the port on loopback only.
+# The transpiler cache is off so the container can run with a read-only filesystem.
+ENV HOST=0.0.0.0 \
+    PORT=3000 \
+    BUN_RUNTIME_TRANSPILER_CACHE_PATH=0
+EXPOSE 3000
+
+USER bun
+CMD ["bun", "src/index.ts"]

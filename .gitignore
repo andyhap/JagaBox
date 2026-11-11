@@ -29,6 +29,12 @@ apps/api/src/generated
 .vercel
 coverage
 
+# VPS operations notes: IPs, ports, Linux users, and service layout of the real server.
+# Kept on the owner's machine only, never in the repository.
+VPS_Operations_Fieldbook.md
+# The same kind of values for the staging deploy, plus the private runbook built from them.
+deploy/staging/*.local.*
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
