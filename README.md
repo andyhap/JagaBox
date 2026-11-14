@@ -110,7 +110,7 @@ Implemented routes are listed in section 2.1 of [`docs/system-design/api-contrac
 
 ### Mobile
 
-The Expo app lives in `apps/mobile/`. Sign-in, password recovery, Settings, and account management use the real API; the dashboard still uses demo data. The app does not open the safe. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and set `EXPO_PUBLIC_API_URL` to the API's LAN address. From the root, `bun run dev:mobile` starts the dev server. Run the other commands from `apps/mobile/`:
+The Expo app lives in `apps/mobile/`. Sign-in, password recovery, Settings, account management, and the Telegram delivery history use the real API; the dashboard still uses demo data. The app does not open the safe. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and set `EXPO_PUBLIC_API_URL` to the API's LAN address. From the root, `bun run dev:mobile` starts the dev server. Run the other commands from `apps/mobile/`:
 
 ```sh
 cd apps/mobile

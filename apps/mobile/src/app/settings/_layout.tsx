@@ -24,6 +24,10 @@ export default function SettingsLayout() {
       <Stack.Screen name="profile" options={{ title: t("settings.profile") }} />
       <Stack.Screen name="accounts" options={{ title: t("settings.accounts") }} />
       <Stack.Screen name="security" options={{ title: t("settings.security") }} />
+      <Stack.Screen
+        name="notifications"
+        options={{ title: t("settings.notifications") }}
+      />
       <Stack.Screen name="language" options={{ title: t("language.title") }} />
     </Stack>
   );
