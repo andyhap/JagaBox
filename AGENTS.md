@@ -35,7 +35,15 @@ These rules are the cross-project baseline for coding agents. Each project may d
 - Do not disable security controls or weaken validation just to make a task pass.
 - Use least privilege and safe defaults appropriate to the project's threat model.
 
-## 5. Verification and Final Report
+## 5. Toolchain and Lockfile
+
+- Use the Bun version pinned in `shell.nix` (same as `bun-version` in `.github/workflows/ci.yml`). Check with `bun --version` before running Bun commands.
+- If the shell does not load direnv, run commands through the project environment: `direnv exec . bun ...` or `nix-shell --run 'bun ...'`.
+- Install dependencies only with `bun install --frozen-lockfile`.
+- Do not modify `bun.lock`, and do not run `bun add`, `bun remove`, `bun update`, or a plain `bun install`, unless the user explicitly asks for a dependency change.
+- If a frozen install fails, stop and report the error instead of regenerating the lockfile.
+
+## 6. Verification and Final Report
 
 - Choose checks based on the project's actual tooling and the scope of the change.
 - Add or update tests for meaningful behavior changes when suitable test infrastructure exists.

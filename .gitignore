@@ -45,3 +45,6 @@ deploy/staging/*.local.*
 *.njsproj
 *.sln
 *.sw?
+
+# direnv cache for the nix-shell environment
+.direnv/
