@@ -123,12 +123,13 @@ export function SettingsScreen() {
           <Section title={t("settings.more")}>
             <View style={styles.inset}>
               <ListGroup>
+                {/* Both roles: the delivery history is readable by a Member too. */}
                 <ListRow
                   first
-                  showChevron={false}
-                  leading={<IconTile name="bell" tone="neutral" />}
+                  leading={<IconTile name="bell" tone="brand" />}
                   title={t("settings.notifications")}
-                  value={t("common.notAvailableYet")}
+                  subtitle={t("settings.notificationsSub")}
+                  onPress={() => router.push("/settings/notifications")}
                 />
                 <ListRow
                   showChevron={false}
