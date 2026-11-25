@@ -159,7 +159,14 @@ See also `api-contracts.md` section 8 (device connection) and section 9 (evidenc
 The Telegram catalogue (`database.md` section 2.9) keeps all six categories, including `environment.threshold`: the owner wants it kept even though there is no local temperature or humidity alarm. Still open:
 
 - Which alarm maps to which category. Likely: shock → `motion.unexpected`, third failed access → `access.denied`, offline/online → `device.connectivity`, failed photo upload → `camera.upload_failed`. A forced door has no obvious category yet (`door.state_changed` is Off by default).
-- What sends an `environment.threshold` notification, since the safe has no temperature alarm. For example a server-side check of the telemetry against values the team sets.
+`environment.threshold` is checked by the **server** on the 60 s telemetry (decided 25 Nov 2026). The buzzer does not sound, and dashboard users cannot change the values:
+
+| Reading | Notify when | Must last | Can notify again after |
+|---|---|---|---|
+| Temperature | above 45 °C | 2 readings in a row (about 2 min) | it drops below 40 °C |
+| Humidity | above 80 % RH | 1 hour | it drops below 75 % RH |
+
+These are starting values. The SHT31 sits in a closed box with the ESP32 and the solenoid, so it may read warmer than the room: record a day of normal readings on the real safe and adjust. If humidity notifications come too often in a room without air conditioning, raise the limit to 85 %; silica gel inside the safe is recommended.
 
 ## 10. Still open
 
@@ -168,5 +175,5 @@ The Telegram catalogue (`database.md` section 2.9) keeps all six categories, inc
 3. Device token format and the registration screen in Settings / Device Connection (design under revision).
 7. Safe PIN details: route, PIN data format, storage at rest, and the PIN screen (section 4.2).
 4. Linking photos to events, photo storage, retention, and size limit (section 6).
-5. Alarm-to-category mapping and the `environment.threshold` trigger (section 9).
+5. Alarm-to-category mapping (section 9).
 6. Polling interval for web and mobile.

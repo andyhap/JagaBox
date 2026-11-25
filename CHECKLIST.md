@@ -377,6 +377,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [x] Alarm berbunyi terus sampai kartu atau PIN benar; hitungan akses salah di-reset saat akses benar; guncangan hanya memicu alarm saat terkunci; LED: merah terkunci, hijau terbuka, merah kedip alarm, kedip merah-hijau offline (25 Nov 2026).
 - [x] PIN brankas: 6 digit (tombol 1–4), diatur Master dari web, disinkron ke ESP lewat heartbeat, dicek **di ESP** (tetap bisa dibuka saat offline; server tidak pernah mengirim "buka"). Diputuskan pemilik proyek 25 Nov 2026 (`architecture.md` bagian 6.1).
 - [ ] Implementasi PIN brankas: format data PIN, penyimpanan di server, route perangkat, layar web (belum ada desain Figma), migrasi (dijalankan pemilik). Firmware: ganti ke 6 digit dan baca config dari heartbeat.
+- [x] Notifikasi suhu/kelembapan dicek server dari telemetri: > 45 °C selama 2 pembacaan (normal lagi < 40 °C), > 80 % RH selama 1 jam (normal lagi < 75 %). Nilai awal, disesuaikan di brankas asli (25 Nov 2026).
 - [ ] ⏸️ Severity event.
 - [ ] ⏸️ Tombol keypad masih sering tidak terbaca (sedang dibenahi tim hardware; cek `INPUT_PULLUP` dan debounce).
 - [ ] ⏸️ Firmware kamera masih mengirim foto langsung ke Telegram; harus diubah ke upload API supaya Bot Token tidak tertanam di kamera.

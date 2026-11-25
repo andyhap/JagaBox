@@ -256,7 +256,7 @@ Each wrong card and each wrong PIN counts as a failed access; both share one cou
 | Shock | MPU6050 above 0.35 g while the safe is locked (starting value, tuned on the real safe) | `CAPTURE:GUNCANG` |
 | Failed access | The third failed access (wrong card or wrong PIN) | `CAPTURE:AKSES` |
 
-There is no temperature or humidity alarm; those values are shown on the TFT and sent as telemetry. A single wrong card or PIN does not take a photo. The alarm keeps sounding until a correct card or a correct PIN is entered.
+There is no local temperature or humidity alarm; those values are shown on the TFT and sent as telemetry. The server sends a Telegram notification above 45 °C or 80 % RH (`device-communication.md` section 9). A single wrong card or PIN does not take a photo. The alarm keeps sounding until a correct card or a correct PIN is entered.
 
 **RGB LED:** red = locked, green = unlocked, blinking red = alarm, alternating red and green = offline.
 
