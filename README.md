@@ -183,7 +183,7 @@ Never commit real credentials (Telegram bot tokens, Discord webhooks, device sec
 - [`PROJECT_STRUCTURE.md`](./PROJECT_STRUCTURE.md) — repository map, current versus planned.
 - [`CHECKLIST.md`](./CHECKLIST.md) — progress for frontend and backend: done, fixes, items to verify, and decisions waiting for team approval.
 - [`docs/frontend.md`](./docs/frontend.md) and [`docs/backend.md`](./docs/backend.md) — general engineering and security guidelines.
-- [`docs/system-design/`](./docs/system-design/) — architecture, data flow, PostgreSQL conceptual schema, hybrid authentication, authorization, and API contracts.
+- [`docs/system-design/`](./docs/system-design/) — architecture, data flow, PostgreSQL conceptual schema, hybrid authentication, authorization, API contracts, the device communication proposal, and the deployment draft.
 - [`docs/design/`](./docs/design/) — design handoffs and reference screenshots for each screen (`reference/*.png` are the visual targets).
 
 ## License

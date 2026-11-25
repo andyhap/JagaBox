@@ -14,6 +14,8 @@ Use this folder as the project-specific design source:
 - `authentication.md` — hybrid Web/Mobile authentication, session, and password policies.
 - `authorization.md` — Master/Member roles, account lifecycle, and permission rules.
 - `api-contracts.md` — proposed HTTP API operations and contract requirements; proposed routes are not contracts until agreed and implemented.
+- `device-communication.md` — PROPOSAL for how the ESP32 and ESP32-CAM talk to the API (HTTPS from the device, device tokens, offline handling). Not decided.
+- `deployment.md` — DRAFT deployment plan: prebuilt images on GHCR, pulled manually on the VPS, plus a compose file for self-hosting. Not implemented.
 
 Shared instructions remain separate:
 
@@ -154,7 +156,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 | Camera board | ESP32-CAM, separate device | CONFIRMED |
 | Database engine | PostgreSQL on the project VPS | CONFIRMED by project owner; version and backups still need decisions |
 | ORM and migrations | Prisma in `apps/api/` | CONFIRMED by project owner; installed at 7.10.1, migrations in `apps/api/prisma/migrations/` |
-| Device-to-server transport | Not selected | TBD; HTTP(S)/REST may be evaluated but is not final |
+| Device-to-server transport | Not selected | TBD; HTTPS from the device is proposed in [`device-communication.md`](./device-communication.md), not final |
 | ESP32-to-CAM transport | Not selected | TBD |
 | Live updates | Polling/SSE/WebSocket not selected | TBD |
 | Hosting / deployment | One VPS for the web, API, and PostgreSQL; one domain with the web at `/` and the API at `/api` behind a reverse proxy | CONFIRMED direction, not deployed. Ubuntu 24.04 with rootless Podman containers and Traefik as the reverse proxy; staging is reached through Tailscale. Production domain, HTTPS certificate, and backups still need decisions |
@@ -165,7 +167,7 @@ The initial Vite SPA decision avoids introducing a separate Next.js runtime with
 
 The repository is a monorepo: `apps/web/`, `apps/api/`, `apps/mobile/`, and `apps/landing/` are Bun workspaces with one root `bun.lock`. Each app declares its own dependencies and scripts, and the root `package.json` holds only the workspace list, shared ESLint tooling, and shortcut scripts. Bun's workspace support allows a repository to manage multiple packages from a root lockfile.
 
-The VPS will run only the web and the API, installed with `bun install --filter` so it never downloads the Expo packages. Their container files are not on `main`: the staging deploy files were removed from `main` on 25 Nov 2026 and kept on the local `staging` branch as a backup, to be revisited later, so new ones will be written to fit the VPS layout. The mobile app is built with EAS and calls the same API over HTTPS.
+The VPS will run only the web and the API, installed with `bun install --filter` so it never downloads the Expo packages. Their container files are not on `main`: the staging deploy files were removed from `main` on 25 Nov 2026 and kept on the local `staging` branch as a backup, to be revisited later, so new ones will be written to fit the VPS layout. The draft plan for prebuilt GHCR images is in [`deployment.md`](./deployment.md). The mobile app is built with EAS and calls the same API over HTTPS.
 
 On the VPS, the reverse proxy terminates HTTPS, serves the built Vite assets with a route fallback to `index.html`, and forwards `/api` to the Bun process. PostgreSQL runs in a rootless Podman container named `postgres` under its own Linux user, and the reverse proxy and the apps run under separate users. Rootless Podman networks cannot be shared across Linux users, so how the API reaches PostgreSQL is decided with the VPS layout. Administrators reach PostgreSQL through Tailscale, and its port is never open to the public internet. The API connects with `DATABASE_URL` as a restricted application role, and Prisma migrations connect with `MIGRATION_DATABASE_URL` as a separate migration role. Local `bun run dev` with `.listen(3000)` is the development path, not proof of a production deployment.
 

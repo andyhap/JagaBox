@@ -378,9 +378,9 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 
 **P1 — implementasi menyeluruh**
 
-- [ ] ⏸️ Protokol & autentikasi ESP32 → API dan ESP32 → ESP32-CAM.
+- [ ] ⏸️ Protokol & autentikasi ESP32 → API dan ESP32 → ESP32-CAM. Usulan untuk dibahas tim: `docs/system-design/device-communication.md` (HTTPS dari perangkat, token per perangkat, antrean saat offline). Belum diputuskan.
 - [ ] ⏸️ Polling / SSE / WebSocket, interval heartbeat, batas stale/offline.
-- [ ] ⏸️ Deploy VPS: domain, HTTPS, software reverse proxy, process manager API, env, backup PostgreSQL, migrasi Prisma produksi, **fallback SPA** (agar refresh `/monitoring` tidak 404).
+- [ ] ⏸️ Deploy VPS: domain, HTTPS, software reverse proxy, process manager API, env, backup PostgreSQL, migrasi Prisma produksi, **fallback SPA** (agar refresh `/monitoring` tidak 404). Rancangan image GHCR yang di-pull manual di VPS: `docs/system-design/deployment.md` (draft, belum dikerjakan).
 - [x] Notifikasi Telegram: penyimpanan kredensial, katalog routing, format pesan, retry, dan arti status diputuskan pemilik proyek pada 7 Nov 2026 dan sudah diimplementasikan (Bagian 3.1). Discord di luar scope.
 - [ ] ⏸️ Notifikasi yang masih terbuka: rotasi Bot Token (hanya penggantian manual lewat Configure Telegram) dan pemetaan event perangkat ke kategori routing, menunggu tabel alarm resmi dan ingestion event.
 - [ ] ⏸️ Penyedia storage gambar, format key, batas ukuran, retensi, signed URL.

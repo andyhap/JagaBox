@@ -410,7 +410,7 @@ Possible operations to design after the device transport/auth model is agreed:
 - Test connectivity from the trusted server/device path.
 - Retrieve firmware/version metadata if the firmware reports it.
 
-Do not implement these as final routes until device identity, enrollment, transport (HTTP(S)/MQTT/WebSocket/etc.), authentication, endpoint exposure, heartbeat interval, stale/offline timeout, and ESP32-to-ESP32-CAM coordination are confirmed. The current design does not select a protocol.
+Do not implement these as final routes until device identity, enrollment, transport (HTTP(S)/MQTT/WebSocket/etc.), authentication, endpoint exposure, heartbeat interval, stale/offline timeout, and ESP32-to-ESP32-CAM coordination are confirmed. The current design does not select a protocol; [`device-communication.md`](./device-communication.md) proposes one for the team to review.
 
 ## 9. Evidence metadata and image upload (PROPOSAL / TBD)
 
