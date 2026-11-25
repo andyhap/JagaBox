@@ -223,15 +223,15 @@ The following are read from the team's notes. Pin mapping, electrical requiremen
 | Component | Intended role | Open detail |
 |---|---|---|
 | RFID reader and tag/card | First access step: a valid card | Card enrollment |
-| Four push buttons (B1–B4) | 4-digit PIN after a valid card; any button locks manually while unlocked and the door is closed | How the PIN is changed; buttons are often missed (being fixed by the hardware team) |
+| Four push buttons (B1–B4) | 4-digit PIN after a valid card | How the PIN is changed; buttons are often missed (being fixed by the hardware team) |
 | MPU6050 | Shock sensing: alarm above 0.35 g | 0.35 g is a starting value, tuned on the real safe |
-| Reed switch | Door open/closed detection; the only physical lock-related sensor | Electrical state mapping and installation |
+| Reed switch | Door open/closed detection; closing the door locks the safe; the only physical lock-related sensor | Electrical state mapping and installation |
 | SHT31 | Temperature and humidity, shown on the TFT and sent as telemetry; no local alarm | Server-side notification trigger, if any (`device-communication.md` section 9) |
 | ESP32-CAM | 2–3 VGA JPEG photos per alarm, uploaded to the API | Photo-to-event linking, storage, size limit |
 | TFT | Local status display, including temperature and humidity | Screen layout and final content |
 | Solenoid | Physical locking mechanism; lock state is a software variable only | Driver/power, fail-safe behavior; a microswitch on the bolt is a possible improvement |
-| Buzzer | Local audio alarm on the three alarm conditions | Patterns, duration, and reset |
-| RGB LED | Local state indication | Approved color-to-state mapping |
+| Buzzer | Local audio alarm on the three alarm conditions; sounds until a correct card or PIN | Sound pattern |
+| RGB LED | Red = locked, green = unlocked, blinking red = alarm, alternating red/green = offline | — |
 
 The note `SHT31 125°C` is the upper end of the SHT31 operating range (−40 to 125 °C, per Sensirion), not an alarm rule (confirmed 25 Nov 2026).
 
@@ -244,24 +244,26 @@ Confirmed by the hardware team with the project owner on 25 Nov 2026. These are 
 1. Tap a valid RFID card.
 2. Enter the 4-digit PIN on the four push buttons (B1 = 1, B2 = 2, B3 = 3, B4 = 4). The firmware default is `1324`.
 3. On a correct PIN the solenoid unlocks and the safe is **unlocked**.
-4. While unlocked, pressing any button locks the safe manually if the door is closed.
+4. Closing the door locks the safe again automatically (reed switch). There is no lock button.
 
-Each wrong card and each wrong PIN counts as a failed access; both share one counter.
+Each wrong card and each wrong PIN counts as a failed access; both share one counter, which resets after a correct access.
 
 **Alarms** (buzzer, photos, and an event to the API):
 
 | Condition | Rule | Camera command |
 |---|---|---|
 | Door forced | The reed switch reports the door open while the safe is locked | `CAPTURE:PINTU` |
-| Shock | MPU6050 above 0.35 g (starting value, tuned on the real safe) | `CAPTURE:GUNCANG` |
+| Shock | MPU6050 above 0.35 g while the safe is locked (starting value, tuned on the real safe) | `CAPTURE:GUNCANG` |
 | Failed access | The third failed access (wrong card or wrong PIN) | `CAPTURE:AKSES` |
 
-There is no temperature or humidity alarm; those values are shown on the TFT and sent as telemetry. A single wrong card or PIN does not take a photo.
+There is no temperature or humidity alarm; those values are shown on the TFT and sent as telemetry. A single wrong card or PIN does not take a photo. The alarm keeps sounding until a correct card or a correct PIN is entered.
+
+**RGB LED:** red = locked, green = unlocked, blinking red = alarm, alternating red and green = offline.
 
 **Limits and open points**
 
 - The lock state is a software variable. Only the reed switch is physical, so "locked" means the firmware locked the solenoid, not that the bolt was seen in place. A microswitch on the bolt is a possible improvement.
-- Still open: how long the alarm sounds and how it is reset, whether the failed-access counter resets after a correct entry, how the PIN is changed from the default, and the RGB LED colors.
+- Still open: how the PIN is changed. Today it changes only by reflashing; letting the Master set it from the web is under discussion.
 - The default PIN `1324` is in the firmware source. Change it before real use, and keep the real PIN out of the repository like `secrets.h`.
 
 ## 7. UX and design system decisions
@@ -310,7 +312,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 
 ### Priority P0 — security/physical behavior
 
-1. ~~Official alarm table~~, ~~button behavior~~, ~~`SHT31 125°C`~~, ~~solenoid feedback~~, and ~~camera trigger~~: confirmed on 25 Nov 2026 (section 6.1). Still open: alarm duration and reset, the failed-access counter reset, changing the PIN, severities, and evidence-access requirements.
+1. ~~Official alarm table~~, ~~button behavior~~, ~~`SHT31 125°C`~~, ~~solenoid feedback~~, and ~~camera trigger~~: confirmed on 25 Nov 2026 (section 6.1). Still open: changing the PIN, severities, and evidence-access requirements.
 
 ### Priority P1 — end-to-end implementation
 

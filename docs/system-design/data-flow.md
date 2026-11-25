@@ -52,7 +52,7 @@ Confirmed on 25 Nov 2026: a valid card is followed by a 4-digit PIN on the push 
 
 ### 2.2 Physical button access
 
-Confirmed on 25 Nov 2026: the four push buttons are a PIN keypad (B1–B4 = digits 1–4) used after a valid card, and while the safe is unlocked any button locks it manually if the door is closed. They do not unlock the safe on their own. See `architecture.md` section 6.1.
+Confirmed on 25 Nov 2026: the four push buttons are a PIN keypad (B1–B4 = digits 1–4) used after a valid card. They do not unlock the safe on their own, and there is no lock button: closing the door locks the safe. See `architecture.md` section 6.1.
 
 ### 2.3 No unlock from the app
 

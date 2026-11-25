@@ -370,11 +370,12 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 **P0 — keamanan & perilaku fisik**
 
 - [x] Tabel alarm resmi: pintu dipaksa saat terkunci, guncangan MPU6050 > 0,35 g (nilai awal), atau 3x akses salah (kartu + PIN digabung). Tidak ada alarm suhu/kelembapan (tim hardware, 25 Nov 2026; `architecture.md` bagian 6.1).
-- [x] Tombol fisik: keypad PIN 4 digit (B1–B4) setelah kartu valid; saat terbuka, tombol mana saja mengunci manual jika pintu tertutup.
+- [x] Tombol fisik: keypad PIN 4 digit (B1–B4) setelah kartu valid. Pintu ditutup = langsung terkunci; tidak ada tombol kunci.
 - [x] `SHT31 125°C` = batas rentang operasi sensor, bukan aturan alarm.
 - [x] Solenoid tanpa sensor posisi; status kunci hanya variabel software (keterbatasan, mikroswitch sebagai pengembangan).
 - [x] Pemicu kamera: hanya saat alarm, 2–3 foto VGA, perintah UART `CAPTURE:...`. Foto di-upload ke API, server yang mengirim ke Telegram (pemilik proyek, 25 Nov 2026).
-- [ ] ⏸️ Sisa aturan alarm: lama bunyi dan cara reset alarm, reset hitungan akses salah, cara mengganti PIN default `1324`, severity, warna LED RGB.
+- [x] Alarm berbunyi terus sampai kartu atau PIN benar; hitungan akses salah di-reset saat akses benar; guncangan hanya memicu alarm saat terkunci; LED: merah terkunci, hijau terbuka, merah kedip alarm, kedip merah-hijau offline (25 Nov 2026).
+- [ ] ⏸️ Cara mengganti PIN default `1324` (sekarang hanya lewat flash ulang; ide PIN diatur Master dari web sedang dibahas). Severity event.
 - [ ] ⏸️ Tombol keypad masih sering tidak terbaca (sedang dibenahi tim hardware; cek `INPUT_PULLUP` dan debounce).
 - [ ] ⏸️ Firmware kamera masih mengirim foto langsung ke Telegram; harus diubah ke upload API supaya Bot Token tidak tertanam di kamera.
 - [x] Buka brankas dari aplikasi mobile **dihapus** oleh pemilik proyek (5 Nov 2026): kode keypad dan remote unlock tidak lagi masuk scope. Brankas hanya dibuka di tempat (RFID dan tombol).
