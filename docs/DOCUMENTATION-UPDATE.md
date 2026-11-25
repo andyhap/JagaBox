@@ -120,3 +120,6 @@ Status sync only; no design decision changed. Older entries above are kept as wr
 - The repository now ships `shell.nix` and `.envrc` (direnv), which pin Bun 1.4.3 and provide the Prisma engines; see `AGENTS.md` section 5.
 - All four migrations are applied to the staging database (`prisma migrate status`, 25 Nov 2026). Production is not set up.
 - `README.md`, `CHECKLIST.md`, `PROJECT_STRUCTURE.md`, and the status lines in `docs/system-design/` were synced with the code.
+- The mobile app gained a read-only Telegram delivery history in Settings > Notifications for Master and Member (merge of `feat/mobile-delivery-history`). Telegram setup, test messages, and routing stay on the web. `architecture.md`, `PROJECT_STRUCTURE.md`, `README.md`, `apps/mobile/README.md`, and `CHECKLIST.md` were updated to match.
+- The project owner verified the three landing-page browser checks on 25 Nov 2026 (1440/768/390, scroll and reveal animations, theme switching and dark-mode contrast); `CHECKLIST.md` records them as done.
+- A second full pass compared every document with the code and corrected factual details only: route lists, table lists, test counts, root scripts, file descriptions, and the `bot_token` format. No design decision changed.

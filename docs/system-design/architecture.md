@@ -30,6 +30,8 @@ The repository uses this layout by design:
 
 - `apps/web/`: React + TypeScript + Vite frontend.
 - `apps/api/`: Bun + Elysia backend workspace with its own `package.json`.
+- `apps/mobile/`: Expo (React Native) app with Expo Router.
+- `apps/landing/`: static public landing page (React + TypeScript + Vite), meant for Vercel rather than the VPS.
 - Root `bun.lock`: Bun dependency lockfile for the repository/workspaces.
 - `docs/`: shared engineering guidance and these project-specific system-design documents.
 - `AGENTS.md`: the single shared coding-agent instruction file.
@@ -146,7 +148,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 | Area | Current decision | Status / notes |
 |---|---|---|
 | Web frontend | React + TypeScript + Vite SPA in `apps/web/` | CONFIRMED technology choice; Login, Forgot Password, Settings / Profile, and Settings / Notifications use the API, the other screens show sample data |
-| Mobile frontend | Expo (React Native) with Expo Router, in `apps/mobile/` (native UI; not a WebView wrapper) | CONFIRMED by the team; sign-in, temporary-password change, password recovery, sign-out, Settings, account management, and the biometric lock use the real API, with the session token in `expo-secure-store`. The dashboard shows demo data, and Monitoring, Alerts & Events, and Camera & Evidence are placeholder screens; there is no notification settings or delivery-history screen |
+| Mobile frontend | Expo (React Native) with Expo Router, in `apps/mobile/` (native UI; not a WebView wrapper) | CONFIRMED by the team; sign-in, temporary-password change, password recovery, sign-out, Settings, account management, and the biometric lock use the real API, with the session token in `expo-secure-store`. Settings > Notifications shows the Telegram delivery history read-only to both Master and Member (`GET /api/v1/settings/notifications/deliveries`); Telegram setup, test messages, and routing stay on the web. The dashboard shows demo data, and Monitoring, Alerts & Events, and Camera & Evidence are placeholder screens |
 | Backend | Bun + Elysia API in `apps/api/` | CONFIRMED technology choice; authentication, recovery, profile, account, and Telegram notification routes (settings, test message, routing, delivery history, and a send queue) are implemented, see `api-contracts.md` section 2.1 |
 | Main controller | ESP32 | CONFIRMED |
 | Camera board | ESP32-CAM, separate device | CONFIRMED |
@@ -161,7 +163,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 
 The initial Vite SPA decision avoids introducing a separate Next.js runtime without an established need. It does not guarantee low memory usage by itself; charting libraries, polling frequency, bundle size, and retained data still need to be controlled.
 
-The repository is a monorepo: `apps/web/`, `apps/api/`, and `apps/mobile/` are Bun workspaces with one root `bun.lock`. Each app declares its own dependencies and scripts, and the root `package.json` holds only the workspace list, shared ESLint tooling, and shortcut scripts. Bun's workspace support allows a repository to manage multiple packages from a root lockfile.
+The repository is a monorepo: `apps/web/`, `apps/api/`, `apps/mobile/`, and `apps/landing/` are Bun workspaces with one root `bun.lock`. Each app declares its own dependencies and scripts, and the root `package.json` holds only the workspace list, shared ESLint tooling, and shortcut scripts. Bun's workspace support allows a repository to manage multiple packages from a root lockfile.
 
 The VPS will run only the web and the API, installed with `bun install --filter` so it never downloads the Expo packages. Their container files are not on `main`: the staging deploy files were removed from `main` on 25 Nov 2026 and kept on the local `staging` branch as a backup, to be revisited later, so new ones will be written to fit the VPS layout. The mobile app is built with EAS and calls the same API over HTTPS.
 

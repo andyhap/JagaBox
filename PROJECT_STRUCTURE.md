@@ -20,7 +20,7 @@ JagaBox/
 │   │   ├── index.html                 # Vite HTML entry; applies the saved theme before first paint
 │   │   ├── vite.config.ts             # Vite configuration, including the /api dev proxy
 │   │   ├── tsconfig*.json             # TypeScript configs
-│   │   ├── public/                    # Public assets: favicon.svg, logo.svg (light theme), logo-with-bg.svg (dark theme)
+│   │   ├── public/                    # Public assets: favicon.svg, logo.svg (light theme), logo-with-bg.svg (dark theme), icons.svg (unused)
 │   │   └── src/
 │   │       ├── App.tsx                # Routes; app shell with sidebar, or standalone auth pages
 │   │       ├── App.css                # App shell layout
@@ -41,12 +41,12 @@ JagaBox/
 │   │   ├── package.json               # API dependencies and scripts
 │   │   ├── .env.example               # Placeholder environment values
 │   │   ├── prisma.config.ts           # Prisma CLI config; connects with MIGRATION_DATABASE_URL
-│   │   ├── prisma/                    # schema.prisma and migrations (users, sessions, recovery, audit log)
+│   │   ├── prisma/                    # schema.prisma and migrations (users, sessions, recovery, audit log, notifications)
 │   │   ├── scripts/create-master.ts   # One-time CLI that creates the first Master
 │   │   └── src/
 │   │       ├── index.ts               # Validates env and starts the server
 │   │       ├── app.ts                 # Elysia app, safe error handler, GET / and GET /health
-│   │       ├── lib/                   # Env, database, errors, passwords, tokens, rate limit, guard, mailer, secret box, Telegram client, notification catalogue and messages
+│   │       ├── lib/                   # Env, database, errors, audit log, passwords, tokens, rate limit, guard, mailer, secret box, Telegram client, notification catalogue and messages
 │   │       ├── routes/                # HTTP routes: auth, recovery, profile, accounts, notifications
 │   │       ├── services/              # Account, session, recovery, cleanup, and notification logic (settings, history, send queue)
 │   │       └── generated/             # Prisma client from `bun run db:generate` (not committed)
@@ -59,9 +59,9 @@ JagaBox/
 │   │   ├── app.json                   # Expo configuration
 │   │   ├── eslint.config.js           # ESLint via eslint-config-expo, run with `bun run lint:mobile`
 │   │   └── src/
-│   │       ├── app/                   # Expo Router screens
+│   │       ├── app/                   # Expo Router screens: tabs, and settings/ (profile, accounts, security, notifications, language)
 │   │       ├── components/            # Shared UI
-│   │       ├── features/              # auth, dashboard, settings
+│   │       ├── features/              # auth, dashboard, settings (incl. the read-only Telegram delivery history)
 │   │       └── lib/                   # API client, session, secure storage, biometrics, i18n
 │   │
 │   └── landing/                       # Public landing page: static React + TypeScript + Vite site on Vercel, no API or login
@@ -78,7 +78,7 @@ JagaBox/
 │           ├── motion.ts              # Eased section scrolling and reveal on scroll
 │           ├── components/            # Preview frame, GitHub link, status pill, section header, icons
 │           ├── sections/              # Navbar, Hero, About, HowItWorks, Features, Demo, TechStack, Faq, Footer
-│           └── styles.css             # Dashboard light tokens and the three breakpoints
+│           └── styles.css             # Dashboard light and dark tokens and the three breakpoints
 │
 ├── firmware/                          # Planned: not created yet
 │   ├── esp32-controller/              # Planned: main ESP32 firmware
@@ -114,6 +114,6 @@ One root `bun.lock` covers every workspace, so do not add a lockfile inside an a
 
 ## Current versus planned
 
-**Current:** Bun workspaces for web, API, mobile, and the landing page, system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence as static previews with labeled demo data, Login, Forgot Password, Settings / Profile, and Settings / Notifications connected to the API, session-based route protection, light/dark themes, and the static landing page in `apps/landing` with screenshot placeholders and disabled GitHub links.
+**Current:** Bun workspaces for web, API, mobile, and the landing page, system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence as static previews with labeled demo data, Login, Forgot Password, Settings / Profile, and Settings / Notifications connected to the API, session-based route protection, light/dark themes, the Expo mobile app with sign-in, password recovery, Settings, account management, the biometric lock, and the read-only Telegram delivery history against the API, and the static landing page in `apps/landing` with screenshot placeholders and disabled GitHub links.
 
-**Planned, not yet implemented:** real screenshots and the public GitHub link on the landing page, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile login and data screens, production SPA route fallback, notifications triggered by device events, evidence storage, firmware code, automated deployment, and verified VPS deployment. The Settings / Device Connection design remains under revision. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** real screenshots and the public GitHub link on the landing page, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile Monitoring, Alerts & Events, and Camera & Evidence screens and live dashboard data, production SPA route fallback, notifications triggered by device events, evidence storage, firmware code, automated deployment, and verified VPS deployment. The Settings / Device Connection design remains under revision. Empty planned folders need not be created until work begins.

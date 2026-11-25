@@ -28,7 +28,7 @@ Terakhir diperbarui: **25 Nov 2026** · status untuk branch `main`. Riwayat comm
 
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
-| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login, Forgot Password, Settings / Profile, dan Settings / Notifications terhubung API + proteksi route + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode. Alur utama akun sudah dites pemilik proyek | Data dashboard dari API |
+| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login, Forgot Password, Settings / Profile, dan Settings / Notifications terhubung API + proteksi route + dark/light mode | Palet dark mode masih menunggu persetujuan tim/desainer. Tampilan, animasi, responsif, dan alur utama akun sudah dicek pemilik proyek di browser (25 Nov 2026) | Data dashboard dari API |
 | Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun, pemulihan password, notifikasi Telegram (konfigurasi, pesan uji, routing, riwayat, antrean) | Cookie `Secure` dan header IP dari reverse proxy di VPS | Data perangkat (termasuk ingestion event ke antrean notifikasi), evidence |
 | Tim | Keputusan akun, session, hosting, dan pemulihan password | — | Keputusan P0/P1 lainnya |
 
@@ -48,7 +48,7 @@ Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
 - [x] Token desain sebagai CSS variables (warna, radius, shadow, easing).
 - [x] Font Inter dimuat dari Google Fonts (`index.html`), judul tab per halaman.
 - [x] Router kecil tanpa dependency (`apps/web/src/lib/router.ts`); tombol Back/Forward browser berfungsi.
-- [x] Route: `/` Dashboard · `/monitoring` · `/alerts-events` · `/camera-evidence` · `/login` · `/forgot-password` (keduanya tanpa sidebar). Path tak dikenal → Dashboard.
+- [x] Route: `/` Dashboard · `/monitoring` · `/alerts-events` · `/camera-evidence` · `/settings` · `/settings/notifications` · `/login` · `/forgot-password` (keduanya tanpa sidebar). Path tak dikenal → halaman 404 *Page not found* (lihat Bagian 2.4).
 - [x] Animasi masuk halaman bertahap (stagger); dimatikan otomatis untuk pengguna *reduced motion*.
 
 **Tema: dark mode / light mode**
@@ -84,7 +84,7 @@ Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
   - [x] Layout dua area: panel brand kiri (logo `S`, *Your valuables, kept safe.*) dan kartu form kanan, latar gradien lavender.
   - [x] Field email & password asli dengan label, ikon, dan `autocomplete` (`username` / `current-password`).
   - [x] Tombol show/hide password yang berfungsi (`aria-pressed`, label berubah).
-  - [x] Checkbox *Remember me* dengan state jelas (belum disimpan ke mana pun — tergantung skema sesi).
+  - [x] Checkbox *Remember me* dengan state jelas; sejak terhubung API dikirim sebagai `remember_me` (sesi 30 hari bila dicentang).
   - [x] Validasi di UI: email wajib & formatnya benar, password wajib; pesan error per field + fokus ke field pertama yang salah.
   - [x] *Forgot password?* menuju `/forgot-password`.
   - [x] Mendukung dark mode lewat token, animasi masuk, dan layout bertumpuk di < 1024px / < 640px.
@@ -102,15 +102,15 @@ Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
 - [x] **Settings / Profile** (`/settings`, terhubung API) — sesuai `settings-account-design-handoff.md`:
   - [x] Tab Profile aktif; Notifications bisa dibuka semua akun (Member hanya melihat Delivery history); Device connection tampil tetapi nonaktif.
   - [x] Profile information: nama bisa diedit Master, hanya-baca untuk Member; email hanya-baca untuk semua role; *Save profile* aktif hanya jika ada perubahan.
-  - [x] Manage accounts: daftar akun contoh, role tertulis sebagai teks, *Remove* hanya pada Member. Card disembunyikan untuk Member.
+  - [x] Manage accounts: daftar akun (kini dari API), role tertulis sebagai teks, *Remove* hanya pada Member. Card disembunyikan untuk Member.
   - [x] Modal Add account, Remove account, dan Change password: bisa dipakai keyboard, Esc menutup modal, fokus kembali ke tombol pembuka.
   - [x] Validasi di UI: nama, email, password minimal 12 karakter, konfirmasi harus sama.
-  - [x] Teks Laravel diganti netral. Banner memakai kalimat "will be connected" sampai backend benar-benar terhubung.
+  - [x] Teks Laravel diganti netral. Banner "will be connected" sudah tidak ada sejak Settings terhubung ke API.
   - File: `apps/web/src/features/settings/`, `apps/web/src/components/ui/Modal.tsx`, ikon `BellIcon`/`ChipIcon`, tombol `.button--secondary`/`--danger`/`--danger-soft`, token `--color-danger`.
 
 **Tes otomatis**
 
-- [x] `bun run test` — 60 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login, forgot password, Settings, API client, status session, dan aturan redirect).
+- [x] `bun run test` — 71 tes di 9 file lulus (dicek agent, 25 Nov 2026): filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login, forgot password, Settings, API client, status session, aturan redirect, tanggal data contoh, dan label notifikasi.
 
 **Terhubung ke API** (2 Nov 2026)
 
@@ -133,7 +133,7 @@ Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
 - [x] Satuan °C / % di Sensor readings terlalu jauh dari angka → dirapatkan (jarak 0.25rem).
 - [x] Jarak vertikal dikencangkan agar tidak muncul scrollbar kecil di desktop.
 - [x] Toolbar filter, rentang tanggal, pagination, dan format WIB dipindah ke kode bersama (dipakai Alerts & Camera).
-- [x] Aset bawaan template Vite dihapus; `README.md` ditulis ulang untuk proyek ini.
+- [x] Aset bawaan template Vite dihapus; `README.md` ditulis ulang untuk proyek ini. ⚠️ Kecuali `apps/web/public/icons.svg` (sprite ikon bawaan template), yang masih ada dan tidak dipakai.
 - [x] **Dark mode berkedip hitam sesaat** sebelum animasi lingkaran mulai → animasi dipindah dari JavaScript (dimulai setelah `transition.ready`, terlambat 1–2 frame) ke CSS keyframes yang aktif sejak frame pertama.
 - [x] Klik tombol tema berkali-kali dengan cepat tidak lagi meninggalkan sisa kelas animasi dari klik sebelumnya.
 - [x] Panel brand dan gaya form Login dipindah ke kode bersama (`AuthBrand.tsx`, `Auth.css`, kelas `auth-*`) agar dipakai juga oleh Forgot Password; validasi email dipakai bersama (`emailError`).
@@ -237,9 +237,9 @@ Semua item di bagian ini sudah diverifikasi sendiri oleh pemilik proyek di brows
   - [x] Why JagaBox (8 Nov 2026, permintaan pemilik proyek): monogram teks komponen diganti ikon garis yang mirip komponennya, di lingkaran berwarna dari palet (lavender, biru, hijau, hangat), dengan ikon dan teks sejajar di tengah. Ditambah catatan "Build it yourself" / "Rakit sendiri": JagaBox adalah perangkat lunak untuk brankas rakitan sendiri, dirakit dengan sensor dan aktuator yang terdaftar; firmware ESP32 masih dalam pengembangan.
   - [x] Tema gelap (9 Nov 2026, permintaan pemilik proyek, menggantikan keputusan awal "light-only"): warna sama dengan dark mode Dashboard, logo berlatar lavender, tombol matahari/bulan di navbar, pilihan diingat di browser (tanpa pilihan mengikuti sistem), dipasang sebelum halaman digambar (tanpa kedip terang, termasuk skeleton). Animasi lingkaran melebar dari **tengah atas** dan menyusut kembali ke sana; mati bila kurangi animasi. Di HP tombol GitHub navbar jadi tombol bulat berisi logo saja agar semua kontrol muat.
   - Teks kecil di frame (7–9px) dinaikkan minimal 11–12px supaya terbaca.
-- [ ] 🔍 Cek landing di browser sungguhan pada 1440, 768, dan 390 (sudah dicek dengan screenshot headless Edge pada 7 Nov 2026, termasuk tanpa scroll horizontal di 390).
-- [ ] 🔍 Rasakan scroll dan animasi muncul di browser sungguhan (desktop dan HP); screenshot headless hanya memastikan semua konten akhirnya tampil.
-- [ ] 🔍 Landing: ganti tema berkali-kali (lingkaran dari tengah atas, tanpa kilatan), refresh di mode gelap (langsung gelap), dan kontras semua section di mode gelap.
+- [x] Cek landing di browser sungguhan pada 1440, 768, dan 390 (sudah dicek dengan screenshot headless Edge pada 7 Nov 2026, termasuk tanpa scroll horizontal di 390). (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Rasakan scroll dan animasi muncul di browser sungguhan (desktop dan HP); screenshot headless hanya memastikan semua konten akhirnya tampil. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Landing: ganti tema berkali-kali (lingkaran dari tengah atas, tanpa kilatan), refresh di mode gelap (langsung gelap), dan kontras semua section di mode gelap. (diverifikasi pemilik proyek, 25 Nov 2026)
 - [ ] Ambil screenshot asli untuk landing (Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Notifications, Login) sesuai aturan di handoff bagian 15, simpan di `apps/landing/public/screens/`, lalu daftarkan di `apps/landing/src/screens.ts`.
 - [ ] Hubungkan `apps/landing` ke Vercel (Root Directory `apps/landing`) — dikerjakan pemilik proyek.
 - [ ] Isi `REPOSITORY_URL` di `apps/landing/src/config.ts` setelah repository publik.
@@ -280,7 +280,7 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] `request-code`, `verify-code`, dan `reset` di `/api/v1/auth/password-recovery` (`apps/api/src/routes/recovery.ts`), tabel `password_recovery_challenges`, pengiriman lewat Resend.
 - [x] Audit log akun: tabel `account_audit_logs` dan pencatatan `master.created`, `member.created`, `member.deactivated`, `profile.updated`, `password.changed`, `password.reset` dalam transaksi yang sama (`apps/api/src/lib/audit.ts`, disetujui pemilik proyek, 5 Nov 2026). Sejak 7 Nov 2026 juga `notifications.telegram_saved`, `notifications.test_sent`, dan `notifications.routing_updated` (target = Master yang bertindak). Belum ada route atau layar untuk membacanya.
 - [x] Notifikasi Telegram: `GET /api/v1/settings/notifications`, `PUT …/destinations/telegram`, `POST …/destinations/telegram/test`, `PUT …/routing` (khusus Master), dan `GET …/deliveries` (Master dan Member) di `apps/api/src/routes/notifications.ts`; logika di `apps/api/src/services/notifications.ts`; worker antrean tiap 5 detik di `apps/api/src/index.ts`.
-- [x] `bun test` di `apps/api/` — 124 tes lulus dengan database tes; tanpa `TEST_DATABASE_URL` hanya tes non-database yang berjalan.
+- [x] `bun test` di `apps/api/` — 182 tes di 8 file. Tanpa `TEST_DATABASE_URL`: 55 tes non-database lulus dan 127 tes database dilewati (dicek agent, 25 Nov 2026). Dengan database tes, 124 tes lulus pada 5 Nov 2026, sebelum tes notifikasi ditambah; tes database notifikasi belum pernah dijalankan (Bagian 2.4).
 
 ### 3.2 Perlu verifikasi 🔍
 
@@ -409,13 +409,13 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [ ] Siapkan EAS Build: akun Expo, `eas build:configure` (membuat `apps/mobile/eas.json`), lalu build Android pertama (APK internal). Build iOS untuk iPhone asli butuh akun Apple Developer berbayar; build untuk iOS Simulator tidak.
 - [x] Mobile: izin notifikasi tidak lagi diminta saat aplikasi dibuka (sebelum login). Izin diminta hanya saat pengguna menekan *Test notification*; kalau ditolak, pesan mengarahkan ke pengaturan ponsel. Notifikasi push dari server nanti meminta izin setelah login, dengan penjelasan dulu (7 Nov 2026). Perlu dicek di HP asli.
 - [x] Lint mobile jalan lagi (7 Nov 2026): `apps/mobile/eslint.config.js` memakai `eslint-config-expo/flat` (dipasang dengan `expo install`, SDK 58). Versi React ditulis eksplisit karena deteksi otomatis `eslint-plugin-react` memakai API yang dihapus ESLint 10, dan aturan `import/namespace`/`named`/`default` dimatikan untuk TypeScript (sudah dicek `tsc`). Tujuh temuan lama diperbaiki: import ganda, import tak terpakai, dan setState di effect pada tab bar, Profile, dan Accounts. Script root `lint:mobile`, dan CI menjalankannya. Perilaku layar tidak berubah; perlu dicek di HP asli.
-- [ ] 🔍 Mobile: Settings > Notifikasi membuka riwayat pengiriman Telegram dari `GET /api/v1/settings/notifications/deliveries`, untuk Master dan Member (14 Nov 2026). Isinya ringkasan 24 jam (Dikirim/Sampai/Gagal), daftar pesan terbaru dengan waktu WIB, status, dan alasan gagal, *Muat lagi* per 20 baris, tarik untuk memuat ulang, dan muat ulang otomatis tiap 10 detik selama ada pesan *Mengirim*. Pengaturan bot dan routing tetap di web. File: `apps/mobile/src/features/settings/notifications-screen.tsx`, `notifications-service.ts`, `notification-labels.ts`, route `src/app/settings/notifications.tsx`. `tsc` lolos; lint belum jalan karena `eslint-config-expo` belum ter-install di laptop. Perlu dicek di HP asli.
+- [ ] 🔍 Mobile: Settings > Notifikasi membuka riwayat pengiriman Telegram dari `GET /api/v1/settings/notifications/deliveries`, untuk Master dan Member (14 Nov 2026). Isinya ringkasan 24 jam (Dikirim/Sampai/Gagal), daftar pesan terbaru dengan waktu WIB, status, dan alasan gagal, *Muat lagi* per 20 baris, tarik untuk memuat ulang, dan muat ulang otomatis tiap 10 detik selama ada pesan *Mengirim*. Pengaturan bot dan routing tetap di web. File: `apps/mobile/src/features/settings/notifications-screen.tsx`, `notifications-service.ts`, `notification-labels.ts`, route `src/app/settings/notifications.tsx`. `bun run lint:mobile` lolos, dan `bunx tsc --noEmit` lolos selama `.expo/types/router.d.ts` tidak usang (dicek agent, 25 Nov 2026). File itu dibuat ulang oleh `expo start`; salinan lama dari sebelum route ini ada membuat `tsc` menolak `/settings/notifications`. Perlu dicek di HP asli.
 - [x] `.gitignore` mengabaikan `.env` dan `.env.*` (kecuali `.env.example`), database lokal (`*.db`, `*.sqlite`, `*.sqlite3`), `.vercel`, dan `coverage`.
 - [x] `README.md` berisi ringkasan proyek, daftar halaman, dan perintah menjalankan.
 - [x] `PROJECT_STRUCTURE.md` mengikuti struktur terbaru.
 - [x] Dokumen arahan disinkronkan dengan kondisi kode dan keputusan Account terbaru per 1 Nov 2026; status implementasi tetap dibedakan dari keputusan desain.
 - [x] Handoff desain: path `frontend/` → root, `npm` → Bun (diperbaiki oleh pemilik proyek).
-- [x] Script root: `dev`, `build`, `lint`, `test`, `preview`, plus `dev:landing`, `build:landing`, `test:landing`, dan `lint:mobile`; file `*.test.ts` dikecualikan dari build.
+- [x] Script root: `dev`, `build`, `lint`, `test`, `preview`, plus `dev:api`, `dev:mobile`, `dev:landing`, `build:landing`, `test:api`, `test:landing`, dan `lint:mobile`; file `*.test.ts` dikecualikan dari build.
 - [x] Pemindaian sebelum repo publik: tidak ada secret atau file `.env` di file maupun riwayat commit.
 
 ### Catatan
@@ -441,7 +441,7 @@ cd apps/api
 bun run db:generate        # buat Prisma client setelah clone atau ganti schema
 bun run db:migrate:deploy  # terapkan migration
 bun run typecheck          # type-check API
-bun run test               # unit test API; test auth butuh TEST_DATABASE_URL (lihat README)
+bun run test               # unit test API; tes database (auth, akun, recovery, cleanup, notifikasi) butuh TEST_DATABASE_URL (lihat README)
 bun run dev                # API di http://localhost:3000
 
 # Landing dan mobile (dari root repo)

@@ -22,7 +22,7 @@
 
 SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button access, door, movement, and temperature/humidity sensing, local alarm outputs, and a separate ESP32-CAM for photo evidence. This repository holds the web dashboard, the backend API, and the project's design documentation.
 
-> **Status:** in development. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Login, and Forgot Password screens exist, with dark and light themes. Sign-in, the first-login password change, password recovery, Settings / Profile, account management, and Settings / Notifications (Telegram setup, test messages, routing, and delivery history) work against the real API, and every app page requires a session. Device Connection remains under design revision. Device communication and evidence storage are not implemented, so no device event triggers a Telegram message yet. Sensor values, events, and evidence shown in the UI are illustrative placeholders, not live data.
+> **Status:** in development. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Settings / Notifications, Login, and Forgot Password screens exist, with dark and light themes. Sign-in, the first-login password change, password recovery, Settings / Profile, account management, and Settings / Notifications (Telegram setup, test messages, routing, and delivery history) work against the real API, and every app page requires a session. Device Connection remains under design revision. Device communication and evidence storage are not implemented, so no device event triggers a Telegram message yet. Sensor values, events, and evidence shown in the UI are illustrative placeholders, not live data.
 
 ## Stack
 
@@ -34,7 +34,7 @@ SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button acce
 | Landing page | Static React + TypeScript + Vite site on Vercel | `apps/landing/` (Bun workspace) |
 | Firmware | ESP32 / ESP32-CAM | planned, not created yet |
 
-Database: PostgreSQL with Prisma (`users`, `sessions`, `password_recovery_challenges`, and `account_audit_logs` tables). Web authentication: HttpOnly Cookie; Expo (React Native) mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Device transport is not decided yet. See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
+Database: PostgreSQL with Prisma (`users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, `notification_destinations`, `notification_routes`, and `notification_deliveries` tables). Web authentication: HttpOnly Cookie; Expo (React Native) mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Device transport is not decided yet. See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
 
 ## Requirements
 
@@ -73,6 +73,7 @@ To develop the web against a shared API instead of a local one, copy `apps/web/.
 | `/alerts-events` | Alerts & Events |
 | `/camera-evidence` | Camera & Evidence |
 | `/settings` | Settings / Profile (connected to the API) |
+| `/settings/notifications` | Settings / Notifications (connected to the API; a Member sees the delivery history only) |
 | `/login` | Login (connected to the API), with the required first-login password change |
 | `/forgot-password` | Forgot Password (connected to the API; codes are sent through Resend) |
 | any other path | Page not found, inside the app shell (signed-out visitors go to Login first) |
@@ -98,7 +99,7 @@ bun run test               # run API unit tests
 
 If the API logs Prisma errors on start, check that PostgreSQL is running and reachable at `DATABASE_URL`.
 
-The auth, recovery, profile, and account tests need a real database and are skipped without one. Point `TEST_DATABASE_URL` at a migrated database whose name ends in `_test`. **Its rows are deleted on every run**, so never use the dev, staging, or production database:
+The auth, recovery, profile, account, cleanup, and notification route tests need a real database and are skipped without one. Point `TEST_DATABASE_URL` at a migrated database whose name ends in `_test`. **Its rows are deleted on every run**, so never use the dev, staging, or production database:
 
 PowerShell (Windows):
 

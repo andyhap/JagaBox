@@ -334,7 +334,7 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
 ```
 
 - `bot_token` is optional once a readable token is saved: leave it out to keep the current token. It is required on the first save and when the stored token is unreadable.
-- Format checks: `bot_token` is `<digits>:<30 to 60 letters, digits, _ or ->`; `chat_id` is a whole number, optionally negative, of up to 20 digits.
+- Format checks: `bot_token` is `<5 to 15 digits>:<30 to 60 letters, digits, _ or ->`; `chat_id` is a whole number, optionally negative, of up to 20 digits.
 - A new token is checked with Telegram `getMe` before it is saved. The chat ID is not checked here; Test Telegram does that.
 - Returns `200` with `{ "telegram": … }` as above.
 

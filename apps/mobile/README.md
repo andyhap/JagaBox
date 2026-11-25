@@ -1,6 +1,6 @@
 # SmartSafe Mobile
 
-Expo (React Native) app for SmartSafe, using Expo Router. Sign-in, first-login temporary-password change, password recovery, sign-out, Settings, account management, and an optional biometric lock use the real API. The dashboard still shows demo data, and the app does not open the safe.
+Expo (React Native) app for SmartSafe, using Expo Router. Sign-in, first-login temporary-password change, password recovery, sign-out, Settings, account management, an optional biometric lock, and the read-only Telegram delivery history (Settings > Notifications) use the real API. Telegram setup and routing stay on the web. The dashboard still shows demo data, Monitoring, Alerts & Events, and Camera & Evidence are placeholder screens, and the app does not open the safe.
 
 This folder is a Bun workspace. Run `bun install --frozen-lockfile` from the repository root, not here, because the whole repository shares the root `bun.lock`.
 
@@ -13,6 +13,7 @@ bun run start              # start the Expo dev server
 bunx expo install <pkg>    # add a package at a version that matches the Expo SDK
 bunx expo install --check  # check package versions against the SDK
 bunx tsc --noEmit          # type-check the app
+bun run lint               # ESLint with eslint-config-expo (bun run lint:mobile from the root)
 ```
 
 Routes live in `src/app/`. Expo-specific rules for coding agents are in [`AGENTS.md`](./AGENTS.md).
