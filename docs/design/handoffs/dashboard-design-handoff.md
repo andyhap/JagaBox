@@ -109,7 +109,7 @@ Gunakan ikon kamera di lingkaran lavender dan surface lembut. Jangan menggambar 
 
 ## 10. Batas implementasi
 
-- Frontend React + TypeScript + Vite berada langsung di root `JagaBox/`.
+- Frontend React + TypeScript + Vite berada di `apps/web/`.
 - Gunakan CSS project yang ada; tidak perlu menambah Tailwind atau UI framework hanya untuk meniru desain.
 - Bangun UI dari komponen nyata; jangan memakai screenshot sebagai background.
 - Data metrik, event, status perangkat, dan evidence adalah placeholder.

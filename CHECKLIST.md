@@ -1,7 +1,7 @@
 # Checklist Proyek — SmartSafe (JagaBox)
 
 Status pekerjaan, perbaikan, hal yang perlu diverifikasi, dan keputusan yang masih menunggu persetujuan tim.
-Terakhir diperbarui: **2 Nov 2026** · status untuk branch `main`. Riwayat commit ada di `git log`.
+Terakhir diperbarui: **25 Nov 2026** · status untuk branch `main`. Riwayat commit ada di `git log`.
 
 **Legenda**
 
@@ -28,8 +28,8 @@ Terakhir diperbarui: **2 Nov 2026** · status untuk branch `main`. Riwayat commi
 
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
-| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login, Forgot Password, dan Settings / Profile terhubung API + proteksi route + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode. Alur utama akun sudah dites pemilik proyek | Data dashboard dari API |
-| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun, pemulihan password | Cookie `Secure` dan header IP dari reverse proxy di VPS | Data perangkat, notifikasi, evidence |
+| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login, Forgot Password, Settings / Profile, dan Settings / Notifications terhubung API + proteksi route + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode. Alur utama akun sudah dites pemilik proyek | Data dashboard dari API |
+| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun, pemulihan password, notifikasi Telegram (konfigurasi, pesan uji, routing, riwayat, antrean) | Cookie `Secure` dan header IP dari reverse proxy di VPS | Data perangkat (termasuk ingestion event ke antrean notifikasi), evidence |
 | Tim | Keputusan akun, session, hosting, dan pemulihan password | — | Keputusan P0/P1 lainnya |
 
 > ⚠️ Data Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat.
@@ -219,7 +219,8 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
   - [x] Layout bertumpuk di < 1024px; tabel routing menjadi kartu di < 640px.
   - File: `apps/web/src/features/settings/NotificationSettingsPage.tsx`, folder `notifications/` (kartu, modal, `notificationLabels.ts` + tes, `Notifications.css`), endpoint di `apps/web/src/lib/api/endpoints.ts`, `components/SettingsTabs.tsx`, route di `App.tsx`.
 - [x] Backend notifikasi (keputusan pemilik proyek 7 Nov 2026, handoff bagian 13): tabel `notification_destinations`, `notification_routes`, `notification_deliveries` (migrasi `20261107000000_add_notifications`), lima endpoint di `api-contracts.md` bagian 7, Bot Token terenkripsi AES-256-GCM dengan `NOTIFICATION_SECRET_KEY`, cek token lewat `getMe`, pesan uji, antrean dengan retry (5 dtk, 30 dtk, 2 mnt), jarak antarpesan 3 dtk, retensi riwayat 90 hari, audit log, dan tes.
-- [ ] Terapkan migrasi `20261107000000_add_notifications` di dev (dan test) lalu isi `NOTIFICATION_SECRET_KEY` di `apps/api/.env`. Tanpa kunci itu API menolak start.
+- [x] Migrasi `20261107000000_add_notifications` sudah diterapkan di database staging dan `NOTIFICATION_SECRET_KEY` sudah diisi di `.env` pemilik proyek (`prisma migrate status` ke staging, 25 Nov 2026: 4 migrasi terapan, "Database schema is up to date"; migrasi dijalankan sendiri oleh pemilik proyek).
+- [ ] Buat database dev dan test sesuai `database.md` bagian 1.3, lalu terapkan migrasi `20261107000000_add_notifications` di keduanya. Tanpa `NOTIFICATION_SECRET_KEY` API menolak start.
 - [ ] Jalankan tes database notifikasi (`apps/api/src/routes/notifications.test.ts`) dengan `TEST_DATABASE_URL`; belum pernah dijalankan.
 - [ ] Panggil `enqueueEvent` dari ingestion event perangkat setelah tabel aturan alarm dan transport ESP32 disepakati.
 - [ ] **Settings / Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
@@ -288,7 +289,8 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] `master:create` dijalankan pemilik proyek di database dev (dilaporkan pemilik proyek, 2 Nov 2026).
 - [x] Login, cookie, CSRF, logout, dan rate limit lewat HTTP sungguhan (agent, database sementara, 2 Nov 2026).
 - [x] Pengiriman email sungguhan lewat Resend (dites pemilik proyek, 2 Nov 2026).
-- [ ] 🔍 Jalankan `bun run db:migrate:deploy` untuk migration `20261105000000_add_account_audit_log` di database dev dan staging.
+- [x] Migration `20261105000000_add_account_audit_log` sudah terapan di database staging (`prisma migrate status` ke staging, 25 Nov 2026: 4 migrasi terapan, termasuk `20261107000000_add_notifications`; dijalankan sendiri oleh pemilik proyek).
+- [ ] 🔍 Jalankan `bun run db:migrate:deploy` untuk migration `20261105000000_add_account_audit_log` di database dev. Buat database dev dan test lebih dulu sesuai `database.md` bagian 1.3.
 - [ ] 🔍 Atribut `Secure` lewat HTTPS dan `TRUSTED_PROXY_IP_HEADER` di balik reverse proxy VPS.
 
 ### 3.3 Belum dikerjakan — persiapan teknis
@@ -314,7 +316,7 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] Samakan batas web dengan backend: nama maksimal 100 karakter, password maksimal 128 karakter.
 - [x] Hybrid login: HttpOnly Cookie for Web; Bearer opaque token for Expo (React Native).
 - [x] Store only token hashes on the server.
-- [ ] Mobile token uses Android Keystore/iOS Keychain-backed secure storage (saat aplikasi mobile dibuat).
+- [x] Mobile token uses Android Keystore/iOS Keychain-backed secure storage (`expo-secure-store`, `apps/mobile/src/lib/token-storage.ts`; kode diperiksa 25 Nov 2026, belum diverifikasi di HP asli).
 - [x] Server-side session validation, expiry/revocation, logout, and CSRF protection for cookie-authenticated state-changing requests.
 - [x] First-login gate: sesi dengan `must_change_password` hanya bisa memakai `/auth/me`, `change-password`, dan logout.
 - [x] Master-only account listing and Member creation.
@@ -330,7 +332,7 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 |---|---|---|
 | Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Database, katalog event |
 | Ingest perangkat | `/api/v1/device/telemetry`, `events`, `evidence` | Protokol & autentikasi perangkat |
-| Notifikasi | `/api/v1/settings/notifications/...` | Katalog event, penyimpanan secret |
+| Ingestion event perangkat ke notifikasi | memanggil `enqueueEvent` | Protokol & autentikasi perangkat, tabel aturan alarm. API notifikasi Telegram sendiri sudah jadi (Bagian 3.1) |
 | Evidence storage | (belum ada) | Penyedia storage, retensi, akses privat |
 
 ---
@@ -377,7 +379,8 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [ ] ⏸️ Protokol & autentikasi ESP32 → API dan ESP32 → ESP32-CAM.
 - [ ] ⏸️ Polling / SSE / WebSocket, interval heartbeat, batas stale/offline.
 - [ ] ⏸️ Deploy VPS: domain, HTTPS, software reverse proxy, process manager API, env, backup PostgreSQL, migrasi Prisma produksi, **fallback SPA** (agar refresh `/monitoring` tidak 404).
-- [ ] ⏸️ Kredensial Telegram/Discord, katalog routing, format pesan, retry.
+- [x] Notifikasi Telegram: penyimpanan kredensial, katalog routing, format pesan, retry, dan arti status diputuskan pemilik proyek pada 7 Nov 2026 dan sudah diimplementasikan (Bagian 3.1). Discord di luar scope.
+- [ ] ⏸️ Notifikasi yang masih terbuka: rotasi Bot Token (hanya penggantian manual lewat Configure Telegram) dan pemetaan event perangkat ke kategori routing, menunggu tabel alarm resmi dan ingestion event.
 - [ ] ⏸️ Penyedia storage gambar, format key, batas ukuran, retensi, signed URL.
 
 ---
@@ -390,13 +393,13 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [x] Struktur monorepo: `apps/web`, `apps/api`, `apps/mobile`, satu `bun.lock` di root. Dokumen desain pindah ke `docs/design/` (2 Nov 2026).
 - [x] Web dan API dites di browser setelah pindah ke `apps/` (dites pemilik proyek, 2 Nov 2026).
 - [x] Lisensi MIT dengan pemegang hak cipta `JagaBoxDev`. `apps/mobile/LICENSE` tetap ada karena wajib untuk template Expo.
-- [ ] 🔍 `bun run dev:api` dari root gagal di terminal pemilik proyek, tetapi berhasil saat diuji agent lewat Bash. Menunggu pesan error.
+- [ ] Catat juga `error.code` di samping `error.name` di `apps/api/src/index.ts` agar kegagalan Prisma seperti P2010 langsung terlihat penyebabnya di log. Belum dikerjakan.
+- [x] Repo punya `shell.nix` + `.envrc` (direnv) yang mengunci Bun 1.4.3 dan menyediakan engine Prisma dari nixpkgs. Cara pakainya ada di `AGENTS.md` bagian 5; Nix opsional, Bun versi yang sama boleh dipasang sendiri.
 - [x] Persetujuan anggota tim atas lisensi MIT sebelum repo dibuka.
 - [x] Proxy Vite bisa diarahkan ke API staging lewat `API_PROXY_TARGET` di `apps/web/.env.local`.
 - [x] Workflow CI (lint, tes, build, migrasi) lolos di GitHub Actions pada branch `staging` (4 Nov 2026).
 - [x] Koneksi database dipisah: API memakai `DATABASE_URL` (role aplikasi), Prisma CLI memakai `MIGRATION_DATABASE_URL` (role migrasi). Migrasi ke database staging dan tes di browser lolos dari laptop (dites pemilik proyek, 4 Nov 2026).
-- [ ] Staging API di VPS: rootless Podman, Traefik entrypoint `staging` khusus Tailscale, path `/jagabox`. File deploy dibuat ulang mengikuti fieldbook VPS (10 Nov 2026): `apps/api/Containerfile`, template Quadlet dan router Traefik, serta `deploy/staging/deploy-api.ps1` yang build di VPS tanpa clone repo. Nilai server (IP, user, port) hanya ada di file `deploy/staging/*.local.*` yang di-gitignore. Belum dijalankan: setup awal VPS, migrasi `add_account_audit_log` dan `add_notifications` ke staging, deploy pertama, dan test NET-01/02/04/06/10/12. Lihat `deploy/staging/README.md`.
-- [ ] 🔍 Build image API belum pernah dites (laptop tanpa Podman). Install `--production` dan import semua modul API tanpa dev dependency sudah dites di laptop (agent, 10 Nov 2026).
+- [ ] File deploy staging (`apps/api/Containerfile`, `.containerignore`, `deploy/staging/`) dihapus dari `main` pada 25 Nov 2026 dan disimpan sebagai cadangan di branch lokal `staging`; ditinjau lagi di pekerjaan berikutnya. Migrasi ke database staging (termasuk `add_account_audit_log` dan `add_notifications`) sudah terapan per 25 Nov 2026.
 - [ ] Jika dokumen akan ditarik saat rilis, tentukan dulu sebelum repo dibuka: dokumen yang sudah publik tetap ada di riwayat Git.
 - [x] `apps/mobile/` masuk Bun workspace; lockfile terpisah miliknya dihapus. Bundle Android lewat `expo export` dan `tsc` lolos di repo asli (agent, 2 Nov 2026).
 - [x] Mobile: sidik jari/wajah hanya membuka sesi yang masih login; setelah logout wajib kata sandi. Kata sandi tidak lagi disimpan di HP, dan PIN HP tidak diterima (keputusan pemilik proyek, 5 Nov 2026). Perlu dites di HP asli.

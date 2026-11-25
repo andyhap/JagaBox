@@ -42,6 +42,7 @@ docs/design/
 | `login-design-handoff.md` | Login / Desktop — 1440 | `109:535` |
 | `forgot-password-design-handoff.md` | Forgot Password / Desktop — 1440 | `109:610` |
 | `settings-notifications-design-handoff.md` | Settings / Notifications / Desktop - 1440 | `65:1464` |
+| `settings-account-design-handoff.md` | Settings / Profile / Desktop - 1440 | belum dicantumkan |
 | `landing-page-design-handoff.md` | JagaBox Landing / Desktop 1440, Tablet 768, Mobile 390 | `214:3`, `214:620`, `214:1233` |
 
 Sumber Figma: [SmartSafe Dashboard — Desktop](https://www.figma.com/design/dY7HjncxRnpJky5C4LCD3X/SmartSafe-Dashboard--Desktop).

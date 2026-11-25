@@ -145,9 +145,9 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 
 | Area | Current decision | Status / notes |
 |---|---|---|
-| Web frontend | React + TypeScript + Vite SPA in `apps/web/` | CONFIRMED technology choice; Login, Forgot Password, and Settings / Profile use the API, the other screens show sample data |
-| Mobile frontend | Expo (React Native) with Expo Router, in `apps/mobile/` (native UI; not a WebView wrapper) | CONFIRMED by the team; screens are placeholders, and login and data are not connected yet |
-| Backend | Bun + Elysia API in `apps/api/` | CONFIRMED technology choice; authentication, recovery, profile, and account routes are implemented, see `api-contracts.md` section 2.1 |
+| Web frontend | React + TypeScript + Vite SPA in `apps/web/` | CONFIRMED technology choice; Login, Forgot Password, Settings / Profile, and Settings / Notifications use the API, the other screens show sample data |
+| Mobile frontend | Expo (React Native) with Expo Router, in `apps/mobile/` (native UI; not a WebView wrapper) | CONFIRMED by the team; sign-in, temporary-password change, password recovery, sign-out, Settings, account management, and the biometric lock use the real API, with the session token in `expo-secure-store`. The dashboard shows demo data, and Monitoring, Alerts & Events, and Camera & Evidence are placeholder screens; there is no notification settings or delivery-history screen |
+| Backend | Bun + Elysia API in `apps/api/` | CONFIRMED technology choice; authentication, recovery, profile, account, and Telegram notification routes (settings, test message, routing, delivery history, and a send queue) are implemented, see `api-contracts.md` section 2.1 |
 | Main controller | ESP32 | CONFIRMED |
 | Camera board | ESP32-CAM, separate device | CONFIRMED |
 | Database engine | PostgreSQL on the project VPS | CONFIRMED by project owner; version and backups still need decisions |
@@ -163,7 +163,7 @@ The initial Vite SPA decision avoids introducing a separate Next.js runtime with
 
 The repository is a monorepo: `apps/web/`, `apps/api/`, and `apps/mobile/` are Bun workspaces with one root `bun.lock`. Each app declares its own dependencies and scripts, and the root `package.json` holds only the workspace list, shared ESLint tooling, and shortcut scripts. Bun's workspace support allows a repository to manage multiple packages from a root lockfile.
 
-The VPS will run only the web and the API, installed with `bun install --filter` so it never downloads the Expo packages. Their container files are not in the repository yet; they will be written to fit the VPS layout. The mobile app is built with EAS and calls the same API over HTTPS.
+The VPS will run only the web and the API, installed with `bun install --filter` so it never downloads the Expo packages. Their container files are not on `main`: the staging deploy files were removed from `main` on 25 Nov 2026 and kept on the local `staging` branch as a backup, to be revisited later, so new ones will be written to fit the VPS layout. The mobile app is built with EAS and calls the same API over HTTPS.
 
 On the VPS, the reverse proxy terminates HTTPS, serves the built Vite assets with a route fallback to `index.html`, and forwards `/api` to the Bun process. PostgreSQL runs in a rootless Podman container named `postgres` under its own Linux user, and the reverse proxy and the apps run under separate users. Rootless Podman networks cannot be shared across Linux users, so how the API reaches PostgreSQL is decided with the VPS layout. Administrators reach PostgreSQL through Tailscale, and its port is never open to the public internet. The API connects with `DATABASE_URL` as a restricted application role, and Prisma migrations connect with `MIGRATION_DATABASE_URL` as a separate migration role. Local `bun run dev` with `.listen(3000)` is the development path, not proof of a production deployment.
 
@@ -290,7 +290,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 3. Polling/SSE/WebSocket choice, sampling interval, heartbeat cadence, and stale/offline cutoffs.
 4. Set up the VPS deployment, including the domain, HTTPS, reverse proxy, API process manager, environment variables, Prisma production migrations, SPA route fallback, and production behavior.
 5. Account decisions are confirmed in [`authentication.md`](./authentication.md) and [`authorization.md`](./authorization.md). Remaining account items are listed in their open-decisions sections.
-6. Telegram Bot Token storage/rotation, one group configuration, event routing catalogue, message format, delivery status/history, and retries.
+6. Telegram: Bot Token storage, the single group configuration, the routing catalogue, message format, delivery status/history, and retries were decided on 7 Nov 2026 and are implemented. Still open: Bot Token rotation (today the Master replaces the token by hand) and mapping device events to routing categories, which waits for the official alarm table and event ingestion.
 7. Image storage provider, object key structure, size limits, retention, private access, and signed URLs.
 
 ## 10. Change control

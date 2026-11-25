@@ -38,7 +38,7 @@ Database: PostgreSQL with Prisma (`users`, `sessions`, `password_recovery_challe
 
 ## Requirements
 
-- [Bun](https://bun.com/) (used for installs, scripts, and the API runtime)
+- [Bun](https://bun.com/) 1.4.3 (used for installs, scripts, and the API runtime). The pinned version is set in `shell.nix` and in `bun-version` of `.github/workflows/ci.yml`. Install that version yourself, or use [Nix](https://nixos.org/) with [direnv](https://direnv.net/): `direnv allow` loads `shell.nix`, which pins Bun and supplies the Prisma engines from nixpkgs for systems where Prisma has no prebuilt engines. Without direnv, prefix commands with `direnv exec .` or run them through `nix-shell --run '...'`. Nix is optional.
 - PostgreSQL (the project uses version 18 locally)
 - A [Resend](https://resend.com/) API key for a verified sending domain
 
@@ -47,8 +47,10 @@ Database: PostgreSQL with Prisma (`users`, `sessions`, `password_recovery_challe
 Install dependencies for every workspace from the repository root. They share one `bun.lock` there:
 
 ```sh
-bun install
+bun install --frozen-lockfile
 ```
+
+Do not run a plain `bun install` or change `bun.lock` unless you are changing dependencies on purpose.
 
 ### Frontend
 
@@ -94,7 +96,11 @@ bun run typecheck          # type-check the API
 bun run test               # run API unit tests
 ```
 
-The auth, recovery, profile, and account tests need a real database and are skipped without one. Point `TEST_DATABASE_URL` at a migrated database whose name ends in `_test`. **Its rows are deleted on every run**, so never use the dev or production database:
+If the API logs Prisma errors on start, check that PostgreSQL is running and reachable at `DATABASE_URL`.
+
+The auth, recovery, profile, and account tests need a real database and are skipped without one. Point `TEST_DATABASE_URL` at a migrated database whose name ends in `_test`. **Its rows are deleted on every run**, so never use the dev, staging, or production database:
+
+PowerShell (Windows):
 
 ```powershell
 # Once: create jagabox_test with the same roles as jagabox_dev (database.md, section 1.3).
@@ -104,6 +110,18 @@ $env:TEST_DATABASE_URL = 'postgresql://jagabox_dev_app:change-me@localhost:5432/
 bun run db:migrate:deploy
 bun run test
 Remove-Item Env:MIGRATION_DATABASE_URL, Env:TEST_DATABASE_URL
+```
+
+Bash or another POSIX shell:
+
+```sh
+# Once: create jagabox_test with the same roles as jagabox_dev (database.md, section 1.3).
+# From apps/api/, with your own percent-encoded passwords. Single quotes keep the shell from reading $.
+export MIGRATION_DATABASE_URL='postgresql://jagabox_dev_migrate:change-me@localhost:5432/jagabox_test'
+export TEST_DATABASE_URL='postgresql://jagabox_dev_app:change-me@localhost:5432/jagabox_test'
+bun run db:migrate:deploy
+bun run test
+unset MIGRATION_DATABASE_URL TEST_DATABASE_URL
 ```
 
 Implemented routes are listed in section 2.1 of [`docs/system-design/api-contracts.md`](./docs/system-design/api-contracts.md). Other routes there are proposals until implemented.
@@ -147,8 +165,6 @@ bun run start                  # connects with DATABASE_URL; keep it running wit
 ```
 
 The reverse proxy serves `apps/web/dist/` with a fallback to `index.html` and forwards `/api` to the API process. Production is not set up yet.
-
-Staging runs the API only, as a rootless Podman container behind Traefik, reachable only through Tailscale under the `/jagabox` path. The VPS keeps no clone of the repository: `.\deploy\staging\deploy-api.ps1` sends the committed code from a laptop, builds the image on the VPS, restarts the service, and rolls back if `/health` fails. Migrations still run from the laptop with `MIGRATION_DATABASE_URL`. How it works and the client settings are in [`deploy/staging/README.md`](./deploy/staging/README.md); server addresses, users, and ports stay in ignored `deploy/staging/*.local.*` files.
 
 CI runs lint, tests, builds, and migrations against a throwaway PostgreSQL on every push to `main` or `staging` and on pull requests.
 

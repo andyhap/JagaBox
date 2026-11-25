@@ -39,7 +39,7 @@ Halaman autentikasi memakai layout dua area di desktop: panel branding/teks di s
 - Email dan password adalah input form sesungguhnya, dengan label aksesibel.
 - Show/hide password harus berfungsi jika affordance ditampilkan.
 - `Remember me` memilih session server 30 hari; tanpa centang, session berlaku 7 hari.
-- `Forgot password?` menuju halaman Forgot Password jika routing sudah dibuat.
+- `Forgot password?` menuju halaman Forgot Password (`/forgot-password`, sudah ada).
 - Submit tidak boleh otomatis masuk Dashboard. Navigasi terjadi setelah backend mengonfirmasi autentikasi berhasil.
 - Jika backend melaporkan `must_change_password`, tetap di `/login` dan tampilkan overlay wajib ganti password. Overlay tidak bisa ditutup dan belum ada desain Figma-nya. Lihat `docs/system-design/authentication.md` bagian 5.1.
 - Halaman ini sudah terhubung ke API. Kontraknya ada di `docs/system-design/api-contracts.md` bagian 5.3.

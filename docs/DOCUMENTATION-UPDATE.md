@@ -110,3 +110,13 @@ Owner decisions recorded after reviewing the handoff against the repository:
 - Screenshot areas show a clear "Screenshot coming soon" placeholder until real screenshots exist.
 - `architecture.md`, `PROJECT_STRUCTURE.md`, and `CHECKLIST.md` record the landing app as planned.
 
+
+## Updates on 25 Nov 2026
+
+Status sync only; no design decision changed. Older entries above are kept as written.
+
+- The notification decisions of 7 Nov 2026 are implemented (Telegram settings, test message, routing, delivery history, send queue, and the Settings / Notifications web page). The line "Notification backend details still to be decided" under "Explicitly left unresolved" is superseded, except for what is still open: Bot Token rotation (the Master replaces the token by hand) and mapping device events to routing categories, which waits for the official alarm table and event ingestion.
+- The staging deploy files (`apps/api/Containerfile`, `.containerignore`, `deploy/staging/`) were removed from `main` and kept on the local `staging` branch as a backup, to be revisited later. The one-VPS hosting decision and the database role design are unchanged.
+- The repository now ships `shell.nix` and `.envrc` (direnv), which pin Bun 1.4.3 and provide the Prisma engines; see `AGENTS.md` section 5.
+- All four migrations are applied to the staging database (`prisma migrate status`, 25 Nov 2026). Production is not set up.
+- `README.md`, `CHECKLIST.md`, `PROJECT_STRUCTURE.md`, and the status lines in `docs/system-design/` were synced with the code.

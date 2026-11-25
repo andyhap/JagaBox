@@ -19,7 +19,7 @@ Halaman ini mencakup tiga area:
 - Pengubahan alarm threshold, trigger rule, aksi solenoid, buzzer, atau aturan fisik perangkat.
 - Desain halaman terpisah untuk seluruh riwayat pengiriman; frame tersebut belum tersedia.
 
-Dokumen ini mendeskripsikan kebutuhan UI dan batas perilakunya. Penyebutan operasi API atau penyimpanan tidak berarti fitur backend sudah diimplementasikan.
+Dokumen ini mendeskripsikan kebutuhan UI dan batas perilakunya. Fitur backend untuk halaman ini sudah diimplementasikan dan web sudah terhubung ke API (7 Nov 2026); kontraknya ada di `docs/system-design/api-contracts.md` bagian 7.
 
 ## 2. Referensi desain
 

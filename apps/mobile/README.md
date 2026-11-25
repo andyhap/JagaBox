@@ -1,8 +1,8 @@
 # SmartSafe Mobile
 
-Expo (React Native) app for SmartSafe, using Expo Router. The screens are placeholders for now, and login and data are not connected yet.
+Expo (React Native) app for SmartSafe, using Expo Router. Sign-in, first-login temporary-password change, password recovery, sign-out, Settings, account management, and an optional biometric lock use the real API. The dashboard still shows demo data, and the app does not open the safe.
 
-This folder is a Bun workspace. Run `bun install` from the repository root, not here, because the whole repository shares the root `bun.lock`.
+This folder is a Bun workspace. Run `bun install --frozen-lockfile` from the repository root, not here, because the whole repository shares the root `bun.lock`.
 
 ## Commands
 
