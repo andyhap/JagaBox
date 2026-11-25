@@ -220,7 +220,7 @@ Semua item di bagian ini sudah diverifikasi sendiri oleh pemilik proyek di brows
   - File: `apps/web/src/features/settings/NotificationSettingsPage.tsx`, folder `notifications/` (kartu, modal, `notificationLabels.ts` + tes, `Notifications.css`), endpoint di `apps/web/src/lib/api/endpoints.ts`, `components/SettingsTabs.tsx`, route di `App.tsx`.
 - [x] Backend notifikasi (keputusan pemilik proyek 7 Nov 2026, handoff bagian 13): tabel `notification_destinations`, `notification_routes`, `notification_deliveries` (migrasi `20261107000000_add_notifications`), lima endpoint di `api-contracts.md` bagian 7, Bot Token terenkripsi AES-256-GCM dengan `NOTIFICATION_SECRET_KEY`, cek token lewat `getMe`, pesan uji, antrean dengan retry (5 dtk, 30 dtk, 2 mnt), jarak antarpesan 3 dtk, retensi riwayat 90 hari, audit log, dan tes.
 - [x] Migrasi `20261107000000_add_notifications` sudah diterapkan di database staging dan `NOTIFICATION_SECRET_KEY` sudah diisi di `.env` pemilik proyek (`prisma migrate status` ke staging, 25 Nov 2026: 4 migrasi terapan, "Database schema is up to date"; migrasi dijalankan sendiri oleh pemilik proyek).
-- [ ] Buat database dev dan test sesuai `database.md` bagian 1.3, lalu terapkan migrasi `20261107000000_add_notifications` di keduanya. Tanpa `NOTIFICATION_SECRET_KEY` API menolak start.
+- [x] Buat database dev dan test sesuai `database.md` bagian 1.3, lalu terapkan migrasi `20261107000000_add_notifications` di keduanya (pemilik proyek, 25 Nov 2026; keempat migrasi terpasang di keduanya, dicek agent). Tanpa `NOTIFICATION_SECRET_KEY` API menolak start.
 - [x] Jalankan tes database notifikasi (`apps/api/src/routes/notifications.test.ts`) dengan `TEST_DATABASE_URL`: 24 tes lulus pada database tes lokal (dicek agent, 25 Nov 2026).
 - [ ] Panggil `enqueueEvent` dari ingestion event perangkat setelah tabel aturan alarm dan transport ESP32 disepakati.
 - [ ] **Settings / Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
@@ -290,7 +290,7 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] Login, cookie, CSRF, logout, dan rate limit lewat HTTP sungguhan (agent, database sementara, 2 Nov 2026).
 - [x] Pengiriman email sungguhan lewat Resend (dites pemilik proyek, 2 Nov 2026).
 - [x] Migration `20261105000000_add_account_audit_log` sudah terapan di database staging (`prisma migrate status` ke staging, 25 Nov 2026: 4 migrasi terapan, termasuk `20261107000000_add_notifications`; dijalankan sendiri oleh pemilik proyek).
-- [ ] 🔍 Jalankan `bun run db:migrate:deploy` untuk migration `20261105000000_add_account_audit_log` di database dev. Buat database dev dan test lebih dulu sesuai `database.md` bagian 1.3.
+- [x] Jalankan `bun run db:migrate:deploy` untuk migration `20261105000000_add_account_audit_log` di database dev dan test (pemilik proyek, 25 Nov 2026).
 - [ ] 🔍 Atribut `Secure` lewat HTTPS dan `TRUSTED_PROXY_IP_HEADER` di balik reverse proxy VPS.
 
 ### 3.3 Belum dikerjakan — persiapan teknis
@@ -298,7 +298,7 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] Pasang PostgreSQL 18 lokal di laptop.
 - [x] Buat database dev dan `apps/api/.env` (dikerjakan pemilik proyek).
 - [x] Pola tiga role (owner, migrate, app) untuk `jagabox_dev` didokumentasikan di `database.md` bagian 1.3. Diuji agent di cluster PostgreSQL 18 sementara (4 Nov 2026): migrasi sebagai role migrate, tabel dimiliki owner, role app tanpa `CREATE`, `migrate dev` lewat `SHADOW_DATABASE_URL`, dan 120 tes API lolos sebagai role app.
-- [ ] 🔍 Arahkan `apps/api/.env` lokal ke `jagabox_dev` dengan role baru (pemilik proyek), lalu jalankan migrasi.
+- [x] Arahkan `apps/api/.env` lokal ke `jagabox_dev` dengan role baru, lalu jalankan migrasi (pemilik proyek, 25 Nov 2026).
 - [x] `tsconfig` untuk `apps/api/` dan setup `bun test`.
 - [x] Konfigurasi env dengan validasi (server menolak jalan jika `DATABASE_URL`, `RESEND_API_KEY`, atau `NOTIFICATION_SECRET_KEY` tidak ada atau tidak valid) + `.env.example` berisi placeholder.
 - [x] Bentuk error yang aman dan konsisten, tanpa mengulang nilai input.
@@ -420,7 +420,6 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 
 ### Catatan
 
-- [ ] ⚠️ `main` lokal belum punya upstream. Atur sekali dengan `git push -u origin main`.
 - [x] Email di metadata commit: diterima apa adanya oleh pemilik proyek (7 Nov 2026), tidak perlu ditindaklanjuti.
 - [ ] ⚠️ Sebelum repo publik: akses file Figma harus dibatasi ke orang yang diundang.
 - [ ] ⚠️ Teks Figma yang masih menyebut Laravel harus diganti netral ("backend") saat halaman berikutnya diimplementasikan. Kode saat ini sudah bersih dari kata Laravel.
