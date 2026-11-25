@@ -331,7 +331,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 3. ~~Polling, heartbeat, telemetry interval, and stale/offline cutoffs~~: decided on 25 Nov 2026 (`device-communication.md`).
 4. Set up the VPS deployment, including the domain, HTTPS, reverse proxy, API process manager, environment variables, Prisma production migrations, SPA route fallback, and production behavior.
 5. Account decisions are confirmed in [`authentication.md`](./authentication.md) and [`authorization.md`](./authorization.md). Remaining account items are listed in their open-decisions sections.
-6. Telegram: Bot Token storage, the single group configuration, the routing catalogue, message format, delivery status/history, and retries were decided on 7 Nov 2026 and are implemented. Still open: Bot Token rotation (today the Master replaces the token by hand). To do in code: add the `alarm.door_forced` category and rename the label "RFID access denied" to "Access denied (3 failed attempts)" (`device-communication.md` sections 3.1 and 9).
+6. Telegram: Bot Token storage, the single group configuration, the routing catalogue, message format, delivery status/history, and retries were decided on 7 Nov 2026 and are implemented. Still open: Bot Token rotation (today the Master replaces the token by hand). ~~Add the `alarm.door_forced` category and rename the label "RFID access denied" to "Access denied (3 failed attempts)"~~: done in code (ticket JB-001; `device-communication.md` sections 3.1 and 9).
 7. ~~Image storage and retention~~: decided on 25 Nov 2026 (VPS disk, 90 days). Still open: file key layout and how the API serves photos to the apps.
 
 ## 10. Change control

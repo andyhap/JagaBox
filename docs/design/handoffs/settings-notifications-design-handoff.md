@@ -348,7 +348,7 @@ Sebelum implementasi:
 
 Desain di dokumen ini **tidak diubah**. Keputusan perangkat 25 Nov 2026 (`docs/system-design/device-communication.md`) bertentangan dengan beberapa bagian di atas. Desainer perlu merevisinya; agen jangan mengimplementasikan versi lama untuk poin-poin ini:
 
-- **Kategori ke-7:** baris `Safe forced open` (default On) belum ada di Figma. Posisi baris, teks trigger rule, dan label versi Indonesia/mobile belum diputuskan. Di kode, kategori ini belum ada.
-- **Label baru:** `RFID access denied` (bagian 7.1 dan contoh delivery history) akan diganti menjadi `Access denied (3 failed attempts)`, karena hanya akses gagal ke-3 yang memberi notifikasi. Sudah diputuskan; kode belum diubah (dikerjakan bersama kategori ke-7).
+- **Kategori ke-7:** baris `Safe forced open` (default On) belum ada di Figma. Pemilik proyek memutuskan (25 Nov 2026): baris ini paling atas di daftar routing, teks trigger rule di web `Fixed alarm rule`, label mobile Indonesia `Brankas dibuka paksa`. Sudah ada di kode (tiket JB-001); desain Figma masih perlu direvisi.
+- **Label baru:** `RFID access denied` (bagian 7.1 dan contoh delivery history) diganti menjadi `Access denied (3 failed attempts)` (mobile Indonesia: `Akses ditolak (3x gagal)`), karena hanya akses gagal ke-3 yang memberi notifikasi. Sudah diubah di kode (tiket JB-001); desain Figma masih perlu direvisi.
 - **Pemetaan event ke kategori** sudah diputuskan (`device-communication.md` bagian 3.1). Kalimat "Pemetaan event perangkat ke kategori menunggu tabel aturan alarm resmi" di butir 9 bagian sebelumnya sudah usang.
 - **`Fixed SHT31 threshold`:** sekarang pengecekan di server atas telemetri (suhu > 45 °C, kelembapan > 80 % RH; `device-communication.md` bagian 9), bukan alarm lokal. Bagi pengguna dashboard tetap fixed dan tidak bisa diubah.

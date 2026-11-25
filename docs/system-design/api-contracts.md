@@ -323,7 +323,7 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
 - `bot_token_hint` is the last 4 characters of the token, shown as `••••AbCd`. The full token is never returned.
 - `token_readable` is `false` when the stored token was sealed with a different `NOTIFICATION_SECRET_KEY`. Nothing is sent until the Master saves the token again.
 - `last_test` is the newest test message still in the delivery history, or `null`.
-- `routes` always lists the six categories in `database.md` section 2.9, in that order.
+- `routes` always lists the seven categories in `database.md` section 2.9, in that order.
 
 `PUT /api/v1/settings/notifications/destinations/telegram` takes:
 
@@ -349,7 +349,7 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
 
 ### 7.2 Routing
 
-`PUT /api/v1/settings/notifications/routing` takes `{ "routes": [{ "category": "door.state_changed", "telegram_enabled": true }] }` with 1 to 6 entries, each category once, and returns `200` with the full `{ "routes": [...] }`. An unknown or repeated category is `422 validation_failed`. Routing decides whether a category is sent to the group; it never changes the fixed alarm rules.
+`PUT /api/v1/settings/notifications/routing` takes `{ "routes": [{ "category": "door.state_changed", "telegram_enabled": true }] }` with 1 to 7 entries (the limit follows the catalogue length), each category once, and returns `200` with the full `{ "routes": [...] }`. An unknown or repeated category is `422 validation_failed`. Routing decides whether a category is sent to the group; it never changes the fixed alarm rules.
 
 ### 7.3 Delivery history
 

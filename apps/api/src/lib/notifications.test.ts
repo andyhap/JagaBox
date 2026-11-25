@@ -144,8 +144,9 @@ describe('Telegram client', () => {
 })
 
 describe('notification catalogue and messages', () => {
-  test('has the six categories with the Figma defaults', () => {
+  test('has the seven categories with their defaults', () => {
     expect(NOTIFICATION_CATEGORIES.map(({ code }) => code)).toEqual([
+      'alarm.door_forced',
       'motion.unexpected',
       'access.denied',
       'door.state_changed',
@@ -155,8 +156,10 @@ describe('notification catalogue and messages', () => {
     ])
     expect(defaultTelegramRoute('door.state_changed')).toBe(false)
     expect(defaultTelegramRoute('motion.unexpected')).toBe(true)
+    expect(defaultTelegramRoute('alarm.door_forced')).toBe(true)
     expect(isNotificationCategory('test')).toBe(false)
-    expect(categoryLabel('access.denied')).toBe('RFID access denied')
+    expect(categoryLabel('alarm.door_forced')).toBe('Safe forced open')
+    expect(categoryLabel('access.denied')).toBe('Access denied (3 failed attempts)')
   })
 
   test('the test message is plain text', () => {
@@ -170,6 +173,9 @@ describe('notification catalogue and messages', () => {
       occurredAt: new Date('2026-11-07T07:32:00Z'),
     })
     expect(text).toBe('🚨 SmartSafe · Unexpected movement\nSafe moved while locked\n7 Nov 2026, 14:32 WIB')
+    expect(eventMessage({ category: 'alarm.door_forced', occurredAt: new Date('2026-11-07T07:32:00Z') })).toBe(
+      '🚨 SmartSafe · Safe forced open\n7 Nov 2026, 14:32 WIB',
+    )
   })
 
   test('a missing detail leaves its line out, and a long one is cut', () => {

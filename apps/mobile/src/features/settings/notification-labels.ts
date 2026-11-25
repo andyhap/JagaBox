@@ -7,6 +7,7 @@ import type { DeliveryStatus } from "./notifications-service";
 // apps/web/src/features/settings/notifications/notificationLabels.ts.
 
 const CATEGORY_KEYS: Record<string, MessageKey> = {
+  "alarm.door_forced": "notifications.category.alarmDoorForced",
   "motion.unexpected": "notifications.category.motionUnexpected",
   "access.denied": "notifications.category.accessDenied",
   "door.state_changed": "notifications.category.doorStateChanged",

@@ -180,7 +180,7 @@ See also `api-contracts.md` section 8 (device connection) and section 9 (evidenc
 
 ## 9. Notification categories
 
-The Telegram catalogue (`database.md` section 2.9) keeps its six categories, including `environment.threshold`, which the owner wants kept even though there is no local temperature or humidity alarm. A seventh category, `alarm.door_forced` ("Safe forced open", default On), was added by the owner on 25 Nov 2026 for the most serious alarm; it is not in the code yet. Also decided on 25 Nov 2026: the label of the `access.denied` category "RFID access denied" will be renamed "Access denied (3 failed attempts)", because only the third failed access notifies. The code still has the old label; the rename is done together with the seventh category. The mapping from events to categories is in section 3.1.
+The Telegram catalogue (`database.md` section 2.9) has seven categories. The original six are kept, including `environment.threshold`, which the owner wants kept even though there is no local temperature or humidity alarm. A seventh category, `alarm.door_forced` ("Safe forced open", default On), was added by the owner on 25 Nov 2026 for the most serious alarm and is first in the routing list. Also decided on 25 Nov 2026: the label of the `access.denied` category "RFID access denied" is renamed "Access denied (3 failed attempts)", because only the third failed access notifies. Both are in the code (ticket JB-001). The mapping from events to categories is in section 3.1; it is not in the code yet (ticket JB-004).
 
 `environment.threshold` is checked by the **server** on the 60 s telemetry (decided 25 Nov 2026). The buzzer does not sound, and dashboard users cannot change the values:
 

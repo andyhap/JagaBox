@@ -1,9 +1,10 @@
-// Event categories that can be routed to Telegram, with the defaults from the Figma frame
+// Event categories that can be routed to Telegram, with their defaults
 // (docs/system-design/database.md, section 2.9). Which device events belong to each
-// category is decided with the official alarm rules table.
+// category is decided in docs/system-design/device-communication.md, section 3.1.
 export const NOTIFICATION_CATEGORIES = [
+  { code: 'alarm.door_forced', label: 'Safe forced open', defaultTelegram: true },
   { code: 'motion.unexpected', label: 'Unexpected movement', defaultTelegram: true },
-  { code: 'access.denied', label: 'RFID access denied', defaultTelegram: true },
+  { code: 'access.denied', label: 'Access denied (3 failed attempts)', defaultTelegram: true },
   { code: 'door.state_changed', label: 'Door state changed', defaultTelegram: false },
   { code: 'environment.threshold', label: 'Temperature / humidity alert', defaultTelegram: true },
   { code: 'device.connectivity', label: 'Device offline / reconnected', defaultTelegram: true },

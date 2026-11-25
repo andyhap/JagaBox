@@ -7,8 +7,9 @@ import type { DeliveryStatus, TelegramSettings } from '../../../lib/api/endpoint
 type CategoryText = { label: string; triggerRule: string }
 
 const categories: Record<string, CategoryText> = {
+  'alarm.door_forced': { label: 'Safe forced open', triggerRule: 'Fixed alarm rule' },
   'motion.unexpected': { label: 'Unexpected movement', triggerRule: 'Fixed MPU6050 alarm rule' },
-  'access.denied': { label: 'RFID access denied', triggerRule: 'Fixed access policy' },
+  'access.denied': { label: 'Access denied (3 failed attempts)', triggerRule: 'Fixed access policy' },
   'door.state_changed': { label: 'Door state changed', triggerRule: 'Reed switch state change' },
   'environment.threshold': { label: 'Temperature / humidity alert', triggerRule: 'Fixed SHT31 threshold' },
   'device.connectivity': { label: 'Device offline / reconnected', triggerRule: 'Heartbeat timeout' },

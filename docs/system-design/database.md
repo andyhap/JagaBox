@@ -324,12 +324,13 @@ Purpose: whether each event category is delivered to the configured Telegram gro
 
 Fields: `category` (primary key, a code from the catalogue below), `telegram_enabled`, `updated_by_user_id` (`ON DELETE RESTRICT`), `updated_at`.
 
-The catalogue and its defaults live in code (`apps/api/src/lib/notification-catalogue.ts`). A category with no row uses its default, so the table holds only what the Master changed. Defaults follow the Figma frame (7 Nov 2026). On 25 Nov 2026 the owner added a seventh category, `alarm.door_forced` ("Safe forced open", default On), which is not in the code yet (`device-communication.md` section 9):
+The catalogue and its defaults live in code (`apps/api/src/lib/notification-catalogue.ts`). A category with no row uses its default, so the table holds only what the Master changed. Defaults follow the Figma frame (7 Nov 2026). On 25 Nov 2026 the owner added a seventh category, `alarm.door_forced` ("Safe forced open", default On), placed first in the list because it is the most serious alarm (`device-communication.md` section 9):
 
 | Category code | Label | Default |
 |---|---|---|
+| `alarm.door_forced` | Safe forced open | On |
 | `motion.unexpected` | Unexpected movement | On |
-| `access.denied` | RFID access denied | On |
+| `access.denied` | Access denied (3 failed attempts) | On |
 | `door.state_changed` | Door state changed | Off |
 | `environment.threshold` | Temperature / humidity alert | On |
 | `device.connectivity` | Device offline / reconnected | On |
@@ -337,7 +338,7 @@ The catalogue and its defaults live in code (`apps/api/src/lib/notification-cata
 
 Routing changes Telegram delivery only. It does not change the fixed alarm thresholds, trigger rules, physical outputs, access validation, or local alarm behavior. The event-to-category mapping is in `device-communication.md` section 3.1.
 
-On 25 Nov 2026 the owner also decided to rename the label "RFID access denied" to "Access denied (3 failed attempts)", because only the third failed access notifies. The code still has the old label; it will be changed together with the seventh category.
+On 25 Nov 2026 the owner also decided to rename the label "RFID access denied" to "Access denied (3 failed attempts)", because only the third failed access notifies. Both changes are in the code (ticket JB-001); no migration was needed because the category is plain text checked in code.
 
 ### 2.10 `NotificationDelivery` / PostgreSQL `notification_deliveries`
 

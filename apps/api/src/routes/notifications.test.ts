@@ -156,7 +156,8 @@ describe.skipIf(!usableDatabase)('notification routes', () => {
         last_test: null,
       })
       expect(body.routes.find((route) => route.category === 'door.state_changed')?.telegram_enabled).toBe(false)
-      expect(body.routes).toHaveLength(6)
+      expect(body.routes[0]).toEqual({ category: 'alarm.door_forced', telegram_enabled: true })
+      expect(body.routes).toHaveLength(7)
     })
 
     test('saves an encrypted token and never returns it', async () => {
@@ -307,11 +308,51 @@ describe.skipIf(!usableDatabase)('notification routes', () => {
       const body = (await response.json()) as { routes: { category: string; telegram_enabled: boolean }[] }
 
       expect(response.status).toBe(200)
-      expect(body.routes).toHaveLength(6)
+      expect(body.routes).toHaveLength(7)
       expect(body.routes.find((entry) => entry.category === 'door.state_changed')?.telegram_enabled).toBe(true)
 
       const audit = await db.accountAuditLog.findFirstOrThrow({ where: { action: 'notifications.routing_updated' } })
       expect(audit).toMatchObject({ actorUserId: userId, metadata: { categories: ['door.state_changed'] } })
+    })
+
+    test('accepts the forced-door category', async () => {
+      const { headers } = await signInAs('master@example.com', 'master')
+      const response = await route(headers, [{ category: 'alarm.door_forced', telegram_enabled: false }])
+      const body = (await response.json()) as { routes: { category: string; telegram_enabled: boolean }[] }
+
+      expect(response.status).toBe(200)
+      expect(body.routes.find((entry) => entry.category === 'alarm.door_forced')?.telegram_enabled).toBe(false)
+    })
+
+    test('accepts every category at once', async () => {
+      const { headers } = await signInAs('master@example.com', 'master')
+      const all = [
+        'alarm.door_forced',
+        'motion.unexpected',
+        'access.denied',
+        'door.state_changed',
+        'environment.threshold',
+        'device.connectivity',
+        'camera.upload_failed',
+      ].map((category) => ({ category, telegram_enabled: true }))
+      const response = await route(headers, all)
+      const body = (await response.json()) as { routes: { category: string; telegram_enabled: boolean }[] }
+
+      expect(response.status).toBe(200)
+      expect(body.routes).toEqual(all)
+    })
+
+    test('a route saved before the forced-door category still reads the same', async () => {
+      const { headers, userId } = await signInAs('master@example.com', 'master')
+      await db.notificationRoute.create({
+        data: { category: 'access.denied', telegramEnabled: false, updatedByUserId: userId },
+      })
+      const body = (await (await call('GET', '/settings/notifications', headers)).json()) as {
+        routes: { category: string; telegram_enabled: boolean }[]
+      }
+
+      expect(body.routes.find((entry) => entry.category === 'access.denied')?.telegram_enabled).toBe(false)
+      expect(body.routes.find((entry) => entry.category === 'alarm.door_forced')?.telegram_enabled).toBe(true)
     })
 
     test('an unchanged value writes nothing', async () => {
@@ -401,6 +442,15 @@ describe.skipIf(!usableDatabase)('notification routes', () => {
       await configure(headers, { bot_token: undefined, enabled: true })
       expect(await notifications.enqueueEvent({ category: 'door.state_changed', occurredAt })).toBeNull()
       expect(await notifications.enqueueEvent({ category: 'motion.unexpected', occurredAt })).not.toBeNull()
+    })
+
+    test('queues a forced-door alarm by default', async () => {
+      const { headers } = await signInAs('master@example.com', 'master')
+      await configure(headers)
+      expect(await notifications.enqueueEvent({ category: 'alarm.door_forced', occurredAt })).not.toBeNull()
+
+      expect(await notifications.processDue()).toBe(1)
+      expect(sent[0]?.text).toBe('🚨 SmartSafe · Safe forced open\n7 Nov 2026, 14:32 WIB')
     })
 
     test('sends the message and clears its detail', async () => {
