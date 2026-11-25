@@ -34,7 +34,7 @@ SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button acce
 | Landing page | Static React + TypeScript + Vite site on Vercel | `apps/landing/` (Bun workspace) |
 | Firmware | ESP32 / ESP32-CAM | planned, not created yet |
 
-Database: PostgreSQL with Prisma (`users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, `notification_destinations`, `notification_routes`, and `notification_deliveries` tables). Web authentication: HttpOnly Cookie; Expo (React Native) mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Device transport is not decided yet. See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
+Database: PostgreSQL with Prisma (`users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, `notification_destinations`, `notification_routes`, and `notification_deliveries` tables). Web authentication: HttpOnly Cookie; Expo (React Native) mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Devices will send to the API over HTTPS; the payloads and endpoints are not decided yet ([`device-communication.md`](./docs/system-design/device-communication.md)). See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
 
 ## Requirements
 

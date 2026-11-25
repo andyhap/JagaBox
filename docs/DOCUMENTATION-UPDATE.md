@@ -113,7 +113,7 @@ Owner decisions recorded after reviewing the handoff against the repository:
 
 ## Updates on 25 Nov 2026
 
-Mostly a status sync. The only new owner decisions are the GHCR deploy choices recorded in `deployment.md` (last item). Older entries above are kept as written.
+Mostly a status sync. New owner decisions: the GHCR deploy choices in `deployment.md` and the device transport in `device-communication.md` (last two items). Older entries above are kept as written.
 
 - The notification decisions of 7 Nov 2026 are implemented (Telegram settings, test message, routing, delivery history, send queue, and the Settings / Notifications web page). The line "Notification backend details still to be decided" under "Explicitly left unresolved" is superseded, except for what is still open: Bot Token rotation (the Master replaces the token by hand) and mapping device events to routing categories, which waits for the official alarm table and event ingestion.
 - The staging deploy files (`apps/api/Containerfile`, `.containerignore`, `deploy/staging/`) were removed from `main` and kept on the local `staging` branch as a backup, to be revisited later. The one-VPS hosting decision and the database role design are unchanged.
@@ -124,3 +124,4 @@ Mostly a status sync. The only new owner decisions are the GHCR deploy choices r
 - The project owner verified the three landing-page browser checks on 25 Nov 2026 (1440/768/390, scroll and reveal animations, theme switching and dark-mode contrast); `CHECKLIST.md` records them as done.
 - A second full pass compared every document with the code and corrected factual details only: route lists, table lists, test counts, root scripts, file descriptions, and the `bot_token` format. No design decision changed.
 - Two new documents record work in progress so it can continue on any machine: `docs/system-design/device-communication.md` (PROPOSAL for ESP32/ESP32-CAM to API communication over HTTPS, not decided) and `docs/system-design/deployment.md` (DRAFT plan for prebuilt GHCR images; the trigger, tags, package visibility, and compose file were decided by the owner, the rest is open). `architecture.md`, `api-contracts.md`, `PROJECT_STRUCTURE.md`, `README.md`, and `CHECKLIST.md` link to them.
+- Device communication, decided by the project owner on 25 Nov 2026: HTTPS `POST` from the ESP32 and ESP32-CAM to the API, normal Wi-Fi, existing Arduino firmware, and a per-board token flashed from a Git-ignored `secrets.h`. Payloads, intervals, offline handling, and the camera link stay a proposal in `device-communication.md`. `architecture.md`, `data-flow.md`, `api-contracts.md`, `README.md`, and `CHECKLIST.md` were updated. The GHCR deploy work is postponed.

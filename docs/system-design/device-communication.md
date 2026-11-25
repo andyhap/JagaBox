@@ -1,8 +1,17 @@
-# Device Communication (PROPOSAL)
+# Device Communication (PARTLY DECIDED)
 
-**Status:** PROPOSAL, not decided. Drafted on 25 Nov 2026 for the team discussion of the open P1 items "ESP32 → API and ESP32 → ESP32-CAM transport and authentication" and "polling / SSE / WebSocket, heartbeat, stale/offline cutoffs" (`architecture.md` section 9, `CHECKLIST.md` section 4.2). The project owner considers this direction a good starting point. Nothing here is implemented, and nothing here overrides a TBD in another document until the team agrees and the documents are updated.
+**Status:** Partly decided. The project owner decided on 25 Nov 2026: HTTPS from the device to the API, a normal Wi-Fi connection, and device tokens flashed into the firmware (section 4). Everything else is still a PROPOSAL. Drafted on 25 Nov 2026 for the team discussion of the open P1 items "ESP32 → API and ESP32 → ESP32-CAM transport and authentication" and "polling / SSE / WebSocket, heartbeat, stale/offline cutoffs" (`architecture.md` section 9, `CHECKLIST.md` section 4.2). Nothing here is implemented yet. Parts marked PROPOSAL do not override a TBD in another document until they are agreed and the documents are updated.
 
-Do not implement device routes, firmware, or schema from this document alone. Values marked *to agree* are placeholders for the team to choose.
+Do not implement device routes, firmware, or schema from the PROPOSAL parts alone. Values marked *to agree* are placeholders for the team to choose.
+
+Decided on 25 Nov 2026 by the project owner:
+
+| Topic | Decision |
+|---|---|
+| Transport | HTTPS `POST` from the ESP32 and ESP32-CAM to the API (section 2). No MQTT or WebSocket. |
+| Network | Normal 2.4 GHz Wi-Fi (home, office, or a phone hotspot). No cellular backup. |
+| Firmware | Arduino framework. The firmware already exists outside this repository and has no server connection yet. |
+| Device token delivery | Written in a local `secrets.h` and flashed over USB (section 4.1). No setup portal. |
 
 ## 1. Constraints this proposal starts from
 
@@ -16,7 +25,7 @@ These are confirmed elsewhere in `docs/system-design/`:
 
 Because the server only receives reports and never sends commands, the device always starts the connection. This also fits the usual network: the safe sits on a home or office Wi-Fi behind NAT, where the VPS cannot reach it.
 
-## 2. Proposed transport: HTTPS from the device to the API
+## 2. Transport: HTTPS from the device to the API (DECIDED)
 
 ```text
 ESP32 (Wi-Fi, behind NAT)
@@ -60,12 +69,31 @@ Example event body (illustrative; field names *to agree*):
 
 ## 4. Device identity and authentication
 
+Decided: each board has its own token, delivered as in section 4.1. The rest of this section is a PROPOSAL.
+
+
 - Each board (the ESP32 and the ESP32-CAM) is a separate registered device with its own secret token, created when the Master registers it in Settings / Device Connection. The token is shown once and flashed into the board's configuration.
 - The device sends it as `Authorization: Bearer <device token>` over HTTPS. The API stores only a hash, like session tokens, and never logs the raw value.
 - A device token can only write data for its own device. It cannot read anything or call user routes; user sessions cannot call device routes.
 - The Master can revoke a device token and issue a new one.
 - Device routes get their own rate limit and strict payload validation with size limits; evidence uploads have a maximum file size (*to agree*).
 - *To agree:* whether a per-request signature (HMAC with a timestamp) is worth adding on top of TLS. Proposed default: no, Bearer over verified TLS is enough for this project.
+
+### 4.1 Getting the token onto the board (DECIDED)
+
+The token, Wi-Fi credentials, and API address are compiled into the firmware from a local header and flashed over USB:
+
+```cpp
+// secrets.h: never committed; the repository keeps only secrets.example.h
+#define WIFI_SSID     "your-wifi-name"
+#define WIFI_PASS     "your-wifi-password"
+#define API_BASE_URL  "https://your-domain/api/v1"
+#define DEVICE_TOKEN  "paste-the-token-shown-once-here"
+```
+
+- `secrets.h` is ignored by Git. When firmware enters this repository, add it to `.gitignore` together with a `secrets.example.h` that holds placeholders only.
+- Changing the Wi-Fi network, the server address, or the token means editing `secrets.h` and flashing again. The owner chose this for simplicity; a Wi-Fi setup portal (for example the WiFiManager library) was considered and not chosen.
+- Revoking a token on the server stops that board at once, even before it is reflashed.
 
 ## 5. When the connection fails
 
@@ -97,8 +125,8 @@ See also `api-contracts.md` section 8 (device connection) and section 9 (evidenc
 
 ## 9. Decisions needed from the team
 
-1. Transport: HTTPS device-to-server as above, or another option.
-2. Device identity and token flow, including how a token reaches the board (flashed config, setup portal, or other).
+1. ~~Transport~~: decided, HTTPS (section 2).
+2. ~~How a token reaches the board~~: decided, flashed `secrets.h` (section 4.1). Still open: the token format and the registration screen in Settings / Device Connection, whose design is under revision.
 3. Heartbeat interval, telemetry interval, and the offline/stale cutoffs.
 4. Event catalogue and payload fields (blocked on the official alarm table).
 5. ESP32 ↔ ESP32-CAM link and camera trigger policy.

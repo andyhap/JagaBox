@@ -10,7 +10,7 @@ See [`architecture.md`](./architecture.md) for component responsibilities and [`
 flowchart TD
   INPUT[RFID / button / physical sensors] --> ESP[ESP32 main controller]
   ESP --> LOCAL[Local outputs: solenoid, buzzer, RGB LED, TFT]
-  ESP -. "telemetry/event transport TBD" .-> ELYSIA[Bun + Elysia API]
+  ESP -. "HTTPS POST; payloads TBD" .-> ELYSIA[Bun + Elysia API]
   CAM[ESP32-CAM] -. "trigger and upload path TBD" .-> ELYSIA
   ELYSIA --> DB[(PostgreSQL)]
   ELYSIA -. "evidence file storage TBD" .-> OBJ[(Private object storage TBD)]

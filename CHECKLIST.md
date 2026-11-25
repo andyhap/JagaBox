@@ -378,7 +378,8 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 
 **P1 — implementasi menyeluruh**
 
-- [ ] ⏸️ Protokol & autentikasi ESP32 → API dan ESP32 → ESP32-CAM. Usulan untuk dibahas tim: `docs/system-design/device-communication.md` (HTTPS dari perangkat, token per perangkat, antrean saat offline). Belum diputuskan.
+- [x] Transport ESP32/ESP32-CAM → API: HTTPS `POST` lewat Wi-Fi biasa, token per papan ditulis di `secrets.h` lalu di-flash (firmware Arduino). Diputuskan pemilik proyek 25 Nov 2026 (`docs/system-design/device-communication.md`).
+- [ ] ⏸️ Sisa komunikasi perangkat: format payload dan event, interval heartbeat/telemetri, batas offline, antrean saat offline, hubungan ESP32 ↔ ESP32-CAM. Usulan ada di `device-communication.md`.
 - [ ] ⏸️ Polling / SSE / WebSocket, interval heartbeat, batas stale/offline.
 - [ ] ⏸️ Deploy VPS: domain, HTTPS, software reverse proxy, process manager API, env, backup PostgreSQL, migrasi Prisma produksi, **fallback SPA** (agar refresh `/monitoring` tidak 404). Rancangan image GHCR yang di-pull manual di VPS: `docs/system-design/deployment.md` (draft, belum dikerjakan).
 - [x] Notifikasi Telegram: penyimpanan kredensial, katalog routing, format pesan, retry, dan arti status diputuskan pemilik proyek pada 7 Nov 2026 dan sudah diimplementasikan (Bagian 3.1). Discord di luar scope.

@@ -14,7 +14,7 @@ Use this folder as the project-specific design source:
 - `authentication.md` — hybrid Web/Mobile authentication, session, and password policies.
 - `authorization.md` — Master/Member roles, account lifecycle, and permission rules.
 - `api-contracts.md` — proposed HTTP API operations and contract requirements; proposed routes are not contracts until agreed and implemented.
-- `device-communication.md` — PROPOSAL for how the ESP32 and ESP32-CAM talk to the API (HTTPS from the device, device tokens, offline handling). Not decided.
+- `device-communication.md` — how the ESP32 and ESP32-CAM talk to the API. Transport (HTTPS), Wi-Fi, and flashed device tokens are decided; payloads, intervals, offline handling, and the camera link are still a proposal.
 - `deployment.md` — DRAFT deployment plan: prebuilt images on GHCR, pulled manually on the VPS, plus a compose file for self-hosting. Not implemented.
 
 Shared instructions remain separate:
@@ -90,7 +90,7 @@ flowchart LR
     ESP --> LED
     ESP --> TFT
   end
-  ESP -. "device transport/auth TBD" .-> API[Bun + Elysia API]
+  ESP -. "HTTPS + device token; payloads TBD" .-> API[Bun + Elysia API]
   CAM -. "capture/upload path TBD" .-> API
   WEB[React + TypeScript + Vite SPA] -->|HTTP API proposal| API
   API --> DB[(PostgreSQL)]
@@ -99,7 +99,7 @@ flowchart LR
   ESP -. "board-to-board link TBD" .- CAM
 ```
 
-This is a conceptual diagram, not a final network topology or wiring diagram. It intentionally leaves device transport/authentication, ESP32-to-ESP32-CAM communication, realtime delivery, and image storage unresolved.
+This is a conceptual diagram, not a final network topology or wiring diagram. It intentionally leaves the device payloads and endpoints (transport is HTTPS, see `device-communication.md`), ESP32-to-ESP32-CAM communication, realtime delivery, and image storage unresolved.
 
 ## 4. Responsibilities and trust boundaries
 
@@ -156,7 +156,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 | Camera board | ESP32-CAM, separate device | CONFIRMED |
 | Database engine | PostgreSQL on the project VPS | CONFIRMED by project owner; version and backups still need decisions |
 | ORM and migrations | Prisma in `apps/api/` | CONFIRMED by project owner; installed at 7.10.1, migrations in `apps/api/prisma/migrations/` |
-| Device-to-server transport | Not selected | TBD; HTTPS from the device is proposed in [`device-communication.md`](./device-communication.md), not final |
+| Device-to-server transport | HTTPS `POST` from the ESP32 and ESP32-CAM to the API over normal Wi-Fi, with a per-board token flashed into the Arduino firmware | CONFIRMED by project owner (25 Nov 2026); payloads, intervals, and endpoints still open, see [`device-communication.md`](./device-communication.md) |
 | ESP32-to-CAM transport | Not selected | TBD |
 | Live updates | Polling/SSE/WebSocket not selected | TBD |
 | Hosting / deployment | One VPS for the web, API, and PostgreSQL; one domain with the web at `/` and the API at `/api` behind a reverse proxy | CONFIRMED direction, not deployed. Ubuntu 24.04 with rootless Podman containers and Traefik as the reverse proxy; staging is reached through Tailscale. Production domain, HTTPS certificate, and backups still need decisions |
@@ -290,7 +290,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 ### Priority P1 — end-to-end implementation
 
 1. Non-account PostgreSQL schema, PostgreSQL version, and backup schedule.
-2. ESP32-to-Bun + Elysia API and ESP32-to-ESP32-CAM transport and authentication.
+2. ESP32-to-API payloads, endpoints, and token format (transport and token delivery decided on 25 Nov 2026, see [`device-communication.md`](./device-communication.md)), and ESP32-to-ESP32-CAM communication.
 3. Polling/SSE/WebSocket choice, sampling interval, heartbeat cadence, and stale/offline cutoffs.
 4. Set up the VPS deployment, including the domain, HTTPS, reverse proxy, API process manager, environment variables, Prisma production migrations, SPA route fallback, and production behavior.
 5. Account decisions are confirmed in [`authentication.md`](./authentication.md) and [`authorization.md`](./authorization.md). Remaining account items are listed in their open-decisions sections.
