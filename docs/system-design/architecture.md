@@ -242,7 +242,7 @@ Confirmed by the hardware team with the project owner on 25 Nov 2026. These are 
 **Access**
 
 1. Tap a valid RFID card.
-2. Enter the 4-digit PIN on the four push buttons (B1 = 1, B2 = 2, B3 = 3, B4 = 4). The firmware default is `1324`.
+2. Enter the PIN on the four push buttons (B1 = 1, B2 = 2, B3 = 3, B4 = 4). Today it is 4 digits with the firmware default `1324`; it becomes 6 digits set by the Master (below).
 3. On a correct PIN the solenoid unlocks and the safe is **unlocked**.
 4. Closing the door locks the safe again automatically (reed switch). There is no lock button.
 
@@ -263,8 +263,18 @@ There is no temperature or humidity alarm; those values are shown on the TFT and
 **Limits and open points**
 
 - The lock state is a software variable. Only the reed switch is physical, so "locked" means the firmware locked the solenoid, not that the bolt was seen in place. A microswitch on the bolt is a possible improvement.
-- Still open: how the PIN is changed. Today it changes only by reflashing; letting the Master set it from the web is under discussion.
+- The PIN is checked on the ESP32, never by the server (decided by the project owner on 25 Nov 2026, below).
 - The default PIN `1324` is in the firmware source. Change it before real use, and keep the real PIN out of the repository like `secrets.h`.
+
+**Safe PIN set by the Master** (decided 25 Nov 2026, not implemented):
+
+- The Master sets the safe PIN in the web app. It is **6 digits** from the four buttons (1–4), so 4,096 combinations instead of 256 with 4 digits.
+- The server keeps the PIN protected at rest and never shows it again after saving. The ESP32 picks up the change on its next heartbeat (within about 30 s), stores what it needs to check the PIN in NVS, and checks every entry **locally**. The safe still opens with the last synced PIN when Wi-Fi or the server is down.
+- The server never answers "open". It only delivers PIN data; the unlock decision stays on the ESP32. This keeps the rules that physical access does not depend on the internet and that the server never commands the safe.
+- Until the Master sets a PIN, the ESP32 uses the PIN from its firmware.
+- Changing the PIN writes an `account_audit_logs` entry and can send a Telegram notice. The web shows whether the safe has applied the new PIN yet.
+- A server-checked PIN (the ESP32 asks the server, which replies "open") was proposed by the hardware team and not chosen, for the two reasons above.
+- Still to design: how the PIN is stored and what exactly the ESP32 receives (for example a salted hash), confirming the Master's password before the change, the database change (a migration the owner runs), and the screen, which has no Figma design yet.
 
 ## 7. UX and design system decisions
 

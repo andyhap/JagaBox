@@ -375,7 +375,9 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [x] Solenoid tanpa sensor posisi; status kunci hanya variabel software (keterbatasan, mikroswitch sebagai pengembangan).
 - [x] Pemicu kamera: hanya saat alarm, 2–3 foto VGA, perintah UART `CAPTURE:...`. Foto di-upload ke API, server yang mengirim ke Telegram (pemilik proyek, 25 Nov 2026).
 - [x] Alarm berbunyi terus sampai kartu atau PIN benar; hitungan akses salah di-reset saat akses benar; guncangan hanya memicu alarm saat terkunci; LED: merah terkunci, hijau terbuka, merah kedip alarm, kedip merah-hijau offline (25 Nov 2026).
-- [ ] ⏸️ Cara mengganti PIN default `1324` (sekarang hanya lewat flash ulang; ide PIN diatur Master dari web sedang dibahas). Severity event.
+- [x] PIN brankas: 6 digit (tombol 1–4), diatur Master dari web, disinkron ke ESP lewat heartbeat, dicek **di ESP** (tetap bisa dibuka saat offline; server tidak pernah mengirim "buka"). Diputuskan pemilik proyek 25 Nov 2026 (`architecture.md` bagian 6.1).
+- [ ] Implementasi PIN brankas: format data PIN, penyimpanan di server, route perangkat, layar web (belum ada desain Figma), migrasi (dijalankan pemilik). Firmware: ganti ke 6 digit dan baca config dari heartbeat.
+- [ ] ⏸️ Severity event.
 - [ ] ⏸️ Tombol keypad masih sering tidak terbaca (sedang dibenahi tim hardware; cek `INPUT_PULLUP` dan debounce).
 - [ ] ⏸️ Firmware kamera masih mengirim foto langsung ke Telegram; harus diubah ke upload API supaya Bot Token tidak tertanam di kamera.
 - [x] Buka brankas dari aplikasi mobile **dihapus** oleh pemilik proyek (5 Nov 2026): kode keypad dan remote unlock tidak lagi masuk scope. Brankas hanya dibuka di tempat (RFID dan tombol).

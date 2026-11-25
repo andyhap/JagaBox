@@ -18,6 +18,7 @@ Values marked *to agree* are still open. Do not fill them with assumptions in co
 | Offline buffer | Up to about 50 unsent events in flash, resent when Wi-Fi returns. |
 | ESP32 ↔ ESP32-CAM | UART only, text commands (section 6). |
 | Photos | Taken only on an alarm. ESP32-CAM uploads them to the API; the **server** sends them to Telegram (section 6). |
+| Safe PIN | 6 digits set by the Master on the web, synced to the ESP32 through the heartbeat, checked on the ESP32 (section 4.2). |
 
 ## 1. Constraints
 
@@ -77,7 +78,7 @@ Example event body (field names *to agree*):
 
 - Each board (the ESP32 and the ESP32-CAM) is a separate registered device with its own secret token, created when the Master registers it in Settings / Device Connection. The token is shown once.
 - The device sends it as `Authorization: Bearer <device token>` over HTTPS. The API stores only a hash, like session tokens, and never logs the raw value.
-- A device token can only write data for its own device. It cannot read anything or call user routes; user sessions cannot call device routes.
+- A device token can only write data for its own device and read its own configuration (the safe PIN data, section 4.2). It cannot call user routes; user sessions cannot call device routes.
 - The Master can revoke a device token and issue a new one. Revoking stops that board at once, even before it is reflashed.
 - Device routes get their own rate limit and strict payload validation with size limits.
 - *To agree:* the token format, and whether a per-request signature (HMAC with a timestamp) is worth adding on top of TLS. Proposed: no, Bearer over verified TLS is enough.
@@ -96,6 +97,22 @@ The token, Wi-Fi credentials, and API address are compiled into the firmware fro
 
 - When the firmware enters this repository, add `secrets.h` to `.gitignore` and commit only `secrets.example.h` with placeholders.
 - Changing the Wi-Fi network, the server address, or the token means editing `secrets.h` and flashing again. The owner chose this for simplicity; a Wi-Fi setup portal (for example WiFiManager) was considered and not chosen.
+
+### 4.2 Safe PIN sync
+
+Decided on 25 Nov 2026 (`architecture.md` section 6.1):
+
+```text
+Master changes the PIN on the web
+  → the server stores it and bumps a config version
+  → the next heartbeat answer (within ~30 s) says the config changed
+  → the ESP32 fetches the new PIN data and stores it in NVS
+Opening: card + PIN are checked on the ESP32 against that data, no internet needed
+```
+
+- The heartbeat answer carries a config version; the ESP32 fetches its config only when the version differs.
+- The ESP32 reports the version it applied, so the web can show "waiting for the safe" or "applied".
+- *To agree:* the route (for example `GET /api/v1/device/config`), the exact PIN data sent (for example a salted SHA-256 hash, computed on the ESP32 with mbedtls), and how it is protected at rest on the server.
 
 ## 5. When the connection fails
 
@@ -149,6 +166,7 @@ The Telegram catalogue (`database.md` section 2.9) keeps all six categories, inc
 1. Event code names and payload fields.
 2. Heartbeat route shape and the Stale cutoff for readings.
 3. Device token format and the registration screen in Settings / Device Connection (design under revision).
+7. Safe PIN details: route, PIN data format, storage at rest, and the PIN screen (section 4.2).
 4. Linking photos to events, photo storage, retention, and size limit (section 6).
 5. Alarm-to-category mapping and the `environment.threshold` trigger (section 9).
 6. Polling interval for web and mobile.
