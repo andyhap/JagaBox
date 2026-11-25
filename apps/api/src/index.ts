@@ -1,5 +1,6 @@
 import { createApp } from './app'
 import { createPrismaClient } from './lib/db'
+import { describeError } from './lib/errors'
 import { readEnv, readNotificationSecretKey, readResendApiKey } from './lib/env'
 import { createResendMailer } from './lib/mailer'
 import { createSecretBox } from './lib/secret-box'
@@ -33,7 +34,7 @@ console.log(`SmartSafe API listening at http://${app.server?.hostname}:${app.ser
 
 function runCleanup() {
   deleteExpiredRecords(db).catch((error: unknown) => {
-    console.error(`Cleanup failed: ${error instanceof Error ? error.name : typeof error}`)
+    console.error(`Cleanup failed: ${describeError(error)}`)
   })
 }
 
@@ -43,7 +44,7 @@ setInterval(runCleanup, CLEANUP_INTERVAL_MS)
 // Sends queued Telegram messages, including ones left from before a restart.
 function runNotificationWorker() {
   notifications.processDue().catch((error: unknown) => {
-    console.error(`Notification worker failed: ${error instanceof Error ? error.name : typeof error}`)
+    console.error(`Notification worker failed: ${describeError(error)}`)
   })
 }
 

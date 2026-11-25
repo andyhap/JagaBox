@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { emailError, nameError, namesMatch, normalizeEmail } from './accounts'
+import { describeError } from './errors'
 import { readEnv, readResendApiKey } from './env'
 import { createResendMailer, MailDeliveryError } from './mailer'
 import { hashPassword, passwordError } from './password'
@@ -170,5 +171,28 @@ describe('AttemptLimiter', () => {
     limiter.take('a')
     limiter.refund('a')
     expect(limiter.take('a')).toBeUndefined()
+  })
+})
+
+describe('describeError', () => {
+  test('adds a short string code after the error name', () => {
+    const error = Object.assign(new Error('connect postgresql://u:secret@host/db'), { code: 'P2010' })
+    error.name = 'PrismaClientKnownRequestError'
+    expect(describeError(error)).toBe('PrismaClientKnownRequestError (P2010)')
+  })
+
+  test('uses only the name when there is no code', () => {
+    expect(describeError(new TypeError('boom'))).toBe('TypeError')
+  })
+
+  test('reports only the type of a non-Error value', () => {
+    expect(describeError('postgresql://u:secret@host/db')).toBe('string')
+    expect(describeError(undefined)).toBe('undefined')
+  })
+
+  test('drops a code that is not a short safe token', () => {
+    for (const code of ['connect to postgresql://u:secret@host/db', '', 'P2010\nfake log line', 'ABCDEFGHIJK', 2010]) {
+      expect(describeError(Object.assign(new Error('x'), { code }))).toBe('Error')
+    }
   })
 })

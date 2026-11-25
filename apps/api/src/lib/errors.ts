@@ -64,3 +64,12 @@ export function toErrorResponse(code: string | number, error: unknown): { status
       return { status: 500, body: { error: { code: 'internal_error', message: 'Something went wrong.' } } }
   }
 }
+
+// Safe to log: the error name plus a short code such as a Prisma "P2010".
+// Messages, stacks and meta are left out because they can carry connection
+// strings or user data; a code that is not a short token is dropped too.
+export function describeError(error: unknown): string {
+  if (!(error instanceof Error)) return typeof error
+  const code = (error as { code?: unknown }).code
+  return typeof code === 'string' && /^[A-Za-z0-9]{1,10}$/.test(code) ? `${error.name} (${code})` : error.name
+}
