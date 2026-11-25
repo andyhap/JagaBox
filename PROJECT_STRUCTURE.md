@@ -96,7 +96,7 @@ JagaBox/
     │   ├── authentication.md          # Hybrid authentication, session, and password policies
     │   ├── authorization.md           # Master/Member roles and account lifecycle
     │   ├── api-contracts.md           # Implemented and proposed API contracts
-    │   ├── device-communication.md    # ESP32/ESP32-CAM to API communication (partly decided)
+    │   ├── device-communication.md    # ESP32/ESP32-CAM to API communication (mostly decided)
     │   └── deployment.md              # DRAFT: GHCR image deploy plan
     └── design/                        # Figma design handoff for each screen
         ├── README.md                  # How to use the design references

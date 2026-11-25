@@ -1,85 +1,88 @@
-# Device Communication (PARTLY DECIDED)
+# Device Communication (MOSTLY DECIDED)
 
-**Status:** Partly decided. The project owner decided on 25 Nov 2026: HTTPS from the device to the API, a normal Wi-Fi connection, and device tokens flashed into the firmware (section 4). Everything else is still a PROPOSAL. Drafted on 25 Nov 2026 for the team discussion of the open P1 items "ESP32 → API and ESP32 → ESP32-CAM transport and authentication" and "polling / SSE / WebSocket, heartbeat, stale/offline cutoffs" (`architecture.md` section 9, `CHECKLIST.md` section 4.2). Nothing here is implemented yet. Parts marked PROPOSAL do not override a TBD in another document until they are agreed and the documents are updated.
+**Status:** Mostly decided on 25 Nov 2026 by the project owner together with the hardware team. Section 10 lists what is still open. Nothing here is implemented yet: the Arduino firmware exists outside this repository and has no server connection, and the API has no device routes. The fixed alarm and access rules that drive these messages are in `architecture.md` section 6.1.
 
-Do not implement device routes, firmware, or schema from the PROPOSAL parts alone. Values marked *to agree* are placeholders for the team to choose.
+Values marked *to agree* are still open. Do not fill them with assumptions in code.
 
-Decided on 25 Nov 2026 by the project owner:
+## Decisions
 
 | Topic | Decision |
 |---|---|
 | Transport | HTTPS `POST` from the ESP32 and ESP32-CAM to the API (section 2). No MQTT or WebSocket. |
 | Network | Normal 2.4 GHz Wi-Fi (home, office, or a phone hotspot). No cellular backup. |
-| Firmware | Arduino framework. The firmware already exists outside this repository and has no server connection yet. |
+| Firmware | Arduino framework. It exists outside this repository and will move into `firmware/esp32/` and `firmware/esp32-cam/`. |
 | Device token delivery | Written in a local `secrets.h` and flashed over USB (section 4.1). No setup portal. |
+| Heartbeat | Every 30 s. The device is **Offline** after 90 s without one (three missed). |
+| Telemetry | Every 60 s. |
+| Clock | NTP sync after Wi-Fi connects; events carry the device time (section 3). |
+| Offline buffer | Up to about 50 unsent events in flash, resent when Wi-Fi returns. |
+| ESP32 ↔ ESP32-CAM | UART only, text commands (section 6). |
+| Photos | Taken only on an alarm. ESP32-CAM uploads them to the API; the **server** sends them to Telegram (section 6). |
 
-## 1. Constraints this proposal starts from
+## 1. Constraints
 
-These are confirmed elsewhere in `docs/system-design/`:
-
-- ESP32 is the main controller; ESP32-CAM is a separate camera board.
-- Physical access never depends on the server or the internet. A valid RFID credential triggers the solenoid locally.
+- ESP32 (DevKit) is the main controller; ESP32-CAM is a separate camera board.
+- Physical access never depends on the server or the internet. Access is checked on the ESP32 itself.
 - The server never commands the safe. Remote unlock from the dashboard or the mobile app is out of scope (removed by the owner on 5 Nov 2026).
 - Web, API, and PostgreSQL run on one VPS behind a reverse proxy with HTTPS.
-- The Telegram catalogue already has a `device.connectivity` category (device offline / reconnected).
+- The Telegram Bot Token stays on the server, encrypted (`database.md` section 2.8). It is never put in firmware.
 
-Because the server only receives reports and never sends commands, the device always starts the connection. This also fits the usual network: the safe sits on a home or office Wi-Fi behind NAT, where the VPS cannot reach it.
+Because the server only receives reports and never sends commands, the device always starts the connection. This also fits the usual network: the safe sits on a Wi-Fi behind NAT, where the VPS cannot reach it.
 
-## 2. Transport: HTTPS from the device to the API (DECIDED)
+## 2. Transport: HTTPS from the device to the API
 
 ```text
-ESP32 (Wi-Fi, behind NAT)
-  └─ HTTPS POST ─▶ https://<public domain>/api/v1/device/...  (reverse proxy, public)
-                      └─▶ Bun + Elysia API ─▶ PostgreSQL ─▶ Telegram queue
-ESP32-CAM
-  └─ HTTPS POST photo (multipart) ─▶ /api/v1/device/evidence
+ESP32 DevKit (Wi-Fi, behind NAT)
+  ├─ HTTPS POST ─▶ https://<public domain>/api/v1/device/...  (reverse proxy, public)
+  │                   └─▶ Bun + Elysia API ─▶ PostgreSQL ─▶ Telegram queue
+  └─ UART "CAPTURE:..." ─▶ ESP32-CAM
+                              └─ HTTPS POST photos ─▶ /api/v1/device/evidence
 Web / mobile ◀─ polling the API (SSE later if needed)
 ```
 
-- The firmware uses the standard `HTTPClient` with `WiFiClientSecure` and verifies the server certificate against the Let's Encrypt root CA (ISRG Root X1) built into the firmware. No plain HTTP and no `setInsecure()` outside a lab bench.
+- The firmware uses `HTTPClient` with `WiFiClientSecure` and verifies the server certificate against the Let's Encrypt root CA (ISRG Root X1) built into the firmware. No plain HTTP and no `setInsecure()` outside a lab bench.
 - The device routes are the proposed ones in `api-contracts.md` section 4: `POST /api/v1/device/telemetry`, `/events`, `/evidence`, plus a heartbeat route (*to agree*: a separate `/device/heartbeat` or part of telemetry).
+- Sending must not block the main loop. An HTTPS request can take 1–2 s; the keypad, reed switch, and MPU6050 must keep being read meanwhile (for example a separate FreeRTOS task or a non-blocking send queue).
 
 ### Why not MQTT or WebSocket
 
-MQTT and WebSocket pay off when the server must push commands to the device. JagaBox has no server-to-device command, and MQTT would add a broker (for example Mosquitto) to run, secure, and back up on the VPS. HTTPS reuses the existing API, reverse proxy, validation, and logging. Revisit this only if a server-to-device feature is approved later.
+They pay off when the server must push commands to the device. JagaBox has none, and MQTT would add a broker to run, secure, and back up on the VPS. HTTPS reuses the existing API, reverse proxy, validation, and logging. Revisit only if a server-to-device feature is approved later.
 
 ## 3. What the device sends
 
-| Message | When | Content |
-|---|---|---|
-| Heartbeat | every 30–60 s (*to agree*) | device alive, firmware version, Wi-Fi RSSI, uptime |
-| Telemetry | every N s (*to agree* with the alarm table) | SHT31 temperature/humidity, door state, other readings |
-| Event | when it happens | event code from the official catalogue, `event_id`, `occurred_at`, small payload |
-| Evidence | when the camera is triggered | JPEG from ESP32-CAM, with the `event_id` it belongs to |
+| Message | From | When | Content |
+|---|---|---|---|
+| Heartbeat | ESP32, ESP32-CAM | every 30 s | alive, firmware version, Wi-Fi RSSI, uptime |
+| Telemetry | ESP32 | every 60 s | SHT31 temperature and humidity, door state (reed switch), lock state (software) |
+| Event | ESP32 | when it happens | event code, `event_id`, `occurred_at`, small payload |
+| Evidence | ESP32-CAM | on an alarm | 2–3 JPEG photos and the alarm reason |
 
-Example event body (illustrative; field names *to agree*):
+Example event body (field names *to agree*):
 
 ```json
 {
   "event_id": "01JDX3Z7K8Q2M5N4P6R8S0T2V4",
-  "code": "access.denied",
+  "code": "alarm.door_forced",
   "occurred_at": "2026-11-25T07:12:30Z",
-  "payload": { "method": "rfid" }
+  "payload": {}
 }
 ```
 
-- `event_id` is generated on the device (for example a ULID or a counter plus the device ID) and is the idempotency key: the API ignores a repeat, so retries never create duplicates.
-- `occurred_at` comes from the device clock, synchronized with NTP after Wi-Fi connects. The API also stores its own `received_at` (`database.md` sections 2.4 and 2.5).
-- Event codes and severities come from the official event catalogue, which is still open. Raw RFID identifiers are never sent.
+- `event_id` is generated on the ESP32 (for example a ULID, or a boot counter plus a sequence number) and is the idempotency key: the API ignores a repeat, so retries never create duplicates.
+- `occurred_at` comes from the ESP32 clock after NTP sync (for example `configTime(0, 0, "pool.ntp.org")`). If the clock is not synced yet, the device leaves it out and the API uses its own `received_at`. The API always stores `received_at` too (`database.md` sections 2.4 and 2.5).
+- The event codes come from the alarm and access rules in `architecture.md` section 6.1; the final code names are *to agree*. Raw RFID identifiers and PIN digits are never sent.
+- Temperature and humidity are telemetry only; there is no local temperature or humidity alarm.
 
 ## 4. Device identity and authentication
 
-Decided: each board has its own token, delivered as in section 4.1. The rest of this section is a PROPOSAL.
-
-
-- Each board (the ESP32 and the ESP32-CAM) is a separate registered device with its own secret token, created when the Master registers it in Settings / Device Connection. The token is shown once and flashed into the board's configuration.
+- Each board (the ESP32 and the ESP32-CAM) is a separate registered device with its own secret token, created when the Master registers it in Settings / Device Connection. The token is shown once.
 - The device sends it as `Authorization: Bearer <device token>` over HTTPS. The API stores only a hash, like session tokens, and never logs the raw value.
 - A device token can only write data for its own device. It cannot read anything or call user routes; user sessions cannot call device routes.
-- The Master can revoke a device token and issue a new one.
-- Device routes get their own rate limit and strict payload validation with size limits; evidence uploads have a maximum file size (*to agree*).
-- *To agree:* whether a per-request signature (HMAC with a timestamp) is worth adding on top of TLS. Proposed default: no, Bearer over verified TLS is enough for this project.
+- The Master can revoke a device token and issue a new one. Revoking stops that board at once, even before it is reflashed.
+- Device routes get their own rate limit and strict payload validation with size limits.
+- *To agree:* the token format, and whether a per-request signature (HMAC with a timestamp) is worth adding on top of TLS. Proposed: no, Bearer over verified TLS is enough.
 
-### 4.1 Getting the token onto the board (DECIDED)
+### 4.1 Getting the token onto the board
 
 The token, Wi-Fi credentials, and API address are compiled into the firmware from a local header and flashed over USB:
 
@@ -91,46 +94,61 @@ The token, Wi-Fi credentials, and API address are compiled into the firmware fro
 #define DEVICE_TOKEN  "paste-the-token-shown-once-here"
 ```
 
-- `secrets.h` is ignored by Git. When firmware enters this repository, add it to `.gitignore` together with a `secrets.example.h` that holds placeholders only.
-- Changing the Wi-Fi network, the server address, or the token means editing `secrets.h` and flashing again. The owner chose this for simplicity; a Wi-Fi setup portal (for example the WiFiManager library) was considered and not chosen.
-- Revoking a token on the server stops that board at once, even before it is reflashed.
+- When the firmware enters this repository, add `secrets.h` to `.gitignore` and commit only `secrets.example.h` with placeholders.
+- Changing the Wi-Fi network, the server address, or the token means editing `secrets.h` and flashing again. The owner chose this for simplicity; a Wi-Fi setup portal (for example WiFiManager) was considered and not chosen.
 
 ## 5. When the connection fails
 
 - The safe keeps working locally: access, alarm, buzzer, and display do not wait for the server.
-- Events that fail to send are queued on the device (flash) and resent when the connection returns, oldest first. The queue has a maximum size (*to agree*); when it is full the oldest telemetry is dropped first, never events.
+- Up to about 50 unsent events are kept in flash and resent oldest first when Wi-Fi returns. When the buffer is full, telemetry is dropped before events.
 - Retries use a growing delay so a down server is not flooded.
-- The API marks a device **Offline** after about three missed heartbeats (*to agree*: for example 3 × 60 s), queues a `device.connectivity` notification, and queues another when it reconnects. **Stale** applies to readings older than the agreed cutoff.
+- The API marks a device **Offline** after 90 s without a heartbeat, queues a `device.connectivity` notification, and queues another when it reconnects. **Stale** applies to readings older than the agreed cutoff (*to agree*).
+- Heartbeat is not the theft signal: a forced door or a shock is sent as an event at once. Heartbeat only shows that the safe went silent (power cut, Wi-Fi down, firmware hang).
 
 ## 6. ESP32 and ESP32-CAM
 
-Proposed simplest path:
+Decided by the hardware team:
 
-- ESP32 triggers the camera through one GPIO line and sends the `event_id` over UART.
-- ESP32-CAM takes the photo and uploads it itself with its own device token, so the main controller never carries image data.
-- If the upload fails after its retries, the camera reports `camera.upload_failed` (an existing routing category) when it can.
+- **Link:** UART only, no trigger pin and no `event_id` over the wire. Wiring: DevKit D17 (TX) → camera GPIO14, camera GPIO15 → DevKit D16 (RX). The only free DevKit pin left is D15, so there is no room for more wires.
+- **Commands:** the DevKit sends `CAPTURE:PINTU` (door forced), `CAPTURE:GUNCANG` (shock), or `CAPTURE:AKSES` (third failed access). The camera answers `OK` or `ERR`.
+- **When:** only on an alarm (`architecture.md` section 6.1). A single wrong card or PIN takes no photo.
+- **Photos:** VGA, JPEG quality 12, 2–3 shots in a row per alarm. The 200 KB per photo estimate is unproven; check `fb->len` while testing and set the upload size limit from the measured values.
+- **No SD card:** the camera's SD slot shares GPIO14 and GPIO15 with the UART, so photos are not stored on the camera.
 
-*To agree:* the trigger policy (which events take a photo), image size and quality, and the storage location (`architecture.md`, evidence storage is TBD).
+Decided by the project owner on 25 Nov 2026:
+
+- **Upload path:** ESP32-CAM uploads the photos to `POST /api/v1/device/evidence` with its own device token and the alarm reason. The server stores them for the Camera & Evidence page and sends them to the Telegram group itself. The current firmware sends photos straight to Telegram; that has to change, because it would put the Bot Token in the camera firmware and leave the web gallery empty.
+
+Still open:
+
+- How the server links photos to their alarm event without an `event_id`. Proposed: the latest alarm event of the matching type from the same safe within a short window (for example 30 s).
+- Photo storage on the VPS (volume or object storage), retention, and upload size limit.
+- If the upload fails, whether the camera reports `camera.upload_failed` (an existing routing category) and how.
+- Sending photos to Telegram changes the rule "messages never contain photos" (`api-contracts.md` section 7) and needs `sendPhoto` in the send queue. Design it when evidence ingestion is built.
 
 ## 7. How the dashboard gets updates
 
-Start with polling from the web and mobile apps (for example every 10–30 s on the pages that show live data; *to agree*). Consider SSE later if polling cost or delay becomes a real problem. The device protocol does not change either way.
+Start with polling from the web and mobile apps (for example every 10–30 s on pages with live data; *to agree*). Consider SSE later if polling cost or delay becomes a real problem. The device protocol does not change either way.
 
 ## 8. Effect on deployment
 
 See also `api-contracts.md` section 8 (device connection) and section 9 (evidence upload).
 
 - `/api/v1/device/*` must be reachable from the public internet over HTTPS, because an ESP32 cannot join Tailscale. The earlier staging design was Tailscale-only, so the reverse proxy needs a public route for device traffic (see `deployment.md`).
-- Evidence uploads need storage on or near the VPS (volume or object storage), which is still open.
+- Evidence uploads need storage on or near the VPS.
 
-## 9. Decisions needed from the team
+## 9. Notification categories
 
-1. ~~Transport~~: decided, HTTPS (section 2).
-2. ~~How a token reaches the board~~: decided, flashed `secrets.h` (section 4.1). Still open: the token format and the registration screen in Settings / Device Connection, whose design is under revision.
-3. Heartbeat interval, telemetry interval, and the offline/stale cutoffs.
-4. Event catalogue and payload fields (blocked on the official alarm table).
-5. ESP32 ↔ ESP32-CAM link and camera trigger policy.
-6. Evidence size limit and storage.
-7. Polling interval for web and mobile.
+The Telegram catalogue (`database.md` section 2.9) keeps all six categories, including `environment.threshold`: the owner wants it kept even though there is no local temperature or humidity alarm. Still open:
 
-After the team agrees, move the decided parts into `architecture.md`, `data-flow.md`, `api-contracts.md`, and `database.md`, and mark this document as superseded or update its status.
+- Which alarm maps to which category. Likely: shock → `motion.unexpected`, third failed access → `access.denied`, offline/online → `device.connectivity`, failed photo upload → `camera.upload_failed`. A forced door has no obvious category yet (`door.state_changed` is Off by default).
+- What sends an `environment.threshold` notification, since the safe has no temperature alarm. For example a server-side check of the telemetry against values the team sets.
+
+## 10. Still open
+
+1. Event code names and payload fields.
+2. Heartbeat route shape and the Stale cutoff for readings.
+3. Device token format and the registration screen in Settings / Device Connection (design under revision).
+4. Linking photos to events, photo storage, retention, and size limit (section 6).
+5. Alarm-to-category mapping and the `environment.threshold` trigger (section 9).
+6. Polling interval for web and mobile.

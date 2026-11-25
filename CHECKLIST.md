@@ -369,17 +369,21 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 
 **P0 — keamanan & perilaku fisik**
 
-- [ ] ⏸️ Tabel alarm resmi (sensor, kondisi, nilai, severity, aksi lokal, event notifikasi).
-- [ ] ⏸️ Perilaku tombol fisik.
-- [ ] ⏸️ Arti catatan `SHT31 125°C`.
-- [ ] ⏸️ Apakah solenoid punya sensor posisi kunci.
-- [ ] ⏸️ Kebijakan pemicu kamera & akses evidence.
+- [x] Tabel alarm resmi: pintu dipaksa saat terkunci, guncangan MPU6050 > 0,35 g (nilai awal), atau 3x akses salah (kartu + PIN digabung). Tidak ada alarm suhu/kelembapan (tim hardware, 25 Nov 2026; `architecture.md` bagian 6.1).
+- [x] Tombol fisik: keypad PIN 4 digit (B1–B4) setelah kartu valid; saat terbuka, tombol mana saja mengunci manual jika pintu tertutup.
+- [x] `SHT31 125°C` = batas rentang operasi sensor, bukan aturan alarm.
+- [x] Solenoid tanpa sensor posisi; status kunci hanya variabel software (keterbatasan, mikroswitch sebagai pengembangan).
+- [x] Pemicu kamera: hanya saat alarm, 2–3 foto VGA, perintah UART `CAPTURE:...`. Foto di-upload ke API, server yang mengirim ke Telegram (pemilik proyek, 25 Nov 2026).
+- [ ] ⏸️ Sisa aturan alarm: lama bunyi dan cara reset alarm, reset hitungan akses salah, cara mengganti PIN default `1324`, severity, warna LED RGB.
+- [ ] ⏸️ Tombol keypad masih sering tidak terbaca (sedang dibenahi tim hardware; cek `INPUT_PULLUP` dan debounce).
+- [ ] ⏸️ Firmware kamera masih mengirim foto langsung ke Telegram; harus diubah ke upload API supaya Bot Token tidak tertanam di kamera.
 - [x] Buka brankas dari aplikasi mobile **dihapus** oleh pemilik proyek (5 Nov 2026): kode keypad dan remote unlock tidak lagi masuk scope. Brankas hanya dibuka di tempat (RFID dan tombol).
 
 **P1 — implementasi menyeluruh**
 
 - [x] Transport ESP32/ESP32-CAM → API: HTTPS `POST` lewat Wi-Fi biasa, token per papan ditulis di `secrets.h` lalu di-flash (firmware Arduino). Diputuskan pemilik proyek 25 Nov 2026 (`docs/system-design/device-communication.md`).
-- [ ] ⏸️ Sisa komunikasi perangkat: format payload dan event, interval heartbeat/telemetri, batas offline, antrean saat offline, hubungan ESP32 ↔ ESP32-CAM. Usulan ada di `device-communication.md`.
+- [x] Heartbeat 30 detik (Offline setelah 90 detik), telemetri 60 detik, NTP, antrean ±50 event saat offline, UART ke ESP32-CAM (25 Nov 2026).
+- [ ] ⏸️ Sisa komunikasi perangkat: nama event dan payload, format token, menghubungkan foto ke event, storage foto, pemetaan alarm ke kategori notifikasi, pemicu notifikasi suhu (`device-communication.md` bagian 10).
 - [ ] ⏸️ Polling / SSE / WebSocket, interval heartbeat, batas stale/offline.
 - [ ] ⏸️ Deploy VPS: domain, HTTPS, software reverse proxy, process manager API, env, backup PostgreSQL, migrasi Prisma produksi, **fallback SPA** (agar refresh `/monitoring` tidak 404). Rancangan image GHCR yang di-pull manual di VPS: `docs/system-design/deployment.md` (draft, belum dikerjakan).
 - [x] Notifikasi Telegram: penyimpanan kredensial, katalog routing, format pesan, retry, dan arti status diputuskan pemilik proyek pada 7 Nov 2026 dan sudah diimplementasikan (Bagian 3.1). Discord di luar scope.

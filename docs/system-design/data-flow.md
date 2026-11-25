@@ -38,21 +38,21 @@ sequenceDiagram
   E->>E: Validate against approved access rules
   alt Credential valid
     E->>S: Trigger unlock/opening behavior
-    Note over E,S: Valid RFID directly triggers the solenoid
+    Note over E,S: Valid card, then the correct 4-digit PIN, unlocks the solenoid
   else Credential invalid
     E->>B: Behavior defined by official team rules
-    Note over E,B: Exact invalid-credential outputs remain TBD
+    Note over E,B: Third failed access (card or PIN) raises the alarm
   end
   opt If logging/transport is implemented
     E-->>API: Access event (payload/auth contract TBD)
   end
 ```
 
-Confirmed: RFID and button are the two access methods; a valid RFID credential directly triggers the solenoid. The details of tag enrollment, invalid-tag handling, duplicate scans, local feedback, audit retention, and device-to-server reporting remain TBD.
+Confirmed on 25 Nov 2026: a valid card is followed by a 4-digit PIN on the push buttons before the solenoid unlocks, and the third failed access (wrong card or wrong PIN) raises an alarm. See `architecture.md` section 6.1 for the full rules and `device-communication.md` for reporting to the API. Card enrollment and audit retention remain TBD.
 
 ### 2.2 Physical button access
 
-The button is confirmed as an alternate access method, but its semantics are not. Do not assume it unlocks immediately, confirms an RFID scan, acts as an emergency input, or performs another operation. The project team must define the behavior and any required safety/feedback handling before implementation.
+Confirmed on 25 Nov 2026: the four push buttons are a PIN keypad (B1–B4 = digits 1–4) used after a valid card, and while the safe is unlocked any button locks it manually if the door is closed. They do not unlock the safe on their own. See `architecture.md` section 6.1.
 
 ### 2.3 No unlock from the app
 
@@ -116,7 +116,7 @@ sequenceDiagram
   API-->>UI: Metadata + authorized image URL/reference
 ```
 
-Confirmed: ESP32-CAM is a separate camera board, and the dashboard has a Camera & Evidence gallery. Still TBD: what event triggers a photo, how ESP32 and camera coordinate, who uploads the photo, supported image formats, size limits, private storage provider/bucket, storage-key format, retention, event relation, signed-URL policy, and permissions.
+Confirmed on 25 Nov 2026: photos are taken only on an alarm; the ESP32 tells the camera over UART (`CAPTURE:PINTU`, `CAPTURE:GUNCANG`, `CAPTURE:AKSES`); the camera takes 2–3 VGA JPEG photos and uploads them to the API itself; the server stores them and sends them to Telegram. Still TBD: size limits, storage provider, storage-key format, retention, linking photos to their event, signed-URL policy, and permissions. See `device-communication.md` section 6.
 
 The UI should display a clear empty state if no evidence exists, and a failed/pending upload status when the backend can verify that condition. A thumbnail drawn in Figma is illustrative, not a real capture.
 

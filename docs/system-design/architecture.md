@@ -14,7 +14,7 @@ Use this folder as the project-specific design source:
 - `authentication.md` — hybrid Web/Mobile authentication, session, and password policies.
 - `authorization.md` — Master/Member roles, account lifecycle, and permission rules.
 - `api-contracts.md` — proposed HTTP API operations and contract requirements; proposed routes are not contracts until agreed and implemented.
-- `device-communication.md` — how the ESP32 and ESP32-CAM talk to the API. Transport (HTTPS), Wi-Fi, and flashed device tokens are decided; payloads, intervals, offline handling, and the camera link are still a proposal.
+- `device-communication.md` — how the ESP32 and ESP32-CAM talk to the API and to each other. Mostly decided on 25 Nov 2026; event names, payloads, token format, and photo storage are still open.
 - `deployment.md` — DRAFT deployment plan: prebuilt images on GHCR, pulled manually on the VPS, plus a compose file for self-hosting. Not implemented.
 
 Shared instructions remain separate:
@@ -51,7 +51,7 @@ The web, API, and PostgreSQL will be hosted on one VPS. No production deployment
 - Product name: **SmartSafe**.
 - The dashboard focuses on **one SmartSafe** rather than a fleet of safes.
 - **ESP32** is the main controller; **ESP32-CAM** is a separate camera device.
-- RFID and a physical button are the two access methods. Valid RFID access directly triggers the solenoid. The exact button behavior is still TBD.
+- Access needs a valid RFID card followed by a 4-digit PIN entered on four push buttons; then the solenoid unlocks. The fixed rules are in section 6.1 (confirmed by the hardware team on 25 Nov 2026).
 - Bun + Elysia is the backend/API.
 - Frontend: React + TypeScript + Vite single-page application (SPA).
 - Alarm thresholds/rules are fixed by the project team for dashboard users. The dashboard must not expose editable threshold controls.
@@ -107,7 +107,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 
 - Read physical inputs and sensors: RFID reader, button, reed switch, MPU6050, and SHT31.
 - Apply the project team's approved access and alarm rules at the agreed authoritative location in firmware/device behavior. The implementation must match the official fixed rules table when it is documented.
-- A valid RFID credential directly triggers the solenoid, as confirmed. The button's detailed semantics are TBD.
+- A valid RFID card followed by the correct 4-digit PIN on the push buttons unlocks the solenoid; the full rules are in section 6.1.
 - Drive the solenoid, buzzer, RGB LED, and TFT according to the approved local behavior.
 - Emit telemetry and events only after payload format, transport, identity, authentication, and retry behavior are agreed.
 - Physical access safety must not depend on the dashboard successfully rendering or the internet being available. Offline fallback details remain TBD.
@@ -157,7 +157,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 | Database engine | PostgreSQL on the project VPS | CONFIRMED by project owner; version and backups still need decisions |
 | ORM and migrations | Prisma in `apps/api/` | CONFIRMED by project owner; installed at 7.10.1, migrations in `apps/api/prisma/migrations/` |
 | Device-to-server transport | HTTPS `POST` from the ESP32 and ESP32-CAM to the API over normal Wi-Fi, with a per-board token flashed into the Arduino firmware | CONFIRMED by project owner (25 Nov 2026); payloads, intervals, and endpoints still open, see [`device-communication.md`](./device-communication.md) |
-| ESP32-to-CAM transport | Not selected | TBD |
+| ESP32-to-CAM transport | UART text commands (`CAPTURE:...`, answered `OK`/`ERR`); the camera uploads photos to the API itself | CONFIRMED by the hardware team (25 Nov 2026), see [`device-communication.md`](./device-communication.md) section 6 |
 | Live updates | Polling/SSE/WebSocket not selected | TBD |
 | Hosting / deployment | One VPS for the web, API, and PostgreSQL; one domain with the web at `/` and the API at `/api` behind a reverse proxy | CONFIRMED direction, not deployed. Ubuntu 24.04 with rootless Podman containers and Traefik as the reverse proxy; staging is reached through Tailscale. Production domain, HTTPS certificate, and backups still need decisions |
 | Evidence storage | Private object storage/bucket is a candidate | TBD |
@@ -222,18 +222,47 @@ The following are read from the team's notes. Pin mapping, electrical requiremen
 
 | Component | Intended role | Open detail |
 |---|---|---|
-| RFID reader and tag/card | Access identity; a valid credential triggers the solenoid | Reader model, enrollment, invalid-card behavior |
-| Button | Second access method | Exact behavior/conditions |
-| MPU6050 | Movement/shock sensing | Approved classification algorithm/rules, units, sampling/filtering |
-| Reed switch | Door open/closed detection | Electrical state mapping and installation |
-| SHT31 | Temperature and humidity | Sampling interval and confirmed threshold table |
-| ESP32-CAM | Capture event-related photos | Trigger, board-to-board/network path, upload/storage |
-| TFT | Local status/alert display | Screen layout and final content |
-| Solenoid | Physical locking mechanism | Driver/power, fail-safe behavior, physical position feedback |
-| Buzzer | Local audio alarm | Approved patterns and triggers |
+| RFID reader and tag/card | First access step: a valid card | Card enrollment |
+| Four push buttons (B1–B4) | 4-digit PIN after a valid card; any button locks manually while unlocked and the door is closed | How the PIN is changed; buttons are often missed (being fixed by the hardware team) |
+| MPU6050 | Shock sensing: alarm above 0.35 g | 0.35 g is a starting value, tuned on the real safe |
+| Reed switch | Door open/closed detection; the only physical lock-related sensor | Electrical state mapping and installation |
+| SHT31 | Temperature and humidity, shown on the TFT and sent as telemetry; no local alarm | Server-side notification trigger, if any (`device-communication.md` section 9) |
+| ESP32-CAM | 2–3 VGA JPEG photos per alarm, uploaded to the API | Photo-to-event linking, storage, size limit |
+| TFT | Local status display, including temperature and humidity | Screen layout and final content |
+| Solenoid | Physical locking mechanism; lock state is a software variable only | Driver/power, fail-safe behavior; a microswitch on the bolt is a possible improvement |
+| Buzzer | Local audio alarm on the three alarm conditions | Patterns, duration, and reset |
 | RGB LED | Local state indication | Approved color-to-state mapping |
 
-The note `SHT31 125°C` is ambiguous. Do not use it as an alarm threshold until the project team confirms whether it is a sensor-range note, simulation value, or an actual rule.
+The note `SHT31 125°C` is the upper end of the SHT31 operating range (−40 to 125 °C, per Sensirion), not an alarm rule (confirmed 25 Nov 2026).
+
+## 6.1 Fixed alarm and access rules
+
+Confirmed by the hardware team with the project owner on 25 Nov 2026. These are fixed in firmware; dashboard users cannot change them.
+
+**Access**
+
+1. Tap a valid RFID card.
+2. Enter the 4-digit PIN on the four push buttons (B1 = 1, B2 = 2, B3 = 3, B4 = 4). The firmware default is `1324`.
+3. On a correct PIN the solenoid unlocks and the safe is **unlocked**.
+4. While unlocked, pressing any button locks the safe manually if the door is closed.
+
+Each wrong card and each wrong PIN counts as a failed access; both share one counter.
+
+**Alarms** (buzzer, photos, and an event to the API):
+
+| Condition | Rule | Camera command |
+|---|---|---|
+| Door forced | The reed switch reports the door open while the safe is locked | `CAPTURE:PINTU` |
+| Shock | MPU6050 above 0.35 g (starting value, tuned on the real safe) | `CAPTURE:GUNCANG` |
+| Failed access | The third failed access (wrong card or wrong PIN) | `CAPTURE:AKSES` |
+
+There is no temperature or humidity alarm; those values are shown on the TFT and sent as telemetry. A single wrong card or PIN does not take a photo.
+
+**Limits and open points**
+
+- The lock state is a software variable. Only the reed switch is physical, so "locked" means the firmware locked the solenoid, not that the bolt was seen in place. A microswitch on the bolt is a possible improvement.
+- Still open: how long the alarm sounds and how it is reset, whether the failed-access counter resets after a correct entry, how the PIN is changed from the default, and the RGB LED colors.
+- The default PIN `1324` is in the firmware source. Change it before real use, and keep the real PIN out of the repository like `secrets.h`.
 
 ## 7. UX and design system decisions
 
@@ -281,11 +310,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 
 ### Priority P0 — security/physical behavior
 
-1. Transcribe the team's official fixed alarm table: sensor/input, condition/operator, value/unit, duration/filter, severity, local output/actuator action, notification event, and reset/recovery behavior.
-2. Define the physical button behavior.
-3. Clarify the note `SHT31 125°C`.
-4. Decide whether the solenoid has feedback proving the actual lock state.
-5. Define the camera trigger policy and evidence-access requirements.
+1. ~~Official alarm table~~, ~~button behavior~~, ~~`SHT31 125°C`~~, ~~solenoid feedback~~, and ~~camera trigger~~: confirmed on 25 Nov 2026 (section 6.1). Still open: alarm duration and reset, the failed-access counter reset, changing the PIN, severities, and evidence-access requirements.
 
 ### Priority P1 — end-to-end implementation
 
