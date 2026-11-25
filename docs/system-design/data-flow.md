@@ -116,7 +116,7 @@ sequenceDiagram
   API-->>UI: Metadata + authorized image URL/reference
 ```
 
-Confirmed on 25 Nov 2026: photos are taken only on an alarm; the ESP32 tells the camera over UART (`CAPTURE:PINTU`, `CAPTURE:GUNCANG`, `CAPTURE:AKSES`); the camera takes 2–3 VGA JPEG photos and uploads them to the API itself; the server stores them and sends them to Telegram. Still TBD: size limits, storage provider, storage-key format, retention, linking photos to their event, signed-URL policy, and permissions. See `device-communication.md` section 6.
+Confirmed on 25 Nov 2026: photos are taken only on an alarm; the ESP32 tells the camera over UART (`CAPTURE:PINTU`, `CAPTURE:GUNCANG`, `CAPTURE:AKSES`); the camera takes 2–3 VGA JPEG photos and uploads them to the API itself; the server stores them and sends them to Telegram. Also decided: photos are linked to the latest matching alarm event within 60 s, stored privately on the VPS for 90 days, and viewable by Master and Member. Still TBD: the storage-key format and how the API serves the files. See `device-communication.md` section 6.
 
 The UI should display a clear empty state if no evidence exists, and a failed/pending upload status when the backend can verify that condition. A thumbnail drawn in Figma is illustrative, not a real capture.
 

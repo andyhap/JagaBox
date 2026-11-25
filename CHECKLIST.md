@@ -387,12 +387,14 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 
 - [x] Transport ESP32/ESP32-CAM → API: HTTPS `POST` lewat Wi-Fi biasa, token per papan ditulis di `secrets.h` lalu di-flash (firmware Arduino). Diputuskan pemilik proyek 25 Nov 2026 (`docs/system-design/device-communication.md`).
 - [x] Heartbeat 30 detik (Offline setelah 90 detik), telemetri 60 detik, NTP, antrean ±50 event saat offline, UART ke ESP32-CAM (25 Nov 2026).
-- [ ] ⏸️ Sisa komunikasi perangkat: nama event dan payload, format token, menghubungkan foto ke event, storage foto, pemetaan alarm ke kategori notifikasi, pemicu notifikasi suhu (`device-communication.md` bagian 10).
-- [ ] ⏸️ Polling / SSE / WebSocket, interval heartbeat, batas stale/offline.
+- [x] Katalog event + severity, pemetaan ke notifikasi, format token `jbx_dev_…`, penghubung foto ke event (60 dtk), batas upload 300 KB × 3, polling 15 dtk, Stale 3 menit (pemilik proyek, 25 Nov 2026; `device-communication.md`).
+- [ ] Tambah kategori notifikasi ke-7 `alarm.door_forced` ("Safe forced open", default On) di kode, UI web, dan tes. Diputuskan 25 Nov 2026, belum dikerjakan.
+- [ ] ⏸️ Sisa detail implementasi perangkat: field payload, bentuk route heartbeat, layar Device Connection, detail PIN, laporan upload gagal (`device-communication.md` bagian 10).
 - [ ] ⏸️ Deploy VPS: domain, HTTPS, software reverse proxy, process manager API, env, backup PostgreSQL, migrasi Prisma produksi, **fallback SPA** (agar refresh `/monitoring` tidak 404). Rancangan image GHCR yang di-pull manual di VPS: `docs/system-design/deployment.md` (draft, belum dikerjakan).
 - [x] Notifikasi Telegram: penyimpanan kredensial, katalog routing, format pesan, retry, dan arti status diputuskan pemilik proyek pada 7 Nov 2026 dan sudah diimplementasikan (Bagian 3.1). Discord di luar scope.
 - [ ] ⏸️ Notifikasi yang masih terbuka: rotasi Bot Token (hanya penggantian manual lewat Configure Telegram) dan pemetaan event perangkat ke kategori routing, menunggu tabel alarm resmi dan ingestion event.
-- [ ] ⏸️ Penyedia storage gambar, format key, batas ukuran, retensi, signed URL.
+- [x] Storage foto: disk/volume privat di VPS, ikut backup, 90 hari; Master dan Member bisa lihat, hanya Master menghapus (25 Nov 2026).
+- [ ] ⏸️ Format key file foto dan cara API menyajikan foto ke web/mobile.
 
 ---
 

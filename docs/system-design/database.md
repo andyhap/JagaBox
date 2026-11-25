@@ -271,9 +271,9 @@ Conceptual fields:
 - `occurred_at`, `received_at`, and optional event payload/metadata validated by the backend.
 - Correlation/idempotency key if duplicate ingestion must be detected.
 
-Example codes (not final): `access.granted`, `access.denied`, `door.opened`, `door.closed`, `motion.detected`, `environment.threshold_exceeded`, `device.offline`, `camera.capture_failed`.
+Device event codes and severities were decided on 25 Nov 2026: `access.granted`, `access.denied`, `alarm.access_failed`, `alarm.door_forced`, `alarm.shock`, `alarm.cleared`, `door.opened`, and `door.closed` (`device-communication.md` section 3.1).
 
-The event catalogue, severity, required payload, deduplication, ordering, and retention are TBD. The official fixed alarm rules must determine event/alert meaning; do not derive alarm behavior from a frontend string.
+The device sends an `event_id` used for deduplication (`device-communication.md` section 3). The table schema, required payload fields, and retention are still TBD. The official fixed alarm rules must determine event/alert meaning; do not derive alarm behavior from a frontend string.
 
 ### 2.6 `Alert` (optional separate entity/view)
 
@@ -295,7 +295,7 @@ Conceptual fields:
 - `storage_key`/object reference, safe display metadata (content type, size, checksum if needed), and upload state.
 - Failure detail in a safe/non-secret form where useful.
 
-The binary image should normally reside in a dedicated storage service/object bucket rather than ordinary event rows. Actual provider, private/public access model, signed URL expiry, key layout, file type/size limits, retention, deletion process, and upload ownership are TBD.
+Decided on 25 Nov 2026: the image files live in a private directory or volume on the VPS (not in database rows), are included in backups, and are deleted 90 days after capture by the cleanup job. ESP32-CAM uploads them with its own device token; JPEG only, starting limit 300 KB per photo and 3 per alarm. Master and Member can view, only the Master can delete. Still TBD: the table schema, file key layout, and how the API serves the files to the apps.
 
 ### 2.8 `NotificationDestination` / PostgreSQL `notification_destinations`
 
@@ -324,7 +324,7 @@ Purpose: whether each event category is delivered to the configured Telegram gro
 
 Fields: `category` (primary key, a code from the catalogue below), `telegram_enabled`, `updated_by_user_id` (`ON DELETE RESTRICT`), `updated_at`.
 
-The catalogue and its defaults live in code (`apps/api/src/lib/notification-catalogue.ts`). A category with no row uses its default, so the table holds only what the Master changed. Defaults follow the Figma frame (7 Nov 2026):
+The catalogue and its defaults live in code (`apps/api/src/lib/notification-catalogue.ts`). A category with no row uses its default, so the table holds only what the Master changed. Defaults follow the Figma frame (7 Nov 2026). On 25 Nov 2026 the owner added a seventh category, `alarm.door_forced` ("Safe forced open", default On), which is not in the code yet (`device-communication.md` section 9):
 
 | Category code | Label | Default |
 |---|---|---|

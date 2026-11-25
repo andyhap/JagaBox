@@ -396,7 +396,7 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
 - Messages are plain English text (decided 7 Nov 2026):
   - Test: `✅ SmartSafe test message` and `Telegram notifications are working.`
   - Event: `🚨 SmartSafe · <category label>`, an optional short detail line, and the time in WIB, such as `7 Nov 2026, 14:32 WIB`.
-  - Messages never contain secrets, full RFID identifiers, or photos.
+  - Messages never contain secrets or full RFID identifiers. Today they contain no photos; on 25 Nov 2026 the owner decided that alarm photos will be sent by the server with `sendPhoto` once evidence ingestion exists (`device-communication.md` section 6).
 
 ## 8. Device connection and status operations (PROPOSAL / TBD)
 
@@ -413,6 +413,8 @@ Possible operations to design after the device transport/auth model is agreed:
 Do not implement these as final routes until device identity, enrollment, authentication details, endpoint exposure, heartbeat interval, stale/offline timeout, and ESP32-to-ESP32-CAM coordination are confirmed. The transport is HTTPS from the device with a per-board token (decided 25 Nov 2026); the rest is proposed in [`device-communication.md`](./device-communication.md).
 
 ## 9. Evidence metadata and image upload (PROPOSAL / TBD)
+
+Decided on 25 Nov 2026 (`device-communication.md` section 6): ESP32-CAM uploads 2–3 JPEG photos per alarm directly to the API with its own device token and the alarm reason; files are stored privately on the VPS for 90 days; Master and Member can view them, only the Master can delete. The questions below that these decisions do not answer are still open.
 
 The evidence UI needs metadata such as evidence ID, related event ID where known, capture time, trigger type, source camera, upload status, and a storage reference. The final upload API must decide whether the image is posted directly to the Elysia API or uploaded through a server-issued storage mechanism.
 

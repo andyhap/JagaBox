@@ -1,8 +1,8 @@
-# Device Communication (MOSTLY DECIDED)
+# Device Communication (DECIDED)
 
-**Status:** Mostly decided on 25 Nov 2026 by the project owner together with the hardware team. Section 10 lists what is still open. Nothing here is implemented yet: the Arduino firmware exists outside this repository and has no server connection, and the API has no device routes. The fixed alarm and access rules that drive these messages are in `architecture.md` section 6.1.
+**Status:** Decided on 25 Nov 2026 by the project owner together with the hardware team. Section 10 lists the few details left for implementation and testing. Nothing here is implemented yet: the Arduino firmware exists outside this repository and has no server connection, and the API has no device routes. The fixed alarm and access rules that drive these messages are in `architecture.md` section 6.1.
 
-Values marked *to agree* are still open. Do not fill them with assumptions in code.
+Values marked *to agree* are still open. Do not fill them with assumptions in code. Numbers marked as starting values may be tuned during testing.
 
 ## Decisions
 
@@ -19,6 +19,11 @@ Values marked *to agree* are still open. Do not fill them with assumptions in co
 | ESP32 ↔ ESP32-CAM | UART only, text commands (section 6). |
 | Photos | Taken only on an alarm. ESP32-CAM uploads them to the API; the **server** sends them to Telegram (section 6). |
 | Safe PIN | 6 digits set by the Master on the web, synced to the ESP32 through the heartbeat, checked on the ESP32 (section 4.2). |
+| Events and severity | The catalogue in section 3.1. |
+| Device token | `jbx_dev_` plus 32 random bytes; the server stores only its SHA-256 hash (section 4). |
+| Photo storage | A private directory or volume on the VPS, included in backups, kept 90 days (section 6). |
+| Photo access | Master and Member can view; only the Master can delete. |
+| Web and mobile updates | Polling every 15 s on pages with live data; readings older than 3 min are Stale (section 7). |
 
 ## 1. Constraints
 
@@ -71,8 +76,23 @@ Example event body (field names *to agree*):
 
 - `event_id` is generated on the ESP32 (for example a ULID, or a boot counter plus a sequence number) and is the idempotency key: the API ignores a repeat, so retries never create duplicates.
 - `occurred_at` comes from the ESP32 clock after NTP sync (for example `configTime(0, 0, "pool.ntp.org")`). If the clock is not synced yet, the device leaves it out and the API uses its own `received_at`. The API always stores `received_at` too (`database.md` sections 2.4 and 2.5).
-- The event codes come from the alarm and access rules in `architecture.md` section 6.1; the final code names are *to agree*. Raw RFID identifiers and PIN digits are never sent.
-- Temperature and humidity are telemetry only; there is no local temperature or humidity alarm.
+- Raw RFID identifiers and PIN digits are never sent.
+
+### 3.1 Event catalogue
+
+Decided on 25 Nov 2026, from the rules in `architecture.md` section 6.1:
+
+| Code | When | Severity | Telegram category |
+|---|---|---|---|
+| `access.granted` | Correct card and PIN; the safe unlocks | Info | none |
+| `access.denied` | Each wrong card or wrong PIN; payload `method`: `rfid` or `pin` | Warning | none (only the third one notifies, below) |
+| `alarm.access_failed` | The third failed access | Critical | `access.denied` |
+| `alarm.door_forced` | Door opened while locked | Critical | `alarm.door_forced` (new, default On) |
+| `alarm.shock` | MPU6050 above the limit while locked | Critical | `motion.unexpected` |
+| `alarm.cleared` | The alarm stops after a correct card or PIN | Info | none |
+| `door.opened` / `door.closed` | Reed switch change (closing also locks) | Info | `door.state_changed` (default Off) |
+
+Server-side events: the device going Offline and coming back (Warning, `device.connectivity`), a failed photo upload (Warning, `camera.upload_failed`), and the temperature or humidity limits in section 9 (Warning, `environment.threshold`). Temperature and humidity are telemetry only; there is no local temperature or humidity alarm.
 
 ## 4. Device identity and authentication
 
@@ -81,7 +101,8 @@ Example event body (field names *to agree*):
 - A device token can only write data for its own device and read its own configuration (the safe PIN data, section 4.2). It cannot call user routes; user sessions cannot call device routes.
 - The Master can revoke a device token and issue a new one. Revoking stops that board at once, even before it is reflashed.
 - Device routes get their own rate limit and strict payload validation with size limits.
-- *To agree:* the token format, and whether a per-request signature (HMAC with a timestamp) is worth adding on top of TLS. Proposed: no, Bearer over verified TLS is enough.
+- Token format: `jbx_dev_` followed by 32 random bytes in base64url. The server stores only its SHA-256 hash.
+- No per-request signature on top of TLS: Bearer over verified TLS is enough for this project.
 
 ### 4.1 Getting the token onto the board
 
@@ -119,7 +140,7 @@ Opening: card + PIN are checked on the ESP32 against that data, no internet need
 - The safe keeps working locally: access, alarm, buzzer, and display do not wait for the server.
 - Up to about 50 unsent events are kept in flash and resent oldest first when Wi-Fi returns. When the buffer is full, telemetry is dropped before events.
 - Retries use a growing delay so a down server is not flooded.
-- The API marks a device **Offline** after 90 s without a heartbeat, queues a `device.connectivity` notification, and queues another when it reconnects. **Stale** applies to readings older than the agreed cutoff (*to agree*).
+- The API marks a device **Offline** after 90 s without a heartbeat, queues a `device.connectivity` notification, and queues another when it reconnects. **Stale** applies to readings older than 3 min.
 - Heartbeat is not the theft signal: a forced door or a shock is sent as an event at once. Heartbeat only shows that the safe went silent (power cut, Wi-Fi down, firmware hang).
 
 ## 6. ESP32 and ESP32-CAM
@@ -136,29 +157,31 @@ Decided by the project owner on 25 Nov 2026:
 
 - **Upload path:** ESP32-CAM uploads the photos to `POST /api/v1/device/evidence` with its own device token and the alarm reason. The server stores them for the Camera & Evidence page and sends them to the Telegram group itself. The current firmware sends photos straight to Telegram; that has to change, because it would put the Bot Token in the camera firmware and leave the web gallery empty.
 
-Still open:
+Also decided on 25 Nov 2026:
 
-- How the server links photos to their alarm event without an `event_id`. Proposed: the latest alarm event of the matching type from the same safe within a short window (for example 30 s).
-- Photo storage on the VPS (volume or object storage), retention, and upload size limit.
-- If the upload fails, whether the camera reports `camera.upload_failed` (an existing routing category) and how.
-- Sending photos to Telegram changes the rule "messages never contain photos" (`api-contracts.md` section 7) and needs `sendPhoto` in the send queue. Design it when evidence ingestion is built.
+- **Linking photos to events:** the camera sends the reason (`PINTU`, `GUNCANG`, or `AKSES`) with the upload. The server attaches the photos to the latest alarm event of the matching type from the same safe within 60 s; otherwise they are kept without an event.
+- **Upload limit:** 300 KB per photo and 3 photos per alarm, as a starting value until `fb->len` is measured.
+- **Storage:** a private directory or volume on the VPS, never served directly by the reverse proxy, included in backups. Photos are deleted 90 days after capture by the existing cleanup job, like finished notification deliveries.
+- **Access:** Master and Member can view photos through the API; only the Master can delete one.
+- **Telegram:** sending photos changes the rule "messages never contain photos" (`api-contracts.md` section 7) and needs `sendPhoto` in the send queue.
+
+*To agree:* how the camera reports a failed upload so the server can raise `camera.upload_failed`.
 
 ## 7. How the dashboard gets updates
 
-Start with polling from the web and mobile apps (for example every 10–30 s on pages with live data; *to agree*). Consider SSE later if polling cost or delay becomes a real problem. The device protocol does not change either way.
+Decided: the web and mobile apps poll every 15 s on pages with live data. Readings older than 3 min (three missed telemetry messages) show as **Stale**. Consider SSE later if polling cost or delay becomes a real problem; the device protocol does not change either way.
 
 ## 8. Effect on deployment
 
 See also `api-contracts.md` section 8 (device connection) and section 9 (evidence upload).
 
 - `/api/v1/device/*` must be reachable from the public internet over HTTPS, because an ESP32 cannot join Tailscale. The earlier staging design was Tailscale-only, so the reverse proxy needs a public route for device traffic (see `deployment.md`).
-- Evidence uploads need storage on or near the VPS.
+- Evidence photos are stored on the VPS (section 6) and must be in the backup.
 
 ## 9. Notification categories
 
-The Telegram catalogue (`database.md` section 2.9) keeps all six categories, including `environment.threshold`: the owner wants it kept even though there is no local temperature or humidity alarm. Still open:
+The Telegram catalogue (`database.md` section 2.9) keeps its six categories, including `environment.threshold`, which the owner wants kept even though there is no local temperature or humidity alarm. A seventh category, `alarm.door_forced` ("Safe forced open", default On), was added by the owner on 25 Nov 2026 for the most serious alarm; it is not in the code yet. The mapping from events to categories is in section 3.1.
 
-- Which alarm maps to which category. Likely: shock → `motion.unexpected`, third failed access → `access.denied`, offline/online → `device.connectivity`, failed photo upload → `camera.upload_failed`. A forced door has no obvious category yet (`door.state_changed` is Off by default).
 `environment.threshold` is checked by the **server** on the 60 s telemetry (decided 25 Nov 2026). The buzzer does not sound, and dashboard users cannot change the values:
 
 | Reading | Notify when | Must last | Can notify again after |
@@ -170,10 +193,10 @@ These are starting values. The SHT31 sits in a closed box with the ESP32 and the
 
 ## 10. Still open
 
-1. Event code names and payload fields.
-2. Heartbeat route shape and the Stale cutoff for readings.
-3. Device token format and the registration screen in Settings / Device Connection (design under revision).
-7. Safe PIN details: route, PIN data format, storage at rest, and the PIN screen (section 4.2).
-4. Linking photos to events, photo storage, retention, and size limit (section 6).
-5. Alarm-to-category mapping (section 9).
-6. Polling interval for web and mobile.
+Details left for implementation and testing, not product decisions:
+
+1. Exact payload fields for each message, and the heartbeat route shape.
+2. The registration screen in Settings / Device Connection (Figma design under revision).
+3. Safe PIN details: route, PIN data format, storage at rest, and the PIN screen (section 4.2).
+4. How the camera reports a failed upload (section 6).
+5. Tuning on the real safe: the 0.35 g shock limit, the temperature and humidity limits, and the photo size limit.

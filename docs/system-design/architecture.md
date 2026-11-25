@@ -14,7 +14,7 @@ Use this folder as the project-specific design source:
 - `authentication.md` — hybrid Web/Mobile authentication, session, and password policies.
 - `authorization.md` — Master/Member roles, account lifecycle, and permission rules.
 - `api-contracts.md` — proposed HTTP API operations and contract requirements; proposed routes are not contracts until agreed and implemented.
-- `device-communication.md` — how the ESP32 and ESP32-CAM talk to the API and to each other. Mostly decided on 25 Nov 2026; event names, payloads, token format, and photo storage are still open.
+- `device-communication.md` — how the ESP32 and ESP32-CAM talk to the API and to each other: transport, events, tokens, safe PIN sync, photos, and notification limits. Decided on 25 Nov 2026; only implementation details remain.
 - `deployment.md` — DRAFT deployment plan: prebuilt images on GHCR, pulled manually on the VPS, plus a compose file for self-hosting. Not implemented.
 
 Shared instructions remain separate:
@@ -158,9 +158,9 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 | ORM and migrations | Prisma in `apps/api/` | CONFIRMED by project owner; installed at 7.10.1, migrations in `apps/api/prisma/migrations/` |
 | Device-to-server transport | HTTPS `POST` from the ESP32 and ESP32-CAM to the API over normal Wi-Fi, with a per-board token flashed into the Arduino firmware | CONFIRMED by project owner (25 Nov 2026); payloads, intervals, and endpoints still open, see [`device-communication.md`](./device-communication.md) |
 | ESP32-to-CAM transport | UART text commands (`CAPTURE:...`, answered `OK`/`ERR`); the camera uploads photos to the API itself | CONFIRMED by the hardware team (25 Nov 2026), see [`device-communication.md`](./device-communication.md) section 6 |
-| Live updates | Polling/SSE/WebSocket not selected | TBD |
+| Live updates | Polling every 15 s on pages with live data; readings older than 3 min are Stale | CONFIRMED by project owner (25 Nov 2026); SSE may be considered later |
 | Hosting / deployment | One VPS for the web, API, and PostgreSQL; one domain with the web at `/` and the API at `/api` behind a reverse proxy | CONFIRMED direction, not deployed. Ubuntu 24.04 with rootless Podman containers and Traefik as the reverse proxy; staging is reached through Tailscale. Production domain, HTTPS certificate, and backups still need decisions |
-| Evidence storage | Private object storage/bucket is a candidate | TBD |
+| Evidence storage | Private directory or volume on the VPS, in backups, kept 90 days; Master and Member can view, only the Master deletes | CONFIRMED by project owner (25 Nov 2026), see [`device-communication.md`](./device-communication.md) section 6 |
 | Email service for password recovery | Resend, called through its HTTP API from the backend | CONFIRMED by project owner; sends from `no-reply@malp.web.id` on the verified domain; recovery policy is in [`authentication.md`](./authentication.md) |
 
 The initial Vite SPA decision avoids introducing a separate Next.js runtime without an established need. It does not guarantee low memory usage by itself; charting libraries, polling frequency, bundle size, and retained data still need to be controlled.
@@ -328,11 +328,11 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 
 1. Non-account PostgreSQL schema, PostgreSQL version, and backup schedule.
 2. ESP32-to-API payloads, endpoints, and token format (transport and token delivery decided on 25 Nov 2026, see [`device-communication.md`](./device-communication.md)), and ESP32-to-ESP32-CAM communication.
-3. Polling/SSE/WebSocket choice, sampling interval, heartbeat cadence, and stale/offline cutoffs.
+3. ~~Polling, heartbeat, telemetry interval, and stale/offline cutoffs~~: decided on 25 Nov 2026 (`device-communication.md`).
 4. Set up the VPS deployment, including the domain, HTTPS, reverse proxy, API process manager, environment variables, Prisma production migrations, SPA route fallback, and production behavior.
 5. Account decisions are confirmed in [`authentication.md`](./authentication.md) and [`authorization.md`](./authorization.md). Remaining account items are listed in their open-decisions sections.
 6. Telegram: Bot Token storage, the single group configuration, the routing catalogue, message format, delivery status/history, and retries were decided on 7 Nov 2026 and are implemented. Still open: Bot Token rotation (today the Master replaces the token by hand) and mapping device events to routing categories, which waits for the official alarm table and event ingestion.
-7. Image storage provider, object key structure, size limits, retention, private access, and signed URLs.
+7. ~~Image storage and retention~~: decided on 25 Nov 2026 (VPS disk, 90 days). Still open: file key layout and how the API serves photos to the apps.
 
 ## 10. Change control
 
