@@ -221,7 +221,7 @@ Semua item di bagian ini sudah diverifikasi sendiri oleh pemilik proyek di brows
 - [x] Backend notifikasi (keputusan pemilik proyek 7 Nov 2026, handoff bagian 13): tabel `notification_destinations`, `notification_routes`, `notification_deliveries` (migrasi `20261107000000_add_notifications`), lima endpoint di `api-contracts.md` bagian 7, Bot Token terenkripsi AES-256-GCM dengan `NOTIFICATION_SECRET_KEY`, cek token lewat `getMe`, pesan uji, antrean dengan retry (5 dtk, 30 dtk, 2 mnt), jarak antarpesan 3 dtk, retensi riwayat 90 hari, audit log, dan tes.
 - [x] Migrasi `20261107000000_add_notifications` sudah diterapkan di database staging dan `NOTIFICATION_SECRET_KEY` sudah diisi di `.env` pemilik proyek (`prisma migrate status` ke staging, 25 Nov 2026: 4 migrasi terapan, "Database schema is up to date"; migrasi dijalankan sendiri oleh pemilik proyek).
 - [ ] Buat database dev dan test sesuai `database.md` bagian 1.3, lalu terapkan migrasi `20261107000000_add_notifications` di keduanya. Tanpa `NOTIFICATION_SECRET_KEY` API menolak start.
-- [ ] Jalankan tes database notifikasi (`apps/api/src/routes/notifications.test.ts`) dengan `TEST_DATABASE_URL`; belum pernah dijalankan.
+- [x] Jalankan tes database notifikasi (`apps/api/src/routes/notifications.test.ts`) dengan `TEST_DATABASE_URL`: 24 tes lulus pada database tes lokal (dicek agent, 25 Nov 2026).
 - [ ] Panggil `enqueueEvent` dari ingestion event perangkat setelah tabel aturan alarm dan transport ESP32 disepakati.
 - [ ] **Settings / Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
 - [x] **Landing page** (`apps/landing`, aplikasi statis terpisah di Vercel; keputusan pemilik proyek, dibuat 7 Nov 2026) — sesuai `landing-page-design-handoff.md`:
@@ -280,7 +280,7 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] `request-code`, `verify-code`, dan `reset` di `/api/v1/auth/password-recovery` (`apps/api/src/routes/recovery.ts`), tabel `password_recovery_challenges`, pengiriman lewat Resend.
 - [x] Audit log akun: tabel `account_audit_logs` dan pencatatan `master.created`, `member.created`, `member.deactivated`, `profile.updated`, `password.changed`, `password.reset` dalam transaksi yang sama (`apps/api/src/lib/audit.ts`, disetujui pemilik proyek, 5 Nov 2026). Sejak 7 Nov 2026 juga `notifications.telegram_saved`, `notifications.test_sent`, dan `notifications.routing_updated` (target = Master yang bertindak). Belum ada route atau layar untuk membacanya.
 - [x] Notifikasi Telegram: `GET /api/v1/settings/notifications`, `PUT …/destinations/telegram`, `POST …/destinations/telegram/test`, `PUT …/routing` (khusus Master), dan `GET …/deliveries` (Master dan Member) di `apps/api/src/routes/notifications.ts`; logika di `apps/api/src/services/notifications.ts`; worker antrean tiap 5 detik di `apps/api/src/index.ts`.
-- [x] `bun test` di `apps/api/` — 182 tes di 8 file. Tanpa `TEST_DATABASE_URL`: 55 tes non-database lulus dan 127 tes database dilewati (dicek agent, 25 Nov 2026). Dengan database tes, 124 tes lulus pada 5 Nov 2026, sebelum tes notifikasi ditambah; tes database notifikasi belum pernah dijalankan (Bagian 2.4).
+- [x] `bun test` di `apps/api/` dengan `TEST_DATABASE_URL` mengarah ke database `_test` lokal yang sudah dimigrasi: 177 tes di 8 file lulus, 0 gagal (55 non-database, 122 database; dicek agent, 25 Nov 2026). Tanpa `TEST_DATABASE_URL`, Bun melaporkan 182 tes (55 lulus, 127 dilewati) karena setiap blok `describe.skipIf` yang dilewati ikut terhitung satu.
 
 ### 3.2 Perlu verifikasi 🔍
 
