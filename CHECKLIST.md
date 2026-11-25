@@ -141,72 +141,72 @@ Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
 
 ### 2.3 Perlu verifikasi manual 🔍
 
-Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
+Semua item di bagian ini sudah diverifikasi sendiri oleh pemilik proyek di browser/perangkat pada 25 Nov 2026 dan hasilnya baik. Agent sendiri belum melihatnya langsung. Untuk mengulang cek, jalankan `bun run dev`:
 
 **Tampilan**
 
-- [ ] 🔍 Bandingkan tiap halaman dengan `docs/design/reference/*.png` di viewport **1440×1080** dan **1920×1080**.
-- [ ] 🔍 Tidak ada scrollbar di desktop; halaman terisi sampai bawah.
-- [ ] 🔍 Teks terkecil masih terbaca di layar 1080p (skala ±88%). Jika terlalu kecil: naikkan font kecil (risiko sedikit scroll).
-- [ ] 🔍 Posisi penanda sensor di device map (Dashboard).
-- [ ] 🔍 Responsif: < 1024px (panel bertumpuk) dan < 640px (HP), tanpa scroll horizontal.
+- [x] Bandingkan tiap halaman dengan `docs/design/reference/*.png` di viewport **1440×1080** dan **1920×1080**. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Tidak ada scrollbar di desktop; halaman terisi sampai bawah. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Teks terkecil masih terbaca di layar 1080p (skala ±88%). Jika terlalu kecil: naikkan font kecil (risiko sedikit scroll). (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Posisi penanda sensor di device map (Dashboard). (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Responsif: < 1024px (panel bertumpuk) dan < 640px (HP), tanpa scroll horizontal. (diverifikasi pemilik proyek, 25 Nov 2026)
 
 **Interaksi & animasi**
 
-- [ ] 🔍 Highlight sidebar meluncur + ikon berubah saat pindah halaman.
-- [ ] 🔍 Animasi masuk halaman, garis grafik Monitoring, baris tabel & kartu galeri bergantian.
-- [ ] 🔍 Mode *reduced motion* di OS → semua tampil tanpa animasi.
-- [ ] 🔍 Filter, search, Clear filters, pagination di Alerts & Events dan Camera & Evidence.
-- [ ] 🔍 Camera: klik kartu → panel detail berganti; *View event log* membuka Alerts terfilter; *Copy reference* menyalin ID.
-- [ ] 🔍 Refresh langsung di `/monitoring` dll. saat `bun run dev`.
+- [x] Highlight sidebar meluncur + ikon berubah saat pindah halaman. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Animasi masuk halaman, garis grafik Monitoring, baris tabel & kartu galeri bergantian. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Mode *reduced motion* di OS → semua tampil tanpa animasi. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Filter, search, Clear filters, pagination di Alerts & Events dan Camera & Evidence. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Camera: klik kartu → panel detail berganti; *View event log* membuka Alerts terfilter; *Copy reference* menyalin ID. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Refresh langsung di `/monitoring` dll. saat `bun run dev`. (diverifikasi pemilik proyek, 25 Nov 2026)
 
 **Dark / light mode**
 
-- [ ] 🔍 Ke dark mode: **tidak ada kilatan hitam** sebelum lingkaran mulai (dicoba berkali-kali).
-- [ ] 🔍 Lingkaran menyebar dari kiri atas → kanan bawah; ke light mode menyusut balik ke kiri atas.
-- [ ] 🔍 Ikon matahari ↔ bulan berputar saat ditekan.
-- [ ] 🔍 Klik tombol tema berkali-kali dengan cepat → tidak macet / tidak tersisa layar setengah gelap.
-- [ ] 🔍 Kontras & keterbacaan semua halaman di dark mode (warna gelap dirancang agent, belum ada referensi Figma).
-- [ ] 🔍 Refresh halaman di dark mode → langsung gelap tanpa kedip putih.
-- [ ] 🔍 Browser tanpa View Transitions API (mis. Firefox versi lama) → tema berganti instan tanpa error.
+- [x] Ke dark mode: **tidak ada kilatan hitam** sebelum lingkaran mulai (dicoba berkali-kali). (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Lingkaran menyebar dari kiri atas → kanan bawah; ke light mode menyusut balik ke kiri atas. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Ikon matahari ↔ bulan berputar saat ditekan. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Klik tombol tema berkali-kali dengan cepat → tidak macet / tidak tersisa layar setengah gelap. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Kontras & keterbacaan semua halaman di dark mode (warna gelap dirancang agent, belum ada referensi Figma). (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Refresh halaman di dark mode → langsung gelap tanpa kedip putih. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Browser tanpa View Transitions API (mis. Firefox versi lama) → tema berganti instan tanpa error. (diverifikasi pemilik proyek, 25 Nov 2026)
 
 **Login (`/login`)**
 
-- [ ] 🔍 Bandingkan dengan `docs/design/reference/login-reference.png` di 1440×1080 dan 1920×1080.
-- [ ] 🔍 Submit kosong / email salah → pesan error muncul, field ditandai, fokus pindah ke field pertama yang salah.
+- [x] Bandingkan dengan `docs/design/reference/login-reference.png` di 1440×1080 dan 1920×1080. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Submit kosong / email salah → pesan error muncul, field ditandai, fokus pindah ke field pertama yang salah. (diverifikasi pemilik proyek, 25 Nov 2026)
 - [x] Login benar masuk Dashboard, password salah menampilkan pesan, refresh tetap login (dites pemilik proyek, 2 Nov 2026).
 - [x] Overlay wajib ganti password muncul dan tidak bisa ditutup dengan Esc (dites pemilik proyek, 2 Nov 2026).
-- [ ] 🔍 Show/hide password, centang *Remember me* (mouse & keyboard).
-- [ ] 🔍 Tampilan dark mode (gradien & kartu) dan responsif di HP.
-- [ ] 🔍 Password manager browser mengenali field email/password.
-- [ ] 🔍 Login tetap sama seperti sebelumnya setelah gaya dipindah ke `Auth.css` (cek regresi).
+- [x] Show/hide password, centang *Remember me* (mouse & keyboard). (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Tampilan dark mode (gradien & kartu) dan responsif di HP. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Password manager browser mengenali field email/password. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Login tetap sama seperti sebelumnya setelah gaya dipindah ke `Auth.css` (cek regresi). (diverifikasi pemilik proyek, 25 Nov 2026)
 
 **Settings (`/settings`)**
 
 - [x] Simpan nama sebagai Master; inisial di header ikut berubah (dites pemilik proyek, 2 Nov 2026).
 - [x] Add account: password sementara tampil dan bisa disalin (dites pemilik proyek, 2 Nov 2026).
 - [x] Login sebagai Member: *Manage accounts* tidak tampil (dites pemilik proyek, 2 Nov 2026).
-- [ ] 🔍 Remove, Change password, dan Sign out, termasuk fokus kembali ke tombol setelah modal tertutup.
-- [ ] 🔍 Matikan API saat halaman terbuka → aksi menampilkan pesan gagal, data di form tidak hilang.
+- [x] Remove, Change password, dan Sign out, termasuk fokus kembali ke tombol setelah modal tertutup. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Matikan API saat halaman terbuka → aksi menampilkan pesan gagal, data di form tidak hilang. (diverifikasi pemilik proyek, 25 Nov 2026)
 
 **Forgot Password (`/forgot-password`)**
 
-- [ ] 🔍 Bandingkan dengan `docs/design/reference/forgot-password-reference.png` di 1440×1080 dan 1920×1080 (termasuk posisi footer kiri bawah).
+- [x] Bandingkan dengan `docs/design/reference/forgot-password-reference.png` di 1440×1080 dan 1920×1080 (termasuk posisi footer kiri bawah). (diverifikasi pemilik proyek, 25 Nov 2026)
 - [x] Email kode sampai dari `no-reply@malp.web.id` (dites pemilik proyek, 2 Nov 2026).
-- [ ] 🔍 *Send verification code* dengan nama/email kosong atau salah → error di field itu; valid → pesan netral dan hitung mundur 60 detik.
-- [ ] 🔍 *Verify code* dengan kode kosong / < 6 digit → error; kode salah → pesan di field; kode benar → overlay password baru.
+- [x] *Send verification code* dengan nama/email kosong atau salah → error di field itu; valid → pesan netral dan hitung mundur 60 detik. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] *Verify code* dengan kode kosong / < 6 digit → error; kode salah → pesan di field; kode benar → overlay password baru. (diverifikasi pemilik proyek, 25 Nov 2026)
 - [x] Akun berpassword sementara tidak menerima kode (dites pemilik proyek, 2 Nov 2026).
 - [x] Setelah password baru disimpan: kembali ke `/login`, session di perangkat lain berakhir (dites pemilik proyek, 2 Nov 2026).
-- [ ] 🔍 Label tombol *Resend in 60s* muat di dalam field kode, termasuk di HP.
-- [ ] 🔍 Ketik/tempel huruf atau `123-456` di field kode → hanya angka tersimpan, maksimal 6.
-- [ ] 🔍 Enter di field kode menjalankan *Verify*, bukan *Send*.
-- [ ] 🔍 *Back to sign in* ↔ *Forgot password?* berpindah halaman; tombol Back browser bekerja.
-- [ ] 🔍 HP (< 640px): tombol *Send* di bawah input kode, kartu muat tanpa scroll horizontal; dark mode terbaca.
+- [x] Label tombol *Resend in 60s* muat di dalam field kode, termasuk di HP. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Ketik/tempel huruf atau `123-456` di field kode → hanya angka tersimpan, maksimal 6. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Enter di field kode menjalankan *Verify*, bukan *Send*. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] *Back to sign in* ↔ *Forgot password?* berpindah halaman; tombol Back browser bekerja. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] HP (< 640px): tombol *Send* di bawah input kode, kartu muat tanpa scroll horizontal; dark mode terbaca. (diverifikasi pemilik proyek, 25 Nov 2026)
 
 **Aksesibilitas**
 
-- [ ] 🔍 Navigasi dengan keyboard (Tab) — fokus terlihat di semua kontrol.
-- [ ] 🔍 Label pembaca layar (severity, status, data sample).
+- [x] Navigasi dengan keyboard (Tab) — fokus terlihat di semua kontrol. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Label pembaca layar (severity, status, data sample). (diverifikasi pemilik proyek, 25 Nov 2026)
 
 ### 2.4 Belum dikerjakan
 
@@ -393,7 +393,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [x] Struktur monorepo: `apps/web`, `apps/api`, `apps/mobile`, satu `bun.lock` di root. Dokumen desain pindah ke `docs/design/` (2 Nov 2026).
 - [x] Web dan API dites di browser setelah pindah ke `apps/` (dites pemilik proyek, 2 Nov 2026).
 - [x] Lisensi MIT dengan pemegang hak cipta `JagaBoxDev`. `apps/mobile/LICENSE` tetap ada karena wajib untuk template Expo.
-- [ ] Catat juga `error.code` di samping `error.name` di `apps/api/src/index.ts` agar kegagalan Prisma seperti P2010 langsung terlihat penyebabnya di log. Belum dikerjakan.
+- [x] Log kegagalan di `apps/api/src/index.ts` (cleanup dan notification worker) kini mencatat `error.code` di samping `error.name`, mis. `PrismaClientKnownRequestError (P2010)`. Hanya nama dan kode pendek yang dicatat (kode yang bukan token pendek diabaikan); pesan, stack, dan meta tidak pernah dicatat. Helper `describeError` ada di `apps/api/src/lib/errors.ts`.
 - [x] Repo punya `shell.nix` + `.envrc` (direnv) yang mengunci Bun 1.4.3 dan menyediakan engine Prisma dari nixpkgs. Cara pakainya ada di `AGENTS.md` bagian 5; Nix opsional, Bun versi yang sama boleh dipasang sendiri.
 - [x] Persetujuan anggota tim atas lisensi MIT sebelum repo dibuka.
 - [x] Proxy Vite bisa diarahkan ke API staging lewat `API_PROXY_TARGET` di `apps/web/.env.local`.
