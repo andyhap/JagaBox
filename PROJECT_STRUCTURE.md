@@ -98,6 +98,7 @@ JagaBox/
     │   ├── api-contracts.md           # Implemented and proposed API contracts
     │   ├── device-communication.md    # ESP32/ESP32-CAM to API communication (decided)
     │   └── deployment.md              # DRAFT: GHCR image deploy plan
+    ├── tickets/                       # One work ticket per session (README explains the workflow)
     └── design/                        # Figma design handoff for each screen
         ├── README.md                  # How to use the design references
         ├── reference/                 # Visual targets, one *-reference.png per screen (three for the landing page)

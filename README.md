@@ -184,6 +184,7 @@ Never commit real credentials (Telegram bot tokens, device secrets, database cre
 - [`CHECKLIST.md`](./CHECKLIST.md) — progress for frontend and backend: done, fixes, items to verify, and decisions waiting for team approval.
 - [`docs/frontend.md`](./docs/frontend.md) and [`docs/backend.md`](./docs/backend.md) — general engineering and security guidelines.
 - [`docs/system-design/`](./docs/system-design/) — architecture, data flow, PostgreSQL conceptual schema, hybrid authentication, authorization, API contracts, the device communication decisions, and the deployment draft.
+- [`docs/tickets/`](./docs/tickets/) — one work ticket per session, with the workflow in its README.
 - [`docs/design/`](./docs/design/) — design handoffs and reference screenshots for each screen (`reference/*.png` are the visual targets).
 
 ## License

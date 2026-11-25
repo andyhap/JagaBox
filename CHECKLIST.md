@@ -1,7 +1,7 @@
 # Checklist Proyek — SmartSafe (JagaBox)
 
 Status pekerjaan, perbaikan, hal yang perlu diverifikasi, dan keputusan yang masih menunggu persetujuan tim.
-Terakhir diperbarui: **25 Nov 2026** · status untuk branch `main`. Riwayat commit ada di `git log`.
+Terakhir diperbarui: **25 Nov 2026** · status untuk branch `main`. Riwayat commit ada di `git log`. Pekerjaan berikutnya dipecah menjadi tiket per sesi di [`docs/tickets/`](./docs/tickets/README.md).
 
 **Legenda**
 

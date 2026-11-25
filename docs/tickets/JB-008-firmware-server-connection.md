@@ -1,0 +1,46 @@
+# JB-008 — Firmware changes for the server connection
+
+| Status | Who | Depends on |
+|---|---|---|
+| blocked | Hardware team | JB-007; the matching server routes from JB-003 to JB-006 |
+
+## Goal
+
+Make both boards follow the decided device rules and talk to the API. Items 1–4 need no server and can start as soon as JB-007 is done.
+
+## Read first
+
+- `docs/system-design/architecture.md` section 6.1
+- `docs/system-design/device-communication.md` (all)
+
+## Scope
+
+No server needed:
+
+1. PIN length 6 digits (buttons 1–4), default from `secrets.h`.
+2. Button debounce: `INPUT_PULLUP`, about 30–50 ms with `millis()`, no `delay()` in the main loop.
+3. NTP after Wi-Fi connects (`configTime(0, 0, "pool.ntp.org")`).
+4. ESP32-CAM: stop sending photos straight to Telegram and remove the Bot Token from the sketch. Log `fb->len` for a few test alarms and report the sizes, so the 300 KB limit can be confirmed.
+5. Record a day of normal temperature and humidity readings inside the closed safe and report them.
+
+Needs the server (after the matching ticket is done):
+
+6. HTTPS with certificate verification and the device token (JB-002), without blocking the button, reed switch, and MPU6050 reading.
+7. Heartbeat every 30 s and telemetry every 60 s (JB-003).
+8. Events with `event_id` and an offline buffer of about 50 events in flash (JB-004).
+9. Camera upload of 2–3 photos per alarm with the alarm reason (JB-005).
+10. Read the config version from the heartbeat answer and apply the PIN data (JB-006).
+
+## Acceptance criteria
+
+- The safe keeps working with Wi-Fi off: access, alarm, buzzer, LED, and TFT.
+- No secret is committed.
+- Items 6–10 checked against a local or staging API.
+
+## Docs to update
+
+- `firmware/README.md`, `device-communication.md` if a measured value changes a starting limit, `CHECKLIST.md`.
+
+## Log
+
+- 2026-11-25: ticket created.

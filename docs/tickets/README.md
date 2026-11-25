@@ -1,0 +1,87 @@
+# Tickets
+
+Work units for the next sessions. One ticket is sized for one working session, so work does not pile up in a single long conversation. Tickets are committed to Git so that every machine, agent, and team member sees the same list. Never put secrets, server addresses, or real credentials in a ticket.
+
+`CHECKLIST.md` stays the project-wide status overview. A ticket describes *how* to do one piece of it. Decisions live in `docs/system-design/`; a ticket links to them and never makes a new product decision on its own.
+
+## Workflow for one session
+
+1. Pick a ticket with status `ready` from the index below. Check that every ticket in its **Depends on** list is `done`.
+2. Read `AGENTS.md`, then every file under **Read first** in the ticket.
+3. Settle the **Before starting** questions with the project owner. Do not answer them with assumptions.
+4. Set the ticket status to `in-progress` (in the ticket and in the index).
+5. Do only what is in **Scope**. Anything found outside it becomes a note in the ticket or a new ticket.
+6. Run the checks under **Verify** and record the real results in the ticket's **Log**.
+7. Update the documents named under **Docs to update** and the matching `CHECKLIST.md` items.
+8. Set the status to `done`, add a dated line to the **Log**, and commit locally. Push only when the owner asks.
+
+Project rules that apply to every ticket:
+
+- Agents never apply database migrations. The agent changes `apps/api/prisma/schema.prisma` and prepares the migration; the project owner creates or applies it with `bun run db:migrate:dev` / `bun run db:migrate:deploy` inside the nix shell.
+- Use the toolchain from `shell.nix` (`direnv exec . bun ...`). Do not change `bun.lock` or add dependencies unless the ticket says the owner approved it.
+- Do not implement a screen without a Figma design. A ticket that needs one stays `blocked` until the design exists.
+- Commits use the owner's git identity and carry no AI attribution.
+
+## Statuses
+
+| Status | Meaning |
+|---|---|
+| `ready` | Can start now |
+| `blocked` | Waits for the dependency or decision named in the ticket |
+| `postponed` | Decided to do later |
+| `in-progress` | Being worked on in a session |
+| `done` | Finished and verified |
+
+## Index
+
+| ID | Title | Who | Status | Depends on |
+|---|---|---|---|---|
+| [JB-001](./JB-001-door-forced-category.md) | Add the `alarm.door_forced` category and rename the access label | Agent | ready | — |
+| [JB-002](./JB-002-device-registry-and-tokens.md) | Device registry and device tokens | Agent + owner (migration) | ready | — |
+| [JB-003](./JB-003-heartbeat-and-telemetry.md) | Heartbeat, telemetry, Offline and Stale | Agent + owner (migration) | blocked | JB-002 |
+| [JB-004](./JB-004-device-events-and-notifications.md) | Device events and their notifications | Agent + owner (migration) | blocked | JB-001, JB-002, JB-003 |
+| [JB-005](./JB-005-evidence-upload.md) | Evidence photo upload, storage, and Telegram photos | Agent + owner (migration) | blocked | JB-004 |
+| [JB-006](./JB-006-safe-pin-sync-api.md) | Safe PIN sync (API side) | Agent + owner (migration) | blocked | JB-002, JB-003 |
+| [JB-007](./JB-007-firmware-into-repo.md) | Move the firmware into the repository | Hardware team | ready | — |
+| [JB-008](./JB-008-firmware-server-connection.md) | Firmware changes for the server connection | Hardware team | blocked | JB-007; JB-003 to JB-006 for the server side |
+| [JB-009](./JB-009-dashboard-read-api.md) | Dashboard read API and real data in the apps | Agent | blocked | JB-003, JB-004, JB-005, design revisions |
+| [JB-010](./JB-010-ghcr-deploy.md) | Prebuilt images on GHCR and the VPS deploy | Agent + owner | postponed | — |
+
+Work for people outside this list (designer revisions, landing screenshots, Vercel, EAS Build) stays in `CHECKLIST.md`.
+
+## Ticket template
+
+```markdown
+# JB-000 — Title
+
+| Status | Who | Depends on |
+|---|---|---|
+| ready | Agent | — |
+
+## Goal
+One or two sentences.
+
+## Read first
+- Files and sections.
+
+## Before starting
+- Questions for the owner, or "None".
+
+## Scope
+- What to build or change.
+
+## Out of scope
+- What not to touch.
+
+## Acceptance criteria
+- Checkable results.
+
+## Verify
+- Commands to run.
+
+## Docs to update
+- Files and CHECKLIST items.
+
+## Log
+- YYYY-MM-DD: what happened.
+```
