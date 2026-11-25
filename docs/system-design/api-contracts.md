@@ -1,6 +1,6 @@
 # SmartSafe API Contracts
 
-**Status:** Section 2.1 lists the implemented routes, and their contracts are in sections 4.3, 5.3, 5.4, 6, and 7. All other routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport and final deployment configuration remain TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
+**Status:** Section 2.1 lists the implemented routes, and their contracts are in sections 4.3, 5.3, 5.4, 6, and 7. All other routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport is HTTPS with a per-board token (decided 25 Nov 2026, `device-communication.md`); the final deployment configuration remains TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
 
 Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-flow.md), [`database.md`](./database.md), [`authentication.md`](./authentication.md), and [`authorization.md`](./authorization.md).
 
@@ -19,7 +19,7 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - Expo (React Native) uses an opaque random session token in `Authorization: Bearer`; store it in platform secure storage backed by Android Keystore/iOS Keychain.
 - Store only a hash of opaque session tokens in PostgreSQL. Do not use JWT as an implicit substitute for the agreed opaque token.
 - Web and Mobile share the same user identity, session table, expiry/revocation checks, and authorization service.
-- Device authentication mechanism remains TBD.
+- Devices authenticate with `Authorization: Bearer jbx_dev_…`, a per-board token; the server stores only its SHA-256 hash (`device-communication.md` section 4).
 - Route Telegram notification delivery from the server. Never send the Bot Token to a browser client to deliver a message directly.
 - Do not create a remote solenoid-unlock endpoint unless the team explicitly approves remote control scope and threat model.
 
@@ -75,9 +75,9 @@ Authorization rules, pagination format, filters, default limits, sort order, fie
 
 | Method | Candidate endpoint | Purpose | TBD items |
 |---|---|---|---|
-| `POST` | `/api/v1/device/telemetry` | Receive sensor readings | Device authentication, payload envelope, batch size, units, deduplication, rate limit |
-| `POST` | `/api/v1/device/events` | Receive device events | Event catalogue, severity, idempotency key, timestamp policy |
-| `POST` | `/api/v1/device/evidence` | Upload or register photo evidence | Upload-vs-reference behavior, formats, max size, storage destination, auth, event relation |
+| `POST` | `/api/v1/device/telemetry` | Receive sensor readings | Payload fields and envelope, units, route shape. Decided: Bearer device token, 60 s interval, `event_id` idempotency (`device-communication.md` sections 3 and 4) |
+| `POST` | `/api/v1/device/events` | Receive device events | Payload fields, route shape. Decided: catalogue and severities (`device-communication.md` section 3.1), `event_id` idempotency, device time with `received_at` fallback |
+| `POST` | `/api/v1/device/evidence` | Upload or register photo evidence | Payload fields, route shape. Decided: direct upload by ESP32-CAM, JPEG, 300 KB × 3 starting limit, private VPS storage, 60 s event link (`device-communication.md` section 6) |
 
 If telemetry and events use a different route version or transport after reviewing firmware/network constraints, update this document and all consumers together. Do not let the frontend's REST proposal dictate the firmware transport without an explicit decision.
 
@@ -110,15 +110,13 @@ This example only illustrates shape. The real device identity, auth header, sens
 {
   "device_id": "device-placeholder",
   "event_id": "event-placeholder",
-  "type": "motion.detected",
-  "source": "MPU6050",
+  "code": "alarm.shock",
   "occurred_at": "2026-10-27T10:00:00Z",
-  "severity": "warning",
-  "metadata": {}
+  "payload": {}
 }
 ```
 
-The event code and severity are illustrative. The final event catalogue must match the official group alarm table and device behavior. Do not infer severity from the event name or hard-code this example as a confirmed trigger.
+The shape above is only an illustration of an older proposal. The event body, codes, and severities that apply are in `device-communication.md` section 3 (example body) and section 3.1 (catalogue). Do not hard-code this example as a trigger.
 
 ## 4.3 Profile and account-security operations (implemented)
 
@@ -410,25 +408,23 @@ Possible operations to design after the device transport/auth model is agreed:
 - Test connectivity from the trusted server/device path.
 - Retrieve firmware/version metadata if the firmware reports it.
 
-Do not implement these as final routes until device identity, enrollment, authentication details, endpoint exposure, heartbeat interval, stale/offline timeout, and ESP32-to-ESP32-CAM coordination are confirmed. The transport is HTTPS from the device with a per-board token (decided 25 Nov 2026); the rest is proposed in [`device-communication.md`](./device-communication.md).
+Decided on 25 Nov 2026 (`device-communication.md`): HTTPS from the device with a per-board token, heartbeat every 30 s, Offline after 90 s, and UART between the boards. Still open: the route shape, the payload fields, and the registration screen in Settings / Device Connection (Figma design under revision). Do not implement final routes until those are agreed.
 
 ## 9. Evidence metadata and image upload (PROPOSAL / TBD)
 
 Decided on 25 Nov 2026 (`device-communication.md` section 6): ESP32-CAM uploads 2–3 JPEG photos per alarm directly to the API with its own device token and the alarm reason; files are stored privately on the VPS for 90 days; Master and Member can view them, only the Master can delete. The questions below that these decisions do not answer are still open.
 
-The evidence UI needs metadata such as evidence ID, related event ID where known, capture time, trigger type, source camera, upload status, and a storage reference. The final upload API must decide whether the image is posted directly to the Elysia API or uploaded through a server-issued storage mechanism.
+The evidence UI needs metadata such as evidence ID, related event ID where known, capture time, trigger type, source camera, upload status, and a storage reference.
 
-Minimum contract questions:
+Still open:
 
-- Accepted file types and maximum byte size.
-- Device authentication and authorization for upload.
-- Storage provider/bucket, private-access strategy, object key format, and retention/deletion policy.
-- Validation of file content versus supplied MIME type/filename.
-- Whether event correlation is mandatory, optional, or unavailable for some images.
-- How failure/pending/retry status is communicated.
-- Whether evidence URLs are short-lived signed URLs or authorized backend proxy routes.
+- How the API serves files to the web and mobile apps: short-lived signed URLs or an authorized proxy route.
+- How an upload failure is reported (the camera must tell the server so `camera.upload_failed` can be raised).
+- The route shape and payload fields of the upload.
 
-Do not expose a public bucket or return storage credentials to the browser as a workaround. Actual provider and endpoints are TBD.
+Requirement: validate the file content against the supplied MIME type and filename; never trust the upload metadata alone.
+
+Do not expose the photo directory or return storage credentials to the browser as a workaround.
 
 ## 10. Error and response contract requirements
 

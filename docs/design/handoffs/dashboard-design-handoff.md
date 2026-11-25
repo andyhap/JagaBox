@@ -119,3 +119,13 @@ Gunakan ikon kamera di lingkaran lavender dan surface lembut. Jangan menggambar 
 ## 11. Validasi
 
 Dari root repository jalankan `bun run build`, `bun run lint`, lalu `bun run dev`. Bandingkan browser pada viewport desktop dengan ekspor screenshot terbaru di `../reference/`. Catat mismatch visual dan jangan menyatakan validasi visual sudah dilakukan jika belum benar-benar memeriksa hasilnya.
+
+---
+
+## Catatan 25 Nov 2026 — perlu revisi desain
+
+Desain di dokumen ini **tidak diubah**. Keputusan perangkat 25 Nov 2026 (`docs/system-design/device-communication.md`) membuat beberapa elemen tidak punya sumber data. Desainer perlu merevisinya; agen jangan mengimplementasikan versi lama:
+
+- **Kartu `Movement: Stable`** (dan baris sensor MPU6050) tidak punya sumber data: guncangan hanya datang sebagai event alarm `alarm.shock`, bukan pembacaan terus-menerus. Telemetri hanya berisi suhu, kelembapan, status pintu, dan status kunci (software).
+- **Status kunci (software)** ikut dikirim sebagai telemetri, tetapi belum punya tempat di desain.
+- **State `Stale`** (pembacaan lebih dari 3 menit) belum punya desain; begitu juga `Offline` setelah 90 detik tanpa heartbeat.

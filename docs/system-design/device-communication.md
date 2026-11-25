@@ -46,7 +46,7 @@ ESP32 DevKit (Wi-Fi, behind NAT)
 Web / mobile ◀─ polling the API (SSE later if needed)
 ```
 
-- The firmware uses `HTTPClient` with `WiFiClientSecure` and verifies the server certificate against the Let's Encrypt root CA (ISRG Root X1) built into the firmware. No plain HTTP and no `setInsecure()` outside a lab bench.
+- The firmware uses `HTTPClient` with `WiFiClientSecure` and verifies the server certificate (for example against ISRG Root X1 if Let's Encrypt is used; the certificate is decided with the deployment). No plain HTTP and no `setInsecure()` outside a lab bench.
 - The device routes are the proposed ones in `api-contracts.md` section 4: `POST /api/v1/device/telemetry`, `/events`, `/evidence`, plus a heartbeat route (*to agree*: a separate `/device/heartbeat` or part of telemetry).
 - Sending must not block the main loop. An HTTPS request can take 1–2 s; the keypad, reed switch, and MPU6050 must keep being read meanwhile (for example a separate FreeRTOS task or a non-blocking send queue).
 
@@ -96,7 +96,7 @@ Server-side events: the device going Offline and coming back (Warning, `device.c
 
 ## 4. Device identity and authentication
 
-- Each board (the ESP32 and the ESP32-CAM) is a separate registered device with its own secret token, created when the Master registers it in Settings / Device Connection. The token is shown once.
+- Each board (the ESP32 and the ESP32-CAM) is a separate registered device with its own secret token, created when the Master registers it in Settings / Device Connection. The token is shown once; this is a decided default, like the temporary password. The registration screen itself is still open (Device Connection design under revision, section 10).
 - The device sends it as `Authorization: Bearer <device token>` over HTTPS. The API stores only a hash, like session tokens, and never logs the raw value.
 - A device token can only write data for its own device and read its own configuration (the safe PIN data, section 4.2). It cannot call user routes; user sessions cannot call device routes.
 - The Master can revoke a device token and issue a new one. Revoking stops that board at once, even before it is reflashed.
@@ -138,7 +138,7 @@ Opening: card + PIN are checked on the ESP32 against that data, no internet need
 ## 5. When the connection fails
 
 - The safe keeps working locally: access, alarm, buzzer, and display do not wait for the server.
-- Up to about 50 unsent events are kept in flash and resent oldest first when Wi-Fi returns. When the buffer is full, telemetry is dropped before events.
+- Up to about 50 unsent events are kept in flash and resent oldest first when Wi-Fi returns.
 - Retries use a growing delay so a down server is not flooded.
 - The API marks a device **Offline** after 90 s without a heartbeat, queues a `device.connectivity` notification, and queues another when it reconnects. **Stale** applies to readings older than 3 min.
 - Heartbeat is not the theft signal: a forced door or a shock is sent as an event at once. Heartbeat only shows that the safe went silent (power cut, Wi-Fi down, firmware hang).
@@ -180,7 +180,7 @@ See also `api-contracts.md` section 8 (device connection) and section 9 (evidenc
 
 ## 9. Notification categories
 
-The Telegram catalogue (`database.md` section 2.9) keeps its six categories, including `environment.threshold`, which the owner wants kept even though there is no local temperature or humidity alarm. A seventh category, `alarm.door_forced` ("Safe forced open", default On), was added by the owner on 25 Nov 2026 for the most serious alarm; it is not in the code yet. The mapping from events to categories is in section 3.1.
+The Telegram catalogue (`database.md` section 2.9) keeps its six categories, including `environment.threshold`, which the owner wants kept even though there is no local temperature or humidity alarm. A seventh category, `alarm.door_forced` ("Safe forced open", default On), was added by the owner on 25 Nov 2026 for the most serious alarm; it is not in the code yet. Also decided on 25 Nov 2026: the label of the `access.denied` category "RFID access denied" will be renamed "Access denied (3 failed attempts)", because only the third failed access notifies. The code still has the old label; the rename is done together with the seventh category. The mapping from events to categories is in section 3.1.
 
 `environment.threshold` is checked by the **server** on the 60 s telemetry (decided 25 Nov 2026). The buzzer does not sound, and dashboard users cannot change the values:
 

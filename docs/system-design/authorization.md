@@ -19,6 +19,12 @@ Also confirmed on 1 Nov 2026:
 - Member can change their own password at any time, but cannot edit their name or email.
 - Email is read-only for every role until an email verification flow exists.
 
+Also decided on 25 Nov 2026 (not implemented yet; details in [`device-communication.md`](./device-communication.md)):
+
+- The Master sets the safe PIN, registers and revokes device tokens, and deletes evidence photos.
+- The Member can view evidence photos (read-only).
+- Device tokens cannot call user routes, and user sessions cannot call device routes.
+
 Any future permission expansion remains TBD.
 
 ## 1. Authorization principles
@@ -40,6 +46,7 @@ Any future permission expansion remains TBD.
 - Create Member accounts with temporary passwords.
 - Deactivate Member accounts using soft delete.
 - Cannot remove/deactivate the sole Master through member-management operations.
+- Set the safe PIN, register and revoke device tokens, and delete evidence photos (decided 25 Nov 2026, not implemented).
 - Manage Settings / Notifications (Telegram configuration, test message, routing). Decided by the project owner on 7 Nov 2026. The notification API enforces this (implemented); the web hides these controls from a Member only as a usability choice.
 
 ### Member
@@ -49,6 +56,7 @@ Any future permission expansion remains TBD.
 - Cannot change roles or permissions.
 - Read own profile, change own password at any time, and sign out.
 - Cannot edit own name or email unless a later decision explicitly permits it.
+- View evidence photos, read-only (decided 25 Nov 2026, not implemented).
 - Read the Telegram delivery history (time, event category, delivery status, short error code) on Settings / Notifications. The Member cannot see or change the Telegram configuration or routing and cannot send a test message. The history must never carry the Bot Token, the Telegram chat ID, message bodies, or raw provider errors; the Telegram API URL contains the Bot Token, so errors are reduced to a short code before they are stored. Trial decision, 7 Nov 2026.
 
 The meaning of “read-only” applies to product data and account-management capabilities. Authentication necessities such as completing mandatory first-login password change must still be supported as narrowly scoped flows.
@@ -100,6 +108,12 @@ The meaning of “read-only” applies to product data and account-management ca
 | Mutate SmartSafe settings | Allow only for approved capabilities | Deny by read-only default | Deny |
 | Read or change notification settings (Telegram configuration, routing) or send a test message | Allow | Deny | Deny |
 | Read notification delivery history (safe status fields only) | Allow | Allow | Deny |
+| Set the safe PIN (decided 25 Nov 2026, not implemented) | Allow | Deny | Deny |
+| Register or revoke a device token (decided 25 Nov 2026, not implemented) | Allow | Deny | Deny |
+| View evidence photos (decided 25 Nov 2026, not implemented) | Allow | Allow | Deny |
+| Delete an evidence photo (decided 25 Nov 2026, not implemented) | Allow | Deny | Deny |
+
+Device routes (`/api/v1/device/*`) accept only a valid device token and write or read only that device's own data. A device token is rejected on every user route, and a user session is rejected on every device route.
 
 The account profile screenshot shows a self-profile editing UI for the Master. For a Member, the web client shows the name and email as read-only, hides `Save profile`, and hides Manage accounts. The backend still denies these operations.
 

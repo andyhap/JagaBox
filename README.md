@@ -20,7 +20,7 @@
 
 # SmartSafe (JagaBox)
 
-SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button access, door, movement, and temperature/humidity sensing, local alarm outputs, and a separate ESP32-CAM for photo evidence. This repository holds the web dashboard, the backend API, and the project's design documentation.
+SmartSafe is an IoT safe project: an ESP32 main controller with RFID card plus PIN-on-buttons access, door, movement, and temperature/humidity sensing, local alarm outputs, and a separate ESP32-CAM for photo evidence. This repository holds the web dashboard, the backend API, and the project's design documentation.
 
 > **Status:** in development. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Settings / Notifications, Login, and Forgot Password screens exist, with dark and light themes. Sign-in, the first-login password change, password recovery, Settings / Profile, account management, and Settings / Notifications (Telegram setup, test messages, routing, and delivery history) work against the real API, and every app page requires a session. Device Connection remains under design revision. Device communication and evidence storage are not implemented, so no device event triggers a Telegram message yet. Sensor values, events, and evidence shown in the UI are illustrative placeholders, not live data.
 
@@ -32,9 +32,9 @@ SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button acce
 | Backend/API | Bun + Elysia | `apps/api/` (Bun workspace) |
 | Mobile | Expo (React Native) with Expo Router | `apps/mobile/` (Bun workspace) |
 | Landing page | Static React + TypeScript + Vite site on Vercel | `apps/landing/` (Bun workspace) |
-| Firmware | ESP32 / ESP32-CAM | planned, not created yet |
+| Firmware | ESP32 / ESP32-CAM | Arduino firmware exists outside this repository; it will move into `firmware/` |
 
-Database: PostgreSQL with Prisma (`users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, `notification_destinations`, `notification_routes`, and `notification_deliveries` tables). Web authentication: HttpOnly Cookie; Expo (React Native) mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Devices will send to the API over HTTPS; the payloads and endpoints are not decided yet ([`device-communication.md`](./docs/system-design/device-communication.md)). See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
+Database: PostgreSQL with Prisma (`users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, `notification_destinations`, `notification_routes`, and `notification_deliveries` tables). Web authentication: HttpOnly Cookie; Expo (React Native) mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Devices will send to the API over HTTPS with a per-board token; the exact payload fields and route shapes are not decided yet ([`device-communication.md`](./docs/system-design/device-communication.md)). See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
 
 ## Requirements
 
@@ -175,7 +175,7 @@ The mobile app is not deployed to the VPS. It is built with EAS as an Android or
 
 ## Configuration and secrets
 
-Never commit real credentials (Telegram bot tokens, Discord webhooks, device secrets, database credentials, the Resend API key). `.env` files are ignored by Git. `apps/api/.env.example` lists every setting with clearly fake placeholder values. In production, leave out `NODE_ENV=development` so the session cookie stays `Secure`, and set `TRUSTED_PROXY_IP_HEADER` behind the reverse proxy.
+Never commit real credentials (Telegram bot tokens, device secrets, database credentials, the Resend API key). `.env` files are ignored by Git. `apps/api/.env.example` lists every setting with clearly fake placeholder values. In production, leave out `NODE_ENV=development` so the session cookie stays `Secure`, and set `TRUSTED_PROXY_IP_HEADER` behind the reverse proxy.
 
 ## Documentation
 
@@ -183,7 +183,7 @@ Never commit real credentials (Telegram bot tokens, Discord webhooks, device sec
 - [`PROJECT_STRUCTURE.md`](./PROJECT_STRUCTURE.md) — repository map, current versus planned.
 - [`CHECKLIST.md`](./CHECKLIST.md) — progress for frontend and backend: done, fixes, items to verify, and decisions waiting for team approval.
 - [`docs/frontend.md`](./docs/frontend.md) and [`docs/backend.md`](./docs/backend.md) — general engineering and security guidelines.
-- [`docs/system-design/`](./docs/system-design/) — architecture, data flow, PostgreSQL conceptual schema, hybrid authentication, authorization, API contracts, the device communication proposal, and the deployment draft.
+- [`docs/system-design/`](./docs/system-design/) — architecture, data flow, PostgreSQL conceptual schema, hybrid authentication, authorization, API contracts, the device communication decisions, and the deployment draft.
 - [`docs/design/`](./docs/design/) — design handoffs and reference screenshots for each screen (`reference/*.png` are the visual targets).
 
 ## License

@@ -30,7 +30,7 @@ Terakhir diperbarui: **25 Nov 2026** · status untuk branch `main`. Riwayat comm
 |---|---|---|---|
 | Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login, Forgot Password, Settings / Profile, dan Settings / Notifications terhubung API + proteksi route + dark/light mode | Palet dark mode masih menunggu persetujuan tim/desainer. Tampilan, animasi, responsif, dan alur utama akun sudah dicek pemilik proyek di browser (25 Nov 2026) | Data dashboard dari API |
 | Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun, pemulihan password, notifikasi Telegram (konfigurasi, pesan uji, routing, riwayat, antrean) | Cookie `Secure` dan header IP dari reverse proxy di VPS | Data perangkat (termasuk ingestion event ke antrean notifikasi), evidence |
-| Tim | Keputusan akun, session, hosting, dan pemulihan password | — | Keputusan P0/P1 lainnya |
+| Tim | Keputusan akun, session, hosting, pemulihan password, aturan alarm/akses, protokol perangkat, katalog event, dan penyimpanan foto | — | Detail implementasi perangkat, revisi desain, dan deploy VPS |
 
 > ⚠️ Data Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat.
 
@@ -252,7 +252,7 @@ Semua item di bagian ini sudah diverifikasi sendiri oleh pemilik proyek di brows
 
 ### 2.5 Catatan desain yang sudah dikonfirmasi
 
-Pemilik proyek menyetujui semua catatan di bawah pada 25 Nov 2026: implementasi saat ini dipertahankan apa adanya. Katalog event resmi tetap menunggu keputusan tim (Bagian 4).
+Pemilik proyek menyetujui semua catatan di bawah pada 25 Nov 2026: implementasi saat ini dipertahankan apa adanya. Katalog event resmi sudah diputuskan 25 Nov 2026 (`device-communication.md` bagian 3.1); yang tersisa adalah implementasinya.
 
 - [x] Baris `RFID access denied` di referensi Alerts tampil **dua kali** dengan timestamp sama → dianggap duplikasi (data dipakai 8 event). Disengaja?
 - [x] Pagination di referensi menampilkan 3 halaman (Alerts) / 2 halaman (Camera), tetapi data contoh hanya 1 halaman. Perlu tambah data sample?
@@ -332,10 +332,10 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 
 | Fitur | Endpoint usulan (PROPOSAL) | Terblokir oleh |
 |---|---|---|
-| Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Database, katalog event |
-| Ingest perangkat | `/api/v1/device/telemetry`, `events`, `evidence` | Protokol & autentikasi perangkat |
-| Ingestion event perangkat ke notifikasi | memanggil `enqueueEvent` | Protokol & autentikasi perangkat, tabel aturan alarm. API notifikasi Telegram sendiri sudah jadi (Bagian 3.1) |
-| Evidence storage | (belum ada) | Penyedia storage, retensi, akses privat |
+| Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Skema database dan ingest perangkat (katalog event sudah diputuskan) |
+| Ingest perangkat | `/api/v1/device/telemetry`, `events`, `evidence` | Implementasi dan desain layar Device Connection (protokol, token per papan, dan katalog event sudah diputuskan 25 Nov 2026) |
+| Ingestion event perangkat ke notifikasi | memanggil `enqueueEvent` | Hanya menunggu ingest perangkat dibangun (tabel alarm dan protokol sudah diputuskan). API notifikasi Telegram sendiri sudah jadi (Bagian 3.1) |
+| Evidence storage | (belum ada) | Implementasi (disk/volume privat VPS, 90 hari, dan akses sudah diputuskan); sisa: format key file dan cara API menyajikan foto |
 
 ---
 
@@ -370,7 +370,7 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 **P0 — keamanan & perilaku fisik**
 
 - [x] Tabel alarm resmi: pintu dipaksa saat terkunci, guncangan MPU6050 > 0,35 g (nilai awal), atau 3x akses salah (kartu + PIN digabung). Tidak ada alarm suhu/kelembapan (tim hardware, 25 Nov 2026; `architecture.md` bagian 6.1).
-- [x] Tombol fisik: keypad PIN 4 digit (B1–B4) setelah kartu valid. Pintu ditutup = langsung terkunci; tidak ada tombol kunci.
+- [x] Tombol fisik: keypad PIN (B1–B4) setelah kartu valid; firmware sekarang 4 digit, menjadi 6 digit diatur Master. Pintu ditutup = langsung terkunci; tidak ada tombol kunci.
 - [x] `SHT31 125°C` = batas rentang operasi sensor, bukan aturan alarm.
 - [x] Solenoid tanpa sensor posisi; status kunci hanya variabel software (keterbatasan, mikroswitch sebagai pengembangan).
 - [x] Pemicu kamera: hanya saat alarm, 2–3 foto VGA, perintah UART `CAPTURE:...`. Foto di-upload ke API, server yang mengirim ke Telegram (pemilik proyek, 25 Nov 2026).
@@ -378,7 +378,6 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [x] PIN brankas: 6 digit (tombol 1–4), diatur Master dari web, disinkron ke ESP lewat heartbeat, dicek **di ESP** (tetap bisa dibuka saat offline; server tidak pernah mengirim "buka"). Diputuskan pemilik proyek 25 Nov 2026 (`architecture.md` bagian 6.1).
 - [ ] Implementasi PIN brankas: format data PIN, penyimpanan di server, route perangkat, layar web (belum ada desain Figma), migrasi (dijalankan pemilik). Firmware: ganti ke 6 digit dan baca config dari heartbeat.
 - [x] Notifikasi suhu/kelembapan dicek server dari telemetri: > 45 °C selama 2 pembacaan (normal lagi < 40 °C), > 80 % RH selama 1 jam (normal lagi < 75 %). Nilai awal, disesuaikan di brankas asli (25 Nov 2026).
-- [ ] ⏸️ Severity event.
 - [ ] ⏸️ Tombol keypad masih sering tidak terbaca (sedang dibenahi tim hardware; cek `INPUT_PULLUP` dan debounce).
 - [ ] ⏸️ Firmware kamera masih mengirim foto langsung ke Telegram; harus diubah ke upload API supaya Bot Token tidak tertanam di kamera.
 - [x] Buka brankas dari aplikasi mobile **dihapus** oleh pemilik proyek (5 Nov 2026): kode keypad dan remote unlock tidak lagi masuk scope. Brankas hanya dibuka di tempat (RFID dan tombol).
@@ -388,11 +387,13 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [x] Transport ESP32/ESP32-CAM → API: HTTPS `POST` lewat Wi-Fi biasa, token per papan ditulis di `secrets.h` lalu di-flash (firmware Arduino). Diputuskan pemilik proyek 25 Nov 2026 (`docs/system-design/device-communication.md`).
 - [x] Heartbeat 30 detik (Offline setelah 90 detik), telemetri 60 detik, NTP, antrean ±50 event saat offline, UART ke ESP32-CAM (25 Nov 2026).
 - [x] Katalog event + severity, pemetaan ke notifikasi, format token `jbx_dev_…`, penghubung foto ke event (60 dtk), batas upload 300 KB × 3, polling 15 dtk, Stale 3 menit (pemilik proyek, 25 Nov 2026; `device-communication.md`).
-- [ ] Tambah kategori notifikasi ke-7 `alarm.door_forced` ("Safe forced open", default On) di kode, UI web, dan tes. Diputuskan 25 Nov 2026, belum dikerjakan.
+- [ ] Tambah kategori notifikasi ke-7 `alarm.door_forced` ("Safe forced open", default On) di kode, UI web, mobile, dan tes. Sekalian ganti label kategori `access.denied` dari "RFID access denied" menjadi "Access denied (3 failed attempts)" di kode, web, mobile, dan tes (karena hanya akses gagal ke-3 yang memberi notifikasi). Keduanya diputuskan 25 Nov 2026, belum dikerjakan.
+- [ ] ⏸️ Handoff desain perlu direvisi desainer (catatan "perlu revisi desain" 25 Nov 2026 sudah ditambahkan di tiap file; desain tidak diubah): `settings-notifications` (baris ke-7 "Safe forced open" belum ada di Figma, label baru, `Fixed SHT31 threshold` jadi cek server), `camera-evidence` (foto hanya saat alarm, filter trigger, `Pending uploads`, tombol hapus Master, storage VPS), `alerts-events` (katalog dan severity Info/Warning/Critical, contoh event bukan katalog), `dashboard` dan `monitoring` (kartu/baris MPU6050 tanpa sumber data, status kunci software, state Stale tanpa desain).
+- [ ] ⏸️ Layar PIN brankas belum punya desain Figma. Penempatannya tidak boleh membuat tab ke-4 di Settings (kemungkinan di Device Connection, yang sedang direvisi); keputusan pemilik proyek/desainer.
 - [ ] ⏸️ Sisa detail implementasi perangkat: field payload, bentuk route heartbeat, layar Device Connection, detail PIN, laporan upload gagal (`device-communication.md` bagian 10).
 - [ ] ⏸️ Deploy VPS: domain, HTTPS, software reverse proxy, process manager API, env, backup PostgreSQL, migrasi Prisma produksi, **fallback SPA** (agar refresh `/monitoring` tidak 404). Rancangan image GHCR yang di-pull manual di VPS: `docs/system-design/deployment.md` (draft, belum dikerjakan).
 - [x] Notifikasi Telegram: penyimpanan kredensial, katalog routing, format pesan, retry, dan arti status diputuskan pemilik proyek pada 7 Nov 2026 dan sudah diimplementasikan (Bagian 3.1). Discord di luar scope.
-- [ ] ⏸️ Notifikasi yang masih terbuka: rotasi Bot Token (hanya penggantian manual lewat Configure Telegram) dan pemetaan event perangkat ke kategori routing, menunggu tabel alarm resmi dan ingestion event.
+- [ ] ⏸️ Notifikasi yang masih terbuka: rotasi Bot Token (hanya penggantian manual lewat Configure Telegram). Pemetaan event ke kategori sudah diputuskan (`device-communication.md` bagian 3.1).
 - [x] Storage foto: disk/volume privat di VPS, ikut backup, 90 hari; Master dan Member bisa lihat, hanya Master menghapus (25 Nov 2026).
 - [ ] ⏸️ Format key file foto dan cara API menyajikan foto ke web/mobile.
 

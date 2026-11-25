@@ -81,3 +81,13 @@ Jangan menyamakan perintah ke solenoid dengan bukti bahwa brankas secara fisik s
 ## 9. Batas dan validasi
 
 Belum ada API telemetry, heartbeat, query history, atau status aktuator nyata yang diimplementasikan. Jangan membuat nilai acak yang terlihat live. Sebelum merge, jalankan `bun run build` dan `bun run lint` dari root, lalu bandingkan dengan ekspor screenshot terbaru.
+
+---
+
+## Catatan 25 Nov 2026 — perlu revisi desain
+
+Desain di dokumen ini **tidak diubah**. Keputusan perangkat 25 Nov 2026 (`docs/system-design/device-communication.md`) membuat beberapa elemen tidak punya sumber data. Desainer perlu merevisinya; agen jangan mengimplementasikan versi lama:
+
+- **Baris pembacaan MPU6050 (`Motion / shock`, `Stable`)** tidak punya sumber data: guncangan hanya datang sebagai event alarm `alarm.shock`, bukan pembacaan terus-menerus.
+- **Status kunci (software)** dikirim dalam telemetri 60 detik, tetapi belum punya tempat di desain. Hanya reed switch yang sensor fisik; status kunci bukan posisi baut yang terlihat.
+- **State `Stale`** (pembacaan lebih dari 3 menit) belum punya desain, dan `Offline` dihitung setelah 90 detik tanpa heartbeat.

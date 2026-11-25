@@ -1,6 +1,6 @@
 # Deployment Plan (DRAFT)
 
-**Status:** DRAFT, not implemented. Recorded on 25 Nov 2026 so that work can resume from any machine. Nothing here is deployed, and `main` has no container or deploy files yet. The confirmed hosting direction (one VPS for web, API, and PostgreSQL behind a reverse proxy) is in `architecture.md` section 5.
+**Status:** DRAFT, not implemented, and the work is postponed. Recorded on 25 Nov 2026 so that work can resume from any machine. Nothing here is deployed, and `main` has no container or deploy files yet. The confirmed hosting direction (one VPS for web, API, and PostgreSQL behind a reverse proxy) is in `architecture.md` section 5.
 
 ## 1. Background
 
@@ -23,7 +23,7 @@ Decided by the project owner on 25 Nov 2026:
 - **Trigger and tags:** pushing a Git tag `v*` (for example `v0.1.0`) builds and pushes `:0.1.0`, `:0.1`, `:latest`, and `:sha-<short>`. A manual run (`workflow_dispatch`) can build any branch as `:staging`.
 - **Visibility:** the GHCR package stays private while the repository is private. The VPS logs in once with a classic personal access token limited to `read:packages`. The package becomes public when the repository is made public.
 - **Owner's VPS:** rootless Podman with the hardened Quadlet unit, changed from building locally to `Image=ghcr.io/...`. Updating is `podman pull` followed by a service restart.
-- **Self-hosting:** a `deploy/compose.yaml` (API, web, PostgreSQL) for Docker Compose or Podman Compose, next to the Quadlet files.
+- **Self-hosting:** a `deploy/compose.yaml` (API, web, PostgreSQL; which services it holds depends on the open image question in section 3) for Docker Compose or Podman Compose, next to the Quadlet files.
 
 ## 3. Still open
 

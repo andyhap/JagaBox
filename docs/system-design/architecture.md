@@ -51,7 +51,7 @@ The web, API, and PostgreSQL will be hosted on one VPS. No production deployment
 - Product name: **SmartSafe**.
 - The dashboard focuses on **one SmartSafe** rather than a fleet of safes.
 - **ESP32** is the main controller; **ESP32-CAM** is a separate camera device.
-- Access needs a valid RFID card followed by a 4-digit PIN entered on four push buttons; then the solenoid unlocks. The fixed rules are in section 6.1 (confirmed by the hardware team on 25 Nov 2026).
+- Access needs a valid RFID card followed by a PIN entered on four push buttons (B1–B4); then the solenoid unlocks. The firmware has a 4-digit PIN today; it becomes a 6-digit PIN set by the Master. The fixed rules are in section 6.1 (confirmed by the hardware team on 25 Nov 2026).
 - Bun + Elysia is the backend/API.
 - Frontend: React + TypeScript + Vite single-page application (SPA).
 - Alarm thresholds/rules are fixed by the project team for dashboard users. The dashboard must not expose editable threshold controls.
@@ -90,32 +90,32 @@ flowchart LR
     ESP --> LED
     ESP --> TFT
   end
-  ESP -. "HTTPS + device token; payloads TBD" .-> API[Bun + Elysia API]
-  CAM -. "capture/upload path TBD" .-> API
+  ESP -. "HTTPS POST + device token" .-> API[Bun + Elysia API]
+  CAM -. "HTTPS POST photos + device token" .-> API
   WEB[React + TypeScript + Vite SPA] -->|HTTP API proposal| API
   API --> DB[(PostgreSQL)]
-  API -. "private image storage TBD" .-> STORE[(Object storage / bucket TBD)]
+  API -. "private photo storage" .-> STORE[(Private VPS directory or volume)]
   API -. "server-side delivery to one configured group" .-> TG[Telegram]
-  ESP -. "board-to-board link TBD" .- CAM
+  ESP -. "UART: CAPTURE:PINTU / GUNCANG / AKSES" .- CAM
 ```
 
-This is a conceptual diagram, not a final network topology or wiring diagram. It intentionally leaves the device payloads and endpoints (transport is HTTPS, see `device-communication.md`), ESP32-to-ESP32-CAM communication, realtime delivery, and image storage unresolved.
+This is a conceptual diagram, not a final network topology or wiring diagram. Transport (HTTPS), the ESP32-to-ESP32-CAM link (UART), polling, and photo storage (a private VPS directory or volume) are decided in `device-communication.md`. It intentionally leaves the exact payload fields and endpoint shapes unresolved.
 
 ## 4. Responsibilities and trust boundaries
 
 ### ESP32 main controller
 
 - Read physical inputs and sensors: RFID reader, button, reed switch, MPU6050, and SHT31.
-- Apply the project team's approved access and alarm rules at the agreed authoritative location in firmware/device behavior. The implementation must match the official fixed rules table when it is documented.
-- A valid RFID card followed by the correct 4-digit PIN on the push buttons unlocks the solenoid; the full rules are in section 6.1.
+- Apply the fixed access and alarm rules in section 6.1 on the device itself. The implementation must match that table.
+- A valid RFID card followed by the correct PIN on the push buttons (4 digits today, 6 digits once the Master sets it) unlocks the solenoid; the full rules are in section 6.1.
 - Drive the solenoid, buzzer, RGB LED, and TFT according to the approved local behavior.
-- Emit telemetry and events only after payload format, transport, identity, authentication, and retry behavior are agreed.
-- Physical access safety must not depend on the dashboard successfully rendering or the internet being available. Offline fallback details remain TBD.
+- Send heartbeats (30 s), telemetry (60 s), and events over HTTPS with its device token, keeping about 50 unsent events in flash while offline (`device-communication.md` sections 3 and 5).
+- Physical access safety must not depend on the dashboard successfully rendering or the internet being available. Access, alarm, buzzer, and display keep working locally when Wi-Fi or the server is down.
 
 ### ESP32-CAM
 
-- Capture photos according to a trigger policy that the project team still needs to define.
-- Provide image data and upload status through a yet-to-be-agreed communication path.
+- Capture 2–3 VGA JPEG photos only when the ESP32 sends `CAPTURE:PINTU`, `CAPTURE:GUNCANG`, or `CAPTURE:AKSES` over UART, and answer `OK` or `ERR`.
+- Upload the photos to the API itself over HTTPS with its own device token, and send heartbeats like the ESP32 (`device-communication.md` section 6).
 - Do not assume live video/streaming is available; current UX is a photo evidence gallery.
 
 ### Bun + Elysia backend/API
@@ -143,7 +143,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 ### Database and evidence storage
 
 - PostgreSQL will hold application records, telemetry/event metadata, account records, routing settings, and evidence metadata, accessed through Prisma. The account tables exist; the schema for the other records is not approved yet.
-- Image binaries are expected to live in a dedicated storage system/object bucket if adopted; the database should store a storage key/reference and metadata rather than require binary images to be embedded in normal event rows. Provider, bucket privacy, retention, upload constraints, and signed URL policy are TBD.
+- Image binaries live in a private directory or volume on the VPS, in backups, and are deleted 90 days after capture (decided 25 Nov 2026); the database stores a storage key and metadata rather than embedding binary images in event rows. How the API serves photos to the apps (signed URL or an authorized route) and the file key layout are still open.
 
 ## 5. Technology decisions
 
@@ -156,7 +156,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. It
 | Camera board | ESP32-CAM, separate device | CONFIRMED |
 | Database engine | PostgreSQL on the project VPS | CONFIRMED by project owner; version and backups still need decisions |
 | ORM and migrations | Prisma in `apps/api/` | CONFIRMED by project owner; installed at 7.10.1, migrations in `apps/api/prisma/migrations/` |
-| Device-to-server transport | HTTPS `POST` from the ESP32 and ESP32-CAM to the API over normal Wi-Fi, with a per-board token flashed into the Arduino firmware | CONFIRMED by project owner (25 Nov 2026); payloads, intervals, and endpoints still open, see [`device-communication.md`](./device-communication.md) |
+| Device-to-server transport | HTTPS `POST` from the ESP32 and ESP32-CAM to the API over normal Wi-Fi, with a per-board token flashed into the Arduino firmware | CONFIRMED by project owner (25 Nov 2026); intervals are decided, exact payload fields and route shapes are still open, see [`device-communication.md`](./device-communication.md) |
 | ESP32-to-CAM transport | UART text commands (`CAPTURE:...`, answered `OK`/`ERR`); the camera uploads photos to the API itself | CONFIRMED by the hardware team (25 Nov 2026), see [`device-communication.md`](./device-communication.md) section 6 |
 | Live updates | Polling every 15 s on pages with live data; readings older than 3 min are Stale | CONFIRMED by project owner (25 Nov 2026); SSE may be considered later |
 | Hosting / deployment | One VPS for the web, API, and PostgreSQL; one domain with the web at `/` and the API at `/api` behind a reverse proxy | CONFIRMED direction, not deployed. Ubuntu 24.04 with rootless Podman containers and Traefik as the reverse proxy; staging is reached through Tailscale. Production domain, HTTPS certificate, and backups still need decisions |
@@ -223,13 +223,13 @@ The following are read from the team's notes. Pin mapping, electrical requiremen
 | Component | Intended role | Open detail |
 |---|---|---|
 | RFID reader and tag/card | First access step: a valid card | Card enrollment |
-| Four push buttons (B1–B4) | 4-digit PIN after a valid card | How the PIN is changed; buttons are often missed (being fixed by the hardware team) |
-| MPU6050 | Shock sensing: alarm above 0.35 g | 0.35 g is a starting value, tuned on the real safe |
-| Reed switch | Door open/closed detection; closing the door locks the safe; the only physical lock-related sensor | Electrical state mapping and installation |
-| SHT31 | Temperature and humidity, shown on the TFT and sent as telemetry; no local alarm | Server-side notification trigger, if any (`device-communication.md` section 9) |
-| ESP32-CAM | 2–3 VGA JPEG photos per alarm, uploaded to the API | Photo-to-event linking, storage, size limit |
-| TFT | Local status display, including temperature and humidity | Screen layout and final content |
-| Solenoid | Physical locking mechanism; lock state is a software variable only | Driver/power, fail-safe behavior; a microswitch on the bolt is a possible improvement |
+| Four push buttons (B1–B4) | PIN after a valid card (4 digits today, 6 digits set by the Master) | Button debounce: buttons are often missed (being fixed by the hardware team) |
+| MPU6050 | Shock sensing: alarm above 0.35 g | Tuning the 0.35 g limit on the real safe |
+| Reed switch | Door open/closed detection; closing the door locks the safe; the only physical lock-related sensor | — |
+| SHT31 | Temperature and humidity, shown on the TFT and sent as telemetry; no local alarm; sent every 60 s | Tuning the server-side limits (`device-communication.md` section 9) |
+| ESP32-CAM | 2–3 VGA JPEG photos per alarm, uploaded to the API | Tuning the photo size limit; file key layout |
+| TFT | Local status display, including temperature and humidity | — |
+| Solenoid | Physical locking mechanism; lock state is a software variable only | Driver/power and fail-safe behavior (a microswitch on the bolt is a possible improvement) |
 | Buzzer | Local audio alarm on the three alarm conditions; sounds until a correct card or PIN | Sound pattern |
 | RGB LED | Red = locked, green = unlocked, blinking red = alarm, alternating red/green = offline | — |
 
@@ -242,7 +242,7 @@ Confirmed by the hardware team with the project owner on 25 Nov 2026. These are 
 **Access**
 
 1. Tap a valid RFID card.
-2. Enter the PIN on the four push buttons (B1 = 1, B2 = 2, B3 = 3, B4 = 4). Today it is 4 digits with the firmware default `1324`; it becomes 6 digits set by the Master (below).
+2. Enter the PIN on the four push buttons (B1 = 1, B2 = 2, B3 = 3, B4 = 4). Today it is 4 digits with the default PIN from the firmware; it becomes 6 digits set by the Master (below).
 3. On a correct PIN the solenoid unlocks and the safe is **unlocked**.
 4. Closing the door locks the safe again automatically (reed switch). There is no lock button.
 
@@ -256,7 +256,7 @@ Each wrong card and each wrong PIN counts as a failed access; both share one cou
 | Shock | MPU6050 above 0.35 g while the safe is locked (starting value, tuned on the real safe) | `CAPTURE:GUNCANG` |
 | Failed access | The third failed access (wrong card or wrong PIN) | `CAPTURE:AKSES` |
 
-There is no local temperature or humidity alarm; those values are shown on the TFT and sent as telemetry. The server sends a Telegram notification above 45 °C or 80 % RH (`device-communication.md` section 9). A single wrong card or PIN does not take a photo. The alarm keeps sounding until a correct card or a correct PIN is entered.
+There is no local temperature or humidity alarm; those values are shown on the TFT and sent as telemetry. The server sends a Telegram notification above 45 °C for 2 readings in a row, or above 80 % RH for 1 hour (`device-communication.md` section 9). A single wrong card or PIN does not take a photo. The alarm keeps sounding until a correct card or a correct PIN is entered.
 
 **RGB LED:** red = locked, green = unlocked, blinking red = alarm, alternating red and green = offline.
 
@@ -264,17 +264,17 @@ There is no local temperature or humidity alarm; those values are shown on the T
 
 - The lock state is a software variable. Only the reed switch is physical, so "locked" means the firmware locked the solenoid, not that the bolt was seen in place. A microswitch on the bolt is a possible improvement.
 - The PIN is checked on the ESP32, never by the server (decided by the project owner on 25 Nov 2026, below).
-- The default PIN `1324` is in the firmware source. Change it before real use, and keep the real PIN out of the repository like `secrets.h`.
+- The firmware ships with a default PIN. Change it before real use, and keep the real PIN out of the repository like `secrets.h`.
 
 **Safe PIN set by the Master** (decided 25 Nov 2026, not implemented):
 
 - The Master sets the safe PIN in the web app. It is **6 digits** from the four buttons (1–4), so 4,096 combinations instead of 256 with 4 digits.
-- The server keeps the PIN protected at rest and never shows it again after saving. The ESP32 picks up the change on its next heartbeat (within about 30 s), stores what it needs to check the PIN in NVS, and checks every entry **locally**. The safe still opens with the last synced PIN when Wi-Fi or the server is down.
+- The server keeps the PIN protected at rest. The ESP32 picks up the change on its next heartbeat (within about 30 s), stores what it needs to check the PIN in NVS, and checks every entry **locally**. The safe still opens with the last synced PIN when Wi-Fi or the server is down.
 - The server never answers "open". It only delivers PIN data; the unlock decision stays on the ESP32. This keeps the rules that physical access does not depend on the internet and that the server never commands the safe.
 - Until the Master sets a PIN, the ESP32 uses the PIN from its firmware.
-- Changing the PIN writes an `account_audit_logs` entry and can send a Telegram notice. The web shows whether the safe has applied the new PIN yet.
+- Changing the PIN writes an `account_audit_logs` entry. The web shows whether the safe has applied the new PIN yet.
 - A server-checked PIN (the ESP32 asks the server, which replies "open") was proposed by the hardware team and not chosen, for the two reasons above.
-- Still to design: how the PIN is stored and what exactly the ESP32 receives (for example a salted hash), confirming the Master's password before the change, the database change (a migration the owner runs), and the screen, which has no Figma design yet.
+- Still to design: how the PIN is stored and what exactly the ESP32 receives (for example a salted hash), whether the web never shows the PIN again after saving, confirming the Master's password before the change, the database change (a migration the owner runs), and the screen, which has no Figma design yet.
 
 ## 7. UX and design system decisions
 
@@ -292,7 +292,7 @@ The primary consolidated design page is `04 Dashboard Desktop`. Supporting pages
 | `Camera & Evidence / Desktop — 1440` | Evidence gallery, timestamp, trigger, upload status, related event | Frontend UI at `/camera-evidence`; thumbnails are illustrative until real camera uploads exist |
 | `Settings / Profile / Desktop - 1440` | Profile, account security, master/member account list, Add account, Remove member | Frontend at `/settings` connected to the API; handoff: `settings-account-design-handoff.md` |
 | `Settings / Notifications / Desktop - 1440` | One Telegram bot/group configuration, Delivery History, and event-to-Telegram routing | Implemented at `/settings/notifications` against the API (`api-contracts.md` section 7): the Master sees the whole page, a Member sees the delivery history only (7 Nov 2026); handoff: `settings-notifications-design-handoff.md`. Loading, empty, and error states are text in the cards, as no Figma frame shows them |
-| `Settings / Device Connection / Desktop - 1440` | ESP32/ESP32-CAM status, registration/setup, endpoint/heartbeat placeholder | Figma design only, under revision; transport and enrollment TBD |
+| `Settings / Device Connection / Desktop - 1440` | ESP32/ESP32-CAM status, registration/setup, endpoint/heartbeat placeholder | Figma design only, under revision; registration screen TBD (design under revision) |
 | `JagaBox Landing / Desktop 1440, Tablet 768, Mobile 390` (page `05 Landing Page`) | Public landing page: hero, about, how it works, features, demo, tech stack, FAQ | Built in `apps/landing` for Vercel (the owner connects the Vercel project); screenshot placeholders and disabled GitHub links until screenshots exist and the repository is public; handoff: `landing-page-design-handoff.md` |
 
 Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and **Device Connection** only. Manage accounts stays in Profile; there is no Alert Rules tab because thresholds are fixed for dashboard users.
@@ -311,7 +311,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 
 ## 8. Status interpretation and non-goals
 
-- Use distinct states such as `Normal`, `Warning`, `Critical`, `Offline`, `Stale`, `Unknown`, and `No data` where supported by the backend/device contract. Exact event/severity catalogue and stale/offline cutoffs are TBD.
+- Use distinct states such as `Normal`, `Warning`, `Critical`, `Offline`, `Stale`, `Unknown`, and `No data` where supported by the backend/device contract. A device is Offline after 90 s without a heartbeat and a reading older than 3 min is Stale; the event and severity catalogue is in `device-communication.md` section 3.1.
 - Always show last-updated/measured time where it matters.
 - Do not equate solenoid command status with physical lock position unless reliable position feedback exists.
 - No editable alarm threshold controls in the dashboard.
@@ -322,16 +322,16 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 
 ### Priority P0 — security/physical behavior
 
-1. ~~Official alarm table~~, ~~button behavior~~, ~~`SHT31 125°C`~~, ~~solenoid feedback~~, and ~~camera trigger~~: confirmed on 25 Nov 2026 (section 6.1). Still open: changing the PIN, severities, and evidence-access requirements.
+1. ~~Official alarm table~~, ~~button behavior~~, ~~`SHT31 125°C`~~, ~~solenoid feedback~~, and ~~camera trigger~~: confirmed on 25 Nov 2026 (section 6.1). Still open: the implementation details of the safe PIN (section 6.1, "Still to design"). Severities and evidence access are decided (`device-communication.md` sections 3.1 and 6).
 
 ### Priority P1 — end-to-end implementation
 
 1. Non-account PostgreSQL schema, PostgreSQL version, and backup schedule.
-2. ESP32-to-API payloads, endpoints, and token format (transport and token delivery decided on 25 Nov 2026, see [`device-communication.md`](./device-communication.md)), and ESP32-to-ESP32-CAM communication.
+2. ESP32-to-API payload fields and route shapes (transport, token format and delivery, and the ESP32-to-ESP32-CAM link are decided on 25 Nov 2026, see [`device-communication.md`](./device-communication.md)).
 3. ~~Polling, heartbeat, telemetry interval, and stale/offline cutoffs~~: decided on 25 Nov 2026 (`device-communication.md`).
 4. Set up the VPS deployment, including the domain, HTTPS, reverse proxy, API process manager, environment variables, Prisma production migrations, SPA route fallback, and production behavior.
 5. Account decisions are confirmed in [`authentication.md`](./authentication.md) and [`authorization.md`](./authorization.md). Remaining account items are listed in their open-decisions sections.
-6. Telegram: Bot Token storage, the single group configuration, the routing catalogue, message format, delivery status/history, and retries were decided on 7 Nov 2026 and are implemented. Still open: Bot Token rotation (today the Master replaces the token by hand) and mapping device events to routing categories, which waits for the official alarm table and event ingestion.
+6. Telegram: Bot Token storage, the single group configuration, the routing catalogue, message format, delivery status/history, and retries were decided on 7 Nov 2026 and are implemented. Still open: Bot Token rotation (today the Master replaces the token by hand). To do in code: add the `alarm.door_forced` category and rename the label "RFID access denied" to "Access denied (3 failed attempts)" (`device-communication.md` sections 3.1 and 9).
 7. ~~Image storage and retention~~: decided on 25 Nov 2026 (VPS disk, 90 days). Still open: file key layout and how the API serves photos to the apps.
 
 ## 10. Change control

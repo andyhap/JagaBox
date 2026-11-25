@@ -84,3 +84,14 @@ Belum ditetapkan protokol upload, storage provider, ukuran/tipe file, retention,
 ## 9. Validasi
 
 Implementasikan pola gallery card, search/filter controls, metadata panel, serta action buttons sesuai frame ini; tidak diperlukan ekspor component-library terpisah. Jalankan build/lint dari root dan bandingkan layout dengan screenshot Figma yang diekspor manual.
+
+---
+
+## Catatan 25 Nov 2026 — perlu revisi desain
+
+Desain di dokumen ini **tidak diubah**. Sebagian besar hal yang di bagian 8 disebut "belum ditetapkan" sudah diputuskan pada 25 Nov 2026 (`docs/system-design/device-communication.md` bagian 6). Desainer perlu merevisi bagian berikut; agen jangan mengimplementasikan versi lama:
+
+- **Foto hanya saat alarm.** Contoh `Door opened`, `Door closed`, dan `Movement evidence` bertentangan: pintu dibuka/ditutup biasa tidak mengambil foto. Nilai filter Trigger harus: pintu dipaksa (`PINTU`), guncangan (`GUNCANG`), dan akses gagal (`AKSES`).
+- **`Pending uploads` / status `PENDING`** belum bisa diverifikasi: cara kamera melaporkan upload gagal belum diputuskan (`device-communication.md` bagian 10). Jangan tampilkan angka atau status itu sebelum ada sumber datanya.
+- **Tidak ada kontrol hapus** untuk Master di desain. Diputuskan: Master dan Member boleh melihat foto, hanya Master yang menghapus.
+- **Penyimpanan** adalah direktori/volume privat di VPS (disimpan 90 hari, ikut backup), bukan object storage. Teks `Storage key` / `object-storage metadata` di panel detail perlu disesuaikan. Cara API menyajikan file ke web/mobile (signed URL atau route proxy terotorisasi) masih terbuka.

@@ -76,3 +76,14 @@ Catatan visual: frame Figma memuat baris `RFID access denied` yang tampak berula
 ## 8. Validasi
 
 Implementasikan pola search field, filter controls, event rows, severity badges, dan pagination yang terlihat di frame ini. Tidak diperlukan ekspor component-library terpisah. Jalankan `bun run build` serta `bun run lint`; periksa search/filter/pagination dengan data demo yang secara eksplisit diberi label sample.
+
+---
+
+## Catatan 25 Nov 2026 — perlu revisi desain
+
+Desain di dokumen ini **tidak diubah**. Katalog event dan severity sudah diputuskan pada 25 Nov 2026 (`docs/system-design/device-communication.md` bagian 3.1), sehingga pernyataan di bagian 7 bahwa kode dan severity belum dikunci sudah usang. Desainer perlu merevisi contoh berikut; agen jangan mengimplementasikan versi lama:
+
+- **Severity** hanya `Info`, `Warning`, `Critical`. `Success` tidak ada di kosakata; `RFID access granted` dan `Door closed` menjadi `Info`, dan `Door opened` juga `Info` (bukan `Warning`).
+- **Contoh `Solenoid unlock command sent` dan `Camera evidence uploaded`** bukan event katalog: server tidak mengirim perintah ke brankas, dan upload foto tidak dicatat sebagai event.
+- **Alert suhu** adalah pengecekan di server atas telemetri (`environment.threshold`, Warning), bukan event dari sensor.
+- Katalog lengkap: `access.granted`, `access.denied`, `alarm.access_failed`, `alarm.door_forced`, `alarm.shock`, `alarm.cleared`, `door.opened`/`door.closed`, ditambah event dari server (offline/online, upload foto gagal, ambang suhu/kelembapan).

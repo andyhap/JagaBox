@@ -80,9 +80,9 @@ JagaBox/
 │           ├── sections/              # Navbar, Hero, About, HowItWorks, Features, Demo, TechStack, Faq, Footer
 │           └── styles.css             # Dashboard light and dark tokens and the three breakpoints
 │
-├── firmware/                          # Planned: not created yet
-│   ├── esp32-controller/              # Planned: main ESP32 firmware
-│   └── esp32-cam/                     # Planned: separate camera firmware
+├── firmware/                          # Arduino firmware exists outside this repository; will move here
+│   ├── esp32/                         # Main ESP32 firmware (to be moved here)
+│   └── esp32-cam/                     # Camera firmware (to be moved here)
 │
 └── docs/
     ├── frontend.md                    # General frontend guidelines
@@ -118,4 +118,4 @@ One root `bun.lock` covers every workspace, so do not add a lockfile inside an a
 
 **Current:** Bun workspaces for web, API, mobile, and the landing page, system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence as static previews with labeled demo data, Login, Forgot Password, Settings / Profile, and Settings / Notifications connected to the API, session-based route protection, light/dark themes, the Expo mobile app with sign-in, password recovery, Settings, account management, the biometric lock, and the read-only Telegram delivery history against the API, and the static landing page in `apps/landing` with screenshot placeholders and disabled GitHub links.
 
-**Planned, not yet implemented:** real screenshots and the public GitHub link on the landing page, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile Monitoring, Alerts & Events, and Camera & Evidence screens and live dashboard data, production SPA route fallback, notifications triggered by device events, evidence storage, firmware code, automated deployment, and verified VPS deployment. The Settings / Device Connection design remains under revision. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** real screenshots and the public GitHub link on the landing page, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile Monitoring, Alerts & Events, and Camera & Evidence screens and live dashboard data, production SPA route fallback, notifications triggered by device events, evidence storage, moving the firmware into the repository, automated deployment, and verified VPS deployment. The Settings / Device Connection design remains under revision. Empty planned folders need not be created until work begins.

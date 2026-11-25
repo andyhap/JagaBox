@@ -1,6 +1,6 @@
 # SmartSafe Data Flow
 
-**Status:** Describes confirmed conceptual flows and marks unresolved links as TBD. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed. This is not a final wiring, device protocol, retry, or event-rule specification. The web, API, and PostgreSQL will be hosted on one VPS, but deployment has not been configured.
+**Status:** Describes confirmed conceptual flows and marks unresolved links as TBD. The device flows follow the decisions of 25 Nov 2026 in `device-communication.md`; only payload fields and route shapes are still open. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed. This is not a wiring diagram or a final payload specification. The web, API, and PostgreSQL will be hosted on one VPS, but deployment has not been configured.
 
 See [`architecture.md`](./architecture.md) for component responsibilities and [`api-contracts.md`](./api-contracts.md) for proposed API operations. Shared engineering/security rules are in [`../frontend.md`](../frontend.md) and [`../backend.md`](../backend.md); repository-wide agent workflow is defined by root `AGENTS.md`.
 
@@ -10,10 +10,10 @@ See [`architecture.md`](./architecture.md) for component responsibilities and [`
 flowchart TD
   INPUT[RFID / button / physical sensors] --> ESP[ESP32 main controller]
   ESP --> LOCAL[Local outputs: solenoid, buzzer, RGB LED, TFT]
-  ESP -. "HTTPS POST; payloads TBD" .-> ELYSIA[Bun + Elysia API]
-  CAM[ESP32-CAM] -. "trigger and upload path TBD" .-> ELYSIA
+  ESP -. "HTTPS POST + device token" .-> ELYSIA[Bun + Elysia API]
+  CAM[ESP32-CAM] -. "HTTPS POST photos; triggered by UART CAPTURE" .-> ELYSIA
   ELYSIA --> DB[(PostgreSQL)]
-  ELYSIA -. "evidence file storage TBD" .-> OBJ[(Private object storage TBD)]
+  ELYSIA -. "evidence files" .-> OBJ[(Private VPS volume)]
   WEB[React + TypeScript + Vite dashboard] -->|HTTPS + HttpOnly Cookie session| ELYSIA
   MOBILE[Expo (React Native) app] -->|HTTPS + Bearer opaque session token| ELYSIA
   ELYSIA -->|server-side delivery to one configured group| TG[Telegram]
@@ -38,17 +38,17 @@ sequenceDiagram
   E->>E: Validate against approved access rules
   alt Credential valid
     E->>S: Trigger unlock/opening behavior
-    Note over E,S: Valid card, then the correct 4-digit PIN, unlocks the solenoid
+    Note over E,S: Valid card, then the correct PIN, unlocks the solenoid
   else Credential invalid
     E->>B: Behavior defined by official team rules
     Note over E,B: Third failed access (card or PIN) raises the alarm
   end
   opt If logging/transport is implemented
-    E-->>API: Access event (payload/auth contract TBD)
+    E-->>API: Access event (HTTPS + device token; payload fields TBD)
   end
 ```
 
-Confirmed on 25 Nov 2026: a valid card is followed by a 4-digit PIN on the push buttons before the solenoid unlocks, and the third failed access (wrong card or wrong PIN) raises an alarm. See `architecture.md` section 6.1 for the full rules and `device-communication.md` for reporting to the API. Card enrollment and audit retention remain TBD.
+Confirmed on 25 Nov 2026: a valid card is followed by a PIN on the push buttons (4 digits in the firmware today, 6 digits set by the Master) before the solenoid unlocks, and the third failed access (wrong card or wrong PIN) raises an alarm. See `architecture.md` section 6.1 for the full rules and `device-communication.md` for reporting to the API. Card enrollment and audit retention remain TBD.
 
 ### 2.2 Physical button access
 
@@ -69,7 +69,7 @@ sequenceDiagram
   participant UI as Dashboard SPA
   S->>E: Sensor readings/state change
   E->>E: Apply approved local fixed rules
-  E-->>API: Telemetry/event (transport and payload TBD)
+  E-->>API: Telemetry (60 s) / event (HTTPS + device token; payload fields TBD)
   API->>API: Authenticate device and validate payload
   API->>DB: Persist reading/event (schema TBD)
   UI->>API: Request latest reading/history
@@ -78,9 +78,9 @@ sequenceDiagram
 ```
 
 - Sensors currently identified: SHT31 (temperature/humidity), MPU6050 (movement/shock), reed switch (door state).
-- Sensor sampling schedule, raw versus derived metrics, units, calibration, payload schema, retry behavior, and duplicate-event handling are TBD.
-- The dashboard must distinguish current, stale, unknown, offline, and missing data once the agreed freshness rules are available. Absence of data must not be represented as normal/safe.
-- The official group alarm rules are fixed for dashboard users. The exact values/conditions must be transcribed from the group's official table. Do not guess from mock UI values or the ambiguous note `SHT31 125°C`.
+- Telemetry is sent every 60 s (temperature, humidity, door state, software lock state); heartbeats every 30 s; events carry an `event_id` for deduplication (`device-communication.md` section 3). Still TBD: units, calibration, and payload fields.
+- The dashboard must distinguish current, stale, unknown, offline, and missing data: a reading older than 3 min is Stale and a device is Offline after 90 s without a heartbeat. Absence of data must not be represented as normal/safe.
+- The alarm and access rules are fixed for dashboard users and are in `architecture.md` section 6.1. The note `SHT31 125°C` is the sensor's operating range, not an alarm rule.
 
 ## 4. Event-to-alert and notification routing
 
@@ -94,7 +94,7 @@ The flow separates **event/rule detection** from **notification destination**:
 
 Settings/Notifications has one global Telegram delivery enablement control and an On/Off route per event category. These controls do **not** change thresholds, alarm triggers, solenoid behavior, buzzer behavior, or other fixed physical rules.
 
-The Telegram Bot Token is a secret. Keep the full value server-side; the browser may show only a masked indicator and connection/delivery status. Decided on 7 Nov 2026 and implemented: the six routable categories, plain English message templates, the queue with retries, best-effort delivery, the meaning of Sent, Delivered, and Failed, and 90-day history retention (`api-contracts.md` section 7, `database.md` sections 2.8 to 2.10). Which device events map to each category waits for the official alarm rules table; until device ingestion exists, step 4 only runs for test messages.
+The Telegram Bot Token is a secret. Keep the full value server-side; the browser may show only a masked indicator and connection/delivery status. Decided on 7 Nov 2026 and implemented: the six routable categories, plain English message templates, the queue with retries, best-effort delivery, the meaning of Sent, Delivered, and Failed, and 90-day history retention (`api-contracts.md` section 7, `database.md` sections 2.8 to 2.10). The mapping from device events to categories is decided (`device-communication.md` section 3.1); until device ingestion exists, step 4 only runs for test messages.
 
 ## 5. Camera and evidence flow
 
@@ -103,20 +103,20 @@ sequenceDiagram
   participant E as ESP32 controller
   participant C as ESP32-CAM
   participant API as Bun + Elysia API
-  participant OBJ as Object storage TBD
+  participant OBJ as Private VPS volume
   participant DB as PostgreSQL
   participant UI as Camera & Evidence page
-  E-->>C: Capture trigger or coordination (mechanism TBD)
+  E-->>C: UART CAPTURE:PINTU / GUNCANG / AKSES
   C->>C: Capture image
-  C-->>API: Upload or make image available (path TBD)
+  C-->>API: HTTPS POST 2–3 JPEG photos + alarm reason
   API->>API: Authenticate/validate upload, type, size, and relation
-  API->>OBJ: Store image file (provider and bucket TBD)
+  API->>OBJ: Store image file
   API->>DB: Store metadata and storage key
   UI->>API: Request evidence metadata
   API-->>UI: Metadata + authorized image URL/reference
 ```
 
-Confirmed on 25 Nov 2026: photos are taken only on an alarm; the ESP32 tells the camera over UART (`CAPTURE:PINTU`, `CAPTURE:GUNCANG`, `CAPTURE:AKSES`); the camera takes 2–3 VGA JPEG photos and uploads them to the API itself; the server stores them and sends them to Telegram. Also decided: photos are linked to the latest matching alarm event within 60 s, stored privately on the VPS for 90 days, and viewable by Master and Member. Still TBD: the storage-key format and how the API serves the files. See `device-communication.md` section 6.
+Confirmed on 25 Nov 2026: photos are taken only on an alarm; the ESP32 tells the camera over UART (`CAPTURE:PINTU`, `CAPTURE:GUNCANG`, `CAPTURE:AKSES`); the camera takes 2–3 VGA JPEG photos and uploads them to the API itself; the server stores them and sends them to Telegram. Also decided: photos are linked to the latest matching alarm event within 60 s, stored privately on the VPS for 90 days, and viewable by Master and Member; only the Master deletes. Still TBD: the storage-key format and how the API serves the files. See `device-communication.md` section 6.
 
 The UI should display a clear empty state if no evidence exists, and a failed/pending upload status when the backend can verify that condition. A thumbnail drawn in Figma is illustrative, not a real capture.
 
@@ -187,13 +187,12 @@ flowchart TD
 
 ## 8. Device registration and connection flow
 
-The Settings / Device Connection page is a placeholder for a future flow:
+Transport, authentication, and the heartbeat timeout are decided (25 Nov 2026). Only the registration screen in Settings / Device Connection is still open (Figma design under revision):
 
-1. Select or determine the connection method (TBD).
-2. Register/identify ESP32 and ESP32-CAM (identity/authentication TBD).
-3. Configure the agreed server endpoint and required network settings using a secure process.
-4. Verify a real heartbeat and incoming telemetry.
-5. Show Connected/Offline/Unknown based on the approved heartbeat timeout and freshness rules (TBD).
+1. The Master registers each board (ESP32 and ESP32-CAM) and gets a device token, shown once (`device-communication.md` section 4).
+2. The token, Wi-Fi credentials, and API address are written into the Git-ignored `secrets.h` and flashed over USB (no setup portal).
+3. Verify a real heartbeat and incoming telemetry.
+4. Show Connected/Offline/Unknown from the heartbeat: Offline after 90 s without one, readings older than 3 min Stale.
 
 Never put device secrets in a public UI or repository. Connection status must come from a verifiable backend/device signal, not merely from clicking Test connection.
 
@@ -210,4 +209,4 @@ The implementation should have explicit behavior and tests for:
 - Telegram configuration/test/delivery failures, provider timeout, and retries.
 - Bun + Elysia API unavailable or unauthorized/expired session.
 
-Until specific timing policies are selected, do not bake guessed stale/offline thresholds or OTP lifetimes into multiple UI components.
+Keep the stale/offline thresholds (3 min, 90 s) and OTP lifetimes in one shared place instead of repeating them in UI components.

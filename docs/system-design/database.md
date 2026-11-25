@@ -30,15 +30,15 @@ Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow
 - The dashboard focuses on one SmartSafe device for the current product scope.
 - The system needs account/profile data, current and historical sensor readings, events/alerts, evidence metadata, notification destinations/routing, and device connection state.
 - Alarm rules are fixed for dashboard users; the dashboard must not persist user-configurable thresholds.
-- Evidence images may be stored outside the relational/application database. The storage provider/bucket is TBD.
+- Evidence images may be stored outside the relational/application database. Decided on 25 Nov 2026: they live in a private directory or volume on the VPS (section 2.7).
 
 ### Not yet decided
 
 - PostgreSQL version and backup schedule.
 - Which high-frequency readings need durable history versus latest-state storage.
-- Event/alert separation and exact catalogue/severity vocabulary.
+- Event/alert separation. The event catalogue and severities are decided (`device-communication.md` section 3.1).
 - Session token rotation.
-- Evidence storage provider, retention, object key, signed URL/access policy, size limits.
+- Evidence file key layout and how the API serves files to the apps (storage, 90-day retention, and starting size limits are decided, section 2.7).
 - Device heartbeat retention and sensor sampling/retention schedules.
 
 Migrations for other non-account entities wait until their schema is agreed. The notification tables (sections 2.8 to 2.10) were agreed on 7 Nov 2026.
@@ -240,7 +240,7 @@ Conceptual fields:
 - Firmware version if available, registration status, `last_seen_at`, and timestamps.
 - Credential reference/hash metadata only; never a plaintext device secret.
 
-Unknown: device identity format, one-to-one versus separate `DeviceComponent` records, enrollment process, auth mechanism, heartbeat cadence, offline threshold, and transport.
+Decided on 25 Nov 2026: HTTPS transport, a per-board `jbx_dev_…` token stored as a SHA-256 hash, heartbeat every 30 s, and Offline after 90 s (`device-communication.md`). Unknown: device identity format, one-to-one versus separate `DeviceComponent` records, the enrollment/registration screen, and the schema.
 
 ### 2.4 `TelemetryReading`
 
@@ -258,7 +258,7 @@ Required consistency:
 - Units and status vocabulary must match firmware's official semantics.
 - Preserve timezone/UTC policy consistently; API timestamps should be unambiguous ISO 8601 values with timezone.
 - No random/mock production readings.
-- Sampling rate, retention, indexing, downsampling, and which metrics require history are TBD.
+- Telemetry is sent every 60 s (decided 25 Nov 2026). Retention, indexing, downsampling, and which metrics require history are TBD.
 
 ### 2.5 `Event`
 
@@ -335,7 +335,9 @@ The catalogue and its defaults live in code (`apps/api/src/lib/notification-cata
 | `device.connectivity` | Device offline / reconnected | On |
 | `camera.upload_failed` | Camera upload failed | Off |
 
-Routing changes Telegram delivery only. It does not change the fixed alarm thresholds, trigger rules, physical outputs, access validation, or local alarm behavior. Which device events map to each category is decided with the official alarm rules table and the event ingestion work.
+Routing changes Telegram delivery only. It does not change the fixed alarm thresholds, trigger rules, physical outputs, access validation, or local alarm behavior. The event-to-category mapping is in `device-communication.md` section 3.1.
+
+On 25 Nov 2026 the owner also decided to rename the label "RFID access denied" to "Access denied (3 failed attempts)", because only the third failed access notifies. The code still has the old label; it will be changed together with the seventh category.
 
 ### 2.10 `NotificationDelivery` / PostgreSQL `notification_deliveries`
 
@@ -366,7 +368,7 @@ Audit: saving the Telegram configuration, sending a test message, and changing r
 
 Access results may be represented as Event records with an access method, or by a separate entity if query/report requirements warrant it.
 
-If separated, conceptual fields include `id`, device, method (`rfid`/`button`), result, occurred/received timestamps, and a privacy-safe credential reference. Do not persist/display raw sensitive RFID identifiers without a defined need and access policy. Final approach is TBD.
+If separated, conceptual fields include `id`, device, method (`rfid`/`pin`), result, occurred/received timestamps, and a privacy-safe credential reference. Do not persist/display raw sensitive RFID identifiers without a defined need and access policy. Final approach is TBD.
 
 ## 3. Relationship sketch
 
@@ -405,9 +407,9 @@ These are design recommendations to review after the DB engine and query pattern
 
 1. Which PostgreSQL version will the VPS run, and what is the backup schedule?
 2. Do sensor readings require full history, aggregates, or only latest values plus selected history?
-3. What is the canonical event catalogue and which fields must every event contain?
+3. ~~What is the canonical event catalogue~~: answered on 25 Nov 2026 (`device-communication.md` section 3.1). Still open: the exact payload fields every event must contain.
 4. Are Alert and Event different persisted entities or two views of the same event model?
 5. What retention/audit rules apply to deactivated Member accounts and their historical records?
-6. Where are evidence files stored, with which privacy/retention/size rules?
-7. How long is device heartbeat history kept? (Notification deliveries: 90 days, section 2.10.)
+6. ~~Where are evidence files stored~~: answered on 25 Nov 2026 (private VPS directory or volume, 90 days, section 2.7). Still open: the file key layout and the table schema.
+7. How long is device heartbeat history kept? (The heartbeat cadence, 30 s, is decided; notification deliveries: 90 days, section 2.10.)
 8. Which physical/access events are logged and how are credential identifiers minimized?
