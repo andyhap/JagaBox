@@ -250,19 +250,21 @@ Semua item di bagian ini sudah diverifikasi sendiri oleh pemilik proyek di brows
 - [x] Halaman 404: path tak dikenal menampilkan "Page not found" di dalam app shell; pengunjung yang belum login tetap diarahkan ke `/login`. Belum ada frame Figma, jadi memakai gaya header, panel, dan tombol yang sudah ada (5 Nov 2026).
 - [ ] Mengganti data demo dengan data API di Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence.
 
-### 2.5 Catatan desain yang perlu dikonfirmasi ⚠️
+### 2.5 Catatan desain yang sudah dikonfirmasi
 
-- [ ] Baris `RFID access denied` di referensi Alerts tampil **dua kali** dengan timestamp sama → dianggap duplikasi (data dipakai 8 event). Disengaja?
-- [ ] Pagination di referensi menampilkan 3 halaman (Alerts) / 2 halaman (Camera), tetapi data contoh hanya 1 halaman. Perlu tambah data sample?
-- [ ] Data contoh antar halaman tidak sinkron (mis. EV-0269 dan EV-0262 tidak punya event yang cocok di log) → tombol *View event log* nonaktif untuk item itu.
-- [ ] Badge **Normal** di Sensor readings untuk data sample — dipertahankan sesuai desain, ditandai "sample data".
-- [ ] Kategori event (Access, Door, …), severity, dan label trigger hanya kategori contoh — perlu katalog event resmi.
-- [ ] Font dari Google Fonts (butuh internet). Self-host (`@fontsource/inter`) jika perlu offline.
-- [ ] Palet dark mode belum ada di Figma — perlu disetujui tim/desainer (token ada di `apps/web/src/index.css`, `:root[data-theme='dark']`). Berlaku juga untuk halaman Login dan Forgot Password.
-- [ ] Login: ikon show/hide di referensi berupa titik bulat; diganti ikon mata agar maknanya jelas. Teks pesan error dibuat agent (tidak ada di Figma).
-- [ ] Login dan Forgot Password tidak punya tombol tema (tidak ada di desain); tema mengikuti pilihan terakhir / sistem.
-- [ ] Forgot Password: pesan error dan catatan di bawah form dibuat agent (tidak ada di Figma).
-- [ ] Forgot Password: teks panel brand di referensi sedikit lebih kecil daripada di Login; dibuat sama (komponen bersama). Perlu dibedakan?
+Pemilik proyek menyetujui semua catatan di bawah pada 25 Nov 2026: implementasi saat ini dipertahankan apa adanya. Katalog event resmi tetap menunggu keputusan tim (Bagian 4).
+
+- [x] Baris `RFID access denied` di referensi Alerts tampil **dua kali** dengan timestamp sama → dianggap duplikasi (data dipakai 8 event). Disengaja?
+- [x] Pagination di referensi menampilkan 3 halaman (Alerts) / 2 halaman (Camera), tetapi data contoh hanya 1 halaman. Perlu tambah data sample?
+- [x] Data contoh antar halaman tidak sinkron (mis. EV-0269 dan EV-0262 tidak punya event yang cocok di log) → tombol *View event log* nonaktif untuk item itu.
+- [x] Badge **Normal** di Sensor readings untuk data sample — dipertahankan sesuai desain, ditandai "sample data".
+- [x] Kategori event (Access, Door, …), severity, dan label trigger hanya kategori contoh — perlu katalog event resmi.
+- [x] Font dari Google Fonts (butuh internet). Self-host (`@fontsource/inter`) jika perlu offline.
+- [x] Palet dark mode belum ada di Figma — perlu disetujui tim/desainer (token ada di `apps/web/src/index.css`, `:root[data-theme='dark']`). Berlaku juga untuk halaman Login dan Forgot Password.
+- [x] Login: ikon show/hide di referensi berupa titik bulat; diganti ikon mata agar maknanya jelas. Teks pesan error dibuat agent (tidak ada di Figma).
+- [x] Login dan Forgot Password tidak punya tombol tema (tidak ada di desain); tema mengikuti pilihan terakhir / sistem.
+- [x] Forgot Password: pesan error dan catatan di bawah form dibuat agent (tidak ada di Figma).
+- [x] Forgot Password: teks panel brand di referensi sedikit lebih kecil daripada di Login; dibuat sama (komponen bersama). Perlu dibedakan?
 - [x] Filter default "Last 30 days" di Alerts & Events dan Camera & Evidence tidak lagi kosong setelah 14 Nov 2026: tanggal data contoh digeser per hari penuh saat halaman dibuka, sehingga sampel terbaru selalu dalam 24 jam terakhir. Jam dan jarak antarsampel tetap seperti desain (`apps/web/src/lib/sampleDates.ts` + tes, 7 Nov 2026). Kolom Updated di tabel Sensor readings (Monitoring) memakai cara yang sama: waktu disimpan sebagai ISO, digeser ke hari terakhir saat halaman dibuka, dan ditampilkan dalam WIB seperti desain, misalnya "7 Nov · 18:42:10" (`formatWibShortDateTime` di `apps/web/src/lib/formatTime.ts` + tes).
 
 ---
