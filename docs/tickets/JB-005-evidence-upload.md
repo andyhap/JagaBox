@@ -18,7 +18,7 @@ Accept the alarm photos from the ESP32-CAM, store them privately on the server, 
 
 ## Before starting
 
-- Agree how the camera reports a failed upload (still open), the file key layout, and the storage path setting (an environment variable such as `EVIDENCE_DIR`).
+- Agree how the camera reports a failed upload (still open; the "Last photo upload" check in Device Diagnostics, `device-communication.md` section 4.3, reads it), the file key layout, and the storage path setting (an environment variable such as `EVIDENCE_DIR`).
 - The current 1 MB request limit is enough for one 300 KB photo per request; agree whether the camera sends one photo per request (proposed) or all at once.
 
 ## Scope

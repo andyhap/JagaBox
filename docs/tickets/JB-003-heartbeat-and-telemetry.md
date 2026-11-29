@@ -18,6 +18,7 @@ Receive heartbeats and telemetry from the boards, track whether the safe is onli
 
 - Agree the exact payload fields and whether the heartbeat is its own route (`POST /api/v1/device/heartbeat`) or part of telemetry. Write the agreed shape into `device-communication.md` and `api-contracts.md` section 4 before coding.
 - Agree a retention period for telemetry rows (not decided yet).
+- Include what the Device Diagnostics checks need (`device-communication.md` section 4.3): firmware version and RSSI in the heartbeat, the applied config version, a way to tell a valid SHT31 reading from a missing one, and whether the device time came from NTP.
 
 ## Scope
 

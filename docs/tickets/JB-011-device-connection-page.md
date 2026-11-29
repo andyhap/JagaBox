@@ -6,7 +6,7 @@
 
 ## Goal
 
-Build the Device Connection tab in web Settings as decided on 29 Nov 2026: the SmartSafe status, its two components, Device Keys, the latest data, and the safe PIN on one page.
+Build the Device Connection tab in web Settings as decided on 29 Nov 2026: the SmartSafe status, its two components, Device Keys, health checks, and the safe PIN on one page.
 
 ## Read first
 
@@ -23,6 +23,7 @@ Build the Device Connection tab in web Settings as decided on 29 Nov 2026: the S
 ## Scope
 
 - One page with five sections: Registered Devices, Device Components, Device Provisioning, Device Diagnostics, Safe PIN.
+- Diagnostics shows health checks only (section 4.3), never sensor values; those stay on Dashboard and Monitoring.
 - The key dialog that shows a new key once, with Copy and the `secrets.h` steps; Rotate and Revoke with a password prompt and a clear warning.
 - Polling every 15 s, the Offline and Stale states, and the empty, loading, and error states from the design.
 - A Member sees the three status sections only.
@@ -50,3 +51,4 @@ Build the Device Connection tab in web Settings as decided on 29 Nov 2026: the S
 ## Log
 
 - 2026-11-29: ticket created after the owner decided the page content.
+- 2026-11-29: Diagnostics changed from the latest sensor values to health checks (owner's correction).

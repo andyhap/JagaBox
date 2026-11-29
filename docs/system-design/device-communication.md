@@ -146,7 +146,7 @@ It is one page under the Device Connection tab in Settings, with five sections. 
 | Registered Devices | The SmartSafe as one logical device: name, Device ID, Active or Inactive, and Last Sync. A Register button while no SmartSafe exists. | Master; Member read-only, without Register |
 | Device Components | Two linked cards, **ESP32 Controller** and **ESP32-CAM**: Online or Offline, last heartbeat, firmware version, Wi-Fi signal (RSSI), and whether the component has a Device Key. | Master and Member |
 | Device Provisioning | The Device Key of each component: create, rotate, revoke. | Master only |
-| Device Diagnostics | The latest data received: temperature, humidity, door, and lock state, each with its time. | Master and Member |
+| Device Diagnostics | Health checks across the system, each OK, Warning, or No data: telemetry arriving, sensors reporting, device clock (NTP), safe PIN in sync, last photo upload. No sensor values. | Master and Member |
 | Safe PIN | Set the 6-digit safe PIN, and whether the safe has applied it (section 4.2). | Master only |
 
 Rules for the page:
@@ -156,7 +156,14 @@ Rules for the page:
 - Active or Inactive describes registration, not connection. The connection shows in Last Sync and in each component card: Offline after 90 s without a heartbeat (section 5).
 - A new or rotated key is shown once in a dialog with a Copy button, a warning that it cannot be shown again, and the next step: paste it into `secrets.h` and flash the board (section 4.1).
 - Rotate and Revoke ask for the Master's password again. They warn that the old key stops working at once and the safe stays Offline until the board is flashed with the new key. Both write an `account_audit_logs` entry without the key.
-- Diagnostics shows the last data received only. There is no Test Sensor or Test connection button: the server cannot reach a board, because every request starts at the device, and the camera takes photos only on an alarm. The page refreshes by polling every 15 s, and readings older than 3 min are marked Stale (section 7).
+- Diagnostics answers "are the device and its data flow healthy?", not "what is the state of the safe?". Sensor values (temperature, humidity, door, lock) stay on Dashboard and Monitoring and are not repeated here. Per-module details (Online or Offline, last heartbeat, firmware version, RSSI) stay in the Device Components cards (decided 29 Nov 2026, option B). The checks:
+  - **Telemetry received:** time of the last telemetry; Warning when it is older than 3 min (Stale, section 7).
+  - **Sensors reporting:** whether the SHT31 sends valid values; shows OK or No data, never the value.
+  - **Device clock (NTP):** whether events carry the device's own time or only the server's `received_at` (section 3).
+  - **Safe PIN in sync:** whether the config version the safe applied matches the latest (section 4.2).
+  - **Last photo upload:** succeeded or failed, from the `camera.upload_failed` report (section 6).
+- The sensor and clock checks depend on the payload fields still to agree (section 10, JB-003), and the upload check on how the camera reports a failure (JB-005). Until those exist, a check shows No data.
+- There is no Test Sensor or Test connection button: the server cannot reach a board, because every request starts at the device, and the camera takes photos only on an alarm. The page refreshes by polling every 15 s (section 7).
 - Safe PIN: 6 digits from 1 to 4, typed twice. After saving, the PIN is never shown again. The section shows "Waiting for the safe" or "Applied" with the time, and until a PIN is set it says the safe still uses the firmware's default PIN.
 - A Member sees Registered Devices, Device Components, and Device Diagnostics. Device Provisioning and Safe PIN are hidden; the API also denies those actions to a Member.
 - No Wi-Fi or API endpoint settings: both live in `secrets.h` (section 4.1).
