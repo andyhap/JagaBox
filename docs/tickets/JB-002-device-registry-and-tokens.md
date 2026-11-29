@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| ready | Agent + owner (migration) | — |
+| blocked | Agent + owner (migration) | The Settings / Device Connection Figma design |
 
 ## Goal
 
@@ -10,7 +10,7 @@ Let the API know the safe's two boards (ESP32 and ESP32-CAM) and authenticate th
 
 ## Read first
 
-- `docs/system-design/device-communication.md` sections 1, 2, 4, and 4.1
+- `docs/system-design/device-communication.md` sections 1, 2, 4, 4.1, and 4.3 (the Device Connection page)
 - `docs/system-design/database.md` section 2.3 (`Device`) and the session-token pattern in section 2.1.1
 - `docs/system-design/authorization.md` (device routes versus user routes)
 - `docs/system-design/authentication.md` (how session tokens are hashed)
@@ -18,8 +18,8 @@ Let the API know the safe's two boards (ESP32 and ESP32-CAM) and authenticate th
 
 ## Before starting
 
-- Settings / Device Connection has no final design, so there is no screen yet. Ask the owner how a Master registers a board until then. Proposed: a protected CLI command like `master:create`, for example `bun run device:create --kind esp32 --name "Main board"`, which prints the token once, plus `device:revoke`.
-- Confirm the device kinds: `esp32` (main controller) and `esp32_cam`.
+- Registration happens on the Settings / Device Connection page (`device-communication.md` section 4.3), not through a CLI command. The owner paused this ticket on 25 Nov 2026 until that design exists; resume when it does, and read its handoff first.
+- Settle the proposals listed at the end of section 4.3 that touch the API: the Device ID format, how the logical SmartSafe and its two components are stored, and whether creating the first key asks for the Master's password.
 
 ## Scope
 
@@ -27,13 +27,15 @@ Let the API know the safe's two boards (ESP32 and ESP32-CAM) and authenticate th
 - Token format `jbx_dev_` + 32 random bytes (base64url); only the hash is stored; the raw token is shown once.
 - A device guard for `/api/v1/device/*`: `Authorization: Bearer <token>`, rejects revoked or unknown tokens, never logs the token. User sessions are rejected on device routes, and device tokens on user routes.
 - Its own rate limit for device routes.
-- The registration path agreed under "Before starting", writing an `account_audit_logs` entry if it is a Master action.
-- A trivial authenticated route to test the guard (for example `GET /api/v1/device/whoami` returning the device kind and name), unless the owner prefers to wait for JB-003.
+- Master routes for the page in section 4.3: register the SmartSafe, and create, rotate, and revoke the Device Key of each component. Rotate and revoke ask for the Master's password again. Each writes an `account_audit_logs` entry without the key. A read route for the page's status (Master and Member) may wait for JB-003, which brings `last_seen_at`.
+- One active key per component kind (`esp32`, `esp32_cam`), enforced in the database by a partial unique index on active (not revoked) rows. Replacing a board is revoke, then create.
+- `GET /api/v1/device/whoami` returning `{ id, kind, name }` with `Cache-Control: no-store`, to test the guard.
+- Rate limits in two layers: per IP, 30 failed token attempts per 15 minutes, checked before the database lookup; per device, 120 requests per minute.
 
 ## Out of scope
 
 - Heartbeat, telemetry, events, evidence (JB-003 to JB-005).
-- Any web or mobile screen.
+- Any web or mobile screen (the web page is JB-011).
 
 ## Acceptance criteria
 
@@ -52,3 +54,5 @@ Let the API know the safe's two boards (ESP32 and ESP32-CAM) and authenticate th
 ## Log
 
 - 2026-11-25: ticket created.
+- 2026-11-25: owner decisions before any code: one active board per kind with a partial unique index, `GET /api/v1/device/whoami` now, and the two-layer rate limit (all in Scope). Then the owner paused the ticket: registration must follow the Settings / Device Connection design, which was still being made.
+- 2026-11-29: the page content was decided (`device-communication.md` section 4.3): one logical SmartSafe with two components, Device Keys created, rotated, and revoked by the Master (rotate and revoke with the password again), and a Member who only sees status. The CLI registration proposal is dropped. Still blocked on the Figma design.

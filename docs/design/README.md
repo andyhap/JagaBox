@@ -1,6 +1,6 @@
 # SmartSafe Dashboard — Screen Handoff
 
-Folder ini berisi dokumentasi Markdown dan screenshot acuan untuk frame web SmartSafe serta landing page publik JagaBox. Handoff tersedia untuk enam frame utama, Settings / Profile (Account), Settings / Notifications, dan satu landing page dengan tiga breakpoint. Settings / Device Connection masih direvisi dan sengaja belum dibuatkan handoff. Kehadiran handoff mendokumentasikan desain dan batas implementasi; tidak otomatis berarti integrasi backend sudah tersedia.
+Folder ini berisi dokumentasi Markdown dan screenshot acuan untuk frame web SmartSafe serta landing page publik JagaBox. Handoff tersedia untuk enam frame utama, Settings / Profile (Account), Settings / Notifications, dan satu landing page dengan tiga breakpoint. Settings / Device Connection masih direvisi dan sengaja belum dibuatkan handoff; isi halamannya sudah diputuskan 29 Nov 2026 di `docs/system-design/device-communication.md` bagian 4.3. Kehadiran handoff mendokumentasikan desain dan batas implementasi; tidak otomatis berarti integrasi backend sudah tersedia.
 
 ## Struktur
 
@@ -62,7 +62,7 @@ Screenshot frame yang memiliki referensi ada di `reference/`. Referensi layar da
 
 - `settings-account-design-handoff.md` mendokumentasikan hanya tab Settings / Profile (Account) berdasarkan `reference/settings-profile-reference.png`.
 - `settings-notifications-design-handoff.md` mendokumentasikan tab Settings / Notifications berdasarkan `reference/settings-notification-reference.png`: satu Telegram bot untuk satu grup, Delivery History, dan routing Telegram.
-- Tab Device Connection masih direvisi dan belum memiliki handoff.
+- Tab Device Connection masih direvisi dan belum memiliki handoff. Isi halaman (lima bagian: Registered Devices, Device Components, Device Provisioning, Device Diagnostics, Safe PIN) sudah diputuskan pemilik proyek 29 Nov 2026 di `docs/system-design/device-communication.md` bagian 4.3; desain Figma direvisi dari daftar itu.
 - Setiap handoff menetapkan kebutuhan UI dan batas perilaku; endpoint yang disebut tetap harus dicocokkan dengan API contract dan implementasi aktual.
 
 ## Batasan dokumentasi

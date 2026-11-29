@@ -240,7 +240,7 @@ Conceptual fields:
 - Firmware version if available, registration status, `last_seen_at`, and timestamps.
 - Credential reference/hash metadata only; never a plaintext device secret.
 
-Decided on 25 Nov 2026: HTTPS transport, a per-board `jbx_dev_…` token stored as a SHA-256 hash, heartbeat every 30 s, and Offline after 90 s (`device-communication.md`). Unknown: device identity format, one-to-one versus separate `DeviceComponent` records, the enrollment/registration screen, and the schema.
+Decided on 25 Nov 2026: HTTPS transport, a per-board `jbx_dev_…` token stored as a SHA-256 hash, heartbeat every 30 s, and Offline after 90 s (`device-communication.md`). Decided on 29 Nov 2026 (`device-communication.md` section 4.3): the Device Connection page shows one logical SmartSafe with two components (ESP32 Controller and ESP32-CAM), each with its own Device Key. Unknown: the Device ID format, how the SmartSafe and its components are stored, and the schema.
 
 ### 2.4 `TelemetryReading`
 

@@ -187,14 +187,14 @@ flowchart TD
 
 ## 8. Device registration and connection flow
 
-Transport, authentication, and the heartbeat timeout are decided (25 Nov 2026). Only the registration screen in Settings / Device Connection is still open (Figma design under revision):
+Transport, authentication, and the heartbeat timeout are decided (25 Nov 2026). The content of Settings / Device Connection was decided on 29 Nov 2026 (`device-communication.md` section 4.3); its Figma design is being revised:
 
 1. The Master registers each board (ESP32 and ESP32-CAM) and gets a device token, shown once (`device-communication.md` section 4).
 2. The token, Wi-Fi credentials, and API address are written into the Git-ignored `secrets.h` and flashed over USB (no setup portal).
 3. Verify a real heartbeat and incoming telemetry.
 4. Show Connected/Offline/Unknown from the heartbeat: Offline after 90 s without one, readings older than 3 min Stale.
 
-Never put device secrets in a public UI or repository. Connection status must come from a verifiable backend/device signal, not merely from clicking Test connection.
+Never put device secrets in a public UI or repository. Connection status must come from a verifiable backend/device signal. The page has no Test connection or Test sensor button, because the server cannot reach a board.
 
 ## 9. Failure and recovery scenarios
 

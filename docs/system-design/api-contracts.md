@@ -408,7 +408,7 @@ Possible operations to design after the device transport/auth model is agreed:
 - Test connectivity from the trusted server/device path.
 - Retrieve firmware/version metadata if the firmware reports it.
 
-Decided on 25 Nov 2026 (`device-communication.md`): HTTPS from the device with a per-board token, heartbeat every 30 s, Offline after 90 s, and UART between the boards. Still open: the route shape, the payload fields, and the registration screen in Settings / Device Connection (Figma design under revision). Do not implement final routes until those are agreed.
+Decided on 25 Nov 2026 (`device-communication.md`): HTTPS from the device with a per-board token, heartbeat every 30 s, Offline after 90 s, and UART between the boards. The content of the Settings / Device Connection page was decided on 29 Nov 2026 (`device-communication.md` section 4.3): SmartSafe status, the two components, Device Keys (create, rotate, and revoke with the Master's password), the latest data, and the safe PIN. It has no test buttons, because the server cannot reach a board. Still open: the route shape and the payload fields. Do not implement final routes until those are agreed.
 
 ## 9. Evidence metadata and image upload (PROPOSAL / TBD)
 

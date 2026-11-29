@@ -274,7 +274,7 @@ There is no local temperature or humidity alarm; those values are shown on the T
 - Until the Master sets a PIN, the ESP32 uses the PIN from its firmware.
 - Changing the PIN writes an `account_audit_logs` entry. The web shows whether the safe has applied the new PIN yet.
 - A server-checked PIN (the ESP32 asks the server, which replies "open") was proposed by the hardware team and not chosen, for the two reasons above.
-- Still to design: how the PIN is stored and what exactly the ESP32 receives (for example a salted hash), whether the web never shows the PIN again after saving, confirming the Master's password before the change, the database change (a migration the owner runs), and the screen, which has no Figma design yet.
+- Still to design: how the PIN is stored and what exactly the ESP32 receives (for example a salted hash), whether the web never shows the PIN again after saving, confirming the Master's password before the change, and the database change (a migration the owner runs). The screen is the Safe PIN section of Settings / Device Connection (decided 29 Nov 2026, `device-communication.md` section 4.3); its Figma design is being revised.
 
 ## 7. UX and design system decisions
 
@@ -292,7 +292,7 @@ The primary consolidated design page is `04 Dashboard Desktop`. Supporting pages
 | `Camera & Evidence / Desktop — 1440` | Evidence gallery, timestamp, trigger, upload status, related event | Frontend UI at `/camera-evidence`; thumbnails are illustrative until real camera uploads exist |
 | `Settings / Profile / Desktop - 1440` | Profile, account security, master/member account list, Add account, Remove member | Frontend at `/settings` connected to the API; handoff: `settings-account-design-handoff.md` |
 | `Settings / Notifications / Desktop - 1440` | One Telegram bot/group configuration, Delivery History, and event-to-Telegram routing | Implemented at `/settings/notifications` against the API (`api-contracts.md` section 7): the Master sees the whole page, a Member sees the delivery history only (7 Nov 2026); handoff: `settings-notifications-design-handoff.md`. Loading, empty, and error states are text in the cards, as no Figma frame shows them |
-| `Settings / Device Connection / Desktop - 1440` | ESP32/ESP32-CAM status, registration/setup, endpoint/heartbeat placeholder | Figma design only, under revision; registration screen TBD (design under revision) |
+| `Settings / Device Connection / Desktop - 1440` | One page with five sections: Registered Devices, Device Components (ESP32 Controller, ESP32-CAM), Device Provisioning (Device Keys), Device Diagnostics (latest data), and Safe PIN; no Wi-Fi or endpoint settings | Content decided 29 Nov 2026 (`device-communication.md` section 4.3); Figma design being revised; not implemented |
 | `JagaBox Landing / Desktop 1440, Tablet 768, Mobile 390` (page `05 Landing Page`) | Public landing page: hero, about, how it works, features, demo, tech stack, FAQ | Built in `apps/landing` for Vercel (the owner connects the Vercel project); screenshot placeholders and disabled GitHub links until screenshots exist and the repository is public; handoff: `landing-page-design-handoff.md` |
 
 Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and **Device Connection** only. Manage accounts stays in Profile; there is no Alert Rules tab because thresholds are fixed for dashboard users.
