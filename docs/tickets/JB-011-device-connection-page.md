@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| blocked | Agent | The Figma design and its handoff; JB-002, JB-003, JB-006 |
+| blocked | Agent | JB-002, JB-003, JB-006 |
 
 ## Goal
 
@@ -12,18 +12,19 @@ Build the Device Connection tab in web Settings as decided on 29 Nov 2026: the S
 
 - `docs/system-design/device-communication.md` section 4.3 (the page), and sections 4.1, 4.2, 5, and 7
 - `docs/system-design/authorization.md` (Member sees status only)
-- The Device Connection design handoff, once it exists in `docs/design/handoffs/`
+- `docs/design/handoffs/settings-device-connection-design-handoff.md` (Figma frame `65:1823`)
 - The existing Settings tabs: `apps/web/src/features/settings/` and `components/SettingsTabs.tsx`
 
 ## Before starting
 
-- The Figma design and its handoff must exist. Do not build from section 4.3 alone.
-- Confirm the proposals at the end of section 4.3 that the design leaves open.
+- The Figma design and handoff now exist. Use the handoff as the visual source of truth; do not build from section 4.3 alone.
+- Confirm the proposals at the end of section 4.3 that affect implementation/API: Device ID format, logical SmartSafe/component schema, the Active/Inactive registration rule, whether first-key creation asks for the Master's password, and Safe PIN re-authentication/data format.
 
 ## Scope
 
 - One page with five sections: Registered Devices, Device Components, Device Provisioning, Device Diagnostics, Safe PIN.
-- Diagnostics shows health checks only (section 4.3), never sensor values; those stay on Dashboard and Monitoring.
+- Device Components displays Device Status Online/Offline; Device Key state is displayed only in Device Provisioning.
+- Diagnostics shows health checks only (section 4.3), never sensor values; those stay on Dashboard and Monitoring. The desktop diagnostics grid uses the approved 2–2–1 arrangement.
 - The key dialog that shows a new key once, with Copy and the `secrets.h` steps; Rotate and Revoke with a password prompt and a clear warning.
 - Polling every 15 s, the Offline and Stale states, and the empty, loading, and error states from the design.
 - A Member sees the three status sections only.
@@ -52,3 +53,4 @@ Build the Device Connection tab in web Settings as decided on 29 Nov 2026: the S
 
 - 2026-11-29: ticket created after the owner decided the page content.
 - 2026-11-29: Diagnostics changed from the latest sensor values to health checks (owner's correction).
+- 2026-11-30: Figma frame `Settings / Device Connection / Desktop - 1440` (`65:1823`) and `settings-device-connection-design-handoff.md` are ready. Sidebar is fixed while the right content scrolls. Device Components uses Device Status (Online/Offline); Device Key state stays in Provisioning. Diagnostics uses the 2–2–1 card grid. Ticket remains blocked on JB-002, JB-003, and JB-006, not on the design.

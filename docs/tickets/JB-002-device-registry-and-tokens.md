@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| blocked | Agent + owner (migration) | The Settings / Device Connection Figma design |
+| blocked | Agent + owner (migration) | Owner decisions listed under Before starting |
 
 ## Goal
 
@@ -11,6 +11,7 @@ Let the API know the safe's two boards (ESP32 and ESP32-CAM) and authenticate th
 ## Read first
 
 - `docs/system-design/device-communication.md` sections 1, 2, 4, 4.1, and 4.3 (the Device Connection page)
+- `docs/design/handoffs/settings-device-connection-design-handoff.md` (Figma node `65:1823`)
 - `docs/system-design/database.md` section 2.3 (`Device`) and the session-token pattern in section 2.1.1
 - `docs/system-design/authorization.md` (device routes versus user routes)
 - `docs/system-design/authentication.md` (how session tokens are hashed)
@@ -18,8 +19,8 @@ Let the API know the safe's two boards (ESP32 and ESP32-CAM) and authenticate th
 
 ## Before starting
 
-- Registration happens on the Settings / Device Connection page (`device-communication.md` section 4.3), not through a CLI command. The owner paused this ticket on 25 Nov 2026 until that design exists; resume when it does, and read its handoff first.
-- Settle the proposals listed at the end of section 4.3 that touch the API: the Device ID format, how the logical SmartSafe and its two components are stored, and whether creating the first key asks for the Master's password.
+- Registration happens on the Settings / Device Connection page (`device-communication.md` section 4.3), not through a CLI command. The Figma design and handoff now exist; use the handoff as the UI source of truth.
+- Before coding, settle the remaining proposals that affect this API: the Device ID format, how the logical SmartSafe and its two components are stored, the exact Active/Inactive registration rule (the current proposal ties it to the ESP32 Controller key), and whether creating the first key asks for the Master's password. These are still open; the ticket remains blocked until they are confirmed.
 
 ## Scope
 
@@ -55,4 +56,5 @@ Let the API know the safe's two boards (ESP32 and ESP32-CAM) and authenticate th
 
 - 2026-11-25: ticket created.
 - 2026-11-25: owner decisions before any code: one active board per kind with a partial unique index, `GET /api/v1/device/whoami` now, and the two-layer rate limit (all in Scope). Then the owner paused the ticket: registration must follow the Settings / Device Connection design, which was still being made.
-- 2026-11-29: the page content was decided (`device-communication.md` section 4.3): one logical SmartSafe with two components, Device Keys created, rotated, and revoked by the Master (rotate and revoke with the password again), and a Member who only sees status. The CLI registration proposal is dropped. Still blocked on the Figma design.
+- 2026-11-29: the page content was decided (`device-communication.md` section 4.3): one logical SmartSafe with two components, Device Keys created, rotated, and revoked by the Master (rotate and revoke with the password again), and a Member who only sees status. The CLI registration proposal is dropped.
+- 2026-11-30: the Device Connection Figma design and handoff are available at `docs/design/handoffs/settings-device-connection-design-handoff.md` (node `65:1823`). The design dependency is resolved; this ticket remains blocked only on the owner decisions above and the migration work.

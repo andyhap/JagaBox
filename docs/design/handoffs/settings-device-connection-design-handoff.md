@@ -1,0 +1,461 @@
+# Settings — Device Connection Design Handoff
+
+## 1. Tujuan dan batas cakupan
+
+Dokumen ini menjadi handoff implementasi untuk **Settings pada tab Device Connection saja** berdasarkan frame Figma terbaru dan keputusan pemilik proyek pada 29–30 Nov 2026.
+
+Halaman ini adalah satu pusat pengelolaan dan pemantauan **satu SmartSafe** yang terdiri dari dua board:
+
+- ESP32 Controller sebagai board utama.
+- ESP32-CAM sebagai board kamera.
+
+Semua fungsi berada di satu halaman. Tidak ada sub-halaman dan tidak ada tab Settings keempat.
+
+Lima bagian halaman:
+
+1. Registered Devices.
+2. Device Components.
+3. Device Provisioning (Master only).
+4. Device Diagnostics.
+5. Safe PIN (Master only).
+
+**Di luar cakupan dokumen ini:**
+
+- Tab Settings / Profile (Account); lihat `settings-account-design-handoff.md`.
+- Tab Settings / Notifications; lihat `settings-notifications-design-handoff.md`.
+- Desain ulang seluruh shell Settings atau sidebar aplikasi.
+- Pengaturan Wi-Fi dan API Endpoint; kedua nilai tersebut berada di firmware melalui `secrets.h`.
+- Tombol Test Sensor atau Test Connection.
+- Tampilan nilai sensor suhu, kelembapan, pintu, atau kunci. Nilai tersebut tetap menjadi bagian Dashboard dan Monitoring.
+- Registrasi lebih dari satu SmartSafe.
+- Kontrol jarak jauh untuk membuka brankas.
+
+Dokumen ini menetapkan kebutuhan UI dan batas perilakunya. Dokumen ini **bukan** bukti bahwa API device, firmware, atau proses provisioning sudah diimplementasikan.
+
+## 2. Referensi desain
+
+- Halaman Figma: `04 Dashboard Desktop`.
+- Tab aktif: `Device Connection`.
+- Frame: `Settings / Device Connection / Desktop - 1440`.
+- Figma node ID: `65:1823`.
+- Ukuran viewport desktop: `1440 × 1080 px`.
+- Sumber desain: [SmartSafe Dashboard — Desktop, Device Connection](https://www.figma.com/design/dY7HjncxRnpJky5C4LCD3X/SmartSafe-Dashboard--Desktop?node-id=65-1823).
+- Screenshot referensi lokal: belum ada file ekspor terpisah di `docs/design/reference/`; gunakan frame Figma pada tautan di atas sebagai sumber visual.
+
+Frame memperlihatkan **Master state** dengan data ilustratif. Contoh seperti Device ID `JB-SAFE-0001`, waktu `Today, 18:24`, firmware `v1.2.3`, RSSI `-58 dBm` / `-62 dBm`, dan status saat ini bukan nilai produksi dan tidak boleh di-hardcode setelah integrasi API.
+
+Figma saat ini menunjukkan komposisi utama halaman. State Member, loading, empty, error, dan modal tindakan dijelaskan dalam handoff ini, tetapi belum semuanya mempunyai frame/state Figma terpisah.
+
+## 3. Konteks aplikasi dan batas implementasi
+
+- Frontend web: React + TypeScript + Vite di `apps/web/`.
+- Package manager: Bun.
+- Backend/API: Bun + Elysia di `apps/api/`.
+- Database: PostgreSQL dengan Prisma.
+- Aplikasi mobile: Expo (React Native) di `apps/mobile/`; dokumen ini hanya untuk web desktop.
+- Web menggunakan HTTPS dan session melalui HttpOnly Cookie sesuai `docs/system-design/authentication.md`.
+- Backend adalah trusted boundary untuk autentikasi, otorisasi, registrasi perangkat, Device Key, dan Safe PIN.
+
+Aturan komunikasi perangkat yang telah diputuskan:
+
+- ESP32 Controller dan ESP32-CAM memulai komunikasi ke API melalui HTTPS. Server tidak dapat membuka koneksi langsung ke board.
+- Setiap board mempunyai Device Key/token sendiri.
+- Device Key ditulis ke `secrets.h` lokal yang tidak di-commit, kemudian firmware di-flash melalui USB.
+- API menyimpan hash token, bukan token mentah.
+- Keputusan teknis selengkapnya ada di `docs/system-design/device-communication.md`.
+
+**Status implementasi:** menurut dokumen sistem yang disertakan, device routes dan integrasi firmware ke server belum diimplementasikan. Bentuk route dan payload device masih perlu disepakati di `docs/system-design/api-contracts.md` bagian 8 dan tiket terkait. Jangan menganggap desain ini sebagai kontrak API final.
+
+## 4. Shell halaman dan perilaku scroll
+
+Halaman mempertahankan shell Settings yang sama dengan tab lain:
+
+- Sidebar kiri.
+- Judul halaman `Settings`.
+- Supporting text: `Manage your profile, notification, and device connection.`
+- Account/device chip di kanan atas mengikuti komponen header yang sudah ada.
+- Settings tab bar berisi tepat tiga tab:
+  - `Profile`
+  - `Notifications`
+  - `Device Connection` (aktif)
+- Footer halaman setelah konten Safe PIN.
+
+### 4.1 Viewport dan scroll
+
+- Frame Figma berukuran `1440 × 1080 px`.
+- Sidebar memiliki lebar `236 px` dan **fixed** ketika konten utama di-scroll.
+- Area konten di sebelah kanan melakukan vertical scrolling.
+- Di frame Figma, `Sidebar` merupakan fixed child pertama; frame menggunakan vertical overflow dan clip content.
+- Status SmartSafe mini di bagian bawah sidebar ikut tetap berada di sidebar.
+- Header Settings, tab bar, dan kelima section berada di area kanan yang dapat di-scroll bersama.
+
+Jangan membuat seluruh halaman ikut scroll sebagai satu bidang; perilaku yang diinginkan adalah sidebar tetap, area kanan yang bergerak.
+
+### 4.2 Urutan konten
+
+Urutan section pada frame:
+
+1. Registered Devices.
+2. Device Components.
+3. Device Provisioning.
+4. Device Diagnostics.
+5. Safe PIN.
+
+Main content menggunakan lebar sekitar `1100 px` pada posisi `x = 270 px` di frame desktop. Ukuran dan posisi ini adalah ukuran frame Figma, bukan breakpoint responsive.
+
+## 5. Registered Devices
+
+### 5.1 Elemen visual
+
+Section berjudul `Registered Devices` dengan subtitle:
+
+`Status pendaftaran brankas di sistem.`
+
+Tampilkan **satu SmartSafe sebagai satu logical device**, bukan dua kartu terpisah untuk tiap board. Baris perangkat berisi:
+
+- Nama perangkat: `SmartSafe`.
+- Deskripsi: `Brankas pintar (ESP32 Controller + ESP32-CAM)`.
+- `Device ID` dengan aksi salin/copy.
+- `Registration Status` dengan status `Active` atau `Inactive`.
+- `Last Sync (Controller)` yang berasal dari heartbeat ESP32 Controller sebagai board utama.
+
+Gunakan satu ikon pada judul section. Jangan mengulang logo/ikon brankas di dalam baris SmartSafe. Tidak ada tombol menu tiga titik pada baris perangkat.
+
+### 5.2 Perilaku dan status
+
+- Hanya ada satu SmartSafe pada instalasi/workspace.
+- Tombol `Register` hanya muncul ketika belum ada SmartSafe terdaftar dan hanya tersedia untuk Master.
+- Member tidak mendapat tombol Register.
+- `Active` / `Inactive` adalah **status pendaftaran**, bukan status koneksi.
+- Usulan aturan saat ini: SmartSafe dianggap `Active` selama ESP32 Controller mempunyai Device Key yang valid; `Inactive` jika key board utama tidak tersedia atau sudah dicabut. Kriteria ini masih perlu dikonfirmasi sebagai aturan backend.
+- UI harus membaca Registration Status dari backend dan tidak menghitungnya sendiri di client.
+- Status koneksi harus dilihat dari `Last Sync` dan Device Status di kartu masing-masing komponen.
+- Setelah tidak ada heartbeat selama 90 detik, koneksi board terkait menjadi Offline. Jangan mengganti arti Registration Status menjadi Online/Offline.
+- Device ID dibuat oleh server, tetapi format finalnya masih terbuka. `JB-SAFE-0001` pada frame hanya contoh.
+
+## 6. Device Components
+
+### 6.1 Elemen visual
+
+Section berjudul `Device Components` dengan subtitle:
+
+`Detail teknis tiap modul pada SmartSafe.`
+
+Gunakan satu ikon pada judul section. Di bawahnya tampilkan dua kartu terpisah dan setara:
+
+**ESP32 Controller**
+
+- Deskripsi: `Main controller (sensor, actuator, komunikasi)`.
+- Heartbeat terakhir.
+- Firmware version.
+- Wi-Fi signal (`RSSI`).
+- `Device Status`: `Online` atau `Offline`.
+
+**ESP32-CAM**
+
+- Deskripsi: `Modul kamera (capture dan upload foto)`.
+- Heartbeat terakhir.
+- Firmware version.
+- Wi-Fi signal (`RSSI`).
+- `Device Status`: `Online` atau `Offline`.
+
+Setiap kartu tidak perlu ikon modul tambahan di dalam kartu; ikon cukup satu di judul section. Jangan menambahkan badge Online/Offline kedua di samping nama modul karena status koneksi sudah ditampilkan di metrik `Device Status`.
+
+### 6.2 Status koneksi dan data
+
+- Setiap board mempunyai heartbeat sendiri.
+- Heartbeat dikirim setiap 30 detik.
+- Board menjadi `Offline` setelah 90 detik tanpa heartbeat.
+- Tampilkan waktu heartbeat terakhir, versi firmware, dan RSSI dari data yang benar-benar dilaporkan perangkat.
+- **Kolom terakhir pada kedua kartu adalah `Device Status`, bukan `Device Key`.** Nilainya hanya `Online` atau `Offline`.
+- Status apakah suatu board sudah memiliki Device Key ditampilkan pada bagian Device Provisioning, bukan di kartu Device Components.
+- Status teks harus tetap terbaca tanpa mengandalkan warna saja.
+
+## 7. Device Provisioning — Master only
+
+### 7.1 Elemen visual
+
+Section berjudul `Device Provisioning` dengan badge `Master Only` dan subtitle:
+
+`Kelola Device Key (device token) untuk tiap modul (create, rotate, revoke).`
+
+Satu baris per board:
+
+- ESP32 Controller.
+- ESP32-CAM.
+
+Setiap baris menampilkan status key dan action sesuai kondisi:
+
+| Kondisi key | Status | Action yang tersedia |
+|---|---|---|
+| Key tersedia | `Key Configured` | Rotate, Revoke |
+| Key belum tersedia | `No Key` | Create |
+
+Action yang tidak relevan dengan kondisi key dibuat disabled, bukan dihilangkan dari posisi tombol pada baris. Status key hanya berada di section Provisioning; jangan menambahkannya kembali di Device Components.
+
+Section juga menampilkan peringatan bahwa Rotate dan Revoke langsung menonaktifkan key lama. Brankas akan Offline sampai board di-flash ulang dengan key baru.
+
+### 7.2 Create dan key ditampilkan satu kali
+
+- Master dapat membuat Device Key untuk board yang belum memiliki key.
+- Setelah Create berhasil, tampilkan key mentah **hanya satu kali** di dialog/modal.
+- Dialog memuat tombol `Copy`, peringatan bahwa key tidak dapat dilihat lagi setelah dialog ditutup, dan instruksi berikutnya:
+  1. Tempel key ke `secrets.h` lokal untuk board yang sesuai.
+  2. Flash ulang board melalui USB.
+- Jangan tampilkan key mentah di halaman, tabel, log, response pembacaan status, atau dialog lain setelah kesempatan satu kali tersebut.
+- Tutup dialog berarti key tidak dapat dilihat kembali. Jika hilang, Master harus membuat/mengganti key melalui proses yang disetujui.
+
+### 7.3 Rotate dan Revoke
+
+- Rotate dan Revoke meminta password Master kembali sebelum operasi dijalankan.
+- Dialog konfirmasi harus menjelaskan bahwa key lama langsung berhenti bekerja.
+- Setelah key lama dicabut, board tidak bisa mengautentikasi ke API. Brankas akan terlihat Offline sampai konfigurasi baru di-flash ke board jika operasi dilanjutkan dengan key baru.
+- Rotate menghasilkan key baru dan mengikuti dialog one-time display, Copy, serta instruksi `secrets.h` dan flash board seperti Create.
+- Revoke mencabut key dan tidak menampilkan key baru.
+- Operasi sensitif ini harus menghasilkan audit record yang aman tanpa menyimpan atau mencatat nilai key mentah.
+
+**Keputusan yang masih perlu dikonfirmasi:** apakah Create untuk key pertama juga meminta password Master. Dokumen sistem mencatatnya sebagai proposal, bukan keputusan final.
+
+## 8. Device Diagnostics
+
+### 8.1 Tujuan dan elemen visual
+
+Bagian ini menjawab:
+
+`Apakah perangkat dan aliran datanya sehat?`
+
+Bagian ini **bukan** tempat untuk melihat kondisi sensor atau keadaan fisik brankas. Jangan menampilkan nilai suhu, kelembapan, status pintu, atau status kunci di sini; data tersebut tetap pada Dashboard dan Monitoring.
+
+Tampilkan lima pemeriksaan berikut sebagai kartu ringkas:
+
+| Pemeriksaan | Keterangan | Kondisi |
+|---|---|---|
+| `Telemetri diterima` | Waktu terakhir data telemetri diterima dari perangkat/controller. | `OK`; `Peringatan` jika data lebih lama dari 3 menit (Stale); `Tidak ada data` jika belum pernah diterima. |
+| `Sensor melapor` | Apakah SHT31 mengirim nilai yang valid. | `OK` atau `Tidak ada data`; jangan tampilkan angka sensor. |
+| `Waktu perangkat (NTP)` | Apakah event menggunakan waktu perangkat hasil sinkronisasi NTP atau hanya waktu penerimaan server (`received_at`). | `OK` jika timestamp event berasal dari waktu perangkat; `Peringatan` jika hanya memakai `received_at`; `Tidak ada data` jika sumber waktunya belum dapat diperiksa. |
+| `Sinkron PIN` | Apakah versi konfigurasi PIN yang diterapkan brankas sama dengan versi terbaru di server. | `OK` jika sama; `Peringatan` saat menunggu konfirmasi/perbedaan versi; `Tidak ada data` jika status belum tersedia. |
+| `Upload foto terakhir` | Hasil upload foto terakhir dari ESP32-CAM. | `OK` jika berhasil; `Peringatan` jika gagal; `Tidak ada data` jika belum ada hasil. |
+
+Label status UI:
+
+- `OK`
+- `Peringatan`
+- `Tidak ada data`
+
+Kondisi Stale dijelaskan sebagai penyebab `Peringatan` pada pemeriksaan Telemetri diterima; jangan mengubah makna status Offline pada Device Components.
+
+### 8.2 Grid, jarak, dan komponen
+
+- Kartu disusun dalam grid **2–2–1**:
+  - Baris 1: Telemetri diterima | Sensor melapor.
+  - Baris 2: Waktu perangkat (NTP) | Sinkron PIN.
+  - Baris 3: Upload foto terakhir di kolom kiri.
+- Ukuran kartu desktop pada frame: sekitar `526 × 64 px`.
+- Jarak horizontal antarkartu: `16 px`.
+- Jarak vertikal antarbaris: `12 px`.
+- Kartu memakai surface lavender-gray lembut, radius membulat, dan shadow halus yang sama dengan komponen dashboard. Tidak memakai garis tepi yang terlihat.
+- Isi kartu disejajarkan menjadi kolom: ikon/status pemeriksaan dan nama/deskripsi di kiri, badge status, lalu detail di kanan.
+- Teks panjang boleh membungkus ke baris berikutnya; jangan biarkan deskripsi atau detail menimpa kolom status.
+- Jarak antara badge status dan detail berada dalam nested horizontal Auto Layout dengan `Item spacing` `8 px`. Jarak ini diatur terpisah dari jarak kolom parent.
+- Komponen utama di Figma: `DeviceDiagnosticCard / OK` dan `DeviceDiagnosticCard / Warning`. Perubahan layout umum sebaiknya dilakukan pada main component agar seluruh instance konsisten.
+
+Ukuran di atas adalah detail komposisi frame desktop, bukan breakpoint responsive.
+
+### 8.3 Refresh dan batas interaksi
+
+- Data diperbarui otomatis setiap 15 detik, mengikuti polling halaman live data.
+- Setiap pemeriksaan menampilkan keterangan waktu/detail terakhir bila tersedia.
+- Tidak ada tombol `Test Sensor` atau `Test Connection`. Board memulai komunikasi ke server; server tidak dapat menghubungi board secara langsung.
+- Jangan menampilkan status sehat hanya karena request baru dimulai. Status harus berasal dari heartbeat, telemetry, konfigurasi PIN yang diterapkan, atau hasil upload yang dapat diverifikasi.
+- Payload untuk validitas sensor, provenance waktu NTP, dan kegagalan upload masih perlu disepakati pada tiket JB-003 dan JB-005. Sampai data yang dibutuhkan tersedia, tampilkan `Tidak ada data`.
+
+## 9. Safe PIN — Master only
+
+### 9.1 Elemen visual
+
+Section berjudul `Safe PIN` dengan badge `Master Only` dan subtitle:
+
+`Atur PIN brankas (6 digit, tiap digit 1–4) dan sinkronkan ke perangkat.`
+
+Baris status menampilkan:
+
+- `Status PIN`.
+- Indikator `Menggunakan PIN bawaan firmware` jika Master belum menetapkan PIN baru.
+- `Status Sinkronisasi`.
+- Status `Menunggu brankas` atau `Sudah diterapkan`, disertai waktu penerapan ketika tersedia.
+- Tombol `Atur PIN`.
+
+### 9.2 Mengatur dan menyinkronkan PIN
+
+- Hanya Master yang dapat mengatur PIN.
+- PIN berisi tepat **6 digit**.
+- Setiap digit hanya boleh bernilai `1` sampai `4`, sesuai tombol fisik B1–B4.
+- Master memasukkan PIN dua kali: PIN baru dan konfirmasi PIN.
+- Validasi kedua input harus cocok sebelum disimpan.
+- Setelah penyimpanan berhasil, PIN **tidak pernah ditampilkan lagi**. Jangan menaruh PIN dalam response pembacaan status, log, telemetry, atau audit metadata.
+- Setelah PIN disimpan, server menaikkan config version. ESP32 mengambil konfigurasi melalui alur heartbeat dan melaporkan versi yang sudah diterapkan.
+- Sampai versi pada brankas sama dengan versi terbaru server, tampilkan `Menunggu brankas`.
+- Setelah versi yang benar dilaporkan, tampilkan `Sudah diterapkan` beserta waktunya.
+- Sebelum PIN baru dikonfigurasi, tampilkan informasi bahwa brankas masih memakai PIN bawaan firmware.
+- Pemeriksaan PIN dan keputusan membuka brankas tetap dilakukan secara lokal oleh ESP32. Server tidak pernah memutuskan untuk membuka solenoid.
+
+**Keputusan yang masih perlu dikonfirmasi:** apakah pengubahan PIN juga meminta password Master kembali. Cara menyimpan PIN di server dan format data/config yang diterima ESP32 juga masih perlu disepakati di `device-communication.md` bagian 4.2 dan tiket JB-006.
+
+Modal/form PIN belum mempunyai frame terpisah di Figma. Perilaku dan validasinya di atas adalah requirement handoff; implementasikan dengan pola modal/form dan design system Settings yang sudah ada tanpa mengklaim modal tersebut sebagai frame visual final.
+
+## 10. Hak akses Master dan Member
+
+| Bagian | Master | Member |
+|---|---|---|
+| Registered Devices | Lihat status; Register jika belum ada SmartSafe | Lihat status saja; tidak ada Register |
+| Device Components | Lihat detail teknis dan status kedua board | Lihat detail teknis dan status kedua board secara read-only |
+| Device Provisioning | Lihat status key; Create, Rotate, Revoke sesuai izin | Disembunyikan seluruhnya |
+| Device Diagnostics | Lihat pemeriksaan dan status | Lihat pemeriksaan dan status secara read-only |
+| Safe PIN | Lihat status dan mengatur PIN | Disembunyikan seluruhnya |
+
+Frontend menyembunyikan Device Provisioning dan Safe PIN untuk Member. Registered Devices, Device Components, dan Device Diagnostics tidak menyediakan tindakan perubahan untuk Member.
+
+Authorization tetap wajib dilakukan backend. Menyembunyikan tombol atau section di frontend bukan kontrol keamanan. Backend harus memeriksa role dari session server-side pada setiap operasi sensitif.
+
+## 11. Keadaan UI yang harus ditangani
+
+| State | Perilaku yang diharapkan |
+|---|---|
+| Loading | Tampilkan placeholder/loading yang mengikuti pola aplikasi; jangan menampilkan nilai contoh sebagai data aktual. |
+| Belum ada SmartSafe terdaftar | Tampilkan empty state Registered Devices dan tombol Register hanya untuk Master. |
+| Komponen belum memiliki key | Tampilkan `No Key` di Device Provisioning dan sediakan Create untuk Master. |
+| Belum ada data | Pemeriksaan terkait menampilkan `Tidak ada data`. |
+| Offline | Tampilkan status komponen Offline setelah 90 detik tanpa heartbeat. |
+| Stale | Telemetri lebih lama dari 3 menit menampilkan `Peringatan` dengan detail Stale. |
+| Gagal memuat | Tampilkan pesan gagal memuat yang aman; jangan mengganti error dengan data contoh seolah-olah aktual. |
+
+Modal key yang menampilkan secret sekali, konfirmasi Rotate/Revoke, dan form PIN merupakan state interaksi yang harus ditangani walaupun belum disediakan sebagai frame terpisah.
+
+## 12. Batas API, firmware, dan data
+
+- `docs/system-design/api-contracts.md` bagian 8 masih berstatus `PROPOSAL / TBD`; route shape dan payload belum final.
+- Jangan mengarang route atau payload berdasarkan nama tombol di Figma.
+- Rute device harus mengautentikasi masing-masing board melalui Device Key/token sendiri, bukan session user.
+- Format token yang diputuskan: `jbx_dev_` diikuti 32 random bytes dalam base64url; server menyimpan SHA-256 hash saja.
+- Token mentah hanya ditampilkan satu kali saat Create/Rotate. Jangan simpan di browser storage atau log.
+- Wi-Fi SSID/password dan API base URL berada di `secrets.h`, bukan di Settings.
+- Heartbeat: setiap 30 detik; Offline setelah 90 detik tanpa heartbeat.
+- Telemetry: setiap 60 detik; data yang lebih tua dari 3 menit adalah Stale.
+- Halaman web melakukan polling setiap 15 detik.
+- Safe PIN dikirim ke ESP32 melalui mekanisme konfigurasi/heartbeat; detail route dan format data masih terbuka.
+- Nilai sensor yang ditampilkan di Dashboard dan Monitoring tidak boleh diduplikasi di Device Diagnostics.
+
+Lihat `docs/system-design/device-communication.md`, `docs/system-design/api-contracts.md`, `docs/system-design/authorization.md`, serta tiket JB-002, JB-003, JB-005, JB-006, dan JB-011 untuk rincian implementasi yang relevan.
+
+## 13. Visual implementation guidance
+
+- Pertahankan shell Settings yang sudah ada: sidebar, header, tiga tab, account/device chip, dan footer.
+- Gunakan typography Inter dan design tokens project: canvas `#F7F5F8`, surface `#FFFFFF`, soft surface `#F1EDF5`, brand primary `#887BA6`, deep plum `#51475F`, text utama `#302D36`, dan text sekunder `#77727F`.
+- Gunakan card putih dengan shadow halus yang sama dengan Dashboard; jangan menambahkan garis tepi mencolok.
+- Kartu Device Components berdiri sendiri dengan white surface, tanpa border, radius dan soft shadow dari design system. Jangan mengulang ikon modul di dalam kartu.
+- Kartu Device Diagnostics memakai soft lavender-gray surface, tanpa border, radius kecil, dan `Elevation/Soft` shadow.
+- Gunakan alignment dan spacing konsisten; jangan mengecilkan font hanya untuk memaksakan satu baris.
+- Status selalu mempunyai label teks. Warna hijau/amber/abu hanya pendukung, bukan satu-satunya pembeda.
+- Gunakan komponen dan token frontend yang sudah ada. Jangan menambahkan dependency UI hanya untuk meniru frame.
+
+## 14. Responsive behavior
+
+Figma hanya menyediakan satu frame desktop `1440 × 1080 px`. Tidak ada frame tablet atau mobile untuk tab ini.
+
+Aturan responsive di bawah adalah kebutuhan implementasi, bukan desain Figma yang sudah disahkan:
+
+- Sidebar mengikuti pola navigasi responsive aplikasi pada viewport sempit.
+- Dua kartu Device Components dapat ditumpuk ketika lebar tidak cukup.
+- Grid Device Diagnostics dapat berubah menjadi satu kolom pada viewport sempit, dengan urutan pemeriksaan tetap sama.
+- Registered Devices, status key, dan Safe PIN tidak boleh menyebabkan horizontal overflow.
+- Tombol dan modal harus tetap dapat digunakan pada viewport sempit.
+- Jangan mengubah komposisi desktop hanya untuk menyelesaikan breakpoint mobile.
+
+## 15. Accessibility
+
+- Semua aksi dapat dioperasikan dengan keyboard pada web dan memiliki visible focus.
+- Setiap tombol icon-only (misalnya Copy) mempunyai accessible name.
+- Modal memiliki heading, focus management, dan aksi Cancel/Close yang jelas sesuai tingkat risikonya.
+- Field PIN mempunyai label programatik, input numerik terbatas 1–4, dan pesan validasi yang dapat dibaca screen reader.
+- Status Online/Offline, Active/Inactive, OK/Peringatan/Tidak ada data, dan status key disampaikan melalui teks, bukan warna saja.
+- Jangan menampilkan Device Key mentah di accessibility tree setelah dialog one-time display ditutup.
+- Feedback loading, sukses, dan gagal diumumkan secara aksesibel.
+
+## 16. Acceptance criteria
+
+### Registered Devices
+- [ ] Hanya satu SmartSafe ditampilkan sebagai logical device.
+- [ ] Device ID, Registration Status, dan Last Sync (Controller) ditampilkan.
+- [ ] Active/Inactive tidak dipakai sebagai pengganti status koneksi.
+- [ ] Register hanya muncul ketika belum ada SmartSafe dan hanya untuk Master.
+
+### Device Components
+- [ ] Ada dua kartu: ESP32 Controller dan ESP32-CAM.
+- [ ] Setiap kartu menampilkan heartbeat, firmware, RSSI, dan Device Status Online/Offline.
+- [ ] Tidak ada Device Key status di kartu komponen.
+- [ ] Tidak ada badge Online/Offline duplikat di samping nama board.
+- [ ] Status koneksi berasal dari heartbeat yang dapat diverifikasi.
+
+### Device Provisioning
+- [ ] Hanya Master yang dapat melihat section.
+- [ ] Create, Rotate, dan Revoke tersedia sesuai status key per board.
+- [ ] Key baru/hasil Rotate hanya terlihat satu kali, dengan Copy, warning, dan instruksi `secrets.h` lalu flash board.
+- [ ] Rotate dan Revoke meminta password Master.
+- [ ] UI memperingatkan bahwa key lama langsung tidak berlaku dan board harus di-flash ulang.
+- [ ] Key mentah tidak muncul pada halaman, log, atau status API.
+
+### Device Diagnostics
+- [ ] Lima pemeriksaan ditampilkan dalam grid 2–2–1 pada desktop.
+- [ ] Status menggunakan OK, Peringatan, atau Tidak ada data.
+- [ ] Telemetri lebih lama dari 3 menit menjadi Peringatan/Stale.
+- [ ] Pemeriksaan SHT31 tidak menampilkan nilai sensor.
+- [ ] Pemeriksaan NTP, Sinkron PIN, dan Upload foto memakai data backend yang dapat diverifikasi.
+- [ ] Data diperbarui setiap 15 detik.
+- [ ] Tidak ada tombol Test Sensor atau Test Connection.
+- [ ] Tidak ada nilai suhu, kelembapan, pintu, atau kunci pada section ini.
+
+### Safe PIN
+- [ ] Hanya Master yang dapat melihat dan mengatur section.
+- [ ] PIN berisi 6 digit dan setiap digit hanya 1–4.
+- [ ] PIN dimasukkan dua kali dan kedua nilai harus cocok.
+- [ ] PIN tidak pernah ditampilkan lagi setelah tersimpan.
+- [ ] Status sinkronisasi menampilkan Menunggu brankas atau Sudah diterapkan beserta waktunya.
+- [ ] Saat belum disetel, UI menjelaskan bahwa brankas masih memakai PIN bawaan firmware.
+
+### General
+- [ ] Settings tetap mempunyai tepat tiga tab.
+- [ ] Sidebar tetap ketika area konten kanan di-scroll.
+- [ ] Member hanya melihat Registered Devices, Device Components, dan Device Diagnostics secara read-only.
+- [ ] Tidak ada pengaturan Wi-Fi/API Endpoint, test button, atau dukungan multi-safe.
+- [ ] Tidak ada data sample yang disajikan sebagai data aktual setelah API terhubung.
+- [ ] UI tidak mengklaim operasi berhasil sebelum backend mengonfirmasi hasil.
+
+## 17. Open decisions / hal yang belum ditetapkan
+
+Jangan menyelesaikan hal berikut dengan asumsi:
+
+1. Format akhir Device ID yang dihasilkan server.
+2. Bentuk schema database untuk satu logical SmartSafe dan dua component/board.
+3. Aturan final untuk Registration Status `Active` / `Inactive`; usulan saat ini mengaitkannya dengan validitas Device Key ESP32 Controller.
+4. Apakah Create untuk Device Key pertama juga meminta password Master.
+5. Apakah pengubahan Safe PIN meminta password Master kembali.
+6. Format PIN/config yang dikirim ke ESP32 dan perlindungan nilai PIN di server.
+7. Bentuk final route dan payload untuk registrasi, status perangkat, heartbeat/config, dan Device Key (`api-contracts.md` bagian 8; JB-002, JB-003, JB-006).
+8. Payload yang dapat membuktikan validitas SHT31, sumber waktu NTP, dan kegagalan upload foto (JB-003 dan JB-005).
+
+Desain halaman dan batas UI-nya sudah tersedia. Hal yang masih terbuka di atas adalah keputusan teknis/API dan implementasi, bukan alasan untuk mengubah kembali komposisi visual yang sudah disetujui.
+
+## 18. Catatan untuk coding agent
+
+Sebelum implementasi:
+
+1. Baca root `AGENTS.md`.
+2. Baca `docs/frontend.md` dan `docs/backend.md` sesuai area pekerjaan.
+3. Baca `docs/system-design/device-communication.md` bagian 3, 4.1–4.3, 5, 6, dan 7.
+4. Baca `docs/system-design/architecture.md`, `database.md`, `api-contracts.md`, `data-flow.md`, dan `authorization.md`.
+5. Baca tiket JB-002, JB-003, JB-006, dan JB-011 sebelum mengubah API atau UI.
+6. Cocokkan setiap operasi dengan API contract dan implementasi aktual. Route di bagian 8 `api-contracts.md` masih proposal; jangan menebak nama route atau payload.
+7. Implementasikan hanya tab Settings / Device Connection. Jangan mengubah Profile atau Notifications.
+8. Jangan menambahkan Wi-Fi/API Endpoint settings, Test Sensor/Test Connection, atau flow untuk lebih dari satu SmartSafe.
+9. Jangan menaruh Device Key mentah di client state yang persisten, browser storage, URL, atau log.
+10. Jalankan test, lint, dan build yang relevan. Catat hasil sebenarnya dan hal yang belum bisa diverifikasi.

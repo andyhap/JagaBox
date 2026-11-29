@@ -37,7 +37,7 @@ Project rules that apply to every ticket:
 | ID | Title | Who | Status | Depends on |
 |---|---|---|---|---|
 | [JB-001](./JB-001-door-forced-category.md) | Add the `alarm.door_forced` category and rename the access label | Agent | done | — |
-| [JB-002](./JB-002-device-registry-and-tokens.md) | Device registry and device tokens | Agent + owner (migration) | blocked | Device Connection design |
+| [JB-002](./JB-002-device-registry-and-tokens.md) | Device registry and device tokens | Agent + owner (migration) | blocked | Owner decisions in JB-002 |
 | [JB-003](./JB-003-heartbeat-and-telemetry.md) | Heartbeat, telemetry, Offline and Stale | Agent + owner (migration) | blocked | JB-002 |
 | [JB-004](./JB-004-device-events-and-notifications.md) | Device events and their notifications | Agent + owner (migration) | blocked | JB-001, JB-002, JB-003 |
 | [JB-005](./JB-005-evidence-upload.md) | Evidence photo upload, storage, and Telegram photos | Agent + owner (migration) | blocked | JB-004 |
@@ -46,7 +46,7 @@ Project rules that apply to every ticket:
 | [JB-008](./JB-008-firmware-server-connection.md) | Firmware changes for the server connection | Hardware team | blocked | JB-007; JB-003 to JB-006 for the server side |
 | [JB-009](./JB-009-dashboard-read-api.md) | Dashboard read API and real data in the apps | Agent | blocked | JB-003, JB-004, JB-005, design revisions |
 | [JB-010](./JB-010-ghcr-deploy.md) | Prebuilt images on GHCR and the VPS deploy | Agent + owner | postponed | — |
-| [JB-011](./JB-011-device-connection-page.md) | Settings / Device Connection web page | Agent | blocked | Figma design; JB-002, JB-003, JB-006 |
+| [JB-011](./JB-011-device-connection-page.md) | Settings / Device Connection web page | Agent | blocked | JB-002, JB-003, JB-006 |
 
 Work for people outside this list (designer revisions, landing screenshots, Vercel, EAS Build) stays in `CHECKLIST.md`.
 

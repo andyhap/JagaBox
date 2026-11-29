@@ -96,7 +96,7 @@ Server-side events: the device going Offline and coming back (Warning, `device.c
 
 ## 4. Device identity and authentication
 
-- Each board (the ESP32 and the ESP32-CAM) is a separate registered device with its own secret token, created when the Master registers it in Settings / Device Connection. The token is shown once; this is a decided default, like the temporary password. The page that does this is decided in section 4.3 (29 Nov 2026); its Figma design is being revised.
+- Each board (the ESP32 and the ESP32-CAM) is a separate registered component/device identity with its own secret token, created when the Master registers it in Settings / Device Connection. The token is shown once; this is a decided default, like the temporary password. The page is documented in section 4.3 and `../design/handoffs/settings-device-connection-design-handoff.md` (30 Nov 2026). The Figma design is ready; the device API and firmware integration are not implemented yet.
 - The device sends it as `Authorization: Bearer <device token>` over HTTPS. The API stores only a hash, like session tokens, and never logs the raw value.
 - A device token can only write data for its own device and read its own configuration (the safe PIN data, section 4.2). It cannot call user routes; user sessions cannot call device routes.
 - The Master can revoke a device token and issue a new one. Revoking stops that board at once, even before it is reflashed.
@@ -137,23 +137,23 @@ Opening: card + PIN are checked on the ESP32 against that data, no internet need
 
 ### 4.3 Settings / Device Connection page
 
-Decided by the project owner on 29 Nov 2026. The Figma design is being revised from this list. Do not build the screen before the design and its handoff exist.
+The page content was decided by the project owner on 29 Nov 2026. The Figma design and implementation handoff were completed on 30 Nov 2026: [`settings-device-connection-design-handoff.md`](../design/handoffs/settings-device-connection-design-handoff.md), frame `Settings / Device Connection / Desktop - 1440`, node `65:1823`. The screen design is ready; device API routes, payloads, and firmware integration remain unimplemented and must follow the open decisions below.
 
 It is one page under the Device Connection tab in Settings, with five sections. There are no sub-pages and no fourth Settings tab.
 
 | Section | Shows | Who sees it |
 |---|---|---|
 | Registered Devices | The SmartSafe as one logical device: name, Device ID, Active or Inactive, and Last Sync. A Register button while no SmartSafe exists. | Master; Member read-only, without Register |
-| Device Components | Two linked cards, **ESP32 Controller** and **ESP32-CAM**: Online or Offline, last heartbeat, firmware version, Wi-Fi signal (RSSI), and whether the component has a Device Key. | Master and Member |
+| Device Components | Two linked cards, **ESP32 Controller** and **ESP32-CAM**: Device Status (Online or Offline), last heartbeat, firmware version, and Wi-Fi signal (RSSI). The Device Key state is shown in Device Provisioning, not repeated in these cards. | Master and Member |
 | Device Provisioning | The Device Key of each component: create, rotate, revoke. | Master only |
 | Device Diagnostics | Health checks across the system, each OK, Warning, or No data: telemetry arriving, sensors reporting, device clock (NTP), safe PIN in sync, last photo upload. No sensor values. | Master and Member |
 | Safe PIN | Set the 6-digit safe PIN, and whether the safe has applied it (section 4.2). | Master only |
 
 Rules for the page:
 
-- "Device Key" on screen is the device token in this document (section 4).
+- "Device Key" on screen is the device token in this document (section 4). Its configured/no-key state is shown in Device Provisioning; the Device Components cards use the separate label `Device Status` for Online/Offline.
 - The system serves one safe: one SmartSafe, and at most one active Device Key per component (ESP32 Controller, ESP32-CAM). Replacing a board means revoking its key and creating a new one.
-- Active or Inactive describes registration, not connection. The connection shows in Last Sync and in each component card: Offline after 90 s without a heartbeat (section 5).
+- Active or Inactive describes registration, not connection. The connection shows in Last Sync and in each component card's Device Status: Offline after 90 s without a heartbeat (section 5). Last Sync in Registered Devices uses the ESP32 Controller heartbeat as the main board.
 - A new or rotated key is shown once in a dialog with a Copy button, a warning that it cannot be shown again, and the next step: paste it into `secrets.h` and flash the board (section 4.1).
 - Rotate and Revoke ask for the Master's password again. They warn that the old key stops working at once and the safe stays Offline until the board is flashed with the new key. Both write an `account_audit_logs` entry without the key.
 - Diagnostics answers "are the device and its data flow healthy?", not "what is the state of the safe?". Sensor values (temperature, humidity, door, lock) stay on Dashboard and Monitoring and are not repeated here. Per-module details (Online or Offline, last heartbeat, firmware version, RSSI) stay in the Device Components cards (decided 29 Nov 2026, option B). The checks:
@@ -164,16 +164,15 @@ Rules for the page:
   - **Last photo upload:** succeeded or failed, from the `camera.upload_failed` report (section 6).
 - The sensor and clock checks depend on the payload fields still to agree (section 10, JB-003), and the upload check on how the camera reports a failure (JB-005). Until those exist, a check shows No data.
 - There is no Test Sensor or Test connection button: the server cannot reach a board, because every request starts at the device, and the camera takes photos only on an alarm. The page refreshes by polling every 15 s (section 7).
-- Safe PIN: 6 digits from 1 to 4, typed twice. After saving, the PIN is never shown again. The section shows "Waiting for the safe" or "Applied" with the time, and until a PIN is set it says the safe still uses the firmware's default PIN.
+- Safe PIN: 6 digits from 1 to 4, typed twice. After saving, the PIN is never shown again. The UI uses `Menunggu brankas` or `Sudah diterapkan` with the time, and until a PIN is set it says the safe still uses the firmware's default PIN.
 - A Member sees Registered Devices, Device Components, and Device Diagnostics. Device Provisioning and Safe PIN are hidden; the API also denies those actions to a Member.
 - No Wi-Fi or API endpoint settings: both live in `secrets.h` (section 4.1).
-- States to design: loading, no SmartSafe registered, a component without a key, no data received yet, Offline, Stale, and a load error.
+- States to handle in implementation: loading, no SmartSafe registered, a component without a key, no data received yet, Offline, Stale, and a load error. The handoff documents these states; they do not all have separate Figma frames.
 
 Proposals still to confirm (design or implementation):
 
 - Device ID: generated by the server; the format is open.
 - Active while the ESP32 Controller has a valid Device Key; Inactive when it has none or it was revoked.
-- Last Sync: the last heartbeat from the ESP32 Controller, the main board.
 - Creating the first key also asks for the Master's password, like Rotate and Revoke.
 - Changing the safe PIN asks for the Master's password (also open in `architecture.md` section 6.1).
 
@@ -238,7 +237,7 @@ These are starting values. The SHT31 sits in a closed box with the ESP32 and the
 Details left for implementation and testing, not product decisions:
 
 1. Exact payload fields for each message, and the heartbeat route shape.
-2. The Figma design of Settings / Device Connection, revised from section 4.3, and the proposals listed there.
+2. The UI design and handoff for Settings / Device Connection are available (section 4.3). The remaining proposals there concern API/schema behavior: Device ID format, the logical SmartSafe/component schema, first-key password confirmation, and Safe PIN password confirmation.
 3. Safe PIN details: route, PIN data format, and storage at rest (section 4.2). The PIN is set in the Safe PIN section of Device Connection (section 4.3).
 4. How the camera reports a failed upload (section 6).
 5. Tuning on the real safe: the 0.35 g shock limit, the temperature and humidity limits, and the photo size limit.

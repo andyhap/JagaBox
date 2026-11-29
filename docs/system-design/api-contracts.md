@@ -398,17 +398,19 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
 
 ## 8. Device connection and status operations (PROPOSAL / TBD)
 
-The Settings / Device Connection screen anticipates registering ESP32/ESP32-CAM, showing connection status, and testing communication. The actual endpoint list is not approved yet.
+The Settings / Device Connection UI and handoff are available in [`docs/design/handoffs/settings-device-connection-design-handoff.md`](../design/handoffs/settings-device-connection-design-handoff.md), Figma node `65:1823`. The page registers one logical SmartSafe, shows two board components, manages each board's Device Key (Master only), displays device/data-flow health checks, and provides the Master-only Safe PIN section. **The actual device endpoint list, payloads, and schema are not approved yet.**
 
-Possible operations to design after the device transport/auth model is agreed:
+Possible operations to define after the device transport/auth model and open decisions are settled:
 
-- Register/identify a device.
-- Read device registration/configuration status without exposing secrets.
-- Submit/read heartbeat or last-seen information.
-- Test connectivity from the trusted server/device path.
-- Retrieve firmware/version metadata if the firmware reports it.
+- Register one logical SmartSafe and associate its ESP32 Controller and ESP32-CAM component identities.
+- Read registration status, per-component Device Status, last heartbeat, firmware version, and RSSI without exposing secrets.
+- Create, rotate, and revoke a per-board Device Key, returning the raw key only once on successful Create/Rotate.
+- Receive/read heartbeat and last-seen information.
+- Read or update the Safe PIN configuration/version through the approved device configuration flow.
 
-Decided on 25 Nov 2026 (`device-communication.md`): HTTPS from the device with a per-board token, heartbeat every 30 s, Offline after 90 s, and UART between the boards. The content of the Settings / Device Connection page was decided on 29 Nov 2026 (`device-communication.md` section 4.3): SmartSafe status, the two components, Device Keys (create, rotate, and revoke with the Master's password), health checks of the device and its data flow, and the safe PIN. It has no test buttons, because the server cannot reach a board. Still open: the route shape and the payload fields. Do not implement final routes until those are agreed.
+Do not define a Test Connection or Test Sensor operation for this page. The server cannot reach a board: communication is initiated by the device.
+
+Decided on 25 Nov 2026 (`device-communication.md`): HTTPS from each board with a per-board token, heartbeat every 30 s, Offline after 90 s, and UART between the boards. The page content was decided on 29 Nov 2026 and the Figma handoff was completed on 30 Nov 2026. Still open: route shapes, payload fields, and the logical SmartSafe/component schema. Do not implement final routes until those are agreed.
 
 ## 9. Evidence metadata and image upload (PROPOSAL / TBD)
 

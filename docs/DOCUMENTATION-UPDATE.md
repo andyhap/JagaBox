@@ -71,7 +71,7 @@ Additional contract coverage: proposed profile read/update and change-password e
 - PostgreSQL version, backups, domain name, reverse-proxy software, and API process manager.
 - Token rotation.
 - Email-change verification flow and Member reactivation.
-- Settings Device Connection design.
+- Device API route shapes and payload fields, logical SmartSafe/component schema, the Active/Inactive registration rule, first-key password re-authentication, Safe PIN password re-authentication/data format, and payload details for the health checks (see `device-communication.md` section 4.3 and `api-contracts.md` section 8).
 - Notification backend details still to be decided: Bot Token storage/rotation, final API payloads, delivery status semantics, history retention, message templates, retries, and full-history navigation.
 - All previously TBD IoT/device/firmware/notification/evidence/deployment decisions not superseded by the Settings / Notifications handoff.
 
@@ -139,3 +139,13 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Settings / Device Connection content decided by the project owner: one page with five sections (Registered Devices with one logical SmartSafe, Device Components for the ESP32 Controller and ESP32-CAM, Device Provisioning for Device Keys, Device Diagnostics with health checks only, and Safe PIN). No Wi-Fi or endpoint settings and no Test Sensor button, because the server cannot reach a board. A Member sees status only. Rotating or revoking a Device Key asks for the Master's password again. Recorded in `device-communication.md` section 4.3; `architecture.md`, `api-contracts.md`, `data-flow.md`, `database.md`, `authorization.md`, `docs/design/README.md`, and `CHECKLIST.md` were updated. The Figma design is being revised from this list.
 - Tickets: JB-002 is marked blocked on that design (it was paused on 25 Nov 2026) and now records the owner's earlier API decisions; JB-006 records where the PIN screen goes; new JB-011 covers the web page.
 - Correction the same day: Device Diagnostics first listed the latest sensor values, which repeated Dashboard and Monitoring. The owner chose health checks instead (telemetry received, sensors reporting, device clock, safe PIN in sync, last photo upload), with per-module details kept in the Device Components cards. `device-communication.md` section 4.3, `architecture.md`, `api-contracts.md`, `CHECKLIST.md`, and tickets JB-003, JB-005, and JB-011 were updated.
+
+## Settings / Device Connection handoff added on 30 Nov 2026
+
+- Added `docs/design/handoffs/settings-device-connection-design-handoff.md` for the Figma frame `Settings / Device Connection / Desktop - 1440` on page `04 Dashboard Desktop`, node `65:1823`. The handoff covers only this Settings tab and follows the five approved sections.
+- Updated `docs/design/README.md` with the new handoff, frame/node index, folder structure, and the current design/implementation boundary. No separate PNG reference was added; the Figma frame remains the visual source.
+- The approved Device Components cards show heartbeat, firmware, RSSI, and `Device Status` (Online/Offline). Device Key configuration state appears in Device Provisioning only.
+- `Last Sync (Controller)` uses the ESP32 Controller heartbeat as the main-board timestamp; the per-module connection state is shown separately as Device Status.
+- Device Diagnostics uses five health checks, no sensor values, and a 2–2–1 desktop card grid. Cards use the existing borderless soft-shadow treatment. The sidebar stays fixed while the content area on the right scrolls vertically.
+- Updated only related source/index/ticket references: `device-communication.md` section 4.3, `api-contracts.md` section 8, the Device Connection entries in `architecture.md` and `data-flow.md`, `authorization.md`, tickets JB-002, JB-006, JB-011, and `docs/tickets/README.md`.
+- The Device Connection design dependency is resolved, but the page is not implemented. Device API routes/payloads, the logical SmartSafe/component schema, Safe PIN storage/data format, and selected re-authentication decisions remain open. JB-011 remains blocked on JB-002, JB-003, and JB-006.

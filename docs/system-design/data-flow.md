@@ -187,14 +187,15 @@ flowchart TD
 
 ## 8. Device registration and connection flow
 
-Transport, authentication, and the heartbeat timeout are decided (25 Nov 2026). The content of Settings / Device Connection was decided on 29 Nov 2026 (`device-communication.md` section 4.3); its Figma design is being revised:
+Transport, authentication, and the heartbeat timeout are decided (25 Nov 2026). The content of Settings / Device Connection was decided on 29 Nov 2026; its Figma design and handoff are ready as of 30 Nov 2026 (`docs/design/handoffs/settings-device-connection-design-handoff.md`, node `65:1823`). API/firmware integration remains unimplemented:
 
-1. The Master registers each board (ESP32 and ESP32-CAM) and gets a device token, shown once (`device-communication.md` section 4).
+1. The Master registers one logical SmartSafe and provisions each board (ESP32 Controller and ESP32-CAM) with its own Device Key/token, shown once (`device-communication.md` section 4).
 2. The token, Wi-Fi credentials, and API address are written into the Git-ignored `secrets.h` and flashed over USB (no setup portal).
-3. Verify a real heartbeat and incoming telemetry.
-4. Show Connected/Offline/Unknown from the heartbeat: Offline after 90 s without one, readings older than 3 min Stale.
+3. The UI shows registration as `Active`/`Inactive`, separately from per-board Device Status `Online`/`Offline`. Registration status must never be used as a connectivity status.
+4. A board becomes Offline after 90 s without a heartbeat; readings older than 3 min are Stale. The page polls live data every 15 s.
+5. The Member sees status-only sections; Device Provisioning and Safe PIN are Master only.
 
-Never put device secrets in a public UI or repository. Connection status must come from a verifiable backend/device signal. The page has no Test connection or Test sensor button, because the server cannot reach a board.
+Never put device secrets in a public UI or repository. Connection status must come from a verifiable backend/device signal. The page has no Test Connection or Test Sensor button, because the server cannot reach a board.
 
 ## 9. Failure and recovery scenarios
 
