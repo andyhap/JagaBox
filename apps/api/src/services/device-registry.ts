@@ -1,0 +1,280 @@
+import { Prisma } from '../generated/prisma/client'
+import type { DeviceComponentKind, PrismaClient } from '../generated/prisma/client'
+import { recordAudit } from '../lib/audit'
+import { ApiError, validationError } from '../lib/errors'
+import { generateDeviceToken, hashDeviceToken, isDeviceToken } from '../lib/device-token'
+import { verifyPassword } from '../lib/password'
+
+// The SmartSafe, its two boards, and their Device Keys (docs/system-design/device-communication.md,
+// section 4.3, and database.md, section 2.3).
+
+export const COMPONENT_KINDS = ['esp32', 'esp32_cam'] as const satisfies readonly DeviceComponentKind[]
+
+const COMPONENT_NAMES: Record<DeviceComponentKind, string> = {
+  esp32: 'ESP32 Controller',
+  esp32_cam: 'ESP32-CAM',
+}
+
+// A board is Offline after 90 s without a heartbeat (device-communication.md, section 5).
+const OFFLINE_AFTER_MS = 90 * 1000
+
+export function componentName(kind: DeviceComponentKind): string {
+  return COMPONENT_NAMES[kind]
+}
+
+export function formatDeviceId(number: number): string {
+  return `JB-SAFE-${String(number).padStart(4, '0')}`
+}
+
+export type ComponentStatus = 'online' | 'offline' | 'not_connected'
+
+/** `Belum terhubung` until the board has an active key and has sent a heartbeat. */
+export function componentStatus(hasActiveKey: boolean, lastSeenAt: Date | null, now: Date): ComponentStatus {
+  if (!hasActiveKey || !lastSeenAt) return 'not_connected'
+  return now.getTime() - lastSeenAt.getTime() <= OFFLINE_AFTER_MS ? 'online' : 'offline'
+}
+
+export type AuthenticatedDevice = {
+  component: { id: string; kind: DeviceComponentKind }
+  safe: { id: string; number: number }
+}
+
+/** The board that owns an active key, or undefined for any malformed, unknown, or revoked token. */
+export async function findDeviceByToken(db: PrismaClient, token: unknown): Promise<AuthenticatedDevice | undefined> {
+  if (!isDeviceToken(token)) return undefined
+
+  const key = await db.deviceKey.findFirst({
+    where: { tokenHash: hashDeviceToken(token), revokedAt: null },
+    select: {
+      component: { select: { id: true, kind: true, smartSafe: { select: { id: true, number: true } } } },
+    },
+  })
+  if (!key) return undefined
+
+  const { id, kind, smartSafe } = key.component
+  return { component: { id, kind }, safe: smartSafe }
+}
+
+const SAFE_FIELDS = {
+  id: true,
+  number: true,
+  name: true,
+  createdAt: true,
+  components: {
+    select: {
+      kind: true,
+      lastSeenAt: true,
+      firmwareVersion: true,
+      rssiDbm: true,
+      keys: { where: { revokedAt: null }, select: { createdAt: true } },
+    },
+  },
+} as const
+
+type SafeRecord = Prisma.SmartSafeGetPayload<{ select: typeof SAFE_FIELDS }>
+
+export type DeviceConnection = {
+  smart_safe: null | {
+    device_id: string
+    name: string
+    registration_status: 'active' | 'inactive'
+    registered_at: string
+    last_sync_at: string | null
+  }
+  components: {
+    kind: DeviceComponentKind
+    status: ComponentStatus
+    last_seen_at: string | null
+    firmware_version: string | null
+    rssi_dbm: number | null
+  }[]
+  // Master only: a Member's response leaves the key out entirely.
+  provisioning?: { kind: DeviceComponentKind; key_configured: boolean; key_created_at: string | null }[]
+}
+
+function toConnection(safe: SafeRecord | null, includeProvisioning: boolean, now: Date): DeviceConnection {
+  if (!safe) return { smart_safe: null, components: [], ...(includeProvisioning && { provisioning: [] }) }
+
+  const components = COMPONENT_KINDS.flatMap((kind) => safe.components.filter((component) => component.kind === kind))
+  const activeKeyOf = (component: SafeRecord['components'][number]) => component.keys[0]
+
+  // Last Sync follows the ESP32 Controller, the main board (device-communication.md, section 4.3).
+  const lastSeen = components.find((component) => component.kind === 'esp32')?.lastSeenAt
+
+  return {
+    smart_safe: {
+      device_id: formatDeviceId(safe.number),
+      name: safe.name,
+      // Registration, not connection: Active while the ESP32 Controller has a key.
+      registration_status: components.some((component) => component.kind === 'esp32' && activeKeyOf(component))
+        ? 'active'
+        : 'inactive',
+      registered_at: safe.createdAt.toISOString(),
+      last_sync_at: lastSeen?.toISOString() ?? null,
+    },
+    components: components.map((component) => ({
+      kind: component.kind,
+      status: componentStatus(activeKeyOf(component) !== undefined, component.lastSeenAt, now),
+      last_seen_at: component.lastSeenAt?.toISOString() ?? null,
+      firmware_version: component.firmwareVersion,
+      rssi_dbm: component.rssiDbm,
+    })),
+    ...(includeProvisioning && {
+      provisioning: components.map((component) => ({
+        kind: component.kind,
+        key_configured: activeKeyOf(component) !== undefined,
+        key_created_at: activeKeyOf(component)?.createdAt.toISOString() ?? null,
+      })),
+    }),
+  }
+}
+
+export async function getDeviceConnection(
+  db: PrismaClient,
+  { includeProvisioning, now = new Date() }: { includeProvisioning: boolean; now?: Date },
+): Promise<DeviceConnection> {
+  const safe = await db.smartSafe.findFirst({ select: SAFE_FIELDS })
+  return toConnection(safe, includeProvisioning, now)
+}
+
+const alreadyRegistered = () => new ApiError(409, 'already_registered', 'The SmartSafe is already registered.')
+
+const isUniqueViolation = (error: unknown) =>
+  error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
+
+/** Creates the one SmartSafe with both board rows. The Device ID comes from the sequence. */
+export async function registerSmartSafe(db: PrismaClient, masterId: string, now = new Date()): Promise<DeviceConnection> {
+  try {
+    const safe = await db.$transaction(async (tx) => {
+      if (await tx.smartSafe.findFirst({ select: { id: true } })) throw alreadyRegistered()
+      const created = await tx.smartSafe.create({
+        data: { name: 'SmartSafe', components: { create: COMPONENT_KINDS.map((kind) => ({ kind })) } },
+        select: SAFE_FIELDS,
+      })
+      await recordAudit(tx, {
+        action: 'device.registered',
+        actorUserId: masterId,
+        targetUserId: masterId,
+        metadata: { device_id: formatDeviceId(created.number) },
+      })
+      return created
+    })
+    return toConnection(safe, true, now)
+  } catch (error) {
+    // A parallel Register hit the single-row index first.
+    if (isUniqueViolation(error)) throw alreadyRegistered()
+    throw error
+  }
+}
+
+/** Throws the same field error as a password change, so the page can show it under the input. */
+export async function confirmPassword(db: PrismaClient, userId: string, password: string): Promise<void> {
+  const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true } })
+  if (!(await verifyPassword(password, user.passwordHash))) {
+    throw validationError({ current_password: 'The current password is incorrect.' })
+  }
+}
+
+export type IssuedKey = { key: { kind: DeviceComponentKind; device_key: string; created_at: string } }
+
+const notRegistered = () => new ApiError(409, 'not_registered', 'Register the SmartSafe first.')
+const keyExists = () =>
+  new ApiError(409, 'key_exists', 'This board already has a Device Key. Rotate or revoke it instead.')
+const noActiveKey = () => new ApiError(409, 'no_active_key', 'This board has no active Device Key.')
+
+async function componentIdOf(tx: Prisma.TransactionClient, kind: DeviceComponentKind): Promise<string> {
+  const component = await tx.deviceComponent.findFirst({ where: { kind }, select: { id: true } })
+  if (!component) throw notRegistered()
+  return component.id
+}
+
+async function issueKey(tx: Prisma.TransactionClient, componentId: string, kind: DeviceComponentKind, now: Date) {
+  const deviceKey = generateDeviceToken()
+  const { createdAt } = await tx.deviceKey.create({
+    data: { componentId, tokenHash: hashDeviceToken(deviceKey), createdAt: now },
+    select: { createdAt: true },
+  })
+  return { key: { kind, device_key: deviceKey, created_at: createdAt.toISOString() } }
+}
+
+/** The raw key is returned once here; only its hash is stored. */
+export async function createDeviceKey(
+  db: PrismaClient,
+  masterId: string,
+  kind: DeviceComponentKind,
+  now = new Date(),
+): Promise<IssuedKey> {
+  try {
+    return await db.$transaction(async (tx) => {
+      const componentId = await componentIdOf(tx, kind)
+      if (await tx.deviceKey.findFirst({ where: { componentId, revokedAt: null }, select: { id: true } })) {
+        throw keyExists()
+      }
+      const issued = await issueKey(tx, componentId, kind, now)
+      await recordAudit(tx, {
+        action: 'device.key_created',
+        actorUserId: masterId,
+        targetUserId: masterId,
+        metadata: { component: kind },
+      })
+      return issued
+    })
+  } catch (error) {
+    // A parallel Create hit the one-active-key index first.
+    if (isUniqueViolation(error)) throw keyExists()
+    throw error
+  }
+}
+
+/** Revokes the active key and issues a new one together, so the board is never left with two. */
+export async function rotateDeviceKey(
+  db: PrismaClient,
+  masterId: string,
+  kind: DeviceComponentKind,
+  now = new Date(),
+): Promise<IssuedKey> {
+  try {
+    return await db.$transaction(async (tx) => {
+      const componentId = await componentIdOf(tx, kind)
+      const revoked = await tx.deviceKey.updateMany({
+        where: { componentId, revokedAt: null },
+        data: { revokedAt: now },
+      })
+      if (revoked.count === 0) throw noActiveKey()
+      const issued = await issueKey(tx, componentId, kind, now)
+      await recordAudit(tx, {
+        action: 'device.key_rotated',
+        actorUserId: masterId,
+        targetUserId: masterId,
+        metadata: { component: kind },
+      })
+      return issued
+    })
+  } catch (error) {
+    if (isUniqueViolation(error)) throw keyExists()
+    throw error
+  }
+}
+
+/** The board is refused from its next request, because the guard reads the key every time. */
+export async function revokeDeviceKey(
+  db: PrismaClient,
+  masterId: string,
+  kind: DeviceComponentKind,
+  now = new Date(),
+): Promise<void> {
+  await db.$transaction(async (tx) => {
+    const componentId = await componentIdOf(tx, kind)
+    const revoked = await tx.deviceKey.updateMany({
+      where: { componentId, revokedAt: null },
+      data: { revokedAt: now },
+    })
+    if (revoked.count === 0) throw noActiveKey()
+    await recordAudit(tx, {
+      action: 'device.key_revoked',
+      actorUserId: masterId,
+      targetUserId: masterId,
+      metadata: { component: kind },
+    })
+  })
+}

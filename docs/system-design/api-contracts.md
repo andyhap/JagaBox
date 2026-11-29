@@ -1,6 +1,6 @@
 # SmartSafe API Contracts
 
-**Status:** Section 2.1 lists the implemented routes, and their contracts are in sections 4.3, 5.3, 5.4, 6, and 7. All other routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport is HTTPS with a per-board token (decided 25 Nov 2026, `device-communication.md`); the final deployment configuration remains TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
+**Status:** Section 2.1 lists the implemented routes, and their contracts are in sections 4, 4.3, 5.3, 5.4, 6, 7, and 8. All other routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport is HTTPS with a per-board token (decided 25 Nov 2026, `device-communication.md`); the device guard, `GET /api/v1/device/whoami`, and the Device Connection settings routes are implemented (ticket JB-002, 30 Nov 2026). The final deployment configuration remains TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
 
 Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-flow.md), [`database.md`](./database.md), [`authentication.md`](./authentication.md), and [`authorization.md`](./authorization.md).
 
@@ -29,7 +29,7 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - **PROPOSAL** — candidate route/operation for implementation review.
 - **TBD** — request/response details or policies are not yet decided.
 
-All candidate routes below are PROPOSAL unless explicitly found in the actual `apps/api/` source code and verified. Section 2.1 lists the routes currently implemented. The web client calls the auth, recovery, profile, account, and notification routes through `apps/web/src/lib/api/`.
+All candidate routes below are PROPOSAL unless explicitly found in the actual `apps/api/` source code and verified. Section 2.1 lists the routes currently implemented. The web client calls the auth, recovery, profile, account, and notification routes through `apps/web/src/lib/api/`. No client calls the Device Connection routes yet (the web page is ticket JB-011).
 
 ## 2.1 Routes currently implemented in the repository
 
@@ -54,6 +54,12 @@ All candidate routes below are PROPOSAL unless explicitly found in the actual `a
 | `POST` | `/api/v1/settings/notifications/destinations/telegram/test` | Sends a test message | Implemented, see section 7.1 |
 | `PUT` | `/api/v1/settings/notifications/routing` | Saves per-category routing | Implemented, see section 7.2 |
 | `GET` | `/api/v1/settings/notifications/deliveries` | Returns the delivery summary and history | Implemented, see section 7.3 |
+| `GET` | `/api/v1/settings/device-connection` | Returns the SmartSafe, its two boards, and (Master only) the Device Key state | Implemented, see section 8.1 |
+| `POST` | `/api/v1/settings/device-connection/smart-safe` | Registers the one SmartSafe | Implemented, see section 8.2 |
+| `POST` | `/api/v1/settings/device-connection/components/{kind}/key` | Creates a board's Device Key | Implemented, see section 8.3 |
+| `POST` | `/api/v1/settings/device-connection/components/{kind}/key/rotate` | Replaces a board's Device Key | Implemented, see section 8.3 |
+| `POST` | `/api/v1/settings/device-connection/components/{kind}/key/revoke` | Revokes a board's Device Key | Implemented, see section 8.3 |
+| `GET` | `/api/v1/device/whoami` | Names the board that owns the Device Key (device token only) | Implemented, see section 4 |
 
 Schema validation runs before the session check, so a request with an invalid body gets `422` even without a session. This reveals only the field shape documented here, never account data.
 
@@ -71,7 +77,31 @@ Schema validation runs before the session check, so a request with an invalid bo
 
 Authorization rules, pagination format, filters, default limits, sort order, field naming, and status vocabulary must be finalized against the implemented Bun + Elysia API.
 
-## 4. Device ingestion endpoints (PROPOSAL)
+## 4. Device routes
+
+Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/device-guard.ts`, implemented in ticket JB-002 on 30 Nov 2026). Only `GET /api/v1/device/whoami` exists so far; the ingestion routes in the table below are still PROPOSAL.
+
+**Device guard (implemented):**
+
+- Reads only `Authorization: Bearer jbx_dev_…` (the scheme is case-insensitive; exactly one token). Cookies are ignored, so a signed-in browser cannot reach a device route. The token must match `jbx_dev_` + 43 base64url characters; a malformed token is refused without a database lookup.
+- Looks up the SHA-256 digest among keys that are not revoked, on every request and without a cache, so a revoked or rotated key stops working at the next request. The token is never logged or echoed.
+- A missing, malformed, unknown, or revoked token, and a user session token, all get the same answer: `401` with `{"error":{"code":"unauthenticated","message":"Authentication failed."}}`.
+- Rate limits, in this order, both returning `429 rate_limited` with `Retry-After` in seconds:
+  1. Per client IP: 30 failed attempts per 15 minutes. The attempt is counted before the hash and lookup and refunded when the token is valid, so only failures add up and parallel guesses cannot pass the limit. Once reached, every request from that IP is refused, even with a valid token, until the window ends. The IP comes from `TRUSTED_PROXY_IP_HEADER` behind the reverse proxy, as for login.
+  2. Per board (component): 120 requests per minute.
+- A route can name the board it accepts (`esp32` or `esp32_cam`); the other board then gets `403 forbidden` ("This board cannot use this route."). No route uses this yet; it is meant for board-specific routes such as evidence upload (JB-005) and the Safe PIN config (JB-006).
+- A device token is refused on every user route with the session `401 unauthenticated` (section 5.3), because it is not a session token.
+- The limit counters live in the API process, like the other rate limits; a restart clears them.
+
+`GET /api/v1/device/whoami` returns `200` with `Cache-Control: no-store`:
+
+```json
+{ "id": "6f1c…", "kind": "esp32", "name": "ESP32 Controller", "device_id": "JB-SAFE-0001" }
+```
+
+`id` is the component's UUID, `kind` is `esp32` or `esp32_cam`, `name` is `ESP32 Controller` or `ESP32-CAM`, and `device_id` is the SmartSafe's Device ID. It changes nothing and exists to test a board's key and the guard.
+
+### Device ingestion endpoints (PROPOSAL)
 
 | Method | Candidate endpoint | Purpose | TBD items |
 |---|---|---|---|
@@ -102,7 +132,7 @@ If telemetry and events use a different route version or transport after reviewi
 }
 ```
 
-This example only illustrates shape. The real device identity, auth header, sensor keys, unit vocabulary, data envelope, timestamp authority, value ranges, batch policy, response code, and error body are TBD. Values are examples, not real telemetry or alarm thresholds.
+This example only illustrates shape. The auth header is decided and implemented (the device guard above). The real device identity field, sensor keys, unit vocabulary, data envelope, timestamp authority, value ranges, batch policy, response code, and error body are TBD. Values are examples, not real telemetry or alarm thresholds.
 
 ### 4.2 Conceptual event body (illustrative, not final)
 
@@ -396,21 +426,95 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
   - Event: `🚨 SmartSafe · <category label>`, an optional short detail line, and the time in WIB, such as `7 Nov 2026, 14:32 WIB`.
   - Messages never contain secrets or full RFID identifiers. Today they contain no photos; on 25 Nov 2026 the owner decided that alarm photos will be sent by the server with `sendPhoto` once evidence ingestion exists (`device-communication.md` section 6).
 
-## 8. Device connection and status operations (PROPOSAL / TBD)
+## 8. Device Connection settings
 
-The Settings / Device Connection UI and handoff are available in [`docs/design/handoffs/settings-device-connection-design-handoff.md`](../design/handoffs/settings-device-connection-design-handoff.md), Figma node `65:1823`. The page registers one logical SmartSafe, shows two board components, manages each board's Device Key (Master only), displays device/data-flow health checks, and provides the Master-only Safe PIN section. **The actual device endpoint list, payloads, and schema are not approved yet.**
+Route names, error codes, and audit actions were approved by the project owner on 30 Nov 2026 and implemented in ticket JB-002 (`apps/api/src/routes/device-connection.ts`, logic in `apps/api/src/services/device-registry.ts`). The page they serve is `device-communication.md` section 4.3, with the UI handoff in [`settings-device-connection-design-handoff.md`](../design/handoffs/settings-device-connection-design-handoff.md) (Figma node `65:1823`); the web page itself is ticket JB-011. Storage is in `database.md` section 2.3.
 
-Possible operations to define after the device transport/auth model and open decisions are settled:
+| Method | Endpoint | Purpose | Access |
+|---|---|---|---|
+| `GET` | `/api/v1/settings/device-connection` | Status of the SmartSafe and both boards | Master and Member; the Device Key state only for the Master |
+| `POST` | `/api/v1/settings/device-connection/smart-safe` | Register the one SmartSafe | Master |
+| `POST` | `/api/v1/settings/device-connection/components/{kind}/key` | Create a board's Device Key | Master, with password |
+| `POST` | `/api/v1/settings/device-connection/components/{kind}/key/rotate` | Replace a board's Device Key | Master, with password |
+| `POST` | `/api/v1/settings/device-connection/components/{kind}/key/revoke` | Revoke a board's Device Key | Master, with password |
 
-- Register one logical SmartSafe and associate its ESP32 Controller and ESP32-CAM component identities.
-- Read registration status, per-component Device Status, last heartbeat, firmware version, and RSSI without exposing secrets.
-- Create, rotate, and revoke a per-board Device Key, returning the raw key only once on successful Create/Rotate.
-- Receive/read heartbeat and last-seen information.
-- Read or update the Safe PIN configuration/version through the approved device configuration flow.
+- `{kind}` is `esp32` (ESP32 Controller) or `esp32_cam` (ESP32-CAM); anything else is `422 validation_failed`.
+- These are user routes: they need a session (cookie with `X-CSRF-Token` on `POST`, or a mobile Bearer session token) and return the session errors in section 5.3. A device token is refused with `401`. A Member gets `403 forbidden` from every `POST`.
+- Successful responses use `Cache-Control: no-store`.
+- Each change writes an `account_audit_logs` entry in the same transaction, with the acting Master as actor and target: `device.registered` (metadata `device_id`), and `device.key_created`, `device.key_rotated`, `device.key_revoked` (metadata `component`). The key and its hash are never in the entry (`database.md` section 2.1.2).
+- Not built: a deregister route. The owner decided on 30 Nov 2026 that a SmartSafe can later be deregistered and registered again with the next number (for example `JB-SAFE-0002`); it needs its own design and ticket.
 
-Do not define a Test Connection or Test Sensor operation for this page. The server cannot reach a board: communication is initiated by the device.
+Do not define a Test Connection or Test Sensor operation for this page. The server cannot reach a board: communication is initiated by the device. Heartbeat and its data (JB-003) and the Safe PIN routes (JB-006) are not part of this section yet.
 
-Decided on 25 Nov 2026 (`device-communication.md`): HTTPS from each board with a per-board token, heartbeat every 30 s, Offline after 90 s, and UART between the boards. The page content was decided on 29 Nov 2026 and the Figma handoff was completed on 30 Nov 2026. The storage, Device ID format, Active rule, and password confirmation on Create, Rotate, and Revoke were decided on 30 Nov 2026 (`device-communication.md` section 4.3, `database.md` section 2.3). Still open: route shapes and payload fields. Do not implement final routes until those are agreed.
+### 8.1 Status
+
+`GET /api/v1/settings/device-connection` returns, for the Master:
+
+```json
+{
+  "smart_safe": {
+    "device_id": "JB-SAFE-0001",
+    "name": "SmartSafe",
+    "registration_status": "active",
+    "registered_at": "2026-11-30T08:00:00.000Z",
+    "last_sync_at": "2026-11-30T08:10:00.000Z"
+  },
+  "components": [
+    { "kind": "esp32", "status": "online", "last_seen_at": "2026-11-30T08:10:00.000Z", "firmware_version": "1.0.0", "rssi_dbm": -61 },
+    { "kind": "esp32_cam", "status": "not_connected", "last_seen_at": null, "firmware_version": null, "rssi_dbm": null }
+  ],
+  "provisioning": [
+    { "kind": "esp32", "key_configured": true, "key_created_at": "2026-11-30T08:05:00.000Z" },
+    { "kind": "esp32_cam", "key_configured": false, "key_created_at": null }
+  ]
+}
+```
+
+- `provisioning` is left out entirely for a Member, so a Member's response carries no Device Key state.
+- Before Register: `{ "smart_safe": null, "components": [] }`, plus `"provisioning": []` for the Master.
+- `name` is always `SmartSafe`; there is no name field to edit. `device_id` is `JB-SAFE-` and the number padded to 4 digits.
+- `registration_status` is `active` while the ESP32 Controller has a key that is not revoked, otherwise `inactive`. It describes registration, not connection.
+- `last_sync_at` is the ESP32 Controller's `last_seen_at` (its heartbeat), or `null`. The camera's heartbeat does not change it.
+- `components` is always ordered `esp32`, `esp32_cam`. `status` is:
+  - `not_connected` (`Belum terhubung` on screen): the board has no active key, or has never sent a heartbeat;
+  - `online`: it has an active key and its last heartbeat is at most 90 s old;
+  - `offline`: it has an active key and its last heartbeat is older than 90 s.
+- `last_seen_at`, `firmware_version`, and `rssi_dbm` are returned as stored even when `status` is `not_connected`, for example after a Revoke; the UI shows them as `—` in that state. Until heartbeats exist (JB-003) they are `null`.
+
+### 8.2 Register
+
+`POST /api/v1/settings/device-connection/smart-safe` takes no body and asks for no password. It creates the SmartSafe with both board rows, takes the Device ID from the database sequence, writes `device.registered`, and returns `201` with the Master's status body above (both boards `not_connected`, no keys).
+
+| Status | `error.code` | Meaning |
+|---|---|---|
+| `403` | `forbidden` | The caller is not the Master |
+| `409` | `already_registered` | A SmartSafe already exists, including when a parallel Register won |
+
+A Register that loses a race may still consume a sequence number, so the next SmartSafe after a later deregister can skip a number.
+
+### 8.3 Device Keys
+
+All three take `{ "current_password": "…" }` (1 to 128 characters). The password is checked first, before the SmartSafe or the key is looked at.
+
+- **Create** returns `201` and **Rotate** returns `200`, both with the raw key once:
+
+  ```json
+  { "key": { "kind": "esp32", "device_key": "jbx_dev_…", "created_at": "2026-11-30T08:05:00.000Z" } }
+  ```
+
+  Only its SHA-256 hash is stored, and no other response returns it again.
+- **Rotate** revokes the active key and creates the new one in one transaction, so the board never has two keys. The old key is refused from its next request; the board reads as Offline once its last heartbeat is older than 90 s, until it is flashed with the new key.
+- **Revoke** returns `204`. The board is refused from its next request and reads as `not_connected`; revoking the ESP32 Controller's key also makes the SmartSafe `inactive`.
+- Replacing a board is Revoke, then Create.
+
+| Status | `error.code` | Meaning |
+|---|---|---|
+| `403` | `forbidden` | The caller is not the Master |
+| `409` | `not_registered` | No SmartSafe is registered yet |
+| `409` | `key_exists` | Create on a board that already has an active key, including when a parallel Create won |
+| `409` | `no_active_key` | Rotate or Revoke on a board without an active key |
+| `422` | `validation_failed` | Unknown `{kind}`, a missing or empty `current_password`, or a wrong password (`fields.current_password`: "The current password is incorrect.") |
+| `429` | `rate_limited` | 5 password attempts per Master per 15 minutes across the three routes, with `Retry-After`. A correct password refunds its attempt, so only wrong ones add up |
 
 ## 9. Evidence metadata and image upload (PROPOSAL / TBD)
 
@@ -439,14 +543,14 @@ Every error from the API uses this shape, except a body over the 1 MB limit, whi
 Schema validation failures return `422`, and a malformed body returns `400`. Define consistent behavior for:
 
 - `400`/validation errors — malformed or unsupported input.
-- `401` — missing/invalid authentication where applicable.
-- `403` — authenticated actor lacks permission.
+- `401` — missing/invalid authentication where applicable. Device routes give one identical `401` body for every token failure (section 4).
+- `403` — authenticated actor lacks permission, or a board calls a route meant for the other board (section 4).
 - `404` — resource not found or not visible under policy.
-- `409` — conflict such as account lifecycle constraints or duplicate/idempotency conflict, where applicable.
+- `409` — conflict such as account lifecycle constraints, the Device Connection state (`already_registered`, `not_registered`, `key_exists`, `no_active_key`, section 8), or duplicate/idempotency conflict, where applicable.
 - `415` — the request body is not sent as `application/json` on login and recovery routes.
 - Over 1 MB — refused by Bun, with no JSON error body. In the local test the connection was closed. Set a matching limit on the reverse proxy.
 - `422` — semantic validation errors if selected for the final API contract.
-- `429` — rate limited, such as repeated recovery-code requests or login attempts.
+- `429` — rate limited, such as repeated recovery-code requests, login attempts, failed device tokens, or a board over its request limit.
 - `5xx`/provider errors — service failure, safely represented without stack trace, token, webhook, or provider secret.
 
 This is a contract-design checklist, not a demand to use every code on every endpoint. The Elysia API should have a consistent safe error shape, field-level validation detail where appropriate, request correlation IDs if available, and idempotency/retry guidance for device ingestion and provider tests.

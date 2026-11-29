@@ -1,7 +1,7 @@
 # Checklist Proyek — SmartSafe (JagaBox)
 
 Status pekerjaan, perbaikan, hal yang perlu diverifikasi, dan keputusan yang masih menunggu persetujuan tim.
-Terakhir diperbarui: **25 Nov 2026** · status untuk branch `main`. Riwayat commit ada di `git log`. Pekerjaan berikutnya dipecah menjadi tiket per sesi di [`docs/tickets/`](./docs/tickets/README.md).
+Terakhir diperbarui: **30 Nov 2026** · status untuk branch `main`. Riwayat commit ada di `git log`. Pekerjaan berikutnya dipecah menjadi tiket per sesi di [`docs/tickets/`](./docs/tickets/README.md).
 
 **Legenda**
 
@@ -29,7 +29,7 @@ Terakhir diperbarui: **25 Nov 2026** · status untuk branch `main`. Riwayat comm
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
 | Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login, Forgot Password, Settings / Profile, dan Settings / Notifications terhubung API + proteksi route + dark/light mode | Palet dark mode masih menunggu persetujuan tim/desainer. Tampilan, animasi, responsif, dan alur utama akun sudah dicek pemilik proyek di browser (25 Nov 2026) | Data dashboard dari API |
-| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun, pemulihan password, notifikasi Telegram (konfigurasi, pesan uji, routing, riwayat, antrean) | Cookie `Secure` dan header IP dari reverse proxy di VPS | Data perangkat (termasuk ingestion event ke antrean notifikasi), evidence |
+| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun, pemulihan password, notifikasi Telegram (konfigurasi, pesan uji, routing, riwayat, antrean), registry perangkat + Device Key + device guard (JB-002, kode) | Cookie `Secure` dan header IP dari reverse proxy di VPS; migrasi `add_device_registry` dan 27 tes database device (pemilik proyek) | Heartbeat, telemetri, event perangkat (termasuk ke antrean notifikasi), evidence, PIN brankas, deregister SmartSafe |
 | Tim | Keputusan akun, session, hosting, pemulihan password, aturan alarm/akses, protokol perangkat, katalog event, dan penyimpanan foto | — | Detail implementasi perangkat, revisi desain, dan deploy VPS |
 
 > ⚠️ Data Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat.
@@ -223,9 +223,9 @@ Semua item di bagian ini sudah diverifikasi sendiri oleh pemilik proyek di brows
 - [x] Buat database dev dan test sesuai `database.md` bagian 1.3, lalu terapkan migrasi `20261107000000_add_notifications` di keduanya (pemilik proyek, 25 Nov 2026; keempat migrasi terpasang di keduanya, dicek agent). Tanpa `NOTIFICATION_SECRET_KEY` API menolak start.
 - [x] Jalankan tes database notifikasi (`apps/api/src/routes/notifications.test.ts`) dengan `TEST_DATABASE_URL`: 24 tes lulus pada database tes lokal (dicek agent, 25 Nov 2026).
 - [ ] Panggil `enqueueEvent` dari ingestion event perangkat setelah tabel aturan alarm dan transport ESP32 disepakati.
-- [x] Isi halaman **Settings / Device Connection** diputuskan pemilik proyek 29 Nov 2026 (`device-communication.md` bagian 4.3): satu halaman, lima bagian (Registered Devices, Device Components, Device Provisioning, Device Diagnostics, Safe PIN); Diagnostics berisi pemeriksaan kesehatan (telemetri masuk, sensor melapor, NTP, sinkron PIN, upload foto terakhir) tanpa nilai sensor dan tanpa tombol Test Sensor; detail per modul (Online/Offline, heartbeat, firmware, RSSI) di kartu Device Components; Member hanya melihat status; Rotate/Revoke minta password Master.
+- [x] Isi halaman **Settings / Device Connection** diputuskan pemilik proyek 29 Nov 2026 (`device-communication.md` bagian 4.3): satu halaman, lima bagian (Registered Devices, Device Components, Device Provisioning, Device Diagnostics, Safe PIN); Diagnostics berisi pemeriksaan kesehatan (telemetri masuk, sensor melapor, NTP, sinkron PIN, upload foto terakhir) tanpa nilai sensor dan tanpa tombol Test Sensor; detail per modul (Online/Offline, heartbeat, firmware, RSSI) di kartu Device Components; Member hanya melihat status; Rotate/Revoke minta password Master (sejak 30 Nov 2026 Create juga).
 - [x] Desain Figma dan handoff **Settings / Device Connection** tersedia (`settings-device-connection-design-handoff.md`, node `65:1823`, 30 Nov 2026), dengan koreksi pemilik proyek: status `Belum terhubung`, status PIN `Belum ada PIN baru`, tanpa badge `Master Only`, sidebar tetap pakai ikon.
-- [ ] ⏸️ Implementasi halaman Settings / Device Connection (tiket JB-011), menunggu JB-002, JB-003, JB-006.
+- [ ] ⏸️ Implementasi halaman Settings / Device Connection (tiket JB-011), menunggu JB-002 (kode selesai, menunggu migrasi dan tes database oleh pemilik proyek), JB-003, JB-006. API-nya sudah ada (`api-contracts.md` bagian 8).
 - [x] **Landing page** (`apps/landing`, aplikasi statis terpisah di Vercel; keputusan pemilik proyek, dibuat 7 Nov 2026) — sesuai `landing-page-design-handoff.md`:
   - [x] App `apps/landing` (React + TypeScript + Vite), tanpa API, login, cookie, atau form. Yang disimpan hanya pilihan bahasa dan tema di browser pengunjung.
   - [x] Sembilan section, layout desktop/tablet/mobile, navbar menempel dengan hamburger di bawah 1024px (tablet dan mobile), pemilih bahasa EN/ID untuk seluruh copy, judul tab, dan atribut `lang`, FAQ accordion yang bisa dipakai dengan keyboard, dan tautan "Skip to content".
@@ -285,6 +285,7 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] Audit log akun: tabel `account_audit_logs` dan pencatatan `master.created`, `member.created`, `member.deactivated`, `profile.updated`, `password.changed`, `password.reset` dalam transaksi yang sama (`apps/api/src/lib/audit.ts`, disetujui pemilik proyek, 5 Nov 2026). Sejak 7 Nov 2026 juga `notifications.telegram_saved`, `notifications.test_sent`, dan `notifications.routing_updated` (target = Master yang bertindak). Belum ada route atau layar untuk membacanya.
 - [x] Notifikasi Telegram: `GET /api/v1/settings/notifications`, `PUT …/destinations/telegram`, `POST …/destinations/telegram/test`, `PUT …/routing` (khusus Master), dan `GET …/deliveries` (Master dan Member) di `apps/api/src/routes/notifications.ts`; logika di `apps/api/src/services/notifications.ts`; worker antrean tiap 5 detik di `apps/api/src/index.ts`.
 - [x] `bun test` di `apps/api/` dengan `TEST_DATABASE_URL` mengarah ke database `_test` lokal yang sudah dimigrasi: 177 tes di 8 file lulus, 0 gagal (55 non-database, 122 database; dicek agent, 25 Nov 2026). Tanpa `TEST_DATABASE_URL`, Bun melaporkan 182 tes (55 lulus, 127 dilewati) karena setiap blok `describe.skipIf` yang dilewati ikut terhitung satu.
+- [x] Registry perangkat dan Device Key (tiket JB-002, 30 Nov 2026; nama disetujui pemilik proyek): tabel `smart_safes`, `device_components`, `device_keys` dan enum `device_component_kind` (migrasi `20261130000000_add_device_registry`: satu baris SmartSafe, nomor 1–9999 → Device ID `JB-SAFE-0001`, satu key aktif per board lewat partial unique index); token `jbx_dev_…` disimpan sebagai hash SHA-256; device guard untuk `/api/v1/device/*` (401 yang sama untuk semua kegagalan, 30 gagal per IP per 15 menit dicek sebelum lookup, 120 request per board per menit, opsi 403 untuk board yang salah) dan `GET /api/v1/device/whoami`; route `/api/v1/settings/device-connection` (`GET /`, `POST /smart-safe`, `POST /components/{kind}/key`, `/key/rotate`, `/key/revoke`) dengan password Master untuk key (5 percobaan per 15 menit), Member tanpa data provisioning, dan audit `device.registered`, `device.key_created`, `device.key_rotated`, `device.key_revoked`. File: `apps/api/src/lib/device-token.ts`, `lib/device-guard.ts`, `services/device-registry.ts`, `routes/device.ts`, `routes/device-connection.ts`, tes `lib/device.test.ts` dan `routes/device-connection.test.ts`. Dicek agent 30 Nov 2026: lint, typecheck, dan build API lulus; `bun test` API tanpa database 68 lulus, 159 dilewati, 0 gagal; tes web 71 lulus. **27 tes database baru di `device-connection.test.ts` belum pernah dijalankan** (lihat 3.2).
 
 ### 3.2 Perlu verifikasi 🔍
 
@@ -296,6 +297,8 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] Migration `20261105000000_add_account_audit_log` sudah terapan di database staging (`prisma migrate status` ke staging, 25 Nov 2026: 4 migrasi terapan, termasuk `20261107000000_add_notifications`; dijalankan sendiri oleh pemilik proyek).
 - [x] Jalankan `bun run db:migrate:deploy` untuk migration `20261105000000_add_account_audit_log` di database dev dan test (pemilik proyek, 25 Nov 2026).
 - [ ] 🔍 Atribut `Secure` lewat HTTPS dan `TRUSTED_PROXY_IP_HEADER` di balik reverse proxy VPS.
+- [ ] Terapkan migrasi `20261130000000_add_device_registry` (JB-002) di database dev dan test dengan `bun run db:migrate:deploy`, lalu di staging (pemilik proyek; agent tidak menjalankan migrasi).
+- [ ] Jalankan tes API dengan `TEST_DATABASE_URL` ke database `_test` yang sudah dimigrasi, termasuk 27 tes database baru di `apps/api/src/routes/device-connection.test.ts`, lalu catat hasilnya di tiket JB-002 dan tandai tiket `done` (pemilik proyek).
 
 ### 3.3 Belum dikerjakan — persiapan teknis
 
@@ -335,7 +338,7 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 | Fitur | Endpoint usulan (PROPOSAL) | Terblokir oleh |
 |---|---|---|
 | Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Skema database dan ingest perangkat (katalog event sudah diputuskan) |
-| Ingest perangkat | `/api/v1/device/telemetry`, `events`, `evidence` | Implementasi dan desain layar Device Connection (protokol, token per papan, dan katalog event sudah diputuskan 25 Nov 2026) |
+| Ingest perangkat | `/api/v1/device/telemetry`, `events`, `evidence`, heartbeat | Tiket JB-003 sampai JB-005 (protokol dan katalog event diputuskan 25 Nov 2026; Device Key dan device guard sudah ada lewat JB-002, 30 Nov 2026) |
 | Ingestion event perangkat ke notifikasi | memanggil `enqueueEvent` | Hanya menunggu ingest perangkat dibangun (tabel alarm dan protokol sudah diputuskan). API notifikasi Telegram sendiri sudah jadi (Bagian 3.1) |
 | Evidence storage | (belum ada) | Implementasi (disk/volume privat VPS, 90 hari, dan akses sudah diputuskan); sisa: format key file dan cara API menyajikan foto |
 
@@ -393,6 +396,8 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [ ] ⏸️ Handoff desain perlu direvisi desainer (catatan "perlu revisi desain" 25 Nov 2026 sudah ditambahkan di tiap file; desain tidak diubah): `settings-notifications` (baris ke-7 "Safe forced open" belum ada di Figma, label baru, `Fixed SHT31 threshold` jadi cek server), `camera-evidence` (foto hanya saat alarm, filter trigger, `Pending uploads`, tombol hapus Master, storage VPS), `alerts-events` (katalog dan severity Info/Warning/Critical, contoh event bukan katalog), `dashboard` dan `monitoring` (kartu/baris MPU6050 tanpa sumber data, status kunci software, state Stale tanpa desain).
 - [x] Layar PIN brankas: bagian Safe PIN di halaman Settings / Device Connection (bukan tab ke-4); desain dan handoff tersedia 30 Nov 2026.
 - [ ] ⏸️ Sisa detail implementasi perangkat: field payload, bentuk route heartbeat, detail PIN, laporan upload gagal (`device-communication.md` bagian 10).
+- [ ] ⏸️ Deregister SmartSafe: pemilik proyek memutuskan 30 Nov 2026 bahwa SmartSafe nanti bisa di-deregister lalu di-Register lagi dengan nomor berikutnya (mis. `JB-SAFE-0002`). Belum dibangun di JB-002; perlu desain dan tiket sendiri.
+- [ ] ⏸️ Titik terbuka untuk JB-003: board mana yang memicu `device.connectivity` saat Offline (ESP32 Controller, ESP32-CAM, atau keduanya), dan board yang `Belum terhubung` (tanpa key atau belum pernah heartbeat) tidak boleh memicu notifikasi "reconnected" (`device-communication.md` bagian 5).
 - [ ] ⏸️ Deploy VPS: domain, HTTPS, software reverse proxy, process manager API, env, backup PostgreSQL, migrasi Prisma produksi, **fallback SPA** (agar refresh `/monitoring` tidak 404). Rancangan image GHCR yang di-pull manual di VPS: `docs/system-design/deployment.md` (draft, belum dikerjakan).
 - [x] Notifikasi Telegram: penyimpanan kredensial, katalog routing, format pesan, retry, dan arti status diputuskan pemilik proyek pada 7 Nov 2026 dan sudah diimplementasikan (Bagian 3.1). Discord di luar scope.
 - [ ] ⏸️ Notifikasi yang masih terbuka: rotasi Bot Token (hanya penggantian manual lewat Configure Telegram). Pemetaan event ke kategori sudah diputuskan (`device-communication.md` bagian 3.1).

@@ -10,7 +10,7 @@ Use this folder as the project-specific design source:
 
 - `architecture.md` — system boundaries, responsibilities, product/UX scope, and architecture decisions.
 - `data-flow.md` — how events and data move between users, the device, the Bun + Elysia API, storage, and notification destinations.
-- `database.md` — conceptual data entities and persistence rules for PostgreSQL with Prisma. Account tables are implemented; the rest is conceptual.
+- `database.md` — conceptual data entities and persistence rules for PostgreSQL with Prisma. The account, notification, and device registry tables are implemented; the rest is conceptual.
 - `authentication.md` — hybrid Web/Mobile authentication, session, and password policies.
 - `authorization.md` — Master/Member roles, account lifecycle, and permission rules.
 - `api-contracts.md` — proposed HTTP API operations and contract requirements; proposed routes are not contracts until agreed and implemented.
@@ -38,9 +38,9 @@ The repository uses this layout by design:
 - `docs/`: shared engineering guidance and these project-specific system-design documents.
 - `AGENTS.md`: the single shared coding-agent instruction file.
 
-The frontend implements the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile, Settings / Notifications, Login, and Forgot Password screens, with light and dark themes. Login, Forgot Password, Settings / Profile, and Settings / Notifications use the real API, and every app page requires a session. Dashboard, Monitoring, Alerts & Events, and Camera & Evidence still show static, labeled sample data. On Settings / Notifications the Master saves the Telegram bot and group, sends test messages, and sets routing; a Member sees the delivery history only. Settings / Device Connection is not implemented.
+The frontend implements the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile, Settings / Notifications, Login, and Forgot Password screens, with light and dark themes. Login, Forgot Password, Settings / Profile, and Settings / Notifications use the real API, and every app page requires a session. Dashboard, Monitoring, Alerts & Events, and Camera & Evidence still show static, labeled sample data. On Settings / Notifications the Master saves the Telegram bot and group, sends test messages, and sets routing; a Member sees the delivery history only. The Settings / Device Connection web page is not implemented (ticket JB-011), although its API is.
 
-The API implements authentication, sessions, password recovery, profile, account management, and Telegram notification settings, test messages, routing, delivery history, and a send queue on PostgreSQL. `api-contracts.md` section 2.1 lists the routes. No device event reaches the notification queue until device ingestion exists, so today only test messages are sent. Device communication and evidence storage are not implemented merely because they appear in this design.
+The API implements authentication, sessions, password recovery, profile, account management, Telegram notification settings, test messages, routing, delivery history, and a send queue on PostgreSQL. Since ticket JB-002 (30 Nov 2026) it also has the device registry (one SmartSafe, its two boards, and their Device Keys), the device guard for `/api/v1/device/*` with `GET /api/v1/device/whoami`, and the Device Connection settings routes; their migration is prepared but not applied yet. `api-contracts.md` section 2.1 lists the routes. No device event reaches the notification queue until device ingestion exists, so today only test messages are sent. Heartbeat, telemetry, events, and evidence storage are not implemented merely because they appear in this design.
 
 The web, API, and PostgreSQL will be hosted on one VPS. No production deployment, server configuration, environment variables, database, or device communication path is configured by these documents.
 
@@ -142,7 +142,7 @@ This is a conceptual diagram, not a final network topology or wiring diagram. Tr
 
 ### Database and evidence storage
 
-- PostgreSQL will hold application records, telemetry/event metadata, account records, routing settings, and evidence metadata, accessed through Prisma. The account tables exist; the schema for the other records is not approved yet.
+- PostgreSQL will hold application records, telemetry/event metadata, account records, routing settings, and evidence metadata, accessed through Prisma. The account, notification, and device registry tables exist; the schema for telemetry, events, and evidence is not approved yet.
 - Image binaries live in a private directory or volume on the VPS, in backups, and are deleted 90 days after capture (decided 25 Nov 2026); the database stores a storage key and metadata rather than embedding binary images in event rows. How the API serves photos to the apps (signed URL or an authorized route) and the file key layout are still open.
 
 ## 5. Technology decisions
@@ -151,12 +151,12 @@ This is a conceptual diagram, not a final network topology or wiring diagram. Tr
 |---|---|---|
 | Web frontend | React + TypeScript + Vite SPA in `apps/web/` | CONFIRMED technology choice; Login, Forgot Password, Settings / Profile, and Settings / Notifications use the API, the other screens show sample data |
 | Mobile frontend | Expo (React Native) with Expo Router, in `apps/mobile/` (native UI; not a WebView wrapper) | CONFIRMED by the team; sign-in, temporary-password change, password recovery, sign-out, Settings, account management, and the biometric lock use the real API, with the session token in `expo-secure-store`. Settings > Notifications shows the Telegram delivery history read-only to both Master and Member (`GET /api/v1/settings/notifications/deliveries`); Telegram setup, test messages, and routing stay on the web. The dashboard shows demo data, and Monitoring, Alerts & Events, and Camera & Evidence are placeholder screens |
-| Backend | Bun + Elysia API in `apps/api/` | CONFIRMED technology choice; authentication, recovery, profile, account, and Telegram notification routes (settings, test message, routing, delivery history, and a send queue) are implemented, see `api-contracts.md` section 2.1 |
+| Backend | Bun + Elysia API in `apps/api/` | CONFIRMED technology choice; authentication, recovery, profile, account, and Telegram notification routes (settings, test message, routing, delivery history, and a send queue), the device guard with `GET /api/v1/device/whoami`, and the Device Connection settings routes are implemented, see `api-contracts.md` section 2.1 |
 | Main controller | ESP32 | CONFIRMED |
 | Camera board | ESP32-CAM, separate device | CONFIRMED |
 | Database engine | PostgreSQL on the project VPS | CONFIRMED by project owner; version and backups still need decisions |
 | ORM and migrations | Prisma in `apps/api/` | CONFIRMED by project owner; installed at 7.10.1, migrations in `apps/api/prisma/migrations/` |
-| Device-to-server transport | HTTPS `POST` from the ESP32 and ESP32-CAM to the API over normal Wi-Fi, with a per-board token flashed into the Arduino firmware | CONFIRMED by project owner (25 Nov 2026); intervals are decided, exact payload fields and route shapes are still open, see [`device-communication.md`](./device-communication.md) |
+| Device-to-server transport | HTTPS `POST` from the ESP32 and ESP32-CAM to the API over normal Wi-Fi, with a per-board token flashed into the Arduino firmware | CONFIRMED by project owner (25 Nov 2026); intervals are decided, the token check and its rate limits are implemented (JB-002), exact payload fields and ingestion route shapes are still open, see [`device-communication.md`](./device-communication.md) |
 | ESP32-to-CAM transport | UART text commands (`CAPTURE:...`, answered `OK`/`ERR`); the camera uploads photos to the API itself | CONFIRMED by the hardware team (25 Nov 2026), see [`device-communication.md`](./device-communication.md) section 6 |
 | Live updates | Polling every 15 s on pages with live data; readings older than 3 min are Stale | CONFIRMED by project owner (25 Nov 2026); SSE may be considered later |
 | Hosting / deployment | One VPS for the web, API, and PostgreSQL; one domain with the web at `/` and the API at `/api` behind a reverse proxy | CONFIRMED direction, not deployed. Ubuntu 24.04 with rootless Podman containers and Traefik as the reverse proxy; staging is reached through Tailscale. Production domain, HTTPS certificate, and backups still need decisions |
@@ -292,7 +292,7 @@ The primary consolidated design page is `04 Dashboard Desktop`. Supporting pages
 | `Camera & Evidence / Desktop — 1440` | Evidence gallery, timestamp, trigger, upload status, related event | Frontend UI at `/camera-evidence`; thumbnails are illustrative until real camera uploads exist |
 | `Settings / Profile / Desktop - 1440` | Profile, account security, master/member account list, Add account, Remove member | Frontend at `/settings` connected to the API; handoff: `settings-account-design-handoff.md` |
 | `Settings / Notifications / Desktop - 1440` | One Telegram bot/group configuration, Delivery History, and event-to-Telegram routing | Implemented at `/settings/notifications` against the API (`api-contracts.md` section 7): the Master sees the whole page, a Member sees the delivery history only (7 Nov 2026); handoff: `settings-notifications-design-handoff.md`. Loading, empty, and error states are text in the cards, as no Figma frame shows them |
-| `Settings / Device Connection / Desktop - 1440` | One page with Registered Devices, Device Components (two cards with Device Status), Device Provisioning (Device Keys), Device Diagnostics (health checks, no sensor values; grid 2–2–1), and Safe PIN; no Wi-Fi/API endpoint settings or test buttons | Figma design and handoff ready on 30 Nov 2026 (`docs/design/handoffs/settings-device-connection-design-handoff.md`, node `65:1823`); API/firmware integration not implemented |
+| `Settings / Device Connection / Desktop - 1440` | One page with Registered Devices, Device Components (two cards with Device Status), Device Provisioning (Device Keys), Device Diagnostics (health checks, no sensor values; grid 2–2–1), and Safe PIN; no Wi-Fi/API endpoint settings or test buttons | Figma design and handoff ready on 30 Nov 2026 (`docs/design/handoffs/settings-device-connection-design-handoff.md`, node `65:1823`); registration, status, and Device Key API implemented (JB-002, `api-contracts.md` section 8); the web page (JB-011), heartbeat (JB-003), Safe PIN (JB-006), and firmware integration not implemented |
 | `JagaBox Landing / Desktop 1440, Tablet 768, Mobile 390` (page `05 Landing Page`) | Public landing page: hero, about, how it works, features, demo, tech stack, FAQ | Built in `apps/landing` for Vercel (the owner connects the Vercel project); screenshot placeholders and disabled GitHub links until screenshots exist and the repository is public; handoff: `landing-page-design-handoff.md` |
 
 Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and **Device Connection** only. Manage accounts stays in Profile; there is no Alert Rules tab because thresholds are fixed for dashboard users.
@@ -327,7 +327,7 @@ Settings uses a horizontal icon navbar with **Profile**, **Notifications**, and 
 ### Priority P1 — end-to-end implementation
 
 1. Non-account PostgreSQL schema, PostgreSQL version, and backup schedule.
-2. ESP32-to-API payload fields and route shapes (transport, token format and delivery, and the ESP32-to-ESP32-CAM link are decided on 25 Nov 2026, see [`device-communication.md`](./device-communication.md)).
+2. ESP32-to-API payload fields and route shapes (transport, token format and delivery, and the ESP32-to-ESP32-CAM link are decided on 25 Nov 2026, see [`device-communication.md`](./device-communication.md); the Device Key check and the Device Connection routes are implemented, JB-002).
 3. ~~Polling, heartbeat, telemetry interval, and stale/offline cutoffs~~: decided on 25 Nov 2026 (`device-communication.md`).
 4. Set up the VPS deployment, including the domain, HTTPS, reverse proxy, API process manager, environment variables, Prisma production migrations, SPA route fallback, and production behavior.
 5. Account decisions are confirmed in [`authentication.md`](./authentication.md) and [`authorization.md`](./authorization.md). Remaining account items are listed in their open-decisions sections.

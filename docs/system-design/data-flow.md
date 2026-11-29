@@ -1,6 +1,6 @@
 # SmartSafe Data Flow
 
-**Status:** Describes confirmed conceptual flows and marks unresolved links as TBD. The device flows follow the decisions of 25 Nov 2026 in `device-communication.md`; only payload fields and route shapes are still open. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed. This is not a wiring diagram or a final payload specification. The web, API, and PostgreSQL will be hosted on one VPS, but deployment has not been configured.
+**Status:** Describes confirmed conceptual flows and marks unresolved links as TBD. The device flows follow the decisions of 25 Nov 2026 in `device-communication.md`; only payload fields and ingestion route shapes are still open. Device registration, Device Keys, and the device token check are implemented in the API (ticket JB-002, 30 Nov 2026). Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed. This is not a wiring diagram or a final payload specification. The web, API, and PostgreSQL will be hosted on one VPS, but deployment has not been configured.
 
 See [`architecture.md`](./architecture.md) for component responsibilities and [`api-contracts.md`](./api-contracts.md) for proposed API operations. Shared engineering/security rules are in [`../frontend.md`](../frontend.md) and [`../backend.md`](../backend.md); repository-wide agent workflow is defined by root `AGENTS.md`.
 
@@ -187,13 +187,13 @@ flowchart TD
 
 ## 8. Device registration and connection flow
 
-Transport, authentication, and the heartbeat timeout are decided (25 Nov 2026). The content of Settings / Device Connection was decided on 29 Nov 2026; its Figma design and handoff are ready as of 30 Nov 2026 (`docs/design/handoffs/settings-device-connection-design-handoff.md`, node `65:1823`). API/firmware integration remains unimplemented:
+Transport, authentication, and the heartbeat timeout are decided (25 Nov 2026). The content of Settings / Device Connection was decided on 29 Nov 2026; its Figma design and handoff are ready as of 30 Nov 2026 (`docs/design/handoffs/settings-device-connection-design-handoff.md`, node `65:1823`). Steps 1, 3, and 5 are implemented in the API (ticket JB-002, 30 Nov 2026; `api-contracts.md` section 8); the web page (JB-011), heartbeat (JB-003), and the firmware side remain unimplemented:
 
-1. The Master registers one logical SmartSafe and provisions each board (ESP32 Controller and ESP32-CAM) with its own Device Key/token, shown once (`device-communication.md` section 4).
+1. The Master registers one logical SmartSafe (Device ID `JB-SAFE-0001`, name `SmartSafe`) and provisions each board (ESP32 Controller and ESP32-CAM) with its own Device Key/token, shown once, after entering the password again (`device-communication.md` section 4). Each step writes an audit entry without the key.
 2. The token, Wi-Fi credentials, and API address are written into the Git-ignored `secrets.h` and flashed over USB (no setup portal).
-3. The UI shows registration as `Active`/`Inactive`, separately from per-board Device Status `Online`/`Offline`/`Belum terhubung` (no active key or no heartbeat yet). Registration status must never be used as a connectivity status.
+3. The UI shows registration as `Active`/`Inactive` (Active while the ESP32 Controller has a key), separately from per-board Device Status `Online`/`Offline`/`Belum terhubung` (no active key or no heartbeat yet). Last Sync is the ESP32 Controller's heartbeat. The API computes all three; registration status must never be used as a connectivity status. After Revoke the board is `Belum terhubung`; after Rotate it turns Offline 90 s after its last heartbeat and stays so until it is flashed with the new key.
 4. A board becomes Offline after 90 s without a heartbeat; readings older than 3 min are Stale. The page polls live data every 15 s.
-5. The Member sees status-only sections; Device Provisioning and Safe PIN are Master only.
+5. The Member sees status-only sections; Device Provisioning and Safe PIN are Master only, and the API leaves the Device Key state out of the Member's status response.
 
 Never put device secrets in a public UI or repository. Connection status must come from a verifiable backend/device signal. The page has no Test Connection or Test Sensor button, because the server cannot reach a board.
 

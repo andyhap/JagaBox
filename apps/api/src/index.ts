@@ -7,6 +7,8 @@ import { createSecretBox } from './lib/secret-box'
 import { createTelegramClient } from './lib/telegram'
 import { accountRoutes } from './routes/accounts'
 import { authRoutes } from './routes/auth'
+import { deviceRoutes } from './routes/device'
+import { deviceConnectionRoutes } from './routes/device-connection'
 import { notificationRoutes } from './routes/notifications'
 import { profileRoutes } from './routes/profile'
 import { recoveryRoutes } from './routes/recovery'
@@ -28,6 +30,8 @@ const app = createApp()
   .use(profileRoutes({ db }))
   .use(accountRoutes(db))
   .use(notificationRoutes({ db, notifications }))
+  .use(deviceConnectionRoutes({ db }))
+  .use(deviceRoutes({ db, trustedProxyIpHeader }))
   .listen({ hostname: host, port })
 
 console.log(`SmartSafe API listening at http://${app.server?.hostname}:${app.server?.port}`)

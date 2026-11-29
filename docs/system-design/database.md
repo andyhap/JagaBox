@@ -1,6 +1,6 @@
 # SmartSafe Database Design
 
-**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The migrations in `apps/api/prisma/migrations/` create `users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, and the notification tables `notification_destinations`, `notification_routes`, and `notification_deliveries`, including the partial unique indexes for active email and the single Master. All four migrations (`create_accounts`, `add_password_recovery`, `add_account_audit_log`, `add_notifications`) were applied to the staging database, run by the project owner (checked with `prisma migrate status` on 25 Nov 2026). Production is not set up. Each developer creates their own development and test databases as described in section 1.3. Sections 2.1, 2.1.1, 2.1.2, 2.2, and 2.8 to 2.10 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version, backups, and non-account IoT data-retention details remain to be finalized.
+**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The five migrations in `apps/api/prisma/migrations/` create `users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, the notification tables `notification_destinations`, `notification_routes`, and `notification_deliveries`, and the device registry tables `smart_safes`, `device_components`, and `device_keys` with the enum `device_component_kind`, including the partial unique indexes for active email, the single Master, and one active Device Key per board. The first four (`create_accounts`, `add_password_recovery`, `add_account_audit_log`, `add_notifications`) were applied to the staging database, run by the project owner (checked with `prisma migrate status` on 25 Nov 2026). The fifth, `20261130000000_add_device_registry` (ticket JB-002, 30 Nov 2026), is prepared but not applied to any database yet; the project owner applies it. Production is not set up. Each developer creates their own development and test databases as described in section 1.3. Sections 2.1, 2.1.1, 2.1.2, 2.2, 2.3, and 2.8 to 2.10 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version, backups, and non-account IoT data-retention details remain to be finalized.
 
 Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow.md`](./data-flow.md) for lifecycle context. API operations live in [`api-contracts.md`](./api-contracts.md).
 
@@ -41,7 +41,7 @@ Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow
 - Evidence file key layout and how the API serves files to the apps (storage, 90-day retention, and starting size limits are decided, section 2.7).
 - Device heartbeat retention and sensor sampling/retention schedules.
 
-Migrations for other non-account entities wait until their schema is agreed. The notification tables (sections 2.8 to 2.10) were agreed on 7 Nov 2026.
+Migrations for other non-account entities wait until their schema is agreed. The notification tables (sections 2.8 to 2.10) were agreed on 7 Nov 2026, and the device registry tables (section 2.3) on 30 Nov 2026.
 
 ### 1.1 Database roles
 
@@ -53,7 +53,7 @@ Every environment uses three PostgreSQL roles, so the running API can never chan
 | `jagabox_dev_migrate` | Yes, `NOINHERIT` | Member of the owner role with `INHERIT FALSE, SET TRUE`. A per-database setting switches it to the owner role on connect, so objects that migrations create belong to the owner | `MIGRATION_DATABASE_URL`, read only by the Prisma CLI (`apps/api/prisma.config.ts`) |
 | `jagabox_dev_app` | Yes | `USAGE` on schema `public`; `SELECT, INSERT, UPDATE, DELETE` on tables; `USAGE, SELECT, UPDATE` on sequences; no `CREATE`. Default privileges grant this on objects the owner creates later | `DATABASE_URL`, read by the API and `master:create` |
 
-Never put the migration credential in `DATABASE_URL`. The application role needs no DDL privilege, and the migrations never grant one.
+Never put the migration credential in `DATABASE_URL`. The application role needs no DDL privilege, and the migrations never grant one. The sequence privileges matter for `smart_safes.number` (section 2.3): Register takes the next value as the application role, which the default privileges allow.
 
 ### 1.2 Environments
 
@@ -206,12 +206,16 @@ Actions written by the API (`apps/api/src/lib/audit.ts`):
 | `notifications.telegram_saved` | `PUT /api/v1/settings/notifications/destinations/telegram` | Master (also the target) | `notification_fields`, such as `["bot_token", "enabled"]`, never the values |
 | `notifications.test_sent` | `POST /api/v1/settings/notifications/destinations/telegram/test` | Master (also the target) | `delivery_status` |
 | `notifications.routing_updated` | `PUT /api/v1/settings/notifications/routing` | Master (also the target) | `categories` that changed |
+| `device.registered` | `POST /api/v1/settings/device-connection/smart-safe` | Master (also the target) | `device_id`, such as `JB-SAFE-0001` |
+| `device.key_created` | `POST /api/v1/settings/device-connection/components/{kind}/key` | Master (also the target) | `component`: `esp32` or `esp32_cam` |
+| `device.key_rotated` | `POST …/components/{kind}/key/rotate` | Master (also the target) | `component` |
+| `device.key_revoked` | `POST …/components/{kind}/key/revoke` | Master (also the target) | `component` |
 
 Rules:
 
 - Each entry is written in the same transaction as the change it records. A refused or failed change writes nothing.
 - Rows are only inserted, never updated or deleted by the API. The application role still has `UPDATE` and `DELETE` through the default privileges in section 1.3; removing them is a possible hardening step.
-- The metadata type in code allows only the keys above, so passwords, raw session tokens, cookie values, recovery codes, temporary passwords, emails, and provider secrets cannot be stored.
+- The metadata type in code allows only the keys above, so passwords, raw session tokens, cookie values, recovery codes, temporary passwords, emails, provider secrets, and Device Keys or their hashes cannot be stored.
 - Sign-in, sign-out, and failed sign-in attempts are not recorded yet. Recording them is an open decision, because a failed attempt with an unknown email has no account to point to.
 - Retention: kept with no scheduled cleanup, like deactivated accounts.
 - Access: no API route or screen reads the log yet. Who may read it is an open decision.
@@ -229,23 +233,45 @@ Fields:
 
 Confirmed: the code lasts 10 minutes, allows 5 attempts, and has a 60-second resend cooldown. Requests are limited to 5 per hour, per email and per IP. This limit also covers unregistered emails, so it lives in the API process rather than this table. The grant lasts 10 minutes. A new code sets `used_at` on earlier challenges, a normal password change sets it on every open challenge of that user, and a successful reset sets it on the challenge and revokes all sessions of that user. Challenges are deleted one day after creation by the same cleanup as sessions. Do not assume a verified code alone means the password is changed.
 
-### 2.3 `Device`
+### 2.3 Device registry / PostgreSQL `smart_safes`, `device_components`, `device_keys`
 
-Purpose: identity and registration of the SmartSafe and connected boards.
+Purpose: identity and registration of the SmartSafe, its two boards, and their Device Keys. Decided by the project owner on 25, 29, and 30 Nov 2026 (`device-communication.md` sections 4 and 4.3); table, enum, and column names approved on 30 Nov 2026 and implemented in migration `20261130000000_add_device_registry` (ticket JB-002). The migration is not applied to any database yet; the project owner applies it.
 
-Conceptual fields:
+Enum `device_component_kind`: `esp32` (ESP32 Controller) and `esp32_cam` (ESP32-CAM).
 
-- `id`, display name (for example `SmartSafe 01` is currently a UI placeholder), device identity/type.
-- Main ESP32 and separate ESP32-CAM identities/relations, depending on the agreed schema.
-- Firmware version if available, registration status, `last_seen_at`, and timestamps.
-- Credential reference/hash metadata only; never a plaintext device secret.
+`smart_safes` — the one SmartSafe:
 
-Decided on 25 Nov 2026: HTTPS transport, a per-board `jbx_dev_…` token stored as a SHA-256 hash, heartbeat every 30 s, and Offline after 90 s (`device-communication.md`). Decided on 29 Nov 2026 (`device-communication.md` section 4.3): the Device Connection page shows one logical SmartSafe with two components (ESP32 Controller and ESP32-CAM), each with its own Device Key. Decided on 30 Nov 2026 (exact columns are settled in ticket JB-002):
+- `id` — UUID primary key.
+- `number` — `SERIAL`, unique, with a check `number BETWEEN 1 AND 9999`. The API shows it as the Device ID `JB-SAFE-` + the number padded to 4 digits, such as `JB-SAFE-0001`; the formatted ID is not stored.
+- `name` — text, default and always `SmartSafe`. No route changes it.
+- `created_at` (shown as the registration time), `updated_at`.
+- A unique index on a constant (`smart_safes_single_row_key ON smart_safes ((true))`) allows only one row.
 
-- One SmartSafe row with a Device ID `JB-SAFE-` + 4-digit sequence number, generated on Register, and its display name.
-- One permanent row per component (`esp32`, `esp32_cam`) linked to the SmartSafe, holding `last_seen_at`, firmware version, and RSSI. These survive key changes, so heartbeat data is kept when a key is rotated.
-- A separate Device Key history: the key's SHA-256 hash, created time, and revoked time. At most one active (not revoked) key per component, enforced by a partial unique index on the key table. This replaces the 25 Nov idea of an index on `devices(kind)`.
-- The SmartSafe is Active while the ESP32 Controller has an active key.
+`device_components` — one permanent row per board, created with the SmartSafe:
+
+- `id` — UUID primary key; returned as `id` by `GET /api/v1/device/whoami`.
+- `smart_safe_id` — `smart_safes.id`, `ON DELETE RESTRICT`.
+- `kind` — `device_component_kind`; unique together with `smart_safe_id`.
+- `last_seen_at`, `firmware_version`, `rssi_dbm` — nullable, filled by the heartbeat in JB-003. They survive key changes, so heartbeat data is kept when a key is rotated or revoked.
+- `created_at`.
+
+`device_keys` — the Device Key history:
+
+- `id` — UUID primary key.
+- `component_id` — `device_components.id`, `ON DELETE RESTRICT`, indexed.
+- `token_hash` — unique SHA-256 hex digest of the `jbx_dev_…` token. The raw token is never stored; it is returned once by Create or Rotate.
+- `created_at`, `revoked_at` — a key is active while `revoked_at` is null. Rotate and Revoke set `revoked_at`; rows are never deleted.
+- A partial unique index `device_keys_active_component_key ON device_keys (component_id) WHERE revoked_at IS NULL` allows at most one active key per board. Replacing a board is revoke, then create.
+
+The single-row index, the number check, and the partial unique index cannot be expressed in `schema.prisma`, so they are hand-written SQL at the end of the migration, like the partial indexes in `create_accounts`.
+
+Rules (`apps/api/src/services/device-registry.ts`):
+
+- Register creates the SmartSafe and both component rows in one transaction. The number comes from the sequence; a Register that loses a race against the single-row index may still consume a number, so numbers can have gaps.
+- The SmartSafe is Active while the ESP32 Controller has an active key; Last Sync is the ESP32 Controller's `last_seen_at`.
+- A component is `Belum terhubung` (not connected) without an active key or without a heartbeat; with a key it is Online when `last_seen_at` is at most 90 s old and Offline otherwise.
+- The device guard looks up `token_hash` among active keys on every request, so a revoked key is refused at once.
+- Deregistering a SmartSafe (so it can be registered again with the next number, such as `JB-SAFE-0002`) was decided as possible on 30 Nov 2026 but is not built. It needs its own design and ticket; the `ON DELETE RESTRICT` keys and the key history must be considered there.
 
 ### 2.4 `TelemetryReading`
 
@@ -382,6 +408,8 @@ If separated, conceptual fields include `id`, device, method (`rfid`/`pin`), res
 erDiagram
   USER_ACCOUNT ||--o{ USER_ACCOUNT : creates_member
   USER_ACCOUNT ||--o{ SESSION : owns
+  SMART_SAFE ||--|{ DEVICE_COMPONENT : has
+  DEVICE_COMPONENT ||--o{ DEVICE_KEY : authenticates_with
   DEVICE ||--o{ TELEMETRY_READING : has
   DEVICE ||--o{ EVENT : emits
   DEVICE ||--o{ EVIDENCE : captures
@@ -392,7 +420,7 @@ erDiagram
   EVENT_CATEGORY ||--o{ NOTIFICATION_ROUTE : routed_by
 ```
 
-This is an illustrative conceptual ER diagram. `EVENT_CATEGORY` may be an enum/config/catalog rather than a database table, and `NOTIFICATION_DELIVERY`, `ALERT`, and `ACCESS_RECORD` may be separate tables or modeled differently. Final cardinalities are TBD.
+This is an illustrative conceptual ER diagram. `SMART_SAFE`, `DEVICE_COMPONENT`, and `DEVICE_KEY` are implemented (section 2.3); `DEVICE` stands for the SmartSafe or one of its components until the telemetry, event, and evidence schemas are agreed. `EVENT_CATEGORY` may be an enum/config/catalog rather than a database table, and `NOTIFICATION_DELIVERY`, `ALERT`, and `ACCESS_RECORD` may be separate tables or modeled differently. Final cardinalities are TBD.
 
 ## 4. Proposed data integrity and query considerations
 

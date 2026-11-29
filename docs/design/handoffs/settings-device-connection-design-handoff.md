@@ -459,6 +459,14 @@ Diputuskan pemilik proyek 30 Nov 2026 (sebelumnya terbuka):
 
 Desain halaman dan batas UI-nya sudah tersedia. Hal yang masih terbuka di atas adalah keputusan teknis/API dan implementasi, bukan alasan untuk mengubah kembali komposisi visual yang sudah disetujui.
 
+**Catatan 30 Nov 2026 (tiket JB-002, API sudah dibuat).** Teks yang berasal dari Figma di atas tidak diubah; catatan ini yang berlaku bila berbeda:
+
+- Kotak info di bagian 7.1 hanya menyebut `Rotate / Revoke perlu password Master.`, tetapi **Create juga meminta password Master** (bagian 7.2). API menolak ketiganya tanpa password yang benar. Register SmartSafe tidak meminta password, tetapi tetap dicatat di audit log. Penyesuaian teks kotak info diputuskan bersama desainer/pemilik proyek saat JB-011.
+- Setelah **Revoke**, board tidak punya Device Key aktif, jadi Device Status-nya `Belum terhubung` (bukan Offline). Jika board itu ESP32 Controller, SmartSafe menjadi `Inactive`. Kalimat "Offline sampai board di-flash ulang" di bagian 7.1 dan 7.3 hanya berlaku untuk **Rotate**: board menjadi Offline 90 detik setelah heartbeat terakhir, sampai di-flash dengan key baru.
+- Butir 3 di atas: route dan payload untuk registrasi, status perangkat, dan Device Key sudah ditetapkan dan diimplementasikan (`api-contracts.md` bagian 8). Yang masih terbuka hanya heartbeat/config (JB-003, JB-006). Catatan status implementasi di bagian 3 dan butir 6 bagian 18 dibaca dengan pembaruan ini.
+- Nama SmartSafe selalu `SmartSafe` (tidak ada kolom nama). Respons status untuk Member tidak memuat status Device Key sama sekali.
+- Deregister SmartSafe (lalu Register lagi dengan nomor berikutnya, misalnya `JB-SAFE-0002`) belum ada; perlu desain dan tiket sendiri.
+
 ## 18. Catatan untuk coding agent
 
 Sebelum implementasi:
