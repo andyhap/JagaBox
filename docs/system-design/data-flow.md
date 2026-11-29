@@ -191,7 +191,7 @@ Transport, authentication, and the heartbeat timeout are decided (25 Nov 2026). 
 
 1. The Master registers one logical SmartSafe and provisions each board (ESP32 Controller and ESP32-CAM) with its own Device Key/token, shown once (`device-communication.md` section 4).
 2. The token, Wi-Fi credentials, and API address are written into the Git-ignored `secrets.h` and flashed over USB (no setup portal).
-3. The UI shows registration as `Active`/`Inactive`, separately from per-board Device Status `Online`/`Offline`. Registration status must never be used as a connectivity status.
+3. The UI shows registration as `Active`/`Inactive`, separately from per-board Device Status `Online`/`Offline`/`Belum terhubung` (no active key or no heartbeat yet). Registration status must never be used as a connectivity status.
 4. A board becomes Offline after 90 s without a heartbeat; readings older than 3 min are Stale. The page polls live data every 15 s.
 5. The Member sees status-only sections; Device Provisioning and Safe PIN are Master only.
 

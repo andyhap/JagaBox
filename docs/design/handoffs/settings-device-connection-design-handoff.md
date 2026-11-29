@@ -2,7 +2,7 @@
 
 ## 1. Tujuan dan batas cakupan
 
-Dokumen ini menjadi handoff implementasi untuk **Settings pada tab Device Connection saja** berdasarkan frame Figma terbaru dan keputusan pemilik proyek pada 29–30 Nov 2026.
+Dokumen ini menjadi handoff implementasi untuk **Settings pada tab Device Connection saja** berdasarkan frame Figma terbaru dan keputusan pemilik proyek pada 29–30 Nov 2026. Koreksi dan keputusan tambahan 30 Nov 2026 sudah dimasukkan (lihat bagian 17).
 
 Halaman ini adalah satu pusat pengelolaan dan pemantauan **satu SmartSafe** yang terdiri dari dua board:
 
@@ -40,9 +40,14 @@ Dokumen ini menetapkan kebutuhan UI dan batas perilakunya. Dokumen ini **bukan**
 - Figma node ID: `65:1823`.
 - Ukuran viewport desktop: `1440 × 1080 px`.
 - Sumber desain: [SmartSafe Dashboard — Desktop, Device Connection](https://www.figma.com/design/dY7HjncxRnpJky5C4LCD3X/SmartSafe-Dashboard--Desktop?node-id=65-1823).
-- Screenshot referensi lokal: belum ada file ekspor terpisah di `docs/design/reference/`; gunakan frame Figma pada tautan di atas sebagai sumber visual.
+- Screenshot referensi lokal: `docs/design/reference/settings-device-connection-reference.png` (`1440 × 1199 px`). Gambar ini memperlihatkan seluruh halaman dari atas sampai footer seperti setelah di-scroll; viewport frame tetap `1440 × 1080 px`.
 
 Frame memperlihatkan **Master state** dengan data ilustratif. Contoh seperti Device ID `JB-SAFE-0001`, waktu `Today, 18:24`, firmware `v1.2.3`, RSSI `-58 dBm` / `-62 dBm`, dan status saat ini bukan nilai produksi dan tidak boleh di-hardcode setelah integrasi API.
+
+Kombinasi data contoh di frame tidak semuanya mungkin terjadi, dan **aturan di handoff ini yang berlaku**, bukan kombinasi di gambar:
+
+- ESP32-CAM tampil `No Key` di Device Provisioning tetapi `Online` dengan heartbeat, firmware, RSSI, dan upload foto OK. Board tanpa key tidak bisa mengautentikasi ke API, jadi kartunya harus `Belum terhubung` dengan nilai `—` (bagian 6.2), dan Upload foto terakhir `Tidak ada data`.
+- Safe PIN tampil `Menggunakan PIN bawaan firmware` bersamaan dengan `Menunggu brankas`, dan Sinkron PIN di Diagnostics `Peringatan`. Selama Master belum menyimpan PIN, status sinkronisasi adalah `Belum ada PIN baru` dan Sinkron PIN `Tidak ada data` (bagian 8.1 dan 9.2).
 
 Figma saat ini menunjukkan komposisi utama halaman. State Member, loading, empty, error, dan modal tindakan dijelaskan dalam handoff ini, tetapi belum semuanya mempunyai frame/state Figma terpisah.
 
@@ -70,7 +75,7 @@ Aturan komunikasi perangkat yang telah diputuskan:
 
 Halaman mempertahankan shell Settings yang sama dengan tab lain:
 
-- Sidebar kiri.
+- Sidebar kiri. Frame Figma masih memakai titik di menu; implementasi **mempertahankan sidebar aplikasi saat ini yang sudah memakai ikon**.
 - Judul halaman `Settings`.
 - Supporting text: `Manage your profile, notification, and device connection.`
 - Account/device chip di kanan atas mengikuti komponen header yang sudah ada.
@@ -127,11 +132,11 @@ Gunakan satu ikon pada judul section. Jangan mengulang logo/ikon brankas di dala
 - Tombol `Register` hanya muncul ketika belum ada SmartSafe terdaftar dan hanya tersedia untuk Master.
 - Member tidak mendapat tombol Register.
 - `Active` / `Inactive` adalah **status pendaftaran**, bukan status koneksi.
-- Usulan aturan saat ini: SmartSafe dianggap `Active` selama ESP32 Controller mempunyai Device Key yang valid; `Inactive` jika key board utama tidak tersedia atau sudah dicabut. Kriteria ini masih perlu dikonfirmasi sebagai aturan backend.
+- SmartSafe `Active` selama ESP32 Controller mempunyai Device Key yang valid; `Inactive` jika key board utama belum ada atau sudah dicabut (diputuskan 30 Nov 2026).
 - UI harus membaca Registration Status dari backend dan tidak menghitungnya sendiri di client.
 - Status koneksi harus dilihat dari `Last Sync` dan Device Status di kartu masing-masing komponen.
 - Setelah tidak ada heartbeat selama 90 detik, koneksi board terkait menjadi Offline. Jangan mengganti arti Registration Status menjadi Online/Offline.
-- Device ID dibuat oleh server, tetapi format finalnya masih terbuka. `JB-SAFE-0001` pada frame hanya contoh.
+- Device ID dibuat server saat Register dengan format `JB-SAFE-` diikuti nomor urut 4 digit, misalnya `JB-SAFE-0001` (diputuskan 30 Nov 2026).
 
 ## 6. Device Components
 
@@ -149,7 +154,7 @@ Gunakan satu ikon pada judul section. Di bawahnya tampilkan dua kartu terpisah d
 - Heartbeat terakhir.
 - Firmware version.
 - Wi-Fi signal (`RSSI`).
-- `Device Status`: `Online` atau `Offline`.
+- `Device Status`: `Online`, `Offline`, atau `Belum terhubung`.
 
 **ESP32-CAM**
 
@@ -157,7 +162,7 @@ Gunakan satu ikon pada judul section. Di bawahnya tampilkan dua kartu terpisah d
 - Heartbeat terakhir.
 - Firmware version.
 - Wi-Fi signal (`RSSI`).
-- `Device Status`: `Online` atau `Offline`.
+- `Device Status`: `Online`, `Offline`, atau `Belum terhubung`.
 
 Setiap kartu tidak perlu ikon modul tambahan di dalam kartu; ikon cukup satu di judul section. Jangan menambahkan badge Online/Offline kedua di samping nama modul karena status koneksi sudah ditampilkan di metrik `Device Status`.
 
@@ -167,7 +172,8 @@ Setiap kartu tidak perlu ikon modul tambahan di dalam kartu; ikon cukup satu di 
 - Heartbeat dikirim setiap 30 detik.
 - Board menjadi `Offline` setelah 90 detik tanpa heartbeat.
 - Tampilkan waktu heartbeat terakhir, versi firmware, dan RSSI dari data yang benar-benar dilaporkan perangkat.
-- **Kolom terakhir pada kedua kartu adalah `Device Status`, bukan `Device Key`.** Nilainya hanya `Online` atau `Offline`.
+- **Kolom terakhir pada kedua kartu adalah `Device Status`, bukan `Device Key`.** Nilainya `Online`, `Offline`, atau `Belum terhubung` (diputuskan 30 Nov 2026).
+- `Belum terhubung` dipakai untuk board yang belum punya Device Key aktif atau belum pernah mengirim heartbeat. Heartbeat, firmware, dan RSSI ditampilkan `—`. `Offline` hanya untuk board yang pernah terhubung lalu diam lebih dari 90 detik.
 - Status apakah suatu board sudah memiliki Device Key ditampilkan pada bagian Device Provisioning, bukan di kartu Device Components.
 - Status teks harus tetap terbaca tanpa mengandalkan warna saja.
 
@@ -175,7 +181,7 @@ Setiap kartu tidak perlu ikon modul tambahan di dalam kartu; ikon cukup satu di 
 
 ### 7.1 Elemen visual
 
-Section berjudul `Device Provisioning` dengan badge `Master Only` dan subtitle:
+Section berjudul `Device Provisioning` dengan subtitle (tanpa badge `Master Only`; keputusan 30 Nov 2026):
 
 `Kelola Device Key (device token) untuk tiap modul (create, rotate, revoke).`
 
@@ -193,11 +199,11 @@ Setiap baris menampilkan status key dan action sesuai kondisi:
 
 Action yang tidak relevan dengan kondisi key dibuat disabled, bukan dihilangkan dari posisi tombol pada baris. Status key hanya berada di section Provisioning; jangan menambahkannya kembali di Device Components.
 
-Section juga menampilkan peringatan bahwa Rotate dan Revoke langsung menonaktifkan key lama. Brankas akan Offline sampai board di-flash ulang dengan key baru.
+Section juga menampilkan kotak info di kanan atas: `Rotate / Revoke perlu password Master.` dengan keterangan bahwa key lama langsung nonaktif dan brankas Offline sampai board di-flash ulang.
 
 ### 7.2 Create dan key ditampilkan satu kali
 
-- Master dapat membuat Device Key untuk board yang belum memiliki key.
+- Master dapat membuat Device Key untuk board yang belum memiliki key. Create juga meminta password Master kembali, sama seperti Rotate dan Revoke (diputuskan 30 Nov 2026).
 - Setelah Create berhasil, tampilkan key mentah **hanya satu kali** di dialog/modal.
 - Dialog memuat tombol `Copy`, peringatan bahwa key tidak dapat dilihat lagi setelah dialog ditutup, dan instruksi berikutnya:
   1. Tempel key ke `secrets.h` lokal untuk board yang sesuai.
@@ -214,7 +220,6 @@ Section juga menampilkan peringatan bahwa Rotate dan Revoke langsung menonaktifk
 - Revoke mencabut key dan tidak menampilkan key baru.
 - Operasi sensitif ini harus menghasilkan audit record yang aman tanpa menyimpan atau mencatat nilai key mentah.
 
-**Keputusan yang masih perlu dikonfirmasi:** apakah Create untuk key pertama juga meminta password Master. Dokumen sistem mencatatnya sebagai proposal, bukan keputusan final.
 
 ## 8. Device Diagnostics
 
@@ -233,7 +238,7 @@ Tampilkan lima pemeriksaan berikut sebagai kartu ringkas:
 | `Telemetri diterima` | Waktu terakhir data telemetri diterima dari perangkat/controller. | `OK`; `Peringatan` jika data lebih lama dari 3 menit (Stale); `Tidak ada data` jika belum pernah diterima. |
 | `Sensor melapor` | Apakah SHT31 mengirim nilai yang valid. | `OK` atau `Tidak ada data`; jangan tampilkan angka sensor. |
 | `Waktu perangkat (NTP)` | Apakah event menggunakan waktu perangkat hasil sinkronisasi NTP atau hanya waktu penerimaan server (`received_at`). | `OK` jika timestamp event berasal dari waktu perangkat; `Peringatan` jika hanya memakai `received_at`; `Tidak ada data` jika sumber waktunya belum dapat diperiksa. |
-| `Sinkron PIN` | Apakah versi konfigurasi PIN yang diterapkan brankas sama dengan versi terbaru di server. | `OK` jika sama; `Peringatan` saat menunggu konfirmasi/perbedaan versi; `Tidak ada data` jika status belum tersedia. |
+| `Sinkron PIN` | Apakah versi konfigurasi PIN yang diterapkan brankas sama dengan versi terbaru di server. | `OK` jika sama; `Peringatan` saat PIN baru sudah disimpan tetapi brankas belum menerapkannya; `Tidak ada data` jika Master belum pernah menyimpan PIN atau status belum tersedia. |
 | `Upload foto terakhir` | Hasil upload foto terakhir dari ESP32-CAM. | `OK` jika berhasil; `Peringatan` jika gagal; `Tidak ada data` jika belum ada hasil. |
 
 Label status UI:
@@ -263,7 +268,7 @@ Ukuran di atas adalah detail komposisi frame desktop, bukan breakpoint responsiv
 
 ### 8.3 Refresh dan batas interaksi
 
-- Data diperbarui otomatis setiap 15 detik, mengikuti polling halaman live data.
+- Data diperbarui otomatis setiap 15 detik, mengikuti polling halaman live data. Judul section menampilkan `Terakhir diperbarui: <waktu>` dengan ikon refresh sebagai keterangan waktu polling terakhir; ini bukan tombol tes.
 - Setiap pemeriksaan menampilkan keterangan waktu/detail terakhir bila tersedia.
 - Tidak ada tombol `Test Sensor` atau `Test Connection`. Board memulai komunikasi ke server; server tidak dapat menghubungi board secara langsung.
 - Jangan menampilkan status sehat hanya karena request baru dimulai. Status harus berasal dari heartbeat, telemetry, konfigurasi PIN yang diterapkan, atau hasil upload yang dapat diverifikasi.
@@ -273,7 +278,7 @@ Ukuran di atas adalah detail komposisi frame desktop, bukan breakpoint responsiv
 
 ### 9.1 Elemen visual
 
-Section berjudul `Safe PIN` dengan badge `Master Only` dan subtitle:
+Section berjudul `Safe PIN` dengan subtitle (tanpa badge `Master Only`):
 
 `Atur PIN brankas (6 digit, tiap digit 1–4) dan sinkronkan ke perangkat.`
 
@@ -282,7 +287,7 @@ Baris status menampilkan:
 - `Status PIN`.
 - Indikator `Menggunakan PIN bawaan firmware` jika Master belum menetapkan PIN baru.
 - `Status Sinkronisasi`.
-- Status `Menunggu brankas` atau `Sudah diterapkan`, disertai waktu penerapan ketika tersedia.
+- Status `Belum ada PIN baru`, `Menunggu brankas`, atau `Sudah diterapkan`, disertai waktu penerapan ketika tersedia.
 - Tombol `Atur PIN`.
 
 ### 9.2 Mengatur dan menyinkronkan PIN
@@ -294,7 +299,8 @@ Baris status menampilkan:
 - Validasi kedua input harus cocok sebelum disimpan.
 - Setelah penyimpanan berhasil, PIN **tidak pernah ditampilkan lagi**. Jangan menaruh PIN dalam response pembacaan status, log, telemetry, atau audit metadata.
 - Setelah PIN disimpan, server menaikkan config version. ESP32 mengambil konfigurasi melalui alur heartbeat dan melaporkan versi yang sudah diterapkan.
-- Sampai versi pada brankas sama dengan versi terbaru server, tampilkan `Menunggu brankas`.
+- Selama Master belum pernah menyimpan PIN, status sinkronisasi `Belum ada PIN baru` (tidak ada yang ditunggu dari brankas).
+- Setelah PIN disimpan dan sampai versi pada brankas sama dengan versi terbaru server, tampilkan `Menunggu brankas`.
 - Setelah versi yang benar dilaporkan, tampilkan `Sudah diterapkan` beserta waktunya.
 - Sebelum PIN baru dikonfigurasi, tampilkan informasi bahwa brankas masih memakai PIN bawaan firmware.
 - Pemeriksaan PIN dan keputusan membuka brankas tetap dilakukan secara lokal oleh ESP32. Server tidak pernah memutuskan untuk membuka solenoid.
@@ -325,6 +331,7 @@ Authorization tetap wajib dilakukan backend. Menyembunyikan tombol atau section 
 | Belum ada SmartSafe terdaftar | Tampilkan empty state Registered Devices dan tombol Register hanya untuk Master. |
 | Komponen belum memiliki key | Tampilkan `No Key` di Device Provisioning dan sediakan Create untuk Master. |
 | Belum ada data | Pemeriksaan terkait menampilkan `Tidak ada data`. |
+| Belum terhubung | Komponen tanpa key aktif atau belum pernah mengirim heartbeat: Device Status `Belum terhubung`, nilai lain `—`. |
 | Offline | Tampilkan status komponen Offline setelah 90 detik tanpa heartbeat. |
 | Stale | Telemetri lebih lama dari 3 menit menampilkan `Peringatan` dengan detail Stale. |
 | Gagal memuat | Tampilkan pesan gagal memuat yang aman; jangan mengganti error dengan data contoh seolah-olah aktual. |
@@ -391,7 +398,8 @@ Aturan responsive di bawah adalah kebutuhan implementasi, bukan desain Figma yan
 
 ### Device Components
 - [ ] Ada dua kartu: ESP32 Controller dan ESP32-CAM.
-- [ ] Setiap kartu menampilkan heartbeat, firmware, RSSI, dan Device Status Online/Offline.
+- [ ] Setiap kartu menampilkan heartbeat, firmware, RSSI, dan Device Status Online/Offline/Belum terhubung.
+- [ ] Board tanpa key aktif atau tanpa heartbeat tampil `Belum terhubung` dengan nilai `—`.
 - [ ] Tidak ada Device Key status di kartu komponen.
 - [ ] Tidak ada badge Online/Offline duplikat di samping nama board.
 - [ ] Status koneksi berasal dari heartbeat yang dapat diverifikasi.
@@ -399,6 +407,7 @@ Aturan responsive di bawah adalah kebutuhan implementasi, bukan desain Figma yan
 ### Device Provisioning
 - [ ] Hanya Master yang dapat melihat section.
 - [ ] Create, Rotate, dan Revoke tersedia sesuai status key per board.
+- [ ] Create, Rotate, dan Revoke meminta password Master.
 - [ ] Key baru/hasil Rotate hanya terlihat satu kali, dengan Copy, warning, dan instruksi `secrets.h` lalu flash board.
 - [ ] Rotate dan Revoke meminta password Master.
 - [ ] UI memperingatkan bahwa key lama langsung tidak berlaku dan board harus di-flash ulang.
@@ -419,7 +428,7 @@ Aturan responsive di bawah adalah kebutuhan implementasi, bukan desain Figma yan
 - [ ] PIN berisi 6 digit dan setiap digit hanya 1–4.
 - [ ] PIN dimasukkan dua kali dan kedua nilai harus cocok.
 - [ ] PIN tidak pernah ditampilkan lagi setelah tersimpan.
-- [ ] Status sinkronisasi menampilkan Menunggu brankas atau Sudah diterapkan beserta waktunya.
+- [ ] Status sinkronisasi menampilkan Belum ada PIN baru, Menunggu brankas, atau Sudah diterapkan beserta waktunya.
 - [ ] Saat belum disetel, UI menjelaskan bahwa brankas masih memakai PIN bawaan firmware.
 
 ### General
@@ -434,14 +443,19 @@ Aturan responsive di bawah adalah kebutuhan implementasi, bukan desain Figma yan
 
 Jangan menyelesaikan hal berikut dengan asumsi:
 
-1. Format akhir Device ID yang dihasilkan server.
-2. Bentuk schema database untuk satu logical SmartSafe dan dua component/board.
-3. Aturan final untuk Registration Status `Active` / `Inactive`; usulan saat ini mengaitkannya dengan validitas Device Key ESP32 Controller.
-4. Apakah Create untuk Device Key pertama juga meminta password Master.
-5. Apakah pengubahan Safe PIN meminta password Master kembali.
-6. Format PIN/config yang dikirim ke ESP32 dan perlindungan nilai PIN di server.
-7. Bentuk final route dan payload untuk registrasi, status perangkat, heartbeat/config, dan Device Key (`api-contracts.md` bagian 8; JB-002, JB-003, JB-006).
-8. Payload yang dapat membuktikan validitas SHT31, sumber waktu NTP, dan kegagalan upload foto (JB-003 dan JB-005).
+1. Apakah pengubahan Safe PIN meminta password Master kembali.
+2. Format PIN/config yang dikirim ke ESP32 dan perlindungan nilai PIN di server.
+3. Bentuk final route dan payload untuk registrasi, status perangkat, heartbeat/config, dan Device Key (`api-contracts.md` bagian 8; JB-002, JB-003, JB-006).
+4. Payload yang dapat membuktikan validitas SHT31, sumber waktu NTP, dan kegagalan upload foto (JB-003 dan JB-005).
+
+Diputuskan pemilik proyek 30 Nov 2026 (sebelumnya terbuka):
+
+- Device ID: `JB-SAFE-` + nomor urut 4 digit, dibuat server saat Register.
+- Schema: satu baris SmartSafe, satu baris tetap per board, dan riwayat Device Key terpisah (`database.md` bagian 2.3).
+- `Active` selama ESP32 Controller punya Device Key valid.
+- Create key pertama meminta password Master.
+- Device Status ketiga `Belum terhubung`; status sinkronisasi PIN ketiga `Belum ada PIN baru`.
+- Tanpa badge `Master Only`; sidebar memakai ikon seperti aplikasi saat ini.
 
 Desain halaman dan batas UI-nya sudah tersedia. Hal yang masih terbuka di atas adalah keputusan teknis/API dan implementasi, bukan alasan untuk mengubah kembali komposisi visual yang sudah disetujui.
 

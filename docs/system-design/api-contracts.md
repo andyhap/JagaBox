@@ -410,7 +410,7 @@ Possible operations to define after the device transport/auth model and open dec
 
 Do not define a Test Connection or Test Sensor operation for this page. The server cannot reach a board: communication is initiated by the device.
 
-Decided on 25 Nov 2026 (`device-communication.md`): HTTPS from each board with a per-board token, heartbeat every 30 s, Offline after 90 s, and UART between the boards. The page content was decided on 29 Nov 2026 and the Figma handoff was completed on 30 Nov 2026. Still open: route shapes, payload fields, and the logical SmartSafe/component schema. Do not implement final routes until those are agreed.
+Decided on 25 Nov 2026 (`device-communication.md`): HTTPS from each board with a per-board token, heartbeat every 30 s, Offline after 90 s, and UART between the boards. The page content was decided on 29 Nov 2026 and the Figma handoff was completed on 30 Nov 2026. The storage, Device ID format, Active rule, and password confirmation on Create, Rotate, and Revoke were decided on 30 Nov 2026 (`device-communication.md` section 4.3, `database.md` section 2.3). Still open: route shapes and payload fields. Do not implement final routes until those are agreed.
 
 ## 9. Evidence metadata and image upload (PROPOSAL / TBD)
 

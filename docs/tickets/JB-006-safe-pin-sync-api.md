@@ -52,3 +52,4 @@ Let the Master set the 6-digit safe PIN through the API and deliver it to the ES
 - 2026-11-25: ticket created.
 - 2026-11-29: the PIN screen's place was decided: the Safe PIN section of Settings / Device Connection, Master only, PIN typed twice and never shown again, status "Waiting for the safe" or "Applied" (`device-communication.md` section 4.3). Asking for the Master's password is still a proposal.
 - 2026-11-30: the Device Connection handoff is available at `docs/design/handoffs/settings-device-connection-design-handoff.md`; JB-011 can implement the Safe PIN UI from that handoff when its API dependencies are ready.
+- 2026-11-30: the read side must tell three sync states apart: no PIN saved yet (`Belum ada PIN baru`), saved but not applied (`Menunggu brankas`), and applied with its time (`Sudah diterapkan`).

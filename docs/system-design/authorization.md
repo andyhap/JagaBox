@@ -23,7 +23,7 @@ Also decided on 25 Nov 2026 (not implemented yet; details in [`device-communicat
 
 - The Master sets the safe PIN, registers and revokes device tokens, and deletes evidence photos.
 - The Member can view evidence photos (read-only).
-- On Settings / Device Connection (decided 29 Nov 2026, `device-communication.md` section 4.3; Figma handoff: [`settings-device-connection-design-handoff.md`](../design/handoffs/settings-device-connection-design-handoff.md)), the Member sees the device status only: Registered Devices, Device Components, and Device Diagnostics. Device Provisioning/Device Keys and Safe PIN are Master only. Rotating or revoking a Device Key asks for the Master's password again. The design is ready; the device routes and UI integration are not implemented yet.
+- On Settings / Device Connection (decided 29 Nov 2026, `device-communication.md` section 4.3; Figma handoff: [`settings-device-connection-design-handoff.md`](../design/handoffs/settings-device-connection-design-handoff.md)), the Member sees the device status only: Registered Devices, Device Components, and Device Diagnostics. Device Provisioning/Device Keys and Safe PIN are Master only. Creating, rotating, or revoking a Device Key asks for the Master's password again (Create added 30 Nov 2026). The design is ready; the device routes and UI integration are not implemented yet.
 - Device tokens cannot call user routes, and user sessions cannot call device routes.
 
 Any future permission expansion remains TBD.
@@ -111,7 +111,7 @@ The meaning of “read-only” applies to product data and account-management ca
 | Read notification delivery history (safe status fields only) | Allow | Allow | Deny |
 | Set the safe PIN (decided 25 Nov 2026, not implemented) | Allow | Deny | Deny |
 | View device status on Settings / Device Connection (decided 29 Nov 2026, not implemented) | Allow | Allow | Deny |
-| Register, rotate, or revoke a device token (decided 25 Nov 2026; rotate and revoke ask for the password again, 29 Nov 2026; not implemented) | Allow | Deny | Deny |
+| Register, rotate, or revoke a device token (decided 25 Nov 2026; create, rotate, and revoke ask for the password again, 29–30 Nov 2026; not implemented) | Allow | Deny | Deny |
 | View evidence photos (decided 25 Nov 2026, not implemented) | Allow | Allow | Deny |
 | Delete an evidence photo (decided 25 Nov 2026, not implemented) | Allow | Deny | Deny |
 

@@ -18,12 +18,14 @@ Build the Device Connection tab in web Settings as decided on 29 Nov 2026: the S
 ## Before starting
 
 - The Figma design and handoff now exist. Use the handoff as the visual source of truth; do not build from section 4.3 alone.
-- Confirm the proposals at the end of section 4.3 that affect implementation/API: Device ID format, logical SmartSafe/component schema, the Active/Inactive registration rule, whether first-key creation asks for the Master's password, and Safe PIN re-authentication/data format.
+- The handoff's mockup data has combinations that cannot happen (a `No Key` camera shown Online, a default PIN shown as `Menunggu brankas`); follow the handoff rules, not the picture. Keep the current sidebar with icons, and do not add a `Master Only` badge.
+- Still open: whether changing the safe PIN asks for the Master's password (JB-006).
 
 ## Scope
 
 - One page with five sections: Registered Devices, Device Components, Device Provisioning, Device Diagnostics, Safe PIN.
-- Device Components displays Device Status Online/Offline; Device Key state is displayed only in Device Provisioning.
+- Device Components displays Device Status Online, Offline, or `Belum terhubung`; Device Key state is displayed only in Device Provisioning.
+- Safe PIN sync status: `Belum ada PIN baru`, `Menunggu brankas`, or `Sudah diterapkan`.
 - Diagnostics shows health checks only (section 4.3), never sensor values; those stay on Dashboard and Monitoring. The desktop diagnostics grid uses the approved 2–2–1 arrangement.
 - The key dialog that shows a new key once, with Copy and the `secrets.h` steps; Rotate and Revoke with a password prompt and a clear warning.
 - Polling every 15 s, the Offline and Stale states, and the empty, loading, and error states from the design.
@@ -54,3 +56,4 @@ Build the Device Connection tab in web Settings as decided on 29 Nov 2026: the S
 - 2026-11-29: ticket created after the owner decided the page content.
 - 2026-11-29: Diagnostics changed from the latest sensor values to health checks (owner's correction).
 - 2026-11-30: Figma frame `Settings / Device Connection / Desktop - 1440` (`65:1823`) and `settings-device-connection-design-handoff.md` are ready. Sidebar is fixed while the right content scrolls. Device Components uses Device Status (Online/Offline); Device Key state stays in Provisioning. Diagnostics uses the 2–2–1 card grid. Ticket remains blocked on JB-002, JB-003, and JB-006, not on the design.
+- 2026-11-30: owner corrections: third Device Status `Belum terhubung`, third PIN sync status `Belum ada PIN baru`, no `Master Only` badge, sidebar keeps its icons, Create asks for the password. The handoff was updated.

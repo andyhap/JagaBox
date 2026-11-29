@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| blocked | Agent + owner (migration) | Owner decisions listed under Before starting |
+| ready | Agent + owner (migration) | — |
 
 ## Goal
 
@@ -20,16 +20,20 @@ Let the API know the safe's two boards (ESP32 and ESP32-CAM) and authenticate th
 ## Before starting
 
 - Registration happens on the Settings / Device Connection page (`device-communication.md` section 4.3), not through a CLI command. The Figma design and handoff now exist; use the handoff as the UI source of truth.
-- Before coding, settle the remaining proposals that affect this API: the Device ID format, how the logical SmartSafe and its two components are stored, the exact Active/Inactive registration rule (the current proposal ties it to the ESP32 Controller key), and whether creating the first key asks for the Master's password. These are still open; the ticket remains blocked until they are confirmed.
+- The owner decided the open points on 30 Nov 2026 (see Scope and Log). Agree the exact column and route names with the owner before writing the migration.
 
 ## Scope
 
-- Prisma schema for devices: id, kind, display name, token hash (SHA-256, unique), created/revoked timestamps, `last_seen_at`. The owner creates and applies the migration.
+- Prisma schema (`database.md` section 2.3), three parts; the owner creates and applies the migration:
+  - The SmartSafe: one row with the Device ID (`JB-SAFE-` + 4-digit sequence number, generated on Register), a display name, and timestamps.
+  - Components: one permanent row per kind (`esp32`, `esp32_cam`) linked to the SmartSafe, with `last_seen_at`, firmware version, and RSSI (filled by JB-003).
+  - Device Keys: token hash (SHA-256, unique), component, created and revoked timestamps.
 - Token format `jbx_dev_` + 32 random bytes (base64url); only the hash is stored; the raw token is shown once.
 - A device guard for `/api/v1/device/*`: `Authorization: Bearer <token>`, rejects revoked or unknown tokens, never logs the token. User sessions are rejected on device routes, and device tokens on user routes.
 - Its own rate limit for device routes.
-- Master routes for the page in section 4.3: register the SmartSafe, and create, rotate, and revoke the Device Key of each component. Rotate and revoke ask for the Master's password again. Each writes an `account_audit_logs` entry without the key. A read route for the page's status (Master and Member) may wait for JB-003, which brings `last_seen_at`.
-- One active key per component kind (`esp32`, `esp32_cam`), enforced in the database by a partial unique index on active (not revoked) rows. Replacing a board is revoke, then create.
+- Master routes for the page in section 4.3: register the SmartSafe, and create, rotate, and revoke the Device Key of each component. Create, rotate, and revoke ask for the Master's password again. Each writes an `account_audit_logs` entry without the key. A read route for the page's status (Master and Member) may wait for JB-003, which brings `last_seen_at`.
+- One active key per component, enforced by a partial unique index on the key table for rows that are not revoked. Replacing a board is revoke, then create.
+- Registration status for the page: Active while the ESP32 Controller has an active key, otherwise Inactive. A component with no active key reads as `Belum terhubung`.
 - `GET /api/v1/device/whoami` returning `{ id, kind, name }` with `Cache-Control: no-store`, to test the guard.
 - Rate limits in two layers: per IP, 30 failed token attempts per 15 minutes, checked before the database lookup; per device, 120 requests per minute.
 
@@ -58,3 +62,4 @@ Let the API know the safe's two boards (ESP32 and ESP32-CAM) and authenticate th
 - 2026-11-25: owner decisions before any code: one active board per kind with a partial unique index, `GET /api/v1/device/whoami` now, and the two-layer rate limit (all in Scope). Then the owner paused the ticket: registration must follow the Settings / Device Connection design, which was still being made.
 - 2026-11-29: the page content was decided (`device-communication.md` section 4.3): one logical SmartSafe with two components, Device Keys created, rotated, and revoked by the Master (rotate and revoke with the password again), and a Member who only sees status. The CLI registration proposal is dropped.
 - 2026-11-30: the Device Connection Figma design and handoff are available at `docs/design/handoffs/settings-device-connection-design-handoff.md` (node `65:1823`). The design dependency is resolved; this ticket remains blocked only on the owner decisions above and the migration work.
+- 2026-11-30: owner decisions: Device ID `JB-SAFE-` + 4-digit sequence; SmartSafe, components, and a separate key history table (the partial unique index moves from `devices(kind)` to the key table); Active while the ESP32 Controller has a valid key; Create also asks for the Master's password; a component without an active key or heartbeat shows `Belum terhubung`. Status set to ready.

@@ -13,7 +13,7 @@ Halaman ini mencakup tiga area:
 **Di luar cakupan dokumen ini:**
 
 - Tab Settings / Profile (Account); lihat `settings-account-design-handoff.md`.
-- Tab Settings / Device Connection; desainnya masih direvisi.
+- Tab Settings / Device Connection; lihat `settings-device-connection-design-handoff.md`.
 - Integrasi Discord atau platform notifikasi lain.
 - Pengelolaan banyak grup/channel Telegram.
 - Pengubahan alarm threshold, trigger rule, aksi solenoid, buzzer, atau aturan fisik perangkat.

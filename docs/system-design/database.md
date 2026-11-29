@@ -240,7 +240,12 @@ Conceptual fields:
 - Firmware version if available, registration status, `last_seen_at`, and timestamps.
 - Credential reference/hash metadata only; never a plaintext device secret.
 
-Decided on 25 Nov 2026: HTTPS transport, a per-board `jbx_dev_…` token stored as a SHA-256 hash, heartbeat every 30 s, and Offline after 90 s (`device-communication.md`). Decided on 29 Nov 2026 (`device-communication.md` section 4.3): the Device Connection page shows one logical SmartSafe with two components (ESP32 Controller and ESP32-CAM), each with its own Device Key. Unknown: the Device ID format, how the SmartSafe and its components are stored, and the schema.
+Decided on 25 Nov 2026: HTTPS transport, a per-board `jbx_dev_…` token stored as a SHA-256 hash, heartbeat every 30 s, and Offline after 90 s (`device-communication.md`). Decided on 29 Nov 2026 (`device-communication.md` section 4.3): the Device Connection page shows one logical SmartSafe with two components (ESP32 Controller and ESP32-CAM), each with its own Device Key. Decided on 30 Nov 2026 (exact columns are settled in ticket JB-002):
+
+- One SmartSafe row with a Device ID `JB-SAFE-` + 4-digit sequence number, generated on Register, and its display name.
+- One permanent row per component (`esp32`, `esp32_cam`) linked to the SmartSafe, holding `last_seen_at`, firmware version, and RSSI. These survive key changes, so heartbeat data is kept when a key is rotated.
+- A separate Device Key history: the key's SHA-256 hash, created time, and revoked time. At most one active (not revoked) key per component, enforced by a partial unique index on the key table. This replaces the 25 Nov idea of an index on `devices(kind)`.
+- The SmartSafe is Active while the ESP32 Controller has an active key.
 
 ### 2.4 `TelemetryReading`
 

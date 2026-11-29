@@ -65,7 +65,7 @@ Screenshot frame yang memiliki referensi ada di `reference/`. Referensi layar da
 - `settings-account-design-handoff.md` mendokumentasikan hanya tab Settings / Profile (Account) berdasarkan `reference/settings-profile-reference.png`.
 - `settings-notifications-design-handoff.md` mendokumentasikan tab Settings / Notifications berdasarkan `reference/settings-notification-reference.png`: satu Telegram bot untuk satu grup, Delivery History, dan routing Telegram.
 - `settings-device-connection-design-handoff.md` mendokumentasikan tab Settings / Device Connection pada frame Figma `65:1823`: satu SmartSafe logis, dua kartu komponen dengan Device Status, provisioning Device Key, lima pemeriksaan diagnostics dalam grid 2–2–1, dan Safe PIN. Frame menggunakan sidebar fixed dan area kanan yang dapat di-scroll.
-- Tidak ada file screenshot referensi lokal terpisah untuk Device Connection di paket ini; gunakan frame Figma pada tabel sebagai sumber visual.
+- Screenshot referensi Device Connection: `reference/settings-device-connection-reference.png` (seluruh halaman, 1440 × 1199). Data contohnya ilustratif; bila bertentangan, aturan di handoff yang berlaku.
 - Desain Figma dan handoff tersedia, tetapi route/payload device serta integrasi API/firmware belum diimplementasikan. Setiap handoff menetapkan kebutuhan UI dan batas perilaku; endpoint yang disebut tetap harus dicocokkan dengan API contract dan implementasi aktual.
 
 ## Batasan dokumentasi

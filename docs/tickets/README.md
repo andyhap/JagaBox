@@ -37,7 +37,7 @@ Project rules that apply to every ticket:
 | ID | Title | Who | Status | Depends on |
 |---|---|---|---|---|
 | [JB-001](./JB-001-door-forced-category.md) | Add the `alarm.door_forced` category and rename the access label | Agent | done | — |
-| [JB-002](./JB-002-device-registry-and-tokens.md) | Device registry and device tokens | Agent + owner (migration) | blocked | Owner decisions in JB-002 |
+| [JB-002](./JB-002-device-registry-and-tokens.md) | Device registry and device tokens | Agent + owner (migration) | ready | — |
 | [JB-003](./JB-003-heartbeat-and-telemetry.md) | Heartbeat, telemetry, Offline and Stale | Agent + owner (migration) | blocked | JB-002 |
 | [JB-004](./JB-004-device-events-and-notifications.md) | Device events and their notifications | Agent + owner (migration) | blocked | JB-001, JB-002, JB-003 |
 | [JB-005](./JB-005-evidence-upload.md) | Evidence photo upload, storage, and Telegram photos | Agent + owner (migration) | blocked | JB-004 |
