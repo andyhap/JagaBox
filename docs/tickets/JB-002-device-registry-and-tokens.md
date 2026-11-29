@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| in-progress | Agent + owner (migration) | — |
+| done | Agent + owner (migration) | — |
 
 ## Goal
 
@@ -69,3 +69,5 @@ Let the API know the safe's two boards (ESP32 and ESP32-CAM) and authenticate th
 - 2026-11-30: checks run: root `bun run lint` pass; `apps/api` `bun run typecheck` pass; `apps/api` `bun run test` 68 pass, 159 skip, 0 fail; `apps/api` `bun run build` pass; web `bun run test` 71 pass. The database-backed tests were skipped: PostgreSQL was not running and the new migration is not applied anywhere. **The 27 new database tests in `routes/device-connection.test.ts` have not run yet.** The owner must apply the migration to the dev and test databases (then staging) and run the API tests with `TEST_DATABASE_URL`.
 - 2026-11-30: docs updated: `api-contracts.md` (status, 2.1, section 4 device guard and `whoami`, section 8 rewritten, error list), `database.md` (status, 1.1, 2.1.2 audit actions, 2.3 rewritten, ER sketch), `device-communication.md` (status, 2, 4, 4.3, 5, 10), `authorization.md`, `architecture.md`, `data-flow.md`, a dated note in `settings-device-connection-design-handoff.md` (Create also needs the password although the info box names only Rotate/Revoke; Revoke leads to `Belum terhubung`; Figma-derived text unchanged), `docs/design/README.md`, `README.md`, `PROJECT_STRUCTURE.md`, `CHECKLIST.md`, `DOCUMENTATION-UPDATE.md`. Open point for JB-003 recorded in `CHECKLIST.md` and `device-communication.md` section 10: which board going Offline raises `device.connectivity`, and a `Belum terhubung` board must not send "reconnected".
 - 2026-11-30: status stays in-progress, not done: `docs/tickets/README.md` defines `done` as finished and verified, and the database tests have not run. Set it to `done` (here and in the index) once the owner has applied the migration and the API tests pass with `TEST_DATABASE_URL`. Not committed.
+- 2026-11-30: the owner applied migration `20261130000000_add_device_registry` to the dev and test databases (`prisma migrate status` on `jagabox_test` showed it pending before, then the suite ran against it). Staging is not migrated yet. Change after review: Last Sync now follows the ESP32 Controller heartbeat only, as `device-communication.md` section 4.3 says (the first version took the latest heartbeat of either board).
+- 2026-11-30: `apps/api` `bun run test` with `TEST_DATABASE_URL` pointing at `jagabox_test`: 221 pass, 0 fail, including the 27 database tests in `routes/device-connection.test.ts`. Status set to done.

@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| blocked | Agent + owner (migration) | JB-002 |
+| ready | Agent + owner (migration) | JB-002 |
 
 ## Goal
 
@@ -49,3 +49,4 @@ Receive heartbeats and telemetry from the boards, track whether the safe is onli
 ## Log
 
 - 2026-11-25: ticket created.
+- 2026-11-30: JB-002 is done, so this ticket is ready. Open point from JB-002 to settle first: which board going Offline raises `device.connectivity`, and a `Belum terhubung` board must not send "reconnected" (`device-communication.md` section 10).
