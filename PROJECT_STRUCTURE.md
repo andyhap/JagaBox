@@ -41,14 +41,14 @@ JagaBox/
 │   │   ├── package.json               # API dependencies and scripts
 │   │   ├── .env.example               # Placeholder environment values
 │   │   ├── prisma.config.ts           # Prisma CLI config; connects with MIGRATION_DATABASE_URL
-│   │   ├── prisma/                    # schema.prisma and migrations (users, sessions, recovery, audit log, notifications, device registry)
+│   │   ├── prisma/                    # schema.prisma and migrations (users, sessions, recovery, audit log, notifications, device registry, heartbeat and telemetry)
 │   │   ├── scripts/create-master.ts   # One-time CLI that creates the first Master
 │   │   └── src/
-│   │       ├── index.ts               # Validates env and starts the server
+│   │       ├── index.ts               # Validates env, starts the server, the send queue worker, the cleanup, and the Offline sweep
 │   │       ├── app.ts                 # Elysia app, safe error handler, GET / and GET /health
-│   │       ├── lib/                   # Env, database, errors, audit log, passwords, session and device tokens, rate limit, session and device guards, mailer, secret box, Telegram client, notification catalogue and messages
-│   │       ├── routes/                # HTTP routes: auth, recovery, profile, accounts, notifications, device-connection (settings), device (board routes)
-│   │       ├── services/              # Account, session, recovery, cleanup, notification (settings, history, send queue), and device registry logic
+│   │       ├── lib/                   # Env, database, errors, request helpers (JSON body size limit), audit log, passwords, session and device tokens, rate limit, session and device guards, mailer, secret box, Telegram client, notification catalogue and messages
+│   │       ├── routes/                # HTTP routes: auth, recovery, profile, accounts, notifications, device-connection (settings), device (board routes: whoami, heartbeat, telemetry)
+│   │       ├── services/              # Account, session, recovery, cleanup, notification (settings, history, send queue), device registry, and device telemetry (heartbeat, telemetry, Offline sweep) logic
 │   │       └── generated/             # Prisma client from `bun run db:generate` (not committed)
 │   │
 │   ├── mobile/                        # Expo (React Native) app; auth and Settings use the API, dashboard is demo data
@@ -117,6 +117,6 @@ One root `bun.lock` covers every workspace, so do not add a lockfile inside an a
 
 ## Current versus planned
 
-**Current:** Bun workspaces for web, API, mobile, and the landing page, system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence as static previews with labeled demo data, Login, Forgot Password, Settings / Profile, and Settings / Notifications connected to the API, session-based route protection, the device registry API (SmartSafe registration, Device Keys, the device guard, and `GET /api/v1/device/whoami`; its migration `20261130000000_add_device_registry` is applied to the dev, test, and staging databases), light/dark themes, the Expo mobile app with sign-in, password recovery, Settings, account management, the biometric lock, and the read-only Telegram delivery history against the API, and the static landing page in `apps/landing` with screenshot placeholders and disabled GitHub links.
+**Current:** Bun workspaces for web, API, mobile, and the landing page, system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence as static previews with labeled demo data, Login, Forgot Password, Settings / Profile, and Settings / Notifications connected to the API, session-based route protection, the device registry API (SmartSafe registration, Device Keys, the device guard, and `GET /api/v1/device/whoami`; its migration `20261130000000_add_device_registry` is applied to the dev, test, and staging databases), the heartbeat and telemetry routes with the Offline sweep (ticket JB-003; migration `20261201000000_add_heartbeat_and_telemetry` prepared, not applied yet), light/dark themes, the Expo mobile app with sign-in, password recovery, Settings, account management, the biometric lock, and the read-only Telegram delivery history against the API, and the static landing page in `apps/landing` with screenshot placeholders and disabled GitHub links.
 
 **Planned, not yet implemented:** real screenshots and the public GitHub link on the landing page, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile Monitoring, Alerts & Events, and Camera & Evidence screens and live dashboard data, production SPA route fallback, notifications triggered by device events, evidence storage, moving the firmware into the repository, automated deployment, and verified VPS deployment. The Settings / Device Connection page has a design handoff and its API (ticket JB-002), but the web page is not implemented (ticket JB-011). Empty planned folders need not be created until work begins.

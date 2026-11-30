@@ -6,8 +6,10 @@ import { createPrismaClient } from '../lib/db'
 import { hashDeviceToken } from '../lib/device-token'
 import type { ErrorBody } from '../lib/errors'
 import { hashPassword } from '../lib/password'
+import { createSecretBox } from '../lib/secret-box'
 import { SESSION_COOKIE } from '../lib/session-guard'
 import type { DeviceConnection } from '../services/device-registry'
+import { NotificationService } from '../services/notifications'
 import { authRoutes } from './auth'
 import { deviceRoutes } from './device'
 import { deviceConnectionRoutes } from './device-connection'
@@ -26,12 +28,23 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
 
   let clock = Date.now()
 
+  // Telegram is never configured here, so nothing is queued or sent.
+  const notifications = new NotificationService({
+    db,
+    secrets: createSecretBox(new Uint8Array(32).fill(5), 'telegram-bot-token'),
+    telegram: {
+      getMe: async () => ({ ok: true, value: { username: null } }),
+      sendMessage: async () => ({ ok: true, value: { messageId: 1 } }),
+    },
+    now: () => clock,
+  })
+
   const buildApp = () =>
     createApp()
       .use(authRoutes({ db, secureCookies: true, now: () => clock }))
       .use(profileRoutes({ db, now: () => clock }))
       .use(deviceConnectionRoutes({ db, now: () => clock }))
-      .use(deviceRoutes({ db, trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }))
+      .use(deviceRoutes({ db, notifications, trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }))
 
   let app = buildApp()
 
@@ -80,6 +93,8 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
     ((await (await keyAction(headers, kind, '')).json()) as IssuedKey).key.device_key
 
   const clearTables = async () => {
+    await db.telemetryReading.deleteMany()
+    await db.notificationDelivery.deleteMany()
     await db.deviceKey.deleteMany()
     await db.deviceComponent.deleteMany()
     await db.smartSafe.deleteMany()
@@ -110,7 +125,12 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
 
       expect(response.status).toBe(200)
       expect(response.headers.get('cache-control')).toBe('no-store')
-      expect(await response.json()).toEqual({ smart_safe: null, components: [], provisioning: [] })
+      expect(await response.json()).toEqual({
+        smart_safe: null,
+        components: [],
+        diagnostics: { last_telemetry_at: null, sensors_reporting: null, device_clock_synced: null },
+        provisioning: [],
+      })
     })
 
     test('the Master registers the SmartSafe with both boards, once', async () => {
@@ -186,6 +206,8 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
       expect(body.components).toHaveLength(2)
       expect('provisioning' in body).toBe(false)
       expect(text).not.toContain('key')
+      // Device Diagnostics is shown to a Member too (device-communication.md, section 4.3).
+      expect(body.diagnostics).toEqual({ last_telemetry_at: null, sensors_reporting: null, device_clock_synced: null })
     })
 
     test('Active follows the ESP32 Controller key only', async () => {
@@ -206,7 +228,7 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
       await register(headers)
       const lastSeen = new Date(clock - 30 * 1000)
       await db.deviceComponent.updateMany({
-        data: { lastSeenAt: lastSeen, firmwareVersion: '1.0.0', rssiDbm: -61 },
+        data: { lastSeenAt: lastSeen, firmwareVersion: '1.0.0', rssiDbm: -61, connectivity: 'online' },
       })
 
       const statusOf = async (kind: string) => {

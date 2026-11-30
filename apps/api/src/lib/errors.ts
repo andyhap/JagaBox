@@ -37,6 +37,10 @@ function validationFields(error: unknown): Record<string, string> {
 }
 
 export function toErrorResponse(code: string | number, error: unknown): { status: number; body: ErrorBody } {
+  // Elysia wraps anything thrown by a route's own parse hook in a ParseError.
+  const cause = code === 'PARSE' ? (error as { cause?: unknown }).cause : undefined
+  if (cause instanceof ApiError) return toErrorResponse(cause.code, cause)
+
   if (error instanceof ApiError) {
     const { status, code: errorCode, message, fields } = error
     return { status, body: { error: { code: errorCode, message, ...(fields && { fields }) } } }

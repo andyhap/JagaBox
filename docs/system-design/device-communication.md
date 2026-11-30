@@ -1,6 +1,6 @@
 # Device Communication (DECIDED)
 
-**Status:** Decided on 25 Nov 2026 by the project owner together with the hardware team. Section 10 lists the few details left for implementation and testing. Implemented so far (ticket JB-002, 30 Nov 2026): the device registry, Device Keys, the device guard with its rate limits, `GET /api/v1/device/whoami`, and the Device Connection settings routes (section 4, `api-contracts.md` sections 4 and 8). Not implemented: heartbeat, telemetry, events, evidence, and Safe PIN sync on the API, the Device Connection web page, and the firmware side; the Arduino firmware exists outside this repository and has no server connection. The fixed alarm and access rules that drive these messages are in `architecture.md` section 6.1.
+**Status:** Decided on 25 Nov 2026 by the project owner together with the hardware team. Section 10 lists the few details left for implementation and testing. Implemented so far (ticket JB-002, 30 Nov 2026): the device registry, Device Keys, the device guard with its rate limits, `GET /api/v1/device/whoami`, and the Device Connection settings routes (section 4, `api-contracts.md` sections 4 and 8). Code written (ticket JB-003, 30 Nov 2026; its migration is not applied and its database tests have not run yet): the heartbeat and telemetry routes, the Offline sweep with its `device.connectivity` messages, 90-day telemetry retention, and the diagnostics facts in the Device Connection status (sections 3, 4.3, and 5). Not implemented: events, evidence, and Safe PIN sync on the API, the Device Connection web page, and the firmware side; the Arduino firmware exists outside this repository and has no server connection. The fixed alarm and access rules that drive these messages are in `architecture.md` section 6.1.
 
 Values marked *to agree* are still open. Do not fill them with assumptions in code. Numbers marked as starting values may be tuned during testing.
 
@@ -12,8 +12,8 @@ Values marked *to agree* are still open. Do not fill them with assumptions in co
 | Network | Normal 2.4 GHz Wi-Fi (home, office, or a phone hotspot). No cellular backup. |
 | Firmware | Arduino framework. It exists outside this repository and will move into `firmware/esp32/` and `firmware/esp32-cam/`. |
 | Device token delivery | Written in a local `secrets.h` and flashed over USB (section 4.1). No setup portal. |
-| Heartbeat | Every 30 s. The device is **Offline** after 90 s without one (three missed). |
-| Telemetry | Every 60 s. |
+| Heartbeat | Every 30 s from each board, `POST /api/v1/device/heartbeat`. A board is **Offline** after 90 s without one (three missed); each board raises its own `device.connectivity` messages (section 5). |
+| Telemetry | Every 60 s from the ESP32 Controller, `POST /api/v1/device/telemetry`; kept 90 days. |
 | Clock | NTP sync after Wi-Fi connects; events carry the device time (section 3). |
 | Offline buffer | Up to about 50 unsent events in flash, resent when Wi-Fi returns. |
 | ESP32 ↔ ESP32-CAM | UART only, text commands (section 6). |
@@ -47,7 +47,8 @@ Web / mobile ◀─ polling the API (SSE later if needed)
 ```
 
 - The firmware uses `HTTPClient` with `WiFiClientSecure` and verifies the server certificate (for example against ISRG Root X1 if Let's Encrypt is used; the certificate is decided with the deployment). No plain HTTP and no `setInsecure()` outside a lab bench.
-- The device routes are the proposed ones in `api-contracts.md` section 4: `POST /api/v1/device/telemetry`, `/events`, `/evidence`, plus a heartbeat route (*to agree*: a separate `/device/heartbeat` or part of telemetry). Only `GET /api/v1/device/whoami` exists today, to test a key.
+- The device routes are in `api-contracts.md` section 4. Implemented: `GET /api/v1/device/whoami` (to test a key), `POST /api/v1/device/heartbeat` (both boards), and `POST /api/v1/device/telemetry` (ESP32 Controller only); the heartbeat is its own route, decided 30 Nov 2026. Still proposals: `POST /api/v1/device/events` (JB-004) and `/evidence` (JB-005).
+- Heartbeat and telemetry bodies are JSON of at most 2 KB; a larger body gets `413`. Unknown fields are ignored.
 - Sending must not block the main loop. An HTTPS request can take 1–2 s; the keypad, reed switch, and MPU6050 must keep being read meanwhile (for example a separate FreeRTOS task or a non-blocking send queue).
 
 ### Why not MQTT or WebSocket
@@ -58,12 +59,24 @@ They pay off when the server must push commands to the device. JagaBox has none,
 
 | Message | From | When | Content |
 |---|---|---|---|
-| Heartbeat | ESP32, ESP32-CAM | every 30 s | alive, firmware version, Wi-Fi RSSI, uptime |
-| Telemetry | ESP32 | every 60 s | SHT31 temperature and humidity, door state (reed switch), lock state (software) |
+| Heartbeat | ESP32, ESP32-CAM | every 30 s | `firmware_version`, `rssi_dbm`, optional `uptime_s` (not stored) and `applied_config_version` (for section 4.2); answered with `config_version` |
+| Telemetry | ESP32 | every 60 s | optional `occurred_at`, SHT31 `temperature_c` and `humidity_pct` (each `null` when the SHT31 gives no valid reading), `door` `open`/`closed` (reed switch), `lock` `locked`/`unlocked` (software) |
 | Event | ESP32 | when it happens | event code, `event_id`, `occurred_at`, small payload |
 | Evidence | ESP32-CAM | on an alarm | 2–3 JPEG photos and the alarm reason |
 
-Example event body (field names *to agree*):
+The heartbeat and telemetry fields were decided by the project owner on 30 Nov 2026 (ticket JB-003); the exact rules are in `api-contracts.md` sections 4.1 and 4.2:
+
+```json
+{ "firmware_version": "1.0.0", "rssi_dbm": -61, "uptime_s": 3600, "applied_config_version": 0 }
+```
+
+```json
+{ "occurred_at": "2026-11-30T10:00:00Z", "temperature_c": 27.4, "humidity_pct": 58, "door": "closed", "lock": "locked" }
+```
+
+The heartbeat answer is `{ "config_version": 0 }` until the Safe PIN sync (JB-006) exists. Telemetry is answered with `204`.
+
+Example event body (field names *to agree*, ticket JB-004):
 
 ```json
 {
@@ -74,8 +87,8 @@ Example event body (field names *to agree*):
 }
 ```
 
-- `event_id` is generated on the ESP32 (for example a ULID, or a boot counter plus a sequence number) and is the idempotency key: the API ignores a repeat, so retries never create duplicates.
-- `occurred_at` comes from the ESP32 clock after NTP sync (for example `configTime(0, 0, "pool.ntp.org")`). If the clock is not synced yet, the device leaves it out and the API uses its own `received_at`. The API always stores `received_at` too (`database.md` sections 2.4 and 2.5).
+- `event_id` is generated on the ESP32 (for example a ULID, or a boot counter plus a sequence number) and is the idempotency key for events: the API ignores a repeat, so retries never create duplicates. Telemetry has no `event_id`; a retried reading is stored again.
+- `occurred_at` (events and telemetry) comes from the ESP32 clock after NTP sync (for example `configTime(0, 0, "pool.ntp.org")`). If the clock is not synced yet, the device leaves it out and the API uses its own `received_at`. The API always stores `received_at` too (`database.md` sections 2.4 and 2.5). For telemetry the API refuses an `occurred_at` more than 5 min ahead of the server or before 2026-01-01 with `422`, so the firmware should leave it out rather than send an unsynced time.
 - Raw RFID identifiers and PIN digits are never sent.
 
 ### 3.1 Event catalogue
@@ -131,13 +144,13 @@ Master changes the PIN on the web
 Opening: card + PIN are checked on the ESP32 against that data, no internet needed
 ```
 
-- The heartbeat answer carries a config version; the ESP32 fetches its config only when the version differs.
-- The ESP32 reports the version it applied, so the web can show "waiting for the safe" or "applied".
+- The heartbeat answer carries a config version; the ESP32 fetches its config only when the version differs. Implemented in JB-003 as `config_version` in the heartbeat answer, always `0` until JB-006.
+- The ESP32 reports the version it applied, so the web can show "waiting for the safe" or "applied". The heartbeat already accepts it as `applied_config_version` (JB-003) but does not store it until JB-006.
 - *To agree:* the route (for example `GET /api/v1/device/config`), the exact PIN data sent (for example a salted SHA-256 hash, computed on the ESP32 with mbedtls), and how it is protected at rest on the server.
 
 ### 4.3 Settings / Device Connection page
 
-The page content was decided by the project owner on 29 Nov 2026. The Figma design and implementation handoff were completed on 30 Nov 2026: [`settings-device-connection-design-handoff.md`](../design/handoffs/settings-device-connection-design-handoff.md), frame `Settings / Device Connection / Desktop - 1440`, node `65:1823`. The screen design is ready. The API routes for registration, status, and Device Keys are implemented (ticket JB-002, 30 Nov 2026; `api-contracts.md` section 8). The web page (JB-011), heartbeat data (JB-003), Safe PIN (JB-006), and firmware integration are not implemented yet.
+The page content was decided by the project owner on 29 Nov 2026. The Figma design and implementation handoff were completed on 30 Nov 2026: [`settings-device-connection-design-handoff.md`](../design/handoffs/settings-device-connection-design-handoff.md), frame `Settings / Device Connection / Desktop - 1440`, node `65:1823`. The screen design is ready. The API routes for registration, status, and Device Keys are implemented (ticket JB-002, 30 Nov 2026; `api-contracts.md` section 8). The heartbeat values and the diagnostics facts are added to the status by JB-003 (code written 30 Nov 2026, migration not applied yet). The web page (JB-011), Safe PIN (JB-006), and firmware integration are not implemented yet.
 
 It is one page under the Device Connection tab in Settings, with five sections. There are no sub-pages and no fourth Settings tab.
 
@@ -153,18 +166,18 @@ Rules for the page:
 
 - "Device Key" on screen is the device token in this document (section 4). Its configured/no-key state is shown in Device Provisioning; the Device Components cards use the separate label `Device Status` for Online/Offline.
 - The system serves one safe: one SmartSafe, and at most one active Device Key per component (ESP32 Controller, ESP32-CAM). Replacing a board means revoking its key and creating a new one.
-- Active or Inactive describes registration, not connection. The connection shows in Last Sync and in each component card's Device Status: Offline after 90 s without a heartbeat (section 5). Last Sync in Registered Devices uses the ESP32 Controller heartbeat as the main board; the API follows this (`last_sync_at`). A component with no active key, or that has never sent a heartbeat, shows `Belum terhubung` (not connected) with its other values as `—`; Offline is only for a board that has an active key, was connected, and went silent (decided 30 Nov 2026). The API still returns the stored heartbeat values of a `Belum terhubung` board, for example after a Revoke; the UI shows `—`.
+- Active or Inactive describes registration, not connection. The connection shows in Last Sync and in each component card's Device Status: Offline after 90 s without a heartbeat (section 5). Last Sync in Registered Devices uses the ESP32 Controller heartbeat as the main board; the API follows this (`last_sync_at`). A component with no active key, or that has never sent a heartbeat, shows `Belum terhubung` (not connected) with its other values as `—`; Offline is only for a board that has an active key, was connected, and went silent (decided 30 Nov 2026). After a Revoke the board stays `Belum terhubung` until it sends a heartbeat with a new key, because Revoke resets its stored connectivity (JB-003). The API still returns the stored heartbeat values of a `Belum terhubung` board, for example after a Revoke; the UI shows `—`.
 - Device ID: `JB-SAFE-` followed by a 4-digit sequence number, generated by the server on Register (decided 30 Nov 2026). The name is always `SmartSafe`; there is no name field. Register asks for no password but writes an audit entry (decided 30 Nov 2026).
 - The SmartSafe is Active while the ESP32 Controller has a valid Device Key, and Inactive when it has none or it was revoked (decided 30 Nov 2026).
 - A new or rotated key is shown once in a dialog with a Copy button, a warning that it cannot be shown again, and the next step: paste it into `secrets.h` and flash the board (section 4.1).
 - Create, Rotate, and Revoke ask for the Master's password again (Create decided 30 Nov 2026). Rotate and Revoke warn that the old key stops working at once. After Rotate the board reads as Offline (once its last heartbeat is older than 90 s) until it is flashed with the new key. After Revoke the board has no key, so it shows `Belum terhubung`, and if it was the ESP32 Controller the SmartSafe becomes Inactive. Register, Create, Rotate, and Revoke each write an `account_audit_logs` entry without the key.
 - Diagnostics answers "are the device and its data flow healthy?", not "what is the state of the safe?". Sensor values (temperature, humidity, door, lock) stay on Dashboard and Monitoring and are not repeated here. Per-module details (Online or Offline, last heartbeat, firmware version, RSSI) stay in the Device Components cards (decided 29 Nov 2026, option B). The checks:
-  - **Telemetry received:** time of the last telemetry; Warning when it is older than 3 min (Stale, section 7).
-  - **Sensors reporting:** whether the SHT31 sends valid values; shows OK or No data, never the value.
-  - **Device clock (NTP):** whether events carry the device's own time or only the server's `received_at` (section 3).
+  - **Telemetry received:** time of the last telemetry; Warning when it is older than 3 min (Stale, section 7). API: `diagnostics.last_telemetry_at`.
+  - **Sensors reporting:** whether the SHT31 sends valid values; shows OK or No data, never the value. API: `diagnostics.sensors_reporting`, from the latest telemetry having both `temperature_c` and `humidity_pct`.
+  - **Device clock (NTP):** whether the device sends its own time or only the server's `received_at` is available (section 3). API: `diagnostics.device_clock_synced`, from the latest telemetry carrying `occurred_at`. Events do not exist yet (JB-004), so the check reads telemetry.
   - **Safe PIN in sync:** whether the config version the safe applied matches the latest (section 4.2); No data while the Master has never saved a PIN.
   - **Last photo upload:** succeeded or failed, from the `camera.upload_failed` report (section 6).
-- The sensor and clock checks depend on the payload fields still to agree (section 10, JB-003), and the upload check on how the camera reports a failure (JB-005). Until those exist, a check shows No data.
+- The API returns raw facts, not OK/Warning (decided 30 Nov 2026, JB-003): `diagnostics: { last_telemetry_at, sensors_reporting, device_clock_synced }` in `GET /api/v1/settings/device-connection`, for Master and Member, all `null` until the first telemetry (`api-contracts.md` section 8.1). The web page (JB-011) maps them to OK, Warning, or No data. The PIN check waits for JB-006 and the upload check for how the camera reports a failure (JB-005); until then they show No data.
 - There is no Test Sensor or Test connection button: the server cannot reach a board, because every request starts at the device, and the camera takes photos only on an alarm. The page refreshes by polling every 15 s (section 7).
 - Safe PIN: 6 digits from 1 to 4, typed twice. After saving, the PIN is never shown again. The sync status is `Belum ada PIN baru` until the Master saves a PIN, then `Menunggu brankas` until the safe applies it, then `Sudah diterapkan` with the time (decided 30 Nov 2026), and until a PIN is set it says the safe still uses the firmware's default PIN.
 - A Member sees Registered Devices, Device Components, and Device Diagnostics. Device Provisioning and Safe PIN are hidden; the API also denies those actions to a Member, and its status response for a Member leaves out the Device Key state entirely.
@@ -183,7 +196,11 @@ The storage of the SmartSafe, its components, and their keys was decided on 30 N
 - The safe keeps working locally: access, alarm, buzzer, and display do not wait for the server.
 - Up to about 50 unsent events are kept in flash and resent oldest first when Wi-Fi returns.
 - Retries use a growing delay so a down server is not flooded.
-- The API marks a device **Offline** after 90 s without a heartbeat, queues a `device.connectivity` notification, and queues another when it reconnects. **Stale** applies to readings older than 3 min. *To agree in JB-003:* which board going Offline raises `device.connectivity` (the ESP32 Controller, the camera, or both), and that a board that is `Belum terhubung` (no key, or never sent a heartbeat) must not produce a "reconnected" notification.
+- The API marks a board **Offline** after 90 s without a heartbeat, queues a `device.connectivity` notification, and queues another when it reconnects. **Stale** applies to readings older than 3 min; the API does not compute it, the apps derive it from the reading time. Decided by the project owner on 30 Nov 2026 and written in JB-003 (`api-contracts.md` section 4):
+  - Both boards raise `device.connectivity` separately. The detail line names the board: "ESP32 Controller went offline (no heartbeat for 90 s)." and "ESP32 Controller is back online." (or `ESP32-CAM`).
+  - Each board's last recorded state is kept in `device_components.connectivity` (`not_connected`, `online`, `offline`; `database.md` section 2.3). Only a board that was `offline` sends "back online"; a `Belum terhubung` board (no key, never sent a heartbeat, or revoked) becomes Online without a message. Revoke resets the state to `not_connected`; Rotate leaves it.
+  - A sweep in the API runs every 15 s and skips the first 90 s after the API starts, so the boards can reach a restarted API before they are judged. Only a board with an active key can go Offline.
+  - Each offline and each reconnect is sent exactly once: the state change is a conditional update, and the message is queued in the same transaction. Whether the message reaches Telegram follows the Telegram settings and the routing of `device.connectivity` (default On).
 - Heartbeat is not the theft signal: a forced door or a shock is sent as an event at once. Heartbeat only shows that the safe went silent (power cut, Wi-Fi down, firmware hang).
 
 ## 6. ESP32 and ESP32-CAM
@@ -223,7 +240,7 @@ See also `api-contracts.md` section 8 (device connection) and section 9 (evidenc
 
 ## 9. Notification categories
 
-The Telegram catalogue (`database.md` section 2.9) has seven categories. The original six are kept, including `environment.threshold`, which the owner wants kept even though there is no local temperature or humidity alarm. A seventh category, `alarm.door_forced` ("Safe forced open", default On), was added by the owner on 25 Nov 2026 for the most serious alarm and is first in the routing list. Also decided on 25 Nov 2026: the label of the `access.denied` category "RFID access denied" is renamed "Access denied (3 failed attempts)", because only the third failed access notifies. Both are in the code (ticket JB-001). The mapping from events to categories is in section 3.1; it is not in the code yet (ticket JB-004).
+The Telegram catalogue (`database.md` section 2.9) has seven categories. The original six are kept, including `environment.threshold`, which the owner wants kept even though there is no local temperature or humidity alarm. A seventh category, `alarm.door_forced` ("Safe forced open", default On), was added by the owner on 25 Nov 2026 for the most serious alarm and is first in the routing list. Also decided on 25 Nov 2026: the label of the `access.denied` category "RFID access denied" is renamed "Access denied (3 failed attempts)", because only the third failed access notifies. Both are in the code (ticket JB-001). The mapping from events to categories is in section 3.1; it is not in the code yet (ticket JB-004). `device.connectivity` ("Device offline / reconnected") is raised by the server for each board separately, with a detail line that names the board (section 5, ticket JB-003).
 
 `environment.threshold` is checked by the **server** on the 60 s telemetry (decided 25 Nov 2026). The buzzer does not sound, and dashboard users cannot change the values:
 
@@ -238,9 +255,9 @@ These are starting values. The SHT31 sits in a closed box with the ESP32 and the
 
 Details left for implementation and testing, not product decisions:
 
-1. Exact payload fields for each message, and the heartbeat route shape.
+1. Exact payload fields for events and evidence (JB-004, JB-005). ~~The heartbeat and telemetry fields and the heartbeat route shape~~: decided on 30 Nov 2026 (section 3, JB-003).
 2. The UI design and handoff for Settings / Device Connection are available (section 4.3). The one remaining proposal there is Safe PIN password confirmation (JB-006); the Device ID format, the storage, the Active rule, and first-key password confirmation were decided on 30 Nov 2026, and the registry, Device Keys, device guard, and Device Connection routes are implemented (JB-002). Deregistering the SmartSafe needs a design and its own ticket.
 3. Safe PIN details: route, PIN data format, and storage at rest (section 4.2). The PIN is set in the Safe PIN section of Device Connection (section 4.3).
 4. How the camera reports a failed upload (section 6).
 5. Tuning on the real safe: the 0.35 g shock limit, the temperature and humidity limits, and the photo size limit.
-6. Which board going Offline raises `device.connectivity`, and that a `Belum terhubung` board never sends "reconnected" (JB-003, section 5).
+6. ~~Which board going Offline raises `device.connectivity`, and that a `Belum terhubung` board never sends "reconnected"~~: decided on 30 Nov 2026, both boards separately, with the state kept per board (section 5, JB-003).

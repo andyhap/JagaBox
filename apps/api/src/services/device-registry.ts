@@ -1,5 +1,5 @@
 import { Prisma } from '../generated/prisma/client'
-import type { DeviceComponentKind, PrismaClient } from '../generated/prisma/client'
+import type { DeviceComponentKind, DeviceConnectivity, PrismaClient } from '../generated/prisma/client'
 import { recordAudit } from '../lib/audit'
 import { ApiError, validationError } from '../lib/errors'
 import { generateDeviceToken, hashDeviceToken, isDeviceToken } from '../lib/device-token'
@@ -16,7 +16,8 @@ const COMPONENT_NAMES: Record<DeviceComponentKind, string> = {
 }
 
 // A board is Offline after 90 s without a heartbeat (device-communication.md, section 5).
-const OFFLINE_AFTER_MS = 90 * 1000
+// Shared by the status read and the offline sweep, so both agree on the moment.
+export const OFFLINE_AFTER_MS = 90 * 1000
 
 export function componentName(kind: DeviceComponentKind): string {
   return COMPONENT_NAMES[kind]
@@ -28,9 +29,17 @@ export function formatDeviceId(number: number): string {
 
 export type ComponentStatus = 'online' | 'offline' | 'not_connected'
 
-/** `Belum terhubung` until the board has an active key and has sent a heartbeat. */
-export function componentStatus(hasActiveKey: boolean, lastSeenAt: Date | null, now: Date): ComponentStatus {
-  if (!hasActiveKey || !lastSeenAt) return 'not_connected'
+/**
+ * `Belum terhubung` until the board has an active key and has sent a heartbeat with it.
+ * Revoke resets `connectivity` to not_connected, so the next key starts from there.
+ */
+export function componentStatus(
+  hasActiveKey: boolean,
+  connectivity: DeviceConnectivity,
+  lastSeenAt: Date | null,
+  now: Date,
+): ComponentStatus {
+  if (!hasActiveKey || connectivity === 'not_connected' || !lastSeenAt) return 'not_connected'
   return now.getTime() - lastSeenAt.getTime() <= OFFLINE_AFTER_MS ? 'online' : 'offline'
 }
 
@@ -64,6 +73,7 @@ const SAFE_FIELDS = {
     select: {
       kind: true,
       lastSeenAt: true,
+      connectivity: true,
       firmwareVersion: true,
       rssiDbm: true,
       keys: { where: { revokedAt: null }, select: { createdAt: true } },
@@ -72,6 +82,23 @@ const SAFE_FIELDS = {
 } as const
 
 type SafeRecord = Prisma.SmartSafeGetPayload<{ select: typeof SAFE_FIELDS }>
+
+const TELEMETRY_FIELDS = { receivedAt: true, occurredAt: true, temperatureC: true, humidityPct: true } as const
+
+type TelemetryRecord = Prisma.TelemetryReadingGetPayload<{ select: typeof TELEMETRY_FIELDS }>
+
+/**
+ * Raw facts for the Device Diagnostics checks (device-communication.md, section 4.3), from
+ * the latest telemetry. No sensor values: the page shows OK, Warning, or No data. The
+ * booleans are null while no telemetry has arrived.
+ */
+export type DeviceDiagnostics = {
+  last_telemetry_at: string | null
+  /** The SHT31 gave both temperature and humidity in the latest reading. */
+  sensors_reporting: boolean | null
+  /** The latest reading carried the device's own NTP time. */
+  device_clock_synced: boolean | null
+}
 
 export type DeviceConnection = {
   smart_safe: null | {
@@ -88,12 +115,28 @@ export type DeviceConnection = {
     firmware_version: string | null
     rssi_dbm: number | null
   }[]
+  diagnostics: DeviceDiagnostics
   // Master only: a Member's response leaves the key out entirely.
   provisioning?: { kind: DeviceComponentKind; key_configured: boolean; key_created_at: string | null }[]
 }
 
-function toConnection(safe: SafeRecord | null, includeProvisioning: boolean, now: Date): DeviceConnection {
-  if (!safe) return { smart_safe: null, components: [], ...(includeProvisioning && { provisioning: [] }) }
+function toDiagnostics(latest: TelemetryRecord | null): DeviceDiagnostics {
+  if (!latest) return { last_telemetry_at: null, sensors_reporting: null, device_clock_synced: null }
+  return {
+    last_telemetry_at: latest.receivedAt.toISOString(),
+    sensors_reporting: latest.temperatureC !== null && latest.humidityPct !== null,
+    device_clock_synced: latest.occurredAt !== null,
+  }
+}
+
+function toConnection(
+  safe: SafeRecord | null,
+  latestTelemetry: TelemetryRecord | null,
+  includeProvisioning: boolean,
+  now: Date,
+): DeviceConnection {
+  const diagnostics = toDiagnostics(latestTelemetry)
+  if (!safe) return { smart_safe: null, components: [], diagnostics, ...(includeProvisioning && { provisioning: [] }) }
 
   const components = COMPONENT_KINDS.flatMap((kind) => safe.components.filter((component) => component.kind === kind))
   const activeKeyOf = (component: SafeRecord['components'][number]) => component.keys[0]
@@ -114,11 +157,12 @@ function toConnection(safe: SafeRecord | null, includeProvisioning: boolean, now
     },
     components: components.map((component) => ({
       kind: component.kind,
-      status: componentStatus(activeKeyOf(component) !== undefined, component.lastSeenAt, now),
+      status: componentStatus(activeKeyOf(component) !== undefined, component.connectivity, component.lastSeenAt, now),
       last_seen_at: component.lastSeenAt?.toISOString() ?? null,
       firmware_version: component.firmwareVersion,
       rssi_dbm: component.rssiDbm,
     })),
+    diagnostics,
     ...(includeProvisioning && {
       provisioning: components.map((component) => ({
         kind: component.kind,
@@ -133,8 +177,11 @@ export async function getDeviceConnection(
   db: PrismaClient,
   { includeProvisioning, now = new Date() }: { includeProvisioning: boolean; now?: Date },
 ): Promise<DeviceConnection> {
-  const safe = await db.smartSafe.findFirst({ select: SAFE_FIELDS })
-  return toConnection(safe, includeProvisioning, now)
+  const [safe, latestTelemetry] = await Promise.all([
+    db.smartSafe.findFirst({ select: SAFE_FIELDS }),
+    db.telemetryReading.findFirst({ orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }], select: TELEMETRY_FIELDS }),
+  ])
+  return toConnection(safe, latestTelemetry, includeProvisioning, now)
 }
 
 const alreadyRegistered = () => new ApiError(409, 'already_registered', 'The SmartSafe is already registered.')
@@ -159,7 +206,7 @@ export async function registerSmartSafe(db: PrismaClient, masterId: string, now 
       })
       return created
     })
-    return toConnection(safe, true, now)
+    return toConnection(safe, null, true, now)
   } catch (error) {
     // A parallel Register hit the single-row index first.
     if (isUniqueViolation(error)) throw alreadyRegistered()
@@ -270,6 +317,9 @@ export async function revokeDeviceKey(
       data: { revokedAt: now },
     })
     if (revoked.count === 0) throw noActiveKey()
+    // The board starts again from `Belum terhubung`, so its next heartbeat is not a reconnect.
+    // Rotate keeps the state: the same board goes Offline until it is flashed.
+    await tx.deviceComponent.update({ where: { id: componentId }, data: { connectivity: 'not_connected' } })
     await recordAudit(tx, {
       action: 'device.key_revoked',
       actorUserId: masterId,

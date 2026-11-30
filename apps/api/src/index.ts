@@ -13,10 +13,12 @@ import { notificationRoutes } from './routes/notifications'
 import { profileRoutes } from './routes/profile'
 import { recoveryRoutes } from './routes/recovery'
 import { deleteExpiredRecords } from './services/cleanup'
+import { ConnectivityMonitor } from './services/device-telemetry'
 import { NotificationService } from './services/notifications'
 
 const CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000
 const NOTIFICATION_WORKER_INTERVAL_MS = 5000
+const CONNECTIVITY_SWEEP_INTERVAL_MS = 15_000
 
 const { databaseUrl, host, port, secureCookies, trustedProxyIpHeader } = readEnv()
 const mailer = createResendMailer(readResendApiKey())
@@ -24,6 +26,7 @@ const secrets = createSecretBox(readNotificationSecretKey(), 'telegram-bot-token
 
 const db = createPrismaClient(databaseUrl)
 const notifications = new NotificationService({ db, secrets, telegram: createTelegramClient() })
+const connectivity = new ConnectivityMonitor({ db, notifications })
 const app = createApp()
   .use(authRoutes({ db, secureCookies, trustedProxyIpHeader }))
   .use(recoveryRoutes({ db, mailer, trustedProxyIpHeader }))
@@ -31,7 +34,7 @@ const app = createApp()
   .use(accountRoutes(db))
   .use(notificationRoutes({ db, notifications }))
   .use(deviceConnectionRoutes({ db }))
-  .use(deviceRoutes({ db, trustedProxyIpHeader }))
+  .use(deviceRoutes({ db, notifications, trustedProxyIpHeader }))
   .listen({ hostname: host, port })
 
 console.log(`SmartSafe API listening at http://${app.server?.hostname}:${app.server?.port}`)
@@ -54,3 +57,12 @@ function runNotificationWorker() {
 
 runNotificationWorker()
 setInterval(runNotificationWorker, NOTIFICATION_WORKER_INTERVAL_MS)
+
+// Marks boards Offline after 90 s without a heartbeat. It skips its first 90 s after a start.
+function runConnectivitySweep() {
+  connectivity.sweep().catch((error: unknown) => {
+    console.error(`Connectivity sweep failed: ${describeError(error)}`)
+  })
+}
+
+setInterval(runConnectivitySweep, CONNECTIVITY_SWEEP_INTERVAL_MS)

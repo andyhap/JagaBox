@@ -61,11 +61,19 @@ describe('Device ID and component status', () => {
   test('is not connected without a key or a heartbeat, and Offline after 90 s', () => {
     const now = new Date('2026-11-30T10:00:00Z')
     const ago = (seconds: number) => new Date(now.getTime() - seconds * 1000)
-    expect(componentStatus(false, ago(5), now)).toBe('not_connected')
-    expect(componentStatus(true, null, now)).toBe('not_connected')
-    expect(componentStatus(true, ago(5), now)).toBe('online')
-    expect(componentStatus(true, ago(90), now)).toBe('online')
-    expect(componentStatus(true, ago(91), now)).toBe('offline')
+    expect(componentStatus(false, 'online', ago(5), now)).toBe('not_connected')
+    expect(componentStatus(true, 'online', null, now)).toBe('not_connected')
+    expect(componentStatus(true, 'online', ago(5), now)).toBe('online')
+    expect(componentStatus(true, 'online', ago(90), now)).toBe('online')
+    expect(componentStatus(true, 'online', ago(91), now)).toBe('offline')
+    // The sweep may not have run yet; the 90 s rule still decides.
+    expect(componentStatus(true, 'offline', ago(5), now)).toBe('online')
+  })
+
+  test('is not connected after a Revoke, until the next key sends a heartbeat', () => {
+    const now = new Date('2026-11-30T10:00:00Z')
+    expect(componentStatus(true, 'not_connected', new Date(now.getTime() - 5000), now)).toBe('not_connected')
+    expect(componentStatus(true, 'not_connected', new Date(now.getTime() - 500_000), now)).toBe('not_connected')
   })
 })
 

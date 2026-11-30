@@ -1,6 +1,6 @@
 # SmartSafe Data Flow
 
-**Status:** Describes confirmed conceptual flows and marks unresolved links as TBD. The device flows follow the decisions of 25 Nov 2026 in `device-communication.md`; only payload fields and ingestion route shapes are still open. Device registration, Device Keys, and the device token check are implemented in the API (ticket JB-002, 30 Nov 2026). Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed. This is not a wiring diagram or a final payload specification. The web, API, and PostgreSQL will be hosted on one VPS, but deployment has not been configured.
+**Status:** Describes confirmed conceptual flows and marks unresolved links as TBD. The device flows follow the decisions of 25 Nov 2026 in `device-communication.md`; only the event and evidence payload fields and route shapes are still open. Device registration, Device Keys, and the device token check are implemented in the API (ticket JB-002, 30 Nov 2026). Heartbeat, telemetry, and the Offline notifications are written (ticket JB-003, 30 Nov 2026); their migration is not applied yet. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed. This is not a wiring diagram or a final payload specification. The web, API, and PostgreSQL will be hosted on one VPS, but deployment has not been configured.
 
 See [`architecture.md`](./architecture.md) for component responsibilities and [`api-contracts.md`](./api-contracts.md) for proposed API operations. Shared engineering/security rules are in [`../frontend.md`](../frontend.md) and [`../backend.md`](../backend.md); repository-wide agent workflow is defined by root `AGENTS.md`.
 
@@ -69,17 +69,18 @@ sequenceDiagram
   participant UI as Dashboard SPA
   S->>E: Sensor readings/state change
   E->>E: Apply approved local fixed rules
-  E-->>API: Telemetry (60 s) / event (HTTPS + device token; payload fields TBD)
-  API->>API: Authenticate device and validate payload
-  API->>DB: Persist reading/event (schema TBD)
+  E-->>API: Telemetry (60 s, JB-003) / event (HTTPS + device token; event fields TBD)
+  API->>API: Check body (JSON, 2 KB, schema), then authenticate device
+  API->>DB: Persist reading (telemetry_readings) / event (schema TBD)
   UI->>API: Request latest reading/history
   API-->>UI: Valid data + measured/occurred timestamp
   UI->>UI: Render state and data freshness honestly
 ```
 
 - Sensors currently identified: SHT31 (temperature/humidity), MPU6050 (movement/shock), reed switch (door state).
-- Telemetry is sent every 60 s (temperature, humidity, door state, software lock state); heartbeats every 30 s; events carry an `event_id` for deduplication (`device-communication.md` section 3). Still TBD: units, calibration, and payload fields.
-- The dashboard must distinguish current, stale, unknown, offline, and missing data: a reading older than 3 min is Stale and a device is Offline after 90 s without a heartbeat. Absence of data must not be represented as normal/safe.
+- Telemetry is sent every 60 s by the ESP32 Controller to `POST /api/v1/device/telemetry` (temperature in °C and humidity in % RH, each `null` without a valid SHT31 reading, door `open`/`closed`, software lock `locked`/`unlocked`, optional NTP `occurred_at`) and kept 90 days; heartbeats every 30 s from both boards to `POST /api/v1/device/heartbeat` (`api-contracts.md` sections 4.1 and 4.2, JB-003). Events carry an `event_id` for deduplication; telemetry does not (`device-communication.md` section 3). Still TBD: sensor calibration, the event payload fields, and the dashboard read routes (JB-009).
+- The dashboard must distinguish current, stale, unknown, offline, and missing data: a reading older than 3 min is Stale and a device is Offline after 90 s without a heartbeat. Absence of data must not be represented as normal/safe. The API sends `null` for a missing SHT31 value rather than a placeholder number.
+- Going Offline and coming back are server-side `device.connectivity` notifications, one per board and transition (`device-communication.md` section 5).
 - The alarm and access rules are fixed for dashboard users and are in `architecture.md` section 6.1. The note `SHT31 125°C` is the sensor's operating range, not an alarm rule.
 
 ## 4. Event-to-alert and notification routing
@@ -94,7 +95,7 @@ The flow separates **event/rule detection** from **notification destination**:
 
 Settings/Notifications has one global Telegram delivery enablement control and an On/Off route per event category. These controls do **not** change thresholds, alarm triggers, solenoid behavior, buzzer behavior, or other fixed physical rules.
 
-The Telegram Bot Token is a secret. Keep the full value server-side; the browser may show only a masked indicator and connection/delivery status. Decided on 7 Nov 2026 and implemented: the routable categories (six, plus `alarm.door_forced` added on 25 Nov 2026, seven in all), plain English message templates, the queue with retries, best-effort delivery, the meaning of Sent, Delivered, and Failed, and 90-day history retention (`api-contracts.md` section 7, `database.md` sections 2.8 to 2.10). The mapping from device events to categories is decided (`device-communication.md` section 3.1); until device ingestion exists, step 4 only runs for test messages.
+The Telegram Bot Token is a secret. Keep the full value server-side; the browser may show only a masked indicator and connection/delivery status. Decided on 7 Nov 2026 and implemented: the routable categories (six, plus `alarm.door_forced` added on 25 Nov 2026, seven in all), plain English message templates, the queue with retries, best-effort delivery, the meaning of Sent, Delivered, and Failed, and 90-day history retention (`api-contracts.md` section 7, `database.md` sections 2.8 to 2.10). The mapping from device events to categories is decided (`device-communication.md` section 3.1); until event ingestion exists (JB-004), step 4 runs only for test messages and for the server's own `device.connectivity` messages (JB-003).
 
 ## 5. Camera and evidence flow
 
@@ -187,12 +188,12 @@ flowchart TD
 
 ## 8. Device registration and connection flow
 
-Transport, authentication, and the heartbeat timeout are decided (25 Nov 2026). The content of Settings / Device Connection was decided on 29 Nov 2026; its Figma design and handoff are ready as of 30 Nov 2026 (`docs/design/handoffs/settings-device-connection-design-handoff.md`, node `65:1823`). Steps 1, 3, and 5 are implemented in the API (ticket JB-002, 30 Nov 2026; `api-contracts.md` section 8); the web page (JB-011), heartbeat (JB-003), and the firmware side remain unimplemented:
+Transport, authentication, and the heartbeat timeout are decided (25 Nov 2026). The content of Settings / Device Connection was decided on 29 Nov 2026; its Figma design and handoff are ready as of 30 Nov 2026 (`docs/design/handoffs/settings-device-connection-design-handoff.md`, node `65:1823`). Steps 1, 3, and 5 are implemented in the API (ticket JB-002, 30 Nov 2026; `api-contracts.md` section 8), and step 4 is written (ticket JB-003, 30 Nov 2026; migration not applied yet); the web page (JB-011) and the firmware side remain unimplemented:
 
 1. The Master registers one logical SmartSafe (Device ID `JB-SAFE-0001`, name `SmartSafe`) and provisions each board (ESP32 Controller and ESP32-CAM) with its own Device Key/token, shown once, after entering the password again (`device-communication.md` section 4). Each step writes an audit entry without the key.
 2. The token, Wi-Fi credentials, and API address are written into the Git-ignored `secrets.h` and flashed over USB (no setup portal).
-3. The UI shows registration as `Active`/`Inactive` (Active while the ESP32 Controller has a key), separately from per-board Device Status `Online`/`Offline`/`Belum terhubung` (no active key or no heartbeat yet). Last Sync is the ESP32 Controller's heartbeat. The API computes all three; registration status must never be used as a connectivity status. After Revoke the board is `Belum terhubung`; after Rotate it turns Offline 90 s after its last heartbeat and stays so until it is flashed with the new key.
-4. A board becomes Offline after 90 s without a heartbeat; readings older than 3 min are Stale. The page polls live data every 15 s.
+3. The UI shows registration as `Active`/`Inactive` (Active while the ESP32 Controller has a key), separately from per-board Device Status `Online`/`Offline`/`Belum terhubung` (no active key or no heartbeat yet). Last Sync is the ESP32 Controller's heartbeat. The API computes all three; registration status must never be used as a connectivity status. After Revoke the board is `Belum terhubung` until its first heartbeat with a new key, and that heartbeat sends no "back online" message; after Rotate it turns Offline 90 s after its last heartbeat and stays so until it is flashed with the new key.
+4. Each board sends a heartbeat every 30 s (`POST /api/v1/device/heartbeat`), which stores its time, firmware version, and RSSI. A board becomes Offline after 90 s without one: a sweep every 15 s records it and queues one `device.connectivity` message naming the board, and its next heartbeat queues one "back online" message. Readings older than 3 min are Stale. The status also carries the Device Diagnostics facts from the latest telemetry (`diagnostics`, Master and Member). The page polls live data every 15 s.
 5. The Member sees status-only sections; Device Provisioning and Safe PIN are Master only, and the API leaves the Device Key state out of the Member's status response.
 
 Never put device secrets in a public UI or repository. Connection status must come from a verifiable backend/device signal. The page has no Test Connection or Test Sensor button, because the server cannot reach a board.

@@ -1,4 +1,4 @@
-import type { NotificationDestination, PrismaClient } from '../generated/prisma/client'
+import type { NotificationDestination, Prisma, PrismaClient } from '../generated/prisma/client'
 import { recordAudit } from '../lib/audit'
 import { ApiError, validationError } from '../lib/errors'
 import {
@@ -295,27 +295,30 @@ export class NotificationService {
 
   /**
    * Queues a message for a device event when Telegram is on and the category is routed
-   * there. Returns the delivery id, or null when nothing is sent. Device events are not
-   * ingested yet; event ingestion will call this.
+   * there. Returns the delivery id, or null when nothing is sent. Pass `tx` so the message
+   * commits together with the state change that caused it.
    */
-  async enqueueEvent({
-    category,
-    detail,
-    occurredAt,
-  }: {
-    category: NotificationCategory
-    detail?: string | null
-    occurredAt: Date
-  }): Promise<string | null> {
-    const [destination, route] = await Promise.all([
-      this.destination(),
-      this.db.notificationRoute.findUnique({ where: { category } }),
-    ])
+  async enqueueEvent(
+    {
+      category,
+      detail,
+      occurredAt,
+    }: {
+      category: NotificationCategory
+      detail?: string | null
+      occurredAt: Date
+    },
+    tx?: Prisma.TransactionClient,
+  ): Promise<string | null> {
+    const client = tx ?? this.db
+    // One after the other: a transaction client runs a single query at a time.
+    const destination = await this.destination(client)
+    const route = await client.notificationRoute.findUnique({ where: { category } })
     if (!destination?.enabled) return null
     if (!(route?.telegramEnabled ?? defaultTelegramRoute(category))) return null
 
     const at = new Date(this.now())
-    const row = await this.db.notificationDelivery.create({
+    const row = await client.notificationDelivery.create({
       data: { category, detail: cleanDetail(detail), occurredAt, createdAt: at, nextAttemptAt: at },
       select: { id: true },
     })
@@ -398,8 +401,8 @@ export class NotificationService {
     return run
   }
 
-  private destination() {
-    return this.db.notificationDestination.findUnique({ where: { id: DESTINATION_ID } })
+  private destination(client: Prisma.TransactionClient = this.db) {
+    return client.notificationDestination.findUnique({ where: { id: DESTINATION_ID } })
   }
 
   private readToken(destination: NotificationDestination): string | undefined {

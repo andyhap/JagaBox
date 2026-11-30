@@ -202,10 +202,14 @@ model DeviceComponent {
   lastSeenAt      DateTime?           @map("last_seen_at") @db.Timestamptz(6)
   firmwareVersion String?             @map("firmware_version")
   rssiDbm         Int?                @map("rssi_dbm")
+  // Last transition recorded by the server (JB-003). The status read still applies the
+  // 90 s rule to last_seen_at; this column drives the device.connectivity notifications.
+  connectivity    DeviceConnectivity  @default(not_connected)
   createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  smartSafe SmartSafe   @relation(fields: [smartSafeId], references: [id], onDelete: Restrict)
+  smartSafe SmartSafe          @relation(fields: [smartSafeId], references: [id], onDelete: Restrict)
   keys      DeviceKey[]
+  telemetry TelemetryReading[]
 
   @@unique([smartSafeId, kind])
   @@map("device_components")
@@ -224,4 +228,46 @@ model DeviceKey {
 
   @@index([componentId])
   @@map("device_keys")
+}
+
+enum DeviceConnectivity {
+  not_connected
+  online
+  offline
+
+  @@map("device_connectivity")
+}
+
+enum DoorState {
+  open
+  closed
+
+  @@map("door_state")
+}
+
+enum LockState {
+  locked
+  unlocked
+
+  @@map("lock_state")
+}
+
+// One row per 60 s telemetry message from the ESP32 Controller (JB-003). Kept 90 days.
+model TelemetryReading {
+  id           String    @id @default(uuid()) @db.Uuid
+  componentId  String    @map("component_id") @db.Uuid
+  // Device time after NTP sync; null when the board's clock was not synced.
+  occurredAt   DateTime? @map("occurred_at") @db.Timestamptz(6)
+  receivedAt   DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+  // Null when the SHT31 gave no valid reading.
+  temperatureC Float?    @map("temperature_c")
+  humidityPct  Float?    @map("humidity_pct")
+  doorState    DoorState @map("door_state")
+  lockState    LockState @map("lock_state")
+
+  component DeviceComponent @relation(fields: [componentId], references: [id], onDelete: Restrict)
+
+  @@index([componentId, receivedAt(sort: Desc)])
+  @@index([receivedAt])
+  @@map("telemetry_readings")
 }
