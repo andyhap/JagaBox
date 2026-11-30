@@ -433,7 +433,7 @@ Fields:
 Meaning of the statuses (decided 7 Nov 2026):
 
 - **Delivered**: Telegram answered `ok: true` to `sendMessage`, or to `sendPhoto` for a photo row, so the message or photo reached the group. It does not mean anyone read it.
-- A photo row whose photo row or file is gone when it is sent fails as `photo_unavailable` without a retry. A disk read error other than a missing file leaves the row pending, to be tried again after its 60-second claim lease (known gap, `api-contracts.md` section 7.4).
+- A photo row whose photo row or file is gone when it is sent fails as `photo_unavailable` without a retry. A disk read error other than a missing file counts as a failed attempt and is retried on the normal retry schedule with `error_code` `photo_unavailable`; after the last retry the row is `failed` with `photo_unavailable` (since 1 Dec 2026, `api-contracts.md` section 7.4).
 - **Failed**: every attempt failed, or the failure cannot be retried.
 - **Sent** in the summary: every message queued in the period, including pending and failed ones. While a message is being retried the UI shows **Sending**.
 

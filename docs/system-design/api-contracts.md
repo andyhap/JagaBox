@@ -581,12 +581,12 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
 | `telegram_disabled` | The global switch was turned off before the message was sent | No |
 | `not_configured` | The configuration was missing when the message was due | No |
 | `token_unreadable` | The stored token could not be decrypted with the current key | No |
-| `photo_unavailable` | The photo of a photo delivery is gone: its `evidence_photos` row or its file was deleted, for example by the cleanup (JB-005) | No |
+| `photo_unavailable` | The photo of a photo delivery is gone: its `evidence_photos` row or its file was deleted, for example by the cleanup (JB-005). Also the code while a disk read error other than a missing file is retried, and after the last retry (1 Dec 2026) | No when the row or file is gone; yes for a disk read error |
 
 ### 7.4 Sending
 
 - Event messages are queued in `notification_deliveries` only when the configuration exists, the global switch is on, and the category is routed to Telegram. Besides test messages, the queue receives device events (section 4.2.1), the server's own `device.connectivity`, `environment.threshold`, and `camera.upload_failed` messages (section 4), and alarm photos (section 4.2.2). `enqueueEvent` takes an optional transaction, so each of these messages commits together with its `device_events` or `evidence_photos` row and, for a server event, the state change that caused it.
-- A row has a `kind`: `message` (sent with `sendMessage`) or `photo` (sent with `sendPhoto`, `database.md` section 2.10). A photo row points at its photo, and the photo is read from disk only when it is sent. When the photo row or its file is gone by then, the delivery fails as `photo_unavailable` without a retry.
+- A row has a `kind`: `message` (sent with `sendMessage`) or `photo` (sent with `sendPhoto`, `database.md` section 2.10). A photo row points at its photo, and the photo is read from disk only when it is sent. When the photo row or its file is gone by then, the delivery fails as `photo_unavailable` without a retry. When reading the file fails for another reason (a disk read error such as `EACCES` or `EIO`), that counts as one failed attempt and is retried on the same schedule and limit as a retryable Telegram error (below), with `error_code` `photo_unavailable` while it waits; after the last retry the delivery is `failed` with `photo_unavailable`. Only the error name and code are logged, never the path.
 - A worker in the API process sends due messages and photos every 5 seconds, one at a time and at least 3 seconds apart. A queued message survives an API restart.
 - Retries: the first attempt plus up to 3 retries, after 5 seconds, 30 seconds, and 2 minutes, for the retryable codes above. After that the message is `failed`. Delivery is best effort: a message is not guaranteed to arrive.
 - Messages are plain English text (decided 7 Nov 2026):
@@ -594,7 +594,7 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
   - Event: `🚨 SmartSafe · <category label>`, an optional short detail line, and the time in WIB, such as `7 Nov 2026, 14:32 WIB`.
   - Photo (JB-005): the JPEG sent with `sendPhoto` as a multipart form (`chat_id`, `caption`, and the file as `photo.jpg`), with the plain-text caption `📷 SmartSafe · <category label> · photo <n>` and the time in WIB on the next line, at most 1024 characters. `<n>` is the photo's `sequence`. The Bot Token is only in the request URL, never in the form, and a failure is reduced to a code before it is stored or logged, as for messages.
   - Messages and captions never contain secrets, RFID identifiers, or PIN digits; the detail lines are listed in section 4.2.1.
-- Known gap (JB-005): when reading a photo file fails for a reason other than a missing file (a disk read error), the delivery stays `pending` and is tried again after its 60-second claim lease, without counting an attempt, until the read works. It is not marked `failed` and the cleanup does not delete pending rows.
+- Closed 1 Dec 2026 (JB-005): a disk read error other than a missing file no longer leaves a photo delivery `pending` forever. It counts as an attempt and follows the retry rule above, so the row ends `delivered` or `failed` (`photo_unavailable`).
 
 ## 8. Device Connection settings
 

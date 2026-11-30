@@ -1,6 +1,6 @@
 import type { NotificationDestination, Prisma, PrismaClient } from '../generated/prisma/client'
 import { recordAudit } from '../lib/audit'
-import { ApiError, validationError } from '../lib/errors'
+import { ApiError, describeError, validationError } from '../lib/errors'
 import {
   defaultTelegramRoute,
   isNotificationCategory,
@@ -34,7 +34,8 @@ export type DeliveryErrorCode =
   | 'telegram_disabled'
   | 'not_configured'
   | 'token_unreadable'
-  // The photo row or its file is gone, for example deleted by the cleanup. Not retried.
+  // The photo row or its file is gone, for example deleted by the cleanup: not retried.
+  // Also the code while a disk read error is retried like a retryable Telegram error.
   | 'photo_unavailable'
 
 export type NotificationServiceOptions = {
@@ -67,6 +68,14 @@ export type DeliveryView = {
 
 export type TelegramInput = { botToken?: string; chatId: string; enabled: boolean }
 
+/** A failed attempt: a Telegram failure, or a photo that could not be read from disk. */
+export type AttemptFailure = {
+  ok: false
+  code: DeliveryErrorCode
+  retryable: boolean
+  retryAfterSeconds?: number
+}
+
 export type NextStep =
   | { kind: 'delivered' }
   | { kind: 'retry'; delayMs: number; errorCode: DeliveryErrorCode }
@@ -76,7 +85,7 @@ const DELIVERY_FIELDS = { id: true, category: true, status: true, errorCode: tru
 
 /** What happens after an attempt. `attemptCount` includes the attempt just made. */
 export function nextStep(
-  result: TelegramResult<unknown>,
+  result: TelegramResult<unknown> | AttemptFailure,
   attemptCount: number,
   retryDelaysMs: readonly number[] = RETRY_DELAYS_MS,
 ): NextStep {
@@ -391,13 +400,18 @@ export class NotificationService {
     if (token === undefined) return this.finish(row.id, row.attemptCount, 'failed', 'token_unreadable')
     const chatId = destination.chatId
 
-    let result: TelegramResult<unknown>
+    let result: TelegramResult<unknown> | AttemptFailure
     if (row.kind === 'photo') {
       const photo = await this.readPhoto(row.evidenceId)
-      if (!photo) return this.finish(row.id, row.attemptCount, 'failed', 'photo_unavailable')
-      const caption = photoCaption({ category: row.category, sequence: photo.sequence, occurredAt: row.occurredAt })
-      const blob = new Blob([photo.bytes], { type: 'image/jpeg' })
-      result = await this.send(() => this.telegram.sendPhoto(token, chatId, blob, caption))
+      if (photo === 'missing') return this.finish(row.id, row.attemptCount, 'failed', 'photo_unavailable')
+      if (photo === 'unreadable') {
+        // Counted as an attempt, so a disk that stays unreadable ends the row as failed.
+        result = { ok: false, code: 'photo_unavailable', retryable: true }
+      } else {
+        const caption = photoCaption({ category: row.category, sequence: photo.sequence, occurredAt: row.occurredAt })
+        const blob = new Blob([photo.bytes], { type: 'image/jpeg' })
+        result = await this.send(() => this.telegram.sendPhoto(token, chatId, blob, caption))
+      }
     } else {
       const text = eventMessage({ category: row.category, detail: row.detail, occurredAt: row.occurredAt })
       result = await this.send(() => this.telegram.sendMessage(token, chatId, text))
@@ -423,16 +437,25 @@ export class NotificationService {
     })
   }
 
-  /** The photo of a photo row, or undefined when its row or file is gone. */
-  private async readPhoto(evidenceId: string | null): Promise<{ sequence: number; bytes: Uint8Array } | undefined> {
-    if (evidenceId === null || !this.evidence) return undefined
+  /** The photo of a photo row; `missing` when its row or file is gone, `unreadable` when the disk read fails. */
+  private async readPhoto(
+    evidenceId: string | null,
+  ): Promise<{ sequence: number; bytes: Uint8Array } | 'missing' | 'unreadable'> {
+    if (evidenceId === null || !this.evidence) return 'missing'
     const photo = await this.db.evidencePhoto.findUnique({
       where: { id: evidenceId },
       select: { sequence: true, storageKey: true },
     })
-    if (!photo) return undefined
-    const bytes = await this.evidence.read(photo.storageKey)
-    return bytes && { sequence: photo.sequence, bytes }
+    if (!photo) return 'missing'
+    let bytes: Uint8Array | undefined
+    try {
+      bytes = await this.evidence.read(photo.storageKey)
+    } catch (error) {
+      // The name and code only: a message from the file system carries the file's path.
+      console.error(`Evidence photo read failed: ${describeError(error)}`)
+      return 'unreadable'
+    }
+    return bytes ? { sequence: photo.sequence, bytes } : 'missing'
   }
 
   private send<T>(request: () => Promise<TelegramResult<T>>): Promise<TelegramResult<T>> {

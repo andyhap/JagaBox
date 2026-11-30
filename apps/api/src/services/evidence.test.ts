@@ -2,7 +2,7 @@
 // Covers alarm photos (ticket JB-005): storage, the 60 s link to the alarm in both orders,
 // the photo message, camera.upload_failed, Device Diagnostics, and the 90-day cleanup.
 // Telegram is replaced by a fake client and photos go to a temporary directory.
-import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -443,7 +443,72 @@ describe.skipIf(!usableDatabase)('alarm photos', () => {
 
       expect(await notifications.processDue()).toBe(1)
       expect(sentPhotos).toHaveLength(0)
-      expect((await deliveries('photo'))[0]).toMatchObject({ status: 'failed', errorCode: 'photo_unavailable', attemptCount: 0 })
+      expect((await deliveries('photo'))[0]).toMatchObject({
+        status: 'failed',
+        errorCode: 'photo_unavailable',
+        attemptCount: 0,
+        nextAttemptAt: null,
+      })
+    })
+
+    // A disk read error other than a missing file, such as EACCES or EIO.
+    const readError = () => Object.assign(new Error(`EIO: i/o error, open '${evidenceDir}/x.jpg'`), { code: 'EIO' })
+
+    test('retry a photo that could not be read, counting the attempt', async () => {
+      const logged = spyOn(console, 'error').mockImplementation(() => undefined)
+      try {
+        expect((await upload()).status).toBe(204)
+        spyOn(store, 'read').mockRejectedValueOnce(readError())
+
+        expect(await notifications.processDue()).toBe(1)
+        expect(sentPhotos).toHaveLength(0)
+        expect((await deliveries('photo'))[0]).toMatchObject({
+          status: 'pending',
+          errorCode: 'photo_unavailable',
+          attemptCount: 1,
+          nextAttemptAt: new Date(clock + 5 * SECOND),
+        })
+        expect(logged.mock.calls).toEqual([['Evidence photo read failed: Error (EIO)']])
+
+        advance(5 * SECOND)
+        expect(await notifications.processDue()).toBe(1)
+        expect(sentPhotos).toHaveLength(1)
+        expect(sentPhotos[0]?.bytes).toEqual(photo)
+        expect((await deliveries('photo'))[0]).toMatchObject({ status: 'delivered', errorCode: null, attemptCount: 2 })
+      } finally {
+        logged.mockRestore()
+      }
+    })
+
+    test('fail as photo_unavailable once a photo stays unreadable past the retries', async () => {
+      const logged = spyOn(console, 'error').mockImplementation(() => undefined)
+      try {
+        expect((await upload()).status).toBe(204)
+        spyOn(store, 'read').mockRejectedValue(readError())
+
+        for (const delay of [5, 30, 120]) {
+          expect(await notifications.processDue()).toBe(1)
+          expect((await deliveries('photo'))[0]).toMatchObject({ status: 'pending', errorCode: 'photo_unavailable' })
+          advance(delay * SECOND)
+        }
+        expect(await notifications.processDue()).toBe(1)
+
+        expect(sentPhotos).toHaveLength(0)
+        expect((await deliveries('photo'))[0]).toMatchObject({
+          status: 'failed',
+          errorCode: 'photo_unavailable',
+          attemptCount: 4,
+          nextAttemptAt: null,
+        })
+        expect(await db.notificationDelivery.count({ where: { status: 'pending' } })).toBe(0)
+        // Never claimed again.
+        advance(10 * 60 * SECOND)
+        expect(await notifications.processDue()).toBe(0)
+        // The log carries the error name and code, never the path in the message.
+        expect(logged.mock.calls.flat().some((line) => String(line).includes(evidenceDir))).toBe(false)
+      } finally {
+        logged.mockRestore()
+      }
     })
 
     test('fail as photo_unavailable when the photo row is gone', async () => {

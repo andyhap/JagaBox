@@ -251,6 +251,13 @@ describe('delivery retries', () => {
   test('does not retry a permanent failure', () => {
     expect(nextStep(failure('chat_not_found', false), 1, delays)).toEqual({ kind: 'failed', errorCode: 'chat_not_found' })
   })
+
+  test('retries a photo that could not be read on the same schedule, then fails', () => {
+    const unreadable = { ok: false as const, code: 'photo_unavailable' as const, retryable: true }
+    expect(nextStep(unreadable, 1, delays)).toEqual({ kind: 'retry', delayMs: 5_000, errorCode: 'photo_unavailable' })
+    expect(nextStep(unreadable, 3, delays)).toMatchObject({ delayMs: 120_000 })
+    expect(nextStep(unreadable, 4, delays)).toEqual({ kind: 'failed', errorCode: 'photo_unavailable' })
+  })
 })
 
 describe('history cursor', () => {
