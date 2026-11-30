@@ -17,7 +17,8 @@ Work units for the next sessions. One ticket is sized for one working session, s
 
 Project rules that apply to every ticket:
 
-- Agents never apply database migrations. The agent changes `apps/api/prisma/schema.prisma` and prepares the migration; the project owner creates or applies it with `bun run db:migrate:dev` / `bun run db:migrate:deploy` inside the nix shell.
+- Agents do not apply database migrations by default. The agent changes `apps/api/prisma/schema.prisma` and prepares the migration; the project owner creates or applies it with `bun run db:migrate:dev` / `bun run db:migrate:deploy` inside the nix shell.
+  - Exception: when the owner explicitly allows it for one ticket, the agent may apply that ticket's migration to the **local** dev and test databases only (check first that the URLs point to the local server), and records it in the ticket's Log. Staging and production are always migrated by the owner. Decided by the owner on 30 Nov 2026; first used in JB-004.
 - Use the toolchain from `shell.nix` (`direnv exec . bun ...`). Do not change `bun.lock` or add dependencies unless the ticket says the owner approved it.
 - Do not implement a screen without a Figma design. A ticket that needs one stays `blocked` until the design exists.
 - Commits use the owner's git identity and carry no AI attribution.
