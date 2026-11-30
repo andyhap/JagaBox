@@ -474,6 +474,10 @@ Desain halaman dan batas UI-nya sudah tersedia. Hal yang masih terbuka di atas a
 - Pemeriksaan `Waktu perangkat (NTP)` di bagian 8.1 menyebut timestamp **event**. Event perangkat belum ada (JB-004), jadi API membaca `occurred_at` dari **telemetri** terakhir.
 - `Belum terhubung` juga berlaku setelah Revoke sampai board mengirim heartbeat pertama dengan key baru; heartbeat itu tidak memicu notifikasi "kembali online". Notifikasi Offline dan kembali online dikirim per board (ESP32 Controller dan ESP32-CAM masing-masing).
 
+**Catatan 30 Nov 2026 (tiket JB-004, event perangkat).** Teks yang berasal dari Figma di atas tidak diubah; catatan ini yang berlaku bila berbeda:
+
+- Event perangkat kini ada (`POST /api/v1/device/events`, `api-contracts.md` bagian 4.2.1), tetapi pemeriksaan `Waktu perangkat (NTP)` tetap membaca `occurred_at` dari **telemetri** terakhir, bukan dari event: telemetri datang tiap 60 detik, sedangkan event jarang dan tidak teratur (keputusan pemilik proyek, 30 Nov 2026). Alasan "event perangkat belum ada" pada catatan JB-003 di atas tidak berlaku lagi; kesimpulannya tetap.
+
 ## 18. Catatan untuk coding agent
 
 Sebelum implementasi:

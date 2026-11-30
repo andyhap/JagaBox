@@ -1,6 +1,6 @@
 # SmartSafe API Contracts
 
-**Status:** Section 2.1 lists the implemented routes, and their contracts are in sections 4, 4.3, 5.3, 5.4, 6, 7, and 8. All other routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport is HTTPS with a per-board token (decided 25 Nov 2026, `device-communication.md`); the device guard, `GET /api/v1/device/whoami`, and the Device Connection settings routes are implemented (ticket JB-002, 30 Nov 2026), and so are the heartbeat and telemetry routes with the Offline sweep (ticket JB-003, 30 Nov 2026). The final deployment configuration remains TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
+**Status:** Section 2.1 lists the implemented routes, and their contracts are in sections 4, 4.3, 5.3, 5.4, 6, 7, and 8. All other routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport is HTTPS with a per-board token (decided 25 Nov 2026, `device-communication.md`); the device guard, `GET /api/v1/device/whoami`, and the Device Connection settings routes are implemented (ticket JB-002, 30 Nov 2026), and so are the heartbeat and telemetry routes with the Offline sweep (ticket JB-003, 30 Nov 2026) and the events route with the server's temperature and humidity notifications (ticket JB-004, 30 Nov 2026). The final deployment configuration remains TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
 
 Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-flow.md), [`database.md`](./database.md), [`authentication.md`](./authentication.md), and [`authorization.md`](./authorization.md).
 
@@ -62,8 +62,9 @@ All candidate routes below are PROPOSAL unless explicitly found in the actual `a
 | `GET` | `/api/v1/device/whoami` | Names the board that owns the Device Key (device token only) | Implemented, see section 4 |
 | `POST` | `/api/v1/device/heartbeat` | Stores a board's heartbeat and answers with the config version (device token, both boards) | Implemented, see section 4.1 |
 | `POST` | `/api/v1/device/telemetry` | Stores one telemetry reading (device token, ESP32 Controller only) | Implemented, see section 4.2 |
+| `POST` | `/api/v1/device/events` | Stores one device event and queues its Telegram message when the code is mapped (device token, ESP32 Controller only) | Implemented, see section 4.2.1 |
 
-Schema validation runs before the session check, so a request with an invalid body gets `422` even without a session. This reveals only the field shape documented here, never account data. The same holds for the device key check on the heartbeat and telemetry routes (section 4).
+Schema validation runs before the session check, so a request with an invalid body gets `422` even without a session. This reveals only the field shape documented here, never account data. The same holds for the device key check on the heartbeat, telemetry, and events routes (section 4).
 
 `GET /` and `GET /health` are a connectivity smoke test, not the production API contract.
 
@@ -81,7 +82,7 @@ Authorization rules, pagination format, filters, default limits, sort order, fie
 
 ## 4. Device routes
 
-Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/device-guard.ts`, implemented in ticket JB-002 on 30 Nov 2026). Implemented: `GET /api/v1/device/whoami` (JB-002), `POST /api/v1/device/heartbeat` and `POST /api/v1/device/telemetry` (JB-003, 30 Nov 2026; sections 4.1 and 4.2). The events and evidence routes in the table below are still PROPOSAL.
+Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/device-guard.ts`, implemented in ticket JB-002 on 30 Nov 2026). Implemented: `GET /api/v1/device/whoami` (JB-002), `POST /api/v1/device/heartbeat` and `POST /api/v1/device/telemetry` (JB-003, 30 Nov 2026; sections 4.1 and 4.2), and `POST /api/v1/device/events` (JB-004, 30 Nov 2026; section 4.2.1). The evidence route in the table below is still PROPOSAL.
 
 **Device guard (implemented):**
 
@@ -91,7 +92,7 @@ Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/de
 - Rate limits, in this order, both returning `429 rate_limited` with `Retry-After` in seconds:
   1. Per client IP: 30 failed attempts per 15 minutes. The attempt is counted before the hash and lookup and refunded when the token is valid, so only failures add up and parallel guesses cannot pass the limit. Once reached, every request from that IP is refused, even with a valid token, until the window ends. The IP comes from `TRUSTED_PROXY_IP_HEADER` behind the reverse proxy, as for login.
   2. Per board (component): 120 requests per minute.
-- A route can name the board it accepts (`esp32` or `esp32_cam`); the other board then gets `403 forbidden` ("This board cannot use this route."). `POST /api/v1/device/telemetry` accepts only `esp32`; evidence upload (JB-005) and the Safe PIN config (JB-006) will use this too.
+- A route can name the board it accepts (`esp32` or `esp32_cam`); the other board then gets `403 forbidden` ("This board cannot use this route."). `POST /api/v1/device/telemetry` and `POST /api/v1/device/events` accept only `esp32`; evidence upload (JB-005) and the Safe PIN config (JB-006) will use this too.
 - A device token is refused on every user route with the session `401 unauthenticated` (section 5.3), because it is not a session token.
 - The limit counters live in the API process, like the other rate limits; a restart clears them.
 - Every device route answers with `Cache-Control: no-store`.
@@ -104,13 +105,13 @@ Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/de
 
 `id` is the component's UUID, `kind` is `esp32` or `esp32_cam`, `name` is `ESP32 Controller` or `ESP32-CAM`, and `device_id` is the SmartSafe's Device ID. It changes nothing and exists to test a board's key and the guard.
 
-**Request bodies of the heartbeat and telemetry routes (implemented, JB-003):**
+**Request bodies of the heartbeat, telemetry, and events routes (implemented, JB-003 and JB-004):**
 
 - The body must be `application/json`, otherwise `415 unsupported_media_type`.
 - At most 2 KB. A larger body gets `413 payload_too_large` ("The request body is too large."), decided from `Content-Length` when it is sent and otherwise while reading, which stops as soon as the limit is passed, so a chunked body is never read whole. Broken JSON gets `400 invalid_body`.
 - Number fields must be JSON numbers; a numeric string such as `"27"` is refused. Unknown fields are ignored.
 - Schema errors return `422 validation_failed` with `fields` naming the field, as on the user routes.
-- These body checks (415, 413, 400, and the schema's 422) run **before** the device key check, like schema validation before the session check on user routes (section 2.1). They reveal only the documented field shape, never stored data, and they do not count toward the failed-key limit. The `occurred_at` range check in section 4.2 runs after the key check.
+- These body checks (415, 413, 400, and the schema's 422) run **before** the device key check, like schema validation before the session check on user routes (section 2.1). They reveal only the documented field shape, never stored data, and they do not count toward the failed-key limit. The `occurred_at` range check in section 4.2 runs after the key check, and so do the event's date check and payload check (section 4.2.1).
 
 ### 4.1 Heartbeat (implemented)
 
@@ -136,8 +137,8 @@ It returns `200` with the config version the safe should hold. Until the Safe PI
 Effects (`apps/api/src/services/device-telemetry.ts`):
 
 - Sets the board's `last_seen_at` to the server time, stores `firmware_version` and `rssi_dbm`, and sets `connectivity` to `online` (`database.md` section 2.3). No heartbeat history is kept.
-- If the board was `offline`, the same transaction queues one `device.connectivity` message with the detail "ESP32 Controller is back online." or "ESP32-CAM is back online.". Of parallel heartbeats only one claims the reconnect.
-- A board that was `not_connected` (`Belum terhubung`: never sent a heartbeat with its current key, or its key was revoked) becomes `online` without a message.
+- If the board was `offline`, the same transaction stores a `device.online` event row (`database.md` section 2.5) and queues one `device.connectivity` message with the detail "ESP32 Controller is back online." or "ESP32-CAM is back online.". Of parallel heartbeats only one claims the reconnect.
+- A board that was `not_connected` (`Belum terhubung`: never sent a heartbeat with its current key, or its key was revoked) becomes `online` without an event row or a message.
 - The update requires an active key, so a Revoke that commits while a heartbeat is in flight wins and the board stays `not_connected`.
 
 ### 4.2 Telemetry (implemented)
@@ -156,34 +157,91 @@ Effects (`apps/api/src/services/device-telemetry.ts`):
 | `door` | yes | `open` or `closed` (reed switch) |
 | `lock` | yes | `locked` or `unlocked` (software lock state) |
 
-It returns `204` with no body and stores one `telemetry_readings` row with the server's `received_at`; `occurred_at` stays `null` when it was left out (`database.md` section 2.4). Rows are deleted 90 days after `received_at` by the existing cleanup job. Telemetry has no `event_id`: a retried message is stored again. Temperature and humidity notifications (`environment.threshold`) are not checked yet (JB-004).
+It returns `204` with no body and stores one `telemetry_readings` row with the server's `received_at`; `occurred_at` stays `null` when it was left out (`database.md` section 2.4). Rows are deleted 90 days after `received_at` by the existing cleanup job. Telemetry has no `event_id`: a retried message is stored again. Each reading also feeds the server's temperature and humidity checks, in the same transaction ("Temperature and humidity messages" below).
+
+### 4.2.1 Events (implemented)
+
+`POST /api/v1/device/events`, ESP32 Controller only, sent when something happens (`device-communication.md` sections 3 and 3.1). The ESP32-CAM gets `403 forbidden`. One event per request. Decided by the project owner on 30 Nov 2026 (ticket JB-004); the code is `apps/api/src/routes/device.ts`, `apps/api/src/lib/event-catalogue.ts`, and `apps/api/src/services/device-events.ts`.
+
+```json
+{ "event_id": "01JDX3Z7K8Q2M5N4P6R8S0T2V4", "code": "access.denied", "occurred_at": "2026-11-30T10:00:00Z", "payload": { "method": "pin" } }
+```
+
+The board is identified by its Device Key, so the body has no `device_id`.
+
+| Field | Required | Rule |
+|---|---|---|
+| `event_id` | yes | 1 to 64 characters from `0-9 A-Z a-z . _ : -`. The idempotency key, unique per board. The firmware should use a ULID; whatever it uses must stay unique across reboots and reflashes, because a repeated `event_id` is ignored |
+| `code` | yes | One of the eight device codes in `device-communication.md` section 3.1: `access.granted`, `access.denied`, `alarm.access_failed`, `alarm.door_forced`, `alarm.shock`, `alarm.cleared`, `door.opened`, `door.closed`. Any other code, including the server's own codes, gets `422` |
+| `occurred_at` | no | Same format as telemetry: ISO 8601 date and time with `Z` or `±hh:mm`, at most 40 characters; leave it **out** while the clock is not synced (`null` is refused). A malformed value, or one that is not a real date (such as month 13), gets `422`. **Unlike telemetry**, a time more than 5 min ahead of the server or before `2026-01-01T00:00:00Z` is not refused: the event is stored with `occurred_at` `null`, so a buffered event is never lost to a bad clock |
+| `payload` | no | A JSON object with the fields allowed for the code (below). `null`, a string, a number, or an array gets `422` with `fields.payload` |
+
+Payload fields per code; every other code takes none:
+
+| Code | Field | Required | Rule |
+|---|---|---|---|
+| `access.denied` | `method` | yes | `rfid` or `pin` |
+| `alarm.access_failed` | `method` | no | `rfid` or `pin`, the last failed attempt |
+| `alarm.cleared` | `method` | no | `rfid` or `pin` |
+| `alarm.shock` | `peak_g` | no | JSON number from 0 to 16 |
+
+- A wrong value, or a missing required field, gets `422 validation_failed` with the key `payload/method` or `payload/peak_g` in `fields`.
+- Fields the code does not allow, such as an RFID UID or PIN digits sent by mistake, are dropped without an error and never stored. A payload with nothing left, or none at all, is stored as `null`. Unknown top-level fields are ignored, as on the other device routes.
+- The payload check and the date check run after the device key check. The payload is checked by the API rather than the body schema because Elysia's `t.Object` and `t.Record` would turn a string or an array into an object instead of refusing it.
+
+It returns `204` with no body, both for a new event and for a repeat, so a retry never looks like a failure.
+
+Effects:
+
+- A new event is stored as one `device_events` row (`database.md` section 2.5) with the board, its `event_id`, the code, the severity from the catalogue, the kept payload, `occurred_at` (or `null`), and the server's `received_at`. Rows are deleted 365 days after `received_at` by the cleanup job.
+- A repeat (same board, same `event_id`) changes nothing and queues nothing, even when its code or payload differ: the first one stored wins. Of parallel repeats only one is stored (unique index, the insert skips duplicates).
+- In the same transaction, a new event whose code has a Telegram category queues one message: `alarm.access_failed` → `access.denied`, `alarm.door_forced` → `alarm.door_forced`, `alarm.shock` → `motion.unexpected`, `door.opened` and `door.closed` → `door.state_changed` (default Off). `access.granted`, `access.denied`, and `alarm.cleared` are stored but never notify; `access.denied` never notifies alone, even three in a row, because the ESP32 sends `alarm.access_failed` on the third failure.
+- Whether a message is actually queued follows the Telegram settings and the routing of its category (section 7); the event is stored either way. The message time is `occurred_at` when it was stored, otherwise `received_at`.
+
+Detail lines (`apps/api/src/lib/event-catalogue.ts`), plain English, never an RFID identifier or PIN digits:
+
+| Code | Detail line |
+|---|---|
+| `alarm.door_forced` | `Door opened while the safe was locked.` |
+| `alarm.shock` | `Shock detected while the safe was locked.` |
+| `alarm.access_failed` | `Alarm after 3 failed attempts.`, plus ` Last attempt: wrong card.` or ` Last attempt: wrong PIN.` when `method` was sent |
+| `door.opened` / `door.closed` | `Door opened.` / `Door closed.` |
+| `device.offline` / `device.online` | `<board> went offline (no heartbeat for 90 s).` / `<board> is back online.` |
+| `environment.temperature_high` | `Temperature <value> °C, above 45 °C for 2 readings.` |
+| `environment.humidity_high` | `Humidity <value> % RH, above 80 % for 1 hour.` |
+
+`<value>` is the reading that completed the run, rounded to one decimal.
+
+**Firmware retry rule** (decided 30 Nov 2026), for the offline event buffer (`device-communication.md` section 5):
+
+| Answer | Firmware action |
+|---|---|
+| `2xx` (`204`) | Sent: remove the event from the buffer. A repeat also answers `204`. |
+| `400`, `413`, `415`, `422` | The event can never be accepted as sent: drop it instead of retrying. |
+| `401`, `429`, `5xx`, network error or timeout | Keep it and retry with a growing delay; after `429`, wait at least `Retry-After`. |
+| `403` | Wrong board key: the board was flashed with the ESP32-CAM's key. Retrying does not help until it is flashed with the ESP32 Controller's key. |
 
 ### Offline and reconnect messages (implemented)
 
-A sweep in the API process (`ConnectivityMonitor`, every 15 s) marks a board `offline` when it is `online`, has an active key, and its `last_seen_at` is older than 90 s. In the same transaction it queues one `device.connectivity` message with the detail "ESP32 Controller went offline (no heartbeat for 90 s)." (or "ESP32-CAM …") and `occurred_at` = last heartbeat + 90 s. Each board raises its own messages. The sweep does nothing in the first 90 s after the API starts, so boards can reach a restarted API first. The conditional update makes each transition happen once, even with a heartbeat in between or a second API process. Whether a message is actually queued follows the Telegram settings and the routing of `device.connectivity` (section 7); the state changes either way.
+A sweep in the API process (`ConnectivityMonitor`, every 15 s) marks a board `offline` when it is `online`, has an active key, and its `last_seen_at` is older than 90 s. In the same transaction it stores a `device.offline` event row (`database.md` section 2.5) and queues one `device.connectivity` message with the detail "ESP32 Controller went offline (no heartbeat for 90 s)." (or "ESP32-CAM …") and `occurred_at` = last heartbeat + 90 s. A heartbeat from an `offline` board likewise stores a `device.online` row with its message (section 4.1). Each board raises its own messages. The sweep does nothing in the first 90 s after the API starts, so boards can reach a restarted API first. The conditional update makes each transition happen once, even with a heartbeat in between or a second API process. Whether a message is actually queued follows the Telegram settings and the routing of `device.connectivity` (section 7); the state changes and the event row is stored either way.
+
+### Temperature and humidity messages (implemented)
+
+Each telemetry reading is checked by the server in the same transaction that stores it (`apps/api/src/services/device-telemetry.ts`; limits in `device-communication.md` section 9; ticket JB-004, 30 Nov 2026):
+
+- **Temperature:** when the two latest valid temperature readings are both above 45 °C, the server stores an `environment.temperature_high` event row and queues one `environment.threshold` message. A reading below 40 °C re-arms it.
+- **Humidity:** when valid humidity readings have stayed above 80 % for at least 60 min, measured from the first to the latest reading of the run, the server stores an `environment.humidity_high` event row and queues one `environment.threshold` message. A reading below 75 % re-arms it.
+- Comparisons are strict: exactly 45 °C or 80 % breaks a run, and exactly 40 °C or 75 % does not re-arm. A `null` reading is skipped, so a single invalid SHT31 reading between hot readings does not break a run, but a gap of more than 3 min between two valid readings does. Runs follow the server clock (`received_at`), not the device time.
+- Each limit fires once per crossing. The state is kept in `device_components.temperature_alerted_at` and `humidity_alerted_at` (`database.md` section 2.3): set by a conditional update when the alert fires, so parallel readings fire once, and cleared by the re-arm reading. It is set, and the event row stored, even when Telegram is off or `environment.threshold` is routed Off; turning routing On later sends nothing for that crossing.
+- The event row belongs to the ESP32 Controller, with `occurred_at` and `received_at` set to the server time of the reading that completed the run.
 
 ### Device ingestion endpoints still PROPOSAL
 
 | Method | Candidate endpoint | Purpose | TBD items |
 |---|---|---|---|
-| `POST` | `/api/v1/device/events` | Receive device events | Payload fields, route shape. Decided: catalogue and severities (`device-communication.md` section 3.1), `event_id` idempotency, device time with `received_at` fallback (ticket JB-004) |
 | `POST` | `/api/v1/device/evidence` | Upload or register photo evidence | Payload fields, route shape. Decided: direct upload by ESP32-CAM, JPEG, 300 KB × 3 starting limit, private VPS storage, 60 s event link (`device-communication.md` section 6, ticket JB-005) |
 
-If events or evidence use a different route version or transport after reviewing firmware/network constraints, update this document and all consumers together. Do not let the frontend's REST proposal dictate the firmware transport without an explicit decision.
-
-### Conceptual event body (illustrative, not final)
-
-```json
-{
-  "device_id": "device-placeholder",
-  "event_id": "event-placeholder",
-  "code": "alarm.shock",
-  "occurred_at": "2026-10-27T10:00:00Z",
-  "payload": {}
-}
-```
-
-The shape above is only an illustration of an older proposal. The event body, codes, and severities that apply are in `device-communication.md` section 3 (example body) and section 3.1 (catalogue). Do not hard-code this example as a trigger. The board is identified by its Device Key, so the final body will not need a `device_id`.
+If evidence uses a different route version or transport after reviewing firmware/network constraints, update this document and all consumers together. Do not let the frontend's REST proposal dictate the firmware transport without an explicit decision.
 
 ## 4.3 Profile and account-security operations (implemented)
 
@@ -455,13 +513,13 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
 
 ### 7.4 Sending
 
-- Event messages are queued in `notification_deliveries` only when the configuration exists, the global switch is on, and the category is routed to Telegram. Device events are not ingested yet (JB-004), so today the history holds test messages and, once the JB-003 migration is applied, the server's `device.connectivity` messages (section 4). `enqueueEvent` takes an optional transaction, so a message can commit together with the state change that caused it.
+- Event messages are queued in `notification_deliveries` only when the configuration exists, the global switch is on, and the category is routed to Telegram. Besides test messages, the queue receives device events (section 4.2.1) and the server's own `device.connectivity` and `environment.threshold` messages (section 4). `enqueueEvent` takes an optional transaction, so each of these messages commits together with its `device_events` row and, for a server event, the state change that caused it.
 - A worker in the API process sends due messages every 5 seconds, one at a time and at least 3 seconds apart. A queued message survives an API restart.
 - Retries: the first attempt plus up to 3 retries, after 5 seconds, 30 seconds, and 2 minutes, for the retryable codes above. After that the message is `failed`. Delivery is best effort: a message is not guaranteed to arrive.
 - Messages are plain English text (decided 7 Nov 2026):
   - Test: `✅ SmartSafe test message` and `Telegram notifications are working.`
   - Event: `🚨 SmartSafe · <category label>`, an optional short detail line, and the time in WIB, such as `7 Nov 2026, 14:32 WIB`.
-  - Messages never contain secrets or full RFID identifiers. Today they contain no photos; on 25 Nov 2026 the owner decided that alarm photos will be sent by the server with `sendPhoto` once evidence ingestion exists (`device-communication.md` section 6).
+  - Messages never contain secrets, RFID identifiers, or PIN digits; the detail lines are listed in section 4.2.1. Today they contain no photos; on 25 Nov 2026 the owner decided that alarm photos will be sent by the server with `sendPhoto` once evidence ingestion exists (`device-communication.md` section 6).
 
 ## 8. Device Connection settings
 
@@ -596,9 +654,9 @@ Schema validation failures return `422`, and a malformed body returns `400`. Def
 - `401` — missing/invalid authentication where applicable. Device routes give one identical `401` body for every token failure (section 4).
 - `403` — authenticated actor lacks permission, or a board calls a route meant for the other board (section 4).
 - `404` — resource not found or not visible under policy.
-- `409` — conflict such as account lifecycle constraints, the Device Connection state (`already_registered`, `not_registered`, `key_exists`, `no_active_key`, section 8), or duplicate/idempotency conflict, where applicable.
-- `413` — `payload_too_large`: a heartbeat or telemetry body over 2 KB (section 4).
-- `415` — the request body is not sent as `application/json` on login, recovery, heartbeat, and telemetry routes.
+- `409` — conflict such as account lifecycle constraints, the Device Connection state (`already_registered`, `not_registered`, `key_exists`, `no_active_key`, section 8), or duplicate/idempotency conflict, where applicable. A repeated device event is not a conflict: it gets `204` (section 4.2.1).
+- `413` — `payload_too_large`: a heartbeat, telemetry, or event body over 2 KB (section 4).
+- `415` — the request body is not sent as `application/json` on login, recovery, heartbeat, telemetry, and events routes.
 - Over 1 MB — refused by Bun, with no JSON error body. In the local test the connection was closed. Set a matching limit on the reverse proxy.
 - `422` — semantic validation errors if selected for the final API contract.
 - `429` — rate limited, such as repeated recovery-code requests, login attempts, failed device tokens, or a board over its request limit.

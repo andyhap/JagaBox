@@ -9,6 +9,8 @@ const CHALLENGE_RETENTION_MS = DAY_MS
 const DELIVERY_RETENTION_MS = 90 * DAY_MS
 // Decided by the project owner on 30 Nov 2026 (JB-003).
 const TELEMETRY_RETENTION_MS = 90 * DAY_MS
+// Decided by the project owner on 30 Nov 2026 (JB-004).
+const EVENT_RETENTION_MS = 365 * DAY_MS
 
 /** Removes rows that can no longer be used. Accounts are never touched. */
 export async function deleteExpiredRecords(db: PrismaClient, now = new Date()) {
@@ -16,6 +18,7 @@ export async function deleteExpiredRecords(db: PrismaClient, now = new Date()) {
   const challengeCutoff = new Date(now.getTime() - CHALLENGE_RETENTION_MS)
   const deliveryCutoff = new Date(now.getTime() - DELIVERY_RETENTION_MS)
   const telemetryCutoff = new Date(now.getTime() - TELEMETRY_RETENTION_MS)
+  const eventCutoff = new Date(now.getTime() - EVENT_RETENTION_MS)
 
   const sessions = await db.session.deleteMany({
     where: { OR: [{ expiresAt: { lt: sessionCutoff } }, { revokedAt: { lt: sessionCutoff } }] },
@@ -30,11 +33,13 @@ export async function deleteExpiredRecords(db: PrismaClient, now = new Date()) {
   })
 
   const telemetry = await db.telemetryReading.deleteMany({ where: { receivedAt: { lt: telemetryCutoff } } })
+  const events = await db.deviceEvent.deleteMany({ where: { receivedAt: { lt: eventCutoff } } })
 
   return {
     sessions: sessions.count,
     challenges: challenges.count,
     deliveries: deliveries.count,
     telemetry: telemetry.count,
+    events: events.count,
   }
 }

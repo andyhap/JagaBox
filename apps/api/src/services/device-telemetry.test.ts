@@ -89,6 +89,7 @@ describe.skipIf(!usableDatabase)('heartbeat, telemetry, and connectivity', () =>
 
   const clearTables = async () => {
     await db.telemetryReading.deleteMany()
+    await db.deviceEvent.deleteMany()
     await db.notificationDelivery.deleteMany()
     await db.notificationRoute.deleteMany()
     await db.notificationDestination.deleteMany()

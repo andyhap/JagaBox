@@ -32,3 +32,4 @@ Replace the sample data in Dashboard, Monitoring, Alerts & Events, and Camera & 
 ## Log
 
 - 2026-11-25: ticket created.
+- 2026-11-30: JB-003 and JB-004 are done (telemetry in `telemetry_readings`, events in `device_events`). The ticket stays blocked on JB-005 and the design revisions.

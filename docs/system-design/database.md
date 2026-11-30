@@ -1,6 +1,6 @@
 # SmartSafe Database Design
 
-**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The first five of the six migrations in `apps/api/prisma/migrations/` create `users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, the notification tables `notification_destinations`, `notification_routes`, and `notification_deliveries`, and the device registry tables `smart_safes`, `device_components`, and `device_keys` with the enum `device_component_kind`, including the partial unique indexes for active email, the single Master, and one active Device Key per board. The first four (`create_accounts`, `add_password_recovery`, `add_account_audit_log`, `add_notifications`) were applied to the staging database, run by the project owner (checked with `prisma migrate status` on 25 Nov 2026). The fifth, `20261130000000_add_device_registry` (ticket JB-002, 30 Nov 2026), was applied by the project owner to the development, test, and staging databases on 30 Nov 2026. The sixth, `20261201000000_add_heartbeat_and_telemetry` (ticket JB-003, prepared 30 Nov 2026), adds the enums `device_connectivity`, `door_state`, and `lock_state`, the column `device_components.connectivity`, the table `telemetry_readings`, and range checks; it is applied to the dev and test databases, not staging yet. Production is not set up. Each developer creates their own development and test databases as described in section 1.3. Sections 2.1, 2.1.1, 2.1.2, 2.2, 2.3, 2.4, and 2.8 to 2.10 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version, backups, and the retention of events remain to be finalized; telemetry is kept 90 days (section 2.4).
+**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The first five of the seven migrations in `apps/api/prisma/migrations/` create `users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, the notification tables `notification_destinations`, `notification_routes`, and `notification_deliveries`, and the device registry tables `smart_safes`, `device_components`, and `device_keys` with the enum `device_component_kind`, including the partial unique indexes for active email, the single Master, and one active Device Key per board. The first four (`create_accounts`, `add_password_recovery`, `add_account_audit_log`, `add_notifications`) were applied to the staging database, run by the project owner (checked with `prisma migrate status` on 25 Nov 2026). The fifth, `20261130000000_add_device_registry` (ticket JB-002, 30 Nov 2026), was applied by the project owner to the development, test, and staging databases on 30 Nov 2026. The sixth, `20261201000000_add_heartbeat_and_telemetry` (ticket JB-003, prepared 30 Nov 2026), adds the enums `device_connectivity`, `door_state`, and `lock_state`, the column `device_components.connectivity`, the table `telemetry_readings`, and range checks; it is applied to the dev and test databases, not staging yet. The seventh, `20261202000000_add_device_events` (ticket JB-004, 30 Nov 2026), adds the enum `event_severity`, the table `device_events`, and the columns `device_components.temperature_alerted_at` and `humidity_alerted_at`; with the owner's explicit permission the agent applied it to the local dev and test databases (`prisma migrate status`: 7 migrations, up to date on `jagabox_dev` and `jagabox_test`), and it is not applied to staging yet. Production is not set up. Each developer creates their own development and test databases as described in section 1.3. Sections 2.1, 2.1.1, 2.1.2, 2.2, 2.3, 2.4, 2.5, and 2.8 to 2.10 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version and backups remain to be finalized; telemetry is kept 90 days (section 2.4) and events 365 days (section 2.5).
 
 Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow.md`](./data-flow.md) for lifecycle context. API operations live in [`api-contracts.md`](./api-contracts.md).
 
@@ -35,12 +35,11 @@ Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow
 ### Not yet decided
 
 - PostgreSQL version and backup schedule.
-- Event/alert separation. The event catalogue and severities are decided (`device-communication.md` section 3.1).
+- Event/alert separation (section 2.6). The event catalogue, severities, and the `device_events` table are decided (section 2.5).
 - Session token rotation.
 - Evidence file key layout and how the API serves files to the apps (storage, 90-day retention, and starting size limits are decided, section 2.7).
-- Event retention (ticket JB-004). Telemetry retention (90 days) and heartbeat storage (latest values only) were decided on 30 Nov 2026 (sections 2.3 and 2.4).
 
-Migrations for other non-account entities wait until their schema is agreed. The notification tables (sections 2.8 to 2.10) were agreed on 7 Nov 2026, the device registry tables (section 2.3) on 30 Nov 2026, and the heartbeat columns and `telemetry_readings` (sections 2.3 and 2.4) also on 30 Nov 2026.
+Migrations for other non-account entities wait until their schema is agreed. The notification tables (sections 2.8 to 2.10) were agreed on 7 Nov 2026, the device registry tables (section 2.3) on 30 Nov 2026, the heartbeat columns and `telemetry_readings` (sections 2.3 and 2.4), and `device_events` with the alert columns on `device_components` (sections 2.3 and 2.5), also on 30 Nov 2026. Retention decided on 30 Nov 2026: telemetry 90 days, events 365 days; heartbeats keep only the latest values.
 
 ### 1.1 Database roles
 
@@ -234,7 +233,7 @@ Confirmed: the code lasts 10 minutes, allows 5 attempts, and has a 60-second res
 
 ### 2.3 Device registry / PostgreSQL `smart_safes`, `device_components`, `device_keys`
 
-Purpose: identity and registration of the SmartSafe, its two boards, and their Device Keys. Decided by the project owner on 25, 29, and 30 Nov 2026 (`device-communication.md` sections 4 and 4.3); table, enum, and column names approved on 30 Nov 2026 and implemented in migration `20261130000000_add_device_registry` (ticket JB-002). The project owner applied the migration to the development, test, and staging databases on 30 Nov 2026. The `connectivity` column and the heartbeat checks below come from migration `20261201000000_add_heartbeat_and_telemetry` (ticket JB-003).
+Purpose: identity and registration of the SmartSafe, its two boards, and their Device Keys. Decided by the project owner on 25, 29, and 30 Nov 2026 (`device-communication.md` sections 4 and 4.3); table, enum, and column names approved on 30 Nov 2026 and implemented in migration `20261130000000_add_device_registry` (ticket JB-002). The project owner applied the migration to the development, test, and staging databases on 30 Nov 2026. The `connectivity` column and the heartbeat checks below come from migration `20261201000000_add_heartbeat_and_telemetry` (ticket JB-003), and the two alert columns from `20261202000000_add_device_events` (ticket JB-004).
 
 Enum `device_component_kind`: `esp32` (ESP32 Controller) and `esp32_cam` (ESP32-CAM).
 
@@ -255,6 +254,7 @@ Enum `device_connectivity`: `not_connected`, `online`, `offline` (JB-003).
 - `kind` — `device_component_kind`; unique together with `smart_safe_id`.
 - `last_seen_at`, `firmware_version`, `rssi_dbm` — nullable, set by every heartbeat (`api-contracts.md` section 4.1): `last_seen_at` is the server time. Checks: `rssi_dbm BETWEEN -127 AND 0` and `char_length(firmware_version) BETWEEN 1 AND 32`. Only the latest values are kept; there is no heartbeat history (decided 30 Nov 2026). They survive key changes, so heartbeat data is kept when a key is rotated or revoked.
 - `connectivity` — `device_connectivity`, `NOT NULL DEFAULT 'not_connected'`: the last transition the server recorded. A heartbeat sets `online`; the Offline sweep sets `offline`; Revoke resets it to `not_connected`; Rotate leaves it. It decides which `device.connectivity` messages are sent (`device-communication.md` section 5) and when a board reads as `Belum terhubung`.
+- `temperature_alerted_at`, `humidity_alerted_at` — nullable timestamptz (JB-004), used on the ESP32 Controller row: the server time when the temperature or humidity notification fired, cleared by a reading below the re-arm value. While set, the limit does not fire again (`api-contracts.md` section 4, "Temperature and humidity messages").
 - `created_at`.
 
 `device_keys` — the Device Key history:
@@ -272,7 +272,7 @@ Rules (`apps/api/src/services/device-registry.ts`):
 - Register creates the SmartSafe and both component rows in one transaction. The number comes from the sequence; a Register that loses a race against the single-row index may still consume a number, so numbers can have gaps.
 - The SmartSafe is Active while the ESP32 Controller has an active key; Last Sync is the ESP32 Controller's `last_seen_at`.
 - A component is `Belum terhubung` (not connected) without an active key, while `connectivity` is `not_connected`, or without a heartbeat; otherwise it is Online when `last_seen_at` is at most 90 s old and Offline after that. Online/Offline in the status read follow `last_seen_at` directly, so they do not wait for the sweep.
-- The Offline sweep (`apps/api/src/services/device-telemetry.ts`, every 15 s, not in the first 90 s after the API starts) changes `online` to `offline` for a board with an active key and `last_seen_at` older than 90 s. A heartbeat changes `offline` back to `online`. Each change is a conditional update with its `device.connectivity` message queued in the same transaction, so every transition is recorded and notified once.
+- The Offline sweep (`apps/api/src/services/device-telemetry.ts`, every 15 s, not in the first 90 s after the API starts) changes `online` to `offline` for a board with an active key and `last_seen_at` older than 90 s. A heartbeat changes `offline` back to `online`. Each change is a conditional update with a `device.offline` or `device.online` row in `device_events` (section 2.5) and its `device.connectivity` message written in the same transaction, so every transition is recorded and notified once.
 - The device guard looks up `token_hash` among active keys on every request, so a revoked key is refused at once.
 - Deregistering a SmartSafe (so it can be registered again with the next number, such as `JB-SAFE-0002`) was decided as possible on 30 Nov 2026 but is not built. It needs its own design and ticket; the `ON DELETE RESTRICT` keys and the key history must be considered there.
 
@@ -301,22 +301,34 @@ Rules:
 - The Device Diagnostics facts in the Device Connection status (`api-contracts.md` section 8.1) come from the latest row: its `received_at`, whether both SHT31 values are present, and whether `occurred_at` is set. Sensor values are not shown there.
 - Units and status vocabulary must match the firmware: degrees Celsius, percent relative humidity, and the two enums above. API timestamps are ISO 8601 with timezone.
 - No random/mock production readings.
-- Still open: the dashboard read routes and their queries (JB-009), and the temperature and humidity checks (`environment.threshold`, JB-004).
+- Each reading feeds the server's temperature and humidity checks in the same transaction (JB-004, `api-contracts.md` section 4): they read the board's latest non-null readings by `received_at` through the `(component_id, received_at DESC)` index.
+- Still open: the dashboard read routes and their queries (JB-009).
 
-### 2.5 `Event`
+### 2.5 `DeviceEvent` / PostgreSQL `device_events`
 
-Purpose: record state transitions or meaningful occurrences, such as access attempts, door changes, motion detections, device connectivity changes, and camera-upload outcomes.
+Purpose: one row per event from the ESP32 Controller and per event the server raises itself. Decided by the project owner on 30 Nov 2026 (table and enum names approved) and implemented in migration `20261202000000_add_device_events` (ticket JB-004); applied to the local dev and test databases, not staging yet. The catalogue (codes, severities, Telegram categories, allowed payload fields, and detail lines) is `apps/api/src/lib/event-catalogue.ts`, following `device-communication.md` section 3.1.
 
-Conceptual fields:
+Enum `event_severity`: `info`, `warning`, `critical`.
 
-- `id`, `device_id`, event code/type, source component, severity if applicable.
-- `title`/description or localized UI mapping strategy.
-- `occurred_at`, `received_at`, and optional event payload/metadata validated by the backend.
-- Correlation/idempotency key if duplicate ingestion must be detected.
+- `id` — UUID primary key.
+- `component_id` — `device_components.id`, `ON DELETE RESTRICT`. The board that sent the event; for a server event, the board it concerns (the board that went offline or came back, or the ESP32 Controller for temperature and humidity).
+- `device_event_id` — nullable text: the board's `event_id` (`api-contracts.md` section 4.2.1), with a check `char_length BETWEEN 1 AND 64`. Null for server events.
+- `code` — text. Device codes: `access.granted`, `access.denied`, `alarm.access_failed`, `alarm.door_forced`, `alarm.shock`, `alarm.cleared`, `door.opened`, `door.closed`. Server codes: `device.offline`, `device.online`, `environment.temperature_high`, `environment.humidity_high`. The API checks the code against the catalogue; the database has no enum or check for it.
+- `severity` — `event_severity`, not null, from the catalogue: Info for `access.granted`, `alarm.cleared`, and the door events; Warning for `access.denied` and every server event; Critical for `alarm.access_failed`, `alarm.door_forced`, and `alarm.shock`.
+- `payload` — nullable JSONB: only the fields the catalogue allows for the code (`method` `rfid`/`pin`, `peak_g`), after checking them. Anything else the board sent is dropped and never stored, so it never holds an RFID identifier or PIN digits. Null when nothing is left, and always for server events.
+- `occurred_at` — nullable timestamptz. For a device event, the device time when sent and plausible; null when left out, or when more than 5 min ahead of the server or before 2026-01-01 (stored as null, not refused). For a server event, when it happened: last heartbeat + 90 s for `device.offline`; the server time of the heartbeat or reading for the others.
+- `received_at` — timestamptz, not null, the server time.
+- Indexes: unique `(component_id, device_event_id)`, the per-board idempotency key; PostgreSQL treats nulls as distinct, so server events never conflict. `(received_at DESC, id DESC)` for newest-first lists and the cleanup.
 
-Device event codes and severities were decided on 25 Nov 2026: `access.granted`, `access.denied`, `alarm.access_failed`, `alarm.door_forced`, `alarm.shock`, `alarm.cleared`, `door.opened`, and `door.closed` (`device-communication.md` section 3.1).
+The `device_event_id` length check cannot be expressed in `schema.prisma` and is hand-written SQL at the end of the migration, like the checks in sections 2.3 and 2.4.
 
-The device sends an `event_id` used for deduplication (`device-communication.md` section 3). The table schema, required payload fields, and retention are still TBD. The official fixed alarm rules must determine event/alert meaning; do not derive alarm behavior from a frontend string.
+Rules (`apps/api/src/services/device-events.ts`):
+
+- A device event is stored once per board and `event_id`; a repeat changes nothing (the insert skips duplicates, so parallel repeats store one row).
+- A row and the Telegram message it causes commit in one transaction. A server event also commits with the state change that caused it: the `connectivity` transition (section 2.3) or the alert column claim. The row is written even when Telegram is off or the category is routed Off.
+- `access.granted`, `access.denied`, and `alarm.cleared` are stored but never queue a message. `notification_deliveries` rows (section 2.10) have no foreign key to the event that caused them.
+- Retention: rows are deleted 365 days after `received_at` by the cleanup that runs when the API starts and every 6 hours (decided 30 Nov 2026).
+- `camera.upload_failed` is not stored yet (JB-005). The read routes for Alerts & Events are JB-009. Whether alerts need their own lifecycle is still open (section 2.6). The official fixed alarm rules decide what an event means; do not derive alarm behavior from a frontend string.
 
 ### 2.6 `Alert` (optional separate entity/view)
 
@@ -410,7 +422,7 @@ Audit: saving the Telegram configuration, sending a test message, and changing r
 
 ### 2.11 `AccessRecord` (optional separate entity)
 
-Access results may be represented as Event records with an access method, or by a separate entity if query/report requirements warrant it.
+Since JB-004 (30 Nov 2026) access results are stored as `device_events` rows (`access.granted`, `access.denied`, `alarm.access_failed`; section 2.5) with only the access `method`. No separate table exists; one would be added only if query or report requirements warrant it.
 
 If separated, conceptual fields include `id`, device, method (`rfid`/`pin`), result, occurred/received timestamps, and a privacy-safe credential reference. Do not persist/display raw sensitive RFID identifiers without a defined need and access policy. Final approach is TBD.
 
@@ -423,16 +435,16 @@ erDiagram
   SMART_SAFE ||--|{ DEVICE_COMPONENT : has
   DEVICE_COMPONENT ||--o{ DEVICE_KEY : authenticates_with
   DEVICE_COMPONENT ||--o{ TELEMETRY_READING : reports
-  DEVICE ||--o{ EVENT : emits
+  DEVICE_COMPONENT ||--o{ DEVICE_EVENT : records
   DEVICE ||--o{ EVIDENCE : captures
-  EVENT o|--o{ EVIDENCE : related_to
+  DEVICE_EVENT o|--o{ EVIDENCE : related_to
   USER_ACCOUNT ||--o{ PASSWORD_RECOVERY_CHALLENGE : requests
-  EVENT ||--o{ NOTIFICATION_DELIVERY : may_trigger
+  DEVICE_EVENT ||--o{ NOTIFICATION_DELIVERY : may_trigger
   NOTIFICATION_DESTINATION ||--o{ NOTIFICATION_ROUTE : receives
   EVENT_CATEGORY ||--o{ NOTIFICATION_ROUTE : routed_by
 ```
 
-This is an illustrative conceptual ER diagram. `SMART_SAFE`, `DEVICE_COMPONENT`, and `DEVICE_KEY` are implemented (section 2.3), and `TELEMETRY_READING` is implemented as `telemetry_readings` (section 2.4); `DEVICE` stands for the SmartSafe or one of its components until the event and evidence schemas are agreed. `EVENT_CATEGORY` may be an enum/config/catalog rather than a database table, and `NOTIFICATION_DELIVERY`, `ALERT`, and `ACCESS_RECORD` may be separate tables or modeled differently. Final cardinalities are TBD.
+This is an illustrative conceptual ER diagram. `SMART_SAFE`, `DEVICE_COMPONENT`, and `DEVICE_KEY` are implemented (section 2.3), `TELEMETRY_READING` is implemented as `telemetry_readings` (section 2.4), and `DEVICE_EVENT` as `device_events` (section 2.5); `DEVICE` stands for the SmartSafe or one of its components until the evidence schema is agreed. A notification delivery has no foreign key to its event; the `may_trigger` link is conceptual. `EVENT_CATEGORY` may be an enum/config/catalog rather than a database table, and `NOTIFICATION_DELIVERY`, `ALERT`, and `ACCESS_RECORD` may be separate tables or modeled differently. Final cardinalities are TBD.
 
 ## 4. Proposed data integrity and query considerations
 
@@ -453,9 +465,9 @@ These are design recommendations to review after the DB engine and query pattern
 
 1. Which PostgreSQL version will the VPS run, and what is the backup schedule?
 2. ~~Do sensor readings require full history, aggregates, or only latest values plus selected history?~~ Answered on 30 Nov 2026: every telemetry reading is kept in full for 90 days, with no aggregates (section 2.4).
-3. ~~What is the canonical event catalogue~~: answered on 25 Nov 2026 (`device-communication.md` section 3.1). Still open: the exact payload fields every event must contain.
+3. ~~What is the canonical event catalogue, and which payload fields must every event contain?~~ The catalogue was answered on 25 Nov 2026 (`device-communication.md` section 3.1), the payload fields on 30 Nov 2026 (`api-contracts.md` section 4.2.1, section 2.5).
 4. Are Alert and Event different persisted entities or two views of the same event model?
 5. What retention/audit rules apply to deactivated Member accounts and their historical records?
 6. ~~Where are evidence files stored~~: answered on 25 Nov 2026 (private VPS directory or volume, 90 days, section 2.7). Still open: the file key layout and the table schema.
 7. ~~How long is device heartbeat history kept?~~ Answered on 30 Nov 2026: no heartbeat history is kept, only the latest values on `device_components` (section 2.3).
-8. Which physical/access events are logged and how are credential identifiers minimized?
+8. ~~Which physical/access events are logged and how are credential identifiers minimized?~~ Answered on 30 Nov 2026 (JB-004): every device event code is stored, including each `access.granted` and `access.denied`, for 365 days; only the access `method` (`rfid` or `pin`) is kept, never an RFID identifier or PIN digits (section 2.5).

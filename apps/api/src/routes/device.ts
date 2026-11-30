@@ -2,14 +2,16 @@ import { Elysia, t } from 'elysia'
 import { deviceGuard } from '../lib/device-guard'
 import type { DeviceGuardOptions } from '../lib/device-guard'
 import { validationError } from '../lib/errors'
+import { DEVICE_EVENT_CODES, parseEventPayload } from '../lib/event-catalogue'
 import { readJsonBody } from '../lib/request'
+import { recordDeviceEvent } from '../services/device-events'
 import { componentName, formatDeviceId } from '../services/device-registry'
 import { recordHeartbeat, recordTelemetry } from '../services/device-telemetry'
 import type { NotificationService } from '../services/notifications'
 
 export type DeviceRoutesOptions = DeviceGuardOptions & { notifications: NotificationService }
 
-// A heartbeat or telemetry message is a few hundred bytes.
+// A heartbeat, telemetry, or event message is a few hundred bytes.
 const MAX_BODY_BYTES = 2 * 1024
 // Device time is trusted only within these bounds; otherwise the clock is clearly wrong.
 const MAX_CLOCK_AHEAD_MS = 5 * 60 * 1000
@@ -38,14 +40,31 @@ const telemetryBody = t.Object({
   lock: t.Union([t.Literal('locked'), t.Literal('unlocked')]),
 })
 
-function deviceTime(value: string | undefined, now: number): Date | null {
-  if (value === undefined) return null
+const eventBody = t.Object({
+  // The board's idempotency key, for example a ULID or a boot counter with a sequence number.
+  event_id: t.String({ minLength: 1, maxLength: 64, pattern: '^[0-9A-Za-z._:-]+$' }),
+  code: t.Union(DEVICE_EVENT_CODES.map((code) => t.Literal(code))),
+  occurred_at: t.Optional(t.String({ maxLength: 40, pattern: ISO_DATE_TIME })),
+  // Checked after the key check (lib/event-catalogue.ts): t.Object and t.Record would turn a
+  // string or an array into an object instead of refusing it.
+  payload: t.Optional(t.Unknown()),
+})
+
+/** Undefined when the board sent no time, null when the time is not plausible. */
+function parseDeviceTime(value: string | undefined, now: number): Date | null | undefined {
+  if (value === undefined) return undefined
   const time = Date.parse(value)
   if (Number.isNaN(time)) throw validationError({ occurred_at: 'Send an ISO 8601 date and time.' })
-  if (time < EARLIEST_DEVICE_TIME || time > now + MAX_CLOCK_AHEAD_MS) {
+  if (time < EARLIEST_DEVICE_TIME || time > now + MAX_CLOCK_AHEAD_MS) return null
+  return new Date(time)
+}
+
+function deviceTime(value: string | undefined, now: number): Date | null {
+  const time = parseDeviceTime(value, now)
+  if (time === null) {
     throw validationError({ occurred_at: 'The device clock is not plausible. Leave occurred_at out until NTP syncs.' })
   }
-  return new Date(time)
+  return time ?? null
 }
 
 // Routes the boards call with their Device Key (docs/system-design/device-communication.md,
@@ -86,6 +105,7 @@ export function deviceRoutes({ notifications, ...guardOptions }: DeviceRoutesOpt
         const at = now()
         await recordTelemetry(
           db,
+          notifications,
           device.component.id,
           {
             occurredAt: deviceTime(body.occurred_at, at),
@@ -99,5 +119,24 @@ export function deviceRoutes({ notifications, ...guardOptions }: DeviceRoutesOpt
         set.status = 204
       },
       { device: 'esp32', ...jsonBody, body: telemetryBody },
+    )
+    .post(
+      '/events',
+      async ({ device, body, set }) => {
+        const at = now()
+        const payload = parseEventPayload(body.code, body.payload)
+        // Unlike telemetry, an event is never refused for its time: an implausible clock
+        // stores no device time, and received_at stands in for it.
+        await recordDeviceEvent(
+          db,
+          notifications,
+          device.component.id,
+          { eventId: body.event_id, code: body.code, occurredAt: parseDeviceTime(body.occurred_at, at) ?? null, payload },
+          new Date(at),
+        )
+        // The same answer for a repeat, so a retry never looks like a failure.
+        set.status = 204
+      },
+      { device: 'esp32', ...jsonBody, body: eventBody },
     )
 }

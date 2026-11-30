@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| blocked | Agent + owner (migration) | JB-004 |
+| ready | Agent + owner (migration) | JB-004 |
 
 ## Goal
 
@@ -51,3 +51,4 @@ Accept the alarm photos from the ESP32-CAM, store them privately on the server, 
 ## Log
 
 - 2026-11-25: ticket created.
+- 2026-11-30: JB-004 is done, so every dependency is done and this ticket is ready. Alarm events are stored in `device_events` (`database.md` section 2.5), which the 60 s photo-to-event link can use; the JB-004 migration is applied to the local dev and test databases, not staging yet.

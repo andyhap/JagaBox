@@ -205,11 +205,15 @@ model DeviceComponent {
   // Last transition recorded by the server (JB-003). The status read still applies the
   // 90 s rule to last_seen_at; this column drives the device.connectivity notifications.
   connectivity    DeviceConnectivity  @default(not_connected)
+  // Server-side environment checks (JB-004): set when a notification fired, cleared on re-arm.
+  temperatureAlertedAt DateTime?      @map("temperature_alerted_at") @db.Timestamptz(6)
+  humidityAlertedAt    DateTime?      @map("humidity_alerted_at") @db.Timestamptz(6)
   createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
 
   smartSafe SmartSafe          @relation(fields: [smartSafeId], references: [id], onDelete: Restrict)
   keys      DeviceKey[]
   telemetry TelemetryReading[]
+  events    DeviceEvent[]
 
   @@unique([smartSafeId, kind])
   @@map("device_components")
@@ -270,4 +274,35 @@ model TelemetryReading {
   @@index([componentId, receivedAt(sort: Desc)])
   @@index([receivedAt])
   @@map("telemetry_readings")
+}
+
+enum EventSeverity {
+  info
+  warning
+  critical
+
+  @@map("event_severity")
+}
+
+// Device events and the server's own events (JB-004). The code and payload are checked by
+// the API against src/lib/event-catalogue.ts. Kept 365 days.
+model DeviceEvent {
+  id            String        @id @default(uuid()) @db.Uuid
+  componentId   String        @map("component_id") @db.Uuid
+  // The board's event_id, the idempotency key; null for server events. 1 to 64 characters
+  // (check in the migration SQL).
+  deviceEventId String?       @map("device_event_id")
+  code          String
+  severity      EventSeverity
+  // Only the fields the catalogue allows for the code; never an RFID identifier or PIN.
+  payload       Json?
+  // Device time when plausible; null otherwise and for unsynced clocks.
+  occurredAt    DateTime?     @map("occurred_at") @db.Timestamptz(6)
+  receivedAt    DateTime      @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  component DeviceComponent @relation(fields: [componentId], references: [id], onDelete: Restrict)
+
+  @@unique([componentId, deviceEventId])
+  @@index([receivedAt(sort: Desc), id(sort: Desc)])
+  @@map("device_events")
 }

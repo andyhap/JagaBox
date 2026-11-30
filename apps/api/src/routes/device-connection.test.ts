@@ -94,6 +94,7 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
 
   const clearTables = async () => {
     await db.telemetryReading.deleteMany()
+    await db.deviceEvent.deleteMany()
     await db.notificationDelivery.deleteMany()
     await db.deviceKey.deleteMany()
     await db.deviceComponent.deleteMany()

@@ -39,8 +39,8 @@ Project rules that apply to every ticket:
 | [JB-001](./JB-001-door-forced-category.md) | Add the `alarm.door_forced` category and rename the access label | Agent | done | — |
 | [JB-002](./JB-002-device-registry-and-tokens.md) | Device registry and device tokens | Agent + owner (migration) | done | — |
 | [JB-003](./JB-003-heartbeat-and-telemetry.md) | Heartbeat, telemetry, Offline and Stale | Agent + owner (migration) | done | JB-002 |
-| [JB-004](./JB-004-device-events-and-notifications.md) | Device events and their notifications | Agent + owner (migration) | ready | JB-001, JB-002, JB-003 |
-| [JB-005](./JB-005-evidence-upload.md) | Evidence photo upload, storage, and Telegram photos | Agent + owner (migration) | blocked | JB-004 |
+| [JB-004](./JB-004-device-events-and-notifications.md) | Device events and their notifications | Agent + owner (migration) | done | JB-001, JB-002, JB-003 |
+| [JB-005](./JB-005-evidence-upload.md) | Evidence photo upload, storage, and Telegram photos | Agent + owner (migration) | ready | JB-004 |
 | [JB-006](./JB-006-safe-pin-sync-api.md) | Safe PIN sync (API side) | Agent + owner (migration) | ready | JB-002, JB-003 |
 | [JB-007](./JB-007-firmware-into-repo.md) | Move the firmware into the repository | Hardware team | ready | — |
 | [JB-008](./JB-008-firmware-server-connection.md) | Firmware changes for the server connection | Hardware team | blocked | JB-007; JB-003 to JB-006 for the server side |
