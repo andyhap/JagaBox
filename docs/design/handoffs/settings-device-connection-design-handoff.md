@@ -467,7 +467,7 @@ Desain halaman dan batas UI-nya sudah tersedia. Hal yang masih terbuka di atas a
 - Nama SmartSafe selalu `SmartSafe` (tidak ada kolom nama). Respons status untuk Member tidak memuat status Device Key sama sekali.
 - Deregister SmartSafe (lalu Register lagi dengan nomor berikutnya, misalnya `JB-SAFE-0002`) belum ada; perlu desain dan tiket sendiri.
 
-**Catatan 30 Nov 2026 (tiket JB-003, kode API ditulis; migrasinya belum diterapkan).** Teks yang berasal dari Figma di atas tidak diubah; catatan ini yang berlaku bila berbeda:
+**Catatan 30 Nov 2026 (tiket JB-003, API selesai).** Teks yang berasal dari Figma di atas tidak diubah; catatan ini yang berlaku bila berbeda:
 
 - Butir 3 dan 4 di atas: route dan payload heartbeat dan telemetri sudah ditetapkan (`api-contracts.md` bagian 4.1 dan 4.2). Validitas SHT31 dan sumber waktu NTP kini bisa dibuktikan, jadi kalimat terakhir bagian 8.3 hanya masih berlaku untuk kegagalan upload foto (JB-005) dan Sinkron PIN (JB-006). Yang masih terbuka di butir 3 hanya config/PIN (JB-006).
 - `GET /api/v1/settings/device-connection` kini memuat `diagnostics` untuk Master dan Member, berisi fakta mentah dari telemetri terakhir, bukan label OK/Peringatan: `last_telemetry_at` (waktu server menerima telemetri terakhir; Stale > 3 menit dihitung di UI), `sensors_reporting` (suhu dan kelembapan sama-sama ada), dan `device_clock_synced` (telemetri terakhir membawa `occurred_at` dari NTP). Ketiganya `null` sebelum ada telemetri. Pemetaan ke `OK`, `Peringatan`, atau `Tidak ada data` dikerjakan di JB-011 sesuai tabel bagian 8.1.

@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| blocked | Agent + owner (migration) | JB-001, JB-002, JB-003 |
+| ready | Agent + owner (migration) | JB-001, JB-002, JB-003 |
 
 ## Goal
 
@@ -52,3 +52,4 @@ Receive access, alarm, and door events from the ESP32, store them once, and send
 ## Log
 
 - 2026-11-25: ticket created.
+- 2026-11-30: JB-003 is done, so every dependency is done and this ticket is ready.

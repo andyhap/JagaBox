@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| in-progress | Agent + owner (migration) | JB-002 |
+| done | Agent + owner (migration) | JB-002 |
 
 ## Goal
 
@@ -61,3 +61,4 @@ Receive heartbeats and telemetry from the boards, track whether the safe is onli
 - 2026-11-30: checks run: root `bun run lint` pass; `apps/api` `bun run typecheck` pass; `apps/api` `bun run build` pass; `apps/api` `bun run test` without `TEST_DATABASE_URL` 113 pass, 176 skip, 0 fail. **The database tests have not run**: the 15 new tests in `services/device-telemetry.test.ts` and the updated `routes/device-connection.test.ts`, because migration `20261201000000_add_heartbeat_and_telemetry` is not applied anywhere. The owner applies it to the dev and test databases (then staging) and runs the API tests with `TEST_DATABASE_URL`.
 - 2026-11-30: docs updated: `api-contracts.md` (status, 2.1, section 4 heartbeat and telemetry contract, 8 and 8.1 diagnostics and the status rule, section 10 with `413`), `database.md` (status, section 1, 2.3, 2.4, ER sketch, questions 2 and 7), `device-communication.md` (status, 2, 3, 4.3, 5, 9, 10), `data-flow.md` (status, 3, 8), `architecture.md`, a dated note in `settings-device-connection-design-handoff.md` (Figma-derived text unchanged), `README.md`, `PROJECT_STRUCTURE.md`, `CHECKLIST.md`, `DOCUMENTATION-UPDATE.md`.
 - 2026-11-30: status stays in-progress, not done: `docs/tickets/README.md` defines `done` as finished and verified, and the database tests have not run. Set it to `done` (here and in the index) once the owner has applied the migration and the API tests pass with `TEST_DATABASE_URL`. Not committed.
+- 2026-11-30: the owner applied migration `20261201000000_add_heartbeat_and_telemetry` to the dev and test databases (`prisma migrate status` on `jagabox_test`: 6 migrations, up to date). `apps/api` `bun run test` with `TEST_DATABASE_URL` pointing at `jagabox_test`: 282 pass, 0 fail, including the 15 tests in `services/device-telemetry.test.ts`. Status set to done. Staging is not migrated yet.
