@@ -21,6 +21,7 @@ export type AuditAction =
   | 'device.key_created'
   | 'device.key_rotated'
   | 'device.key_revoked'
+  | 'device.safe_pin_set'
 
 // Closed on purpose: only these keys can reach the database, so a password, token,
 // code, or email cannot be added by accident.
@@ -36,6 +37,8 @@ export type AuditMetadata = {
   // Never the Device Key or its hash.
   device_id?: string
   component?: DeviceComponentKind
+  // The Safe PIN config version a save produced. Never the PIN, its salt, or its hash.
+  config_version?: number
 }
 
 export type AuditEntry = {

@@ -4,6 +4,7 @@ import { describeError } from './lib/errors'
 import { readEnv, readEvidenceDir, readNotificationSecretKey, readResendApiKey } from './lib/env'
 import { EvidenceStore } from './lib/evidence-store'
 import { createResendMailer } from './lib/mailer'
+import { SAFE_PIN_PURPOSE } from './lib/safe-pin'
 import { createSecretBox } from './lib/secret-box'
 import { createTelegramClient } from './lib/telegram'
 import { accountRoutes } from './routes/accounts'
@@ -24,7 +25,10 @@ const CONNECTIVITY_SWEEP_INTERVAL_MS = 15_000
 
 const { databaseUrl, host, port, secureCookies, trustedProxyIpHeader } = readEnv()
 const mailer = createResendMailer(readResendApiKey())
-const secrets = createSecretBox(readNotificationSecretKey(), 'telegram-bot-token')
+const secretKey = readNotificationSecretKey()
+const secrets = createSecretBox(secretKey, 'telegram-bot-token')
+// The same key, bound to another purpose, so neither sealed value opens as the other.
+const pinSecrets = createSecretBox(secretKey, SAFE_PIN_PURPOSE)
 // Creates the private photo directory and checks it before the API accepts any upload.
 const evidence = await EvidenceStore.open(readEvidenceDir())
 
@@ -38,8 +42,8 @@ const app = createApp()
   .use(profileRoutes({ db }))
   .use(accountRoutes(db))
   .use(notificationRoutes({ db, notifications }))
-  .use(deviceConnectionRoutes({ db }))
-  .use(deviceRoutes({ db, notifications, evidence, trustedProxyIpHeader }))
+  .use(deviceConnectionRoutes({ db, pinSecrets }))
+  .use(deviceRoutes({ db, notifications, evidence, pinSecrets, trustedProxyIpHeader }))
   .listen({ hostname: host, port })
 
 console.log(`SmartSafe API listening at http://${app.server?.hostname}:${app.server?.port}`)

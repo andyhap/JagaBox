@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| blocked | Agent | JB-002, JB-003, JB-006 |
+| ready | Agent | JB-002, JB-003, JB-006 |
 
 ## Goal
 
@@ -19,7 +19,7 @@ Build the Device Connection tab in web Settings as decided on 29 Nov 2026: the S
 
 - The Figma design and handoff now exist. Use the handoff as the visual source of truth; do not build from section 4.3 alone.
 - The handoff's mockup data has combinations that cannot happen (a `No Key` camera shown Online, a default PIN shown as `Menunggu brankas`); follow the handoff rules, not the picture. Keep the current sidebar with icons, and do not add a `Master Only` badge.
-- Still open: whether changing the safe PIN asks for the Master's password (JB-006).
+- ~~Still open: whether changing the safe PIN asks for the Master's password~~: decided on 1 Dec 2026, yes (JB-006, `api-contracts.md` section 8.4).
 
 ## Scope
 
@@ -57,3 +57,4 @@ Build the Device Connection tab in web Settings as decided on 29 Nov 2026: the S
 - 2026-11-29: Diagnostics changed from the latest sensor values to health checks (owner's correction).
 - 2026-11-30: Figma frame `Settings / Device Connection / Desktop - 1440` (`65:1823`) and `settings-device-connection-design-handoff.md` are ready. Sidebar is fixed while the right content scrolls. Device Components uses Device Status (Online/Offline); Device Key state stays in Provisioning. Diagnostics uses the 2–2–1 card grid. Ticket remains blocked on JB-002, JB-003, and JB-006, not on the design.
 - 2026-11-30: owner corrections: third Device Status `Belum terhubung`, third PIN sync status `Belum ada PIN baru`, no `Master Only` badge, sidebar keeps its icons, Create asks for the password. The handoff was updated.
+- 2026-12-01: JB-006 is done, so every dependency (JB-002, JB-003, JB-006) is done and this ticket is ready. The Safe PIN API: `PUT /api/v1/settings/device-connection/safe-pin` with `{ pin, confirm_pin, current_password }` (the password is asked again, sharing the Device Key limit), `safe_pin { status, set_at, applied_at }` in the Master's status, and `diagnostics.pin_in_sync` for both roles (`api-contracts.md` sections 8.1 and 8.4). Open for this ticket: the `Menggunakan PIN bawaan firmware` indicator. It is certain only for `not_set`; while `pending` the API does not say whether the safe still uses the firmware PIN or a previous saved PIN (see the handoff note of 1 Dec 2026).

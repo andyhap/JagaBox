@@ -1,6 +1,6 @@
 # SmartSafe Database Design
 
-**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The first five of the eight migrations in `apps/api/prisma/migrations/` create `users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, the notification tables `notification_destinations`, `notification_routes`, and `notification_deliveries`, and the device registry tables `smart_safes`, `device_components`, and `device_keys` with the enum `device_component_kind`, including the partial unique indexes for active email, the single Master, and one active Device Key per board. The first four (`create_accounts`, `add_password_recovery`, `add_account_audit_log`, `add_notifications`) were applied to the staging database, run by the project owner (checked with `prisma migrate status` on 25 Nov 2026). The fifth, `20261130000000_add_device_registry` (ticket JB-002, 30 Nov 2026), was applied by the project owner to the development, test, and staging databases on 30 Nov 2026. The sixth, `20261201000000_add_heartbeat_and_telemetry` (ticket JB-003, prepared 30 Nov 2026), adds the enums `device_connectivity`, `door_state`, and `lock_state`, the column `device_components.connectivity`, the table `telemetry_readings`, and range checks; it is applied to the dev, test, and staging databases. The seventh, `20261202000000_add_device_events` (ticket JB-004, 30 Nov 2026), adds the enum `event_severity`, the table `device_events`, and the columns `device_components.temperature_alerted_at` and `humidity_alerted_at`; with the owner's explicit permission the agent applied it to the local dev and test databases (`prisma migrate status`: 7 migrations, up to date on `jagabox_dev` and `jagabox_test`), and the project owner applied it to staging on 1 Dec 2026. The eighth, `20261203000000_add_evidence_photos` (ticket JB-005, decided 30 Nov 2026, implemented 1 Dec 2026), adds the enums `alarm_reason` and `notification_kind`, the table `evidence_photos`, the column `device_events.evidence_due_at`, and the columns `notification_deliveries.kind` and `evidence_id`; with the owner's explicit permission for this ticket the agent applied it to the local dev and test databases (`prisma migrate status`: 8 migrations, up to date on `jagabox_dev` and `jagabox_test`), and the project owner applied it to staging on 1 Dec 2026. Production is not set up. Each developer creates their own development and test databases as described in section 1.3. Sections 2.1, 2.1.1, 2.1.2, 2.2, 2.3, 2.4, 2.5, 2.7, and 2.8 to 2.10 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version and backups remain to be finalized; telemetry is kept 90 days (section 2.4), events 365 days (section 2.5), and evidence photos 90 days (section 2.7).
+**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The first five of the nine migrations in `apps/api/prisma/migrations/` create `users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, the notification tables `notification_destinations`, `notification_routes`, and `notification_deliveries`, and the device registry tables `smart_safes`, `device_components`, and `device_keys` with the enum `device_component_kind`, including the partial unique indexes for active email, the single Master, and one active Device Key per board. The first four (`create_accounts`, `add_password_recovery`, `add_account_audit_log`, `add_notifications`) were applied to the staging database, run by the project owner (checked with `prisma migrate status` on 25 Nov 2026). The fifth, `20261130000000_add_device_registry` (ticket JB-002, 30 Nov 2026), was applied by the project owner to the development, test, and staging databases on 30 Nov 2026. The sixth, `20261201000000_add_heartbeat_and_telemetry` (ticket JB-003, prepared 30 Nov 2026), adds the enums `device_connectivity`, `door_state`, and `lock_state`, the column `device_components.connectivity`, the table `telemetry_readings`, and range checks; it is applied to the dev, test, and staging databases. The seventh, `20261202000000_add_device_events` (ticket JB-004, 30 Nov 2026), adds the enum `event_severity`, the table `device_events`, and the columns `device_components.temperature_alerted_at` and `humidity_alerted_at`; with the owner's explicit permission the agent applied it to the local dev and test databases (`prisma migrate status`: 7 migrations, up to date on `jagabox_dev` and `jagabox_test`), and the project owner applied it to staging on 1 Dec 2026. The eighth, `20261203000000_add_evidence_photos` (ticket JB-005, decided 30 Nov 2026, implemented 1 Dec 2026), adds the enums `alarm_reason` and `notification_kind`, the table `evidence_photos`, the column `device_events.evidence_due_at`, and the columns `notification_deliveries.kind` and `evidence_id`; with the owner's explicit permission for this ticket the agent applied it to the local dev and test databases (`prisma migrate status`: 8 migrations, up to date on `jagabox_dev` and `jagabox_test`), and the project owner applied it to staging on 1 Dec 2026. The ninth, `20261204000000_add_safe_pin` (ticket JB-006, decided and implemented 1 Dec 2026), adds the enum `safe_pin_algorithm`, the table `safe_pins`, and the columns `device_components.applied_config_version` and `config_applied_at`; with the owner's explicit permission for this ticket the agent applied it to the local dev and test databases (`prisma migrate status`: 9 migrations, up to date on `jagabox_dev` and `jagabox_test`). Staging is **not** migrated yet; the project owner applies it there. Production is not set up. Each developer creates their own development and test databases as described in section 1.3. Sections 2.1, 2.1.1, 2.1.2, 2.2, 2.3, 2.4, 2.5, 2.7, 2.8 to 2.10, and 2.12 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version and backups remain to be finalized; telemetry is kept 90 days (section 2.4), events 365 days (section 2.5), and evidence photos 90 days (section 2.7).
 
 Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow.md`](./data-flow.md) for lifecycle context. API operations live in [`api-contracts.md`](./api-contracts.md).
 
@@ -208,12 +208,13 @@ Actions written by the API (`apps/api/src/lib/audit.ts`):
 | `device.key_created` | `POST /api/v1/settings/device-connection/components/{kind}/key` | Master (also the target) | `component`: `esp32` or `esp32_cam` |
 | `device.key_rotated` | `POST …/components/{kind}/key/rotate` | Master (also the target) | `component` |
 | `device.key_revoked` | `POST …/components/{kind}/key/revoke` | Master (also the target) | `component` |
+| `device.safe_pin_set` | `PUT /api/v1/settings/device-connection/safe-pin` (JB-006) | Master (also the target) | `config_version`, the version the save produced; never the PIN, its salt, or its hash |
 
 Rules:
 
 - Each entry is written in the same transaction as the change it records. A refused or failed change writes nothing.
 - Rows are only inserted, never updated or deleted by the API. The application role still has `UPDATE` and `DELETE` through the default privileges in section 1.3; removing them is a possible hardening step.
-- The metadata type in code allows only the keys above, so passwords, raw session tokens, cookie values, recovery codes, temporary passwords, emails, provider secrets, and Device Keys or their hashes cannot be stored.
+- The metadata type in code allows only the keys above, so passwords, raw session tokens, cookie values, recovery codes, temporary passwords, emails, provider secrets, Device Keys or their hashes, and the safe PIN or its salt and hash cannot be stored.
 - Sign-in, sign-out, and failed sign-in attempts are not recorded yet. Recording them is an open decision, because a failed attempt with an unknown email has no account to point to.
 - Retention: kept with no scheduled cleanup, like deactivated accounts.
 - Access: no API route or screen reads the log yet. Who may read it is an open decision.
@@ -233,7 +234,7 @@ Confirmed: the code lasts 10 minutes, allows 5 attempts, and has a 60-second res
 
 ### 2.3 Device registry / PostgreSQL `smart_safes`, `device_components`, `device_keys`
 
-Purpose: identity and registration of the SmartSafe, its two boards, and their Device Keys. Decided by the project owner on 25, 29, and 30 Nov 2026 (`device-communication.md` sections 4 and 4.3); table, enum, and column names approved on 30 Nov 2026 and implemented in migration `20261130000000_add_device_registry` (ticket JB-002). The project owner applied the migration to the development, test, and staging databases on 30 Nov 2026. The `connectivity` column and the heartbeat checks below come from migration `20261201000000_add_heartbeat_and_telemetry` (ticket JB-003), and the two alert columns from `20261202000000_add_device_events` (ticket JB-004).
+Purpose: identity and registration of the SmartSafe, its two boards, and their Device Keys. Decided by the project owner on 25, 29, and 30 Nov 2026 (`device-communication.md` sections 4 and 4.3); table, enum, and column names approved on 30 Nov 2026 and implemented in migration `20261130000000_add_device_registry` (ticket JB-002). The project owner applied the migration to the development, test, and staging databases on 30 Nov 2026. The `connectivity` column and the heartbeat checks below come from migration `20261201000000_add_heartbeat_and_telemetry` (ticket JB-003), the two alert columns from `20261202000000_add_device_events` (ticket JB-004), and the two Safe PIN columns from `20261204000000_add_safe_pin` (ticket JB-006).
 
 Enum `device_component_kind`: `esp32` (ESP32 Controller) and `esp32_cam` (ESP32-CAM).
 
@@ -255,6 +256,8 @@ Enum `device_connectivity`: `not_connected`, `online`, `offline` (JB-003).
 - `last_seen_at`, `firmware_version`, `rssi_dbm` — nullable, set by every heartbeat (`api-contracts.md` section 4.1): `last_seen_at` is the server time. Checks: `rssi_dbm BETWEEN -127 AND 0` and `char_length(firmware_version) BETWEEN 1 AND 32`. Only the latest values are kept; there is no heartbeat history (decided 30 Nov 2026). They survive key changes, so heartbeat data is kept when a key is rotated or revoked.
 - `connectivity` — `device_connectivity`, `NOT NULL DEFAULT 'not_connected'`: the last transition the server recorded. A heartbeat sets `online`; the Offline sweep sets `offline`; Revoke resets it to `not_connected`; Rotate leaves it. It decides which `device.connectivity` messages are sent (`device-communication.md` section 5) and when a board reads as `Belum terhubung`.
 - `temperature_alerted_at`, `humidity_alerted_at` — nullable timestamptz (JB-004), used on the ESP32 Controller row: the server time when the temperature or humidity notification fired, cleared by a reading below the re-arm value. While set, the limit does not fire again (`api-contracts.md` section 4, "Temperature and humidity messages").
+- `applied_config_version` — nullable integer (JB-006), with a check `applied_config_version BETWEEN 0 AND 2147483647`, used on the ESP32 Controller row only: the Safe PIN config version the board reported in its last heartbeat that carried `applied_config_version` (`0` when it holds no PIN data). The ESP32-CAM's report is ignored, so its value stays `null`.
+- `config_applied_at` — nullable timestamptz (JB-006): the server time the current `applied_config_version` was first reported. It changes only when the reported value changes, so it is the time the safe applied that version. Revoke clears both columns, so the next board must report its version again before the PIN reads as applied; Rotate keeps them (`api-contracts.md` sections 4.1 and 8.1).
 - `created_at`.
 
 `device_keys` — the Device Key history:
@@ -274,7 +277,7 @@ Rules (`apps/api/src/services/device-registry.ts`):
 - A component is `Belum terhubung` (not connected) without an active key, while `connectivity` is `not_connected`, or without a heartbeat; otherwise it is Online when `last_seen_at` is at most 90 s old and Offline after that. Online/Offline in the status read follow `last_seen_at` directly, so they do not wait for the sweep.
 - The Offline sweep (`apps/api/src/services/device-telemetry.ts`, every 15 s, not in the first 90 s after the API starts) changes `online` to `offline` for a board with an active key and `last_seen_at` older than 90 s. A heartbeat changes `offline` back to `online`. Each change is a conditional update with a `device.offline` or `device.online` row in `device_events` (section 2.5) and its `device.connectivity` message written in the same transaction, so every transition is recorded and notified once.
 - The device guard looks up `token_hash` among active keys on every request, so a revoked key is refused at once.
-- Deregistering a SmartSafe (so it can be registered again with the next number, such as `JB-SAFE-0002`) was decided as possible on 30 Nov 2026 but is not built. It needs its own design and ticket; the `ON DELETE RESTRICT` keys and the key history must be considered there.
+- Deregistering a SmartSafe (so it can be registered again with the next number, such as `JB-SAFE-0002`) was decided as possible on 30 Nov 2026 but is not built. It needs its own design and ticket; the `ON DELETE RESTRICT` keys and the key history, and the safe's `safe_pins` row (also `ON DELETE RESTRICT`, section 2.12), must be considered there.
 
 ### 2.4 `TelemetryReading` / PostgreSQL `telemetry_readings`
 
@@ -392,6 +395,7 @@ Secret handling:
 - The encryption key is `NOTIFICATION_SECRET_KEY` in `apps/api/.env`: 32 random bytes in base64, one key per environment. The API refuses to start without a valid key. It is never stored in the database.
 - The full Bot Token is never returned by the API, written to a log, or sent to the browser.
 - Replacing the token: the Master saves a new one through Configure Telegram. Replacing the key: put a new key in `.env`, restart the API, then the Master enters the Bot Token again. A token sealed with an old key reads as unreadable (`bot_token_key_id` differs or decryption fails), and nothing is sent until it is replaced. If the key may have leaked, also revoke the token in @BotFather.
+- The same key also seals the Safe PIN verifier (section 2.12), bound to another purpose, so neither sealed value opens as the other. After a key change the Master must also save the safe PIN again: until then `GET /api/v1/device/config` answers `503 config_unavailable` and the ESP32 keeps the last PIN it applied.
 
 ### 2.9 `NotificationRoute` / PostgreSQL `notification_routes`
 
@@ -449,6 +453,32 @@ Since JB-004 (30 Nov 2026) access results are stored as `device_events` rows (`a
 
 If separated, conceptual fields include `id`, device, method (`rfid`/`pin`), result, occurred/received timestamps, and a privacy-safe credential reference. Do not persist/display raw sensitive RFID identifiers without a defined need and access policy. Final approach is TBD.
 
+### 2.12 `SafePin` / PostgreSQL `safe_pins`
+
+Purpose: the safe PIN the Master sets for the ESP32 Controller to check locally (`device-communication.md` section 4.2, `architecture.md` section 6.1). Decided by the project owner on 1 Dec 2026 and implemented in migration `20261204000000_add_safe_pin` (ticket JB-006). The PIN itself is never stored: only the verifier the ESP32 checks entries against.
+
+Enum `safe_pin_algorithm`: `sha256`.
+
+Fields (one row per SmartSafe, replaced on every save):
+
+- `smart_safe_id` — primary key, `smart_safes.id`, `ON DELETE RESTRICT`.
+- `config_version` — integer, `1` for the first PIN and one more on every save, with a check `config_version BETWEEN 1 AND 2147483647`. `0` in the heartbeat answer means "no row". The save is one `INSERT … ON CONFLICT DO UPDATE` on the primary key, so parallel saves queue on the row and each gets its own version.
+- `algorithm` — `safe_pin_algorithm`, default `sha256`.
+- `verifier_ciphertext` — the salt (16 random bytes, new on every save) and the hash SHA-256(salt bytes ‖ 6 ASCII digits), both in hex as `<salt>:<hash>`, sealed with AES-256-GCM under `NOTIFICATION_SECRET_KEY` with the purpose `safe-pin-verifier` bound in as associated data (the same secret box as the Bot Token, section 2.8). Base64 of a 12-byte IV, the 16-byte tag, and the ciphertext. Opened only for `GET /api/v1/device/config` (ESP32 Controller).
+- `verifier_key_id` — the first 16 hex characters of the SHA-256 digest of the key, with a check `^[0-9a-f]{16}$`, like `bot_token_key_id`. A row sealed with another key, or altered, cannot be opened, and the config route answers `503 config_unavailable` until the Master saves the PIN again.
+- `set_by_user_id` — the Master who saved it, `users.id`, `ON DELETE RESTRICT`, indexed.
+- `set_at` — the save time, returned as `set_at` in the status.
+
+The three checks are hand-written SQL at the end of the migration, like those in `add_evidence_photos`. The same migration adds `device_components.applied_config_version` and `config_applied_at` (section 2.3) with the check on `applied_config_version`.
+
+Rules (`apps/api/src/services/safe-pin.ts`, `apps/api/src/lib/safe-pin.ts`):
+
+- Only the Master can save, after entering the password again (`api-contracts.md` section 8.4). The history of saves is the `device.safe_pin_set` entries in `account_audit_logs` (section 2.1.2), which hold only the version.
+- No API route deletes the row; there is no "back to the firmware PIN".
+- The status (`api-contracts.md` section 8.1) compares `config_version` with the ESP32 Controller's `applied_config_version`: no row is `not_set`, equal is `applied` (with `config_applied_at`), anything else is `pending`.
+- A PIN of 6 digits from 1 to 4 has 4,096 combinations, so anyone with a verifier (a database dump together with the key, the ESP32's flash, or the ESP32 Controller's Device Key) can find the PIN quickly. Sealing keeps a dump without the key from giving it away; the real controls are listed in `api-contracts.md` section 4.2.3.
+- Retention: kept while the SmartSafe exists.
+
 ## 3. Relationship sketch
 
 ```mermaid
@@ -456,6 +486,8 @@ erDiagram
   USER_ACCOUNT ||--o{ USER_ACCOUNT : creates_member
   USER_ACCOUNT ||--o{ SESSION : owns
   SMART_SAFE ||--|{ DEVICE_COMPONENT : has
+  SMART_SAFE ||--o| SAFE_PIN : checks_with
+  USER_ACCOUNT ||--o{ SAFE_PIN : sets
   DEVICE_COMPONENT ||--o{ DEVICE_KEY : authenticates_with
   DEVICE_COMPONENT ||--o{ TELEMETRY_READING : reports
   DEVICE_COMPONENT ||--o{ DEVICE_EVENT : records
@@ -468,7 +500,7 @@ erDiagram
   EVENT_CATEGORY ||--o{ NOTIFICATION_ROUTE : routed_by
 ```
 
-This is an illustrative conceptual ER diagram. `SMART_SAFE`, `DEVICE_COMPONENT`, and `DEVICE_KEY` are implemented (section 2.3), `TELEMETRY_READING` is implemented as `telemetry_readings` (section 2.4), `DEVICE_EVENT` as `device_events` (section 2.5), and `EVIDENCE_PHOTO` as `evidence_photos` (section 2.7). A notification delivery has no foreign key to its event; the `may_trigger` link is conceptual. A photo delivery has a real foreign key to its photo (`evidence_id`, section 2.10). `EVENT_CATEGORY` may be an enum/config/catalog rather than a database table, and `NOTIFICATION_DELIVERY`, `ALERT`, and `ACCESS_RECORD` may be separate tables or modeled differently. Final cardinalities are TBD.
+This is an illustrative conceptual ER diagram. `SMART_SAFE`, `DEVICE_COMPONENT`, and `DEVICE_KEY` are implemented (section 2.3), `TELEMETRY_READING` is implemented as `telemetry_readings` (section 2.4), `DEVICE_EVENT` as `device_events` (section 2.5), `EVIDENCE_PHOTO` as `evidence_photos` (section 2.7), and `SAFE_PIN` as `safe_pins` (section 2.12). A notification delivery has no foreign key to its event; the `may_trigger` link is conceptual. A photo delivery has a real foreign key to its photo (`evidence_id`, section 2.10). `EVENT_CATEGORY` may be an enum/config/catalog rather than a database table, and `NOTIFICATION_DELIVERY`, `ALERT`, and `ACCESS_RECORD` may be separate tables or modeled differently. Final cardinalities are TBD.
 
 ## 4. Proposed data integrity and query considerations
 

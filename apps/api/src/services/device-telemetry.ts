@@ -1,4 +1,4 @@
-import type { DeviceComponentKind, DoorState, LockState, Prisma, PrismaClient } from '../generated/prisma/client'
+import type { DoorState, LockState, Prisma, PrismaClient } from '../generated/prisma/client'
 import {
   connectivityDetail,
   HUMIDITY_DURATION_MS,
@@ -13,12 +13,10 @@ import {
 import type { NotificationService } from './notifications'
 import { recordServerEvent } from './device-events'
 import { componentName, OFFLINE_AFTER_MS } from './device-registry'
+import type { AuthenticatedDevice } from './device-registry'
 
 // Heartbeat, telemetry, and the Offline / reconnected transitions
 // (docs/system-design/device-communication.md, sections 3 and 5).
-
-// The config version the safe should hold. A constant until the Safe PIN sync (JB-006).
-export const CONFIG_VERSION = 0
 
 // After a restart every board looks silent, so the sweep waits one full offline window
 // for the boards to reach the API again before judging them.
@@ -30,7 +28,12 @@ const OFFLINE_SECONDS = OFFLINE_AFTER_MS / 1000
 // that was off, or sent only null readings for a while, starts again.
 export const MAX_READING_GAP_MS = 3 * 60 * 1000
 
-export type HeartbeatInput = { firmwareVersion: string; rssiDbm: number }
+export type HeartbeatInput = {
+  firmwareVersion: string
+  rssiDbm: number
+  /** The Safe PIN config version the board holds; stored for the ESP32 Controller only. */
+  appliedConfigVersion?: number
+}
 
 export type TelemetryInput = {
   occurredAt: Date | null
@@ -40,30 +43,31 @@ export type TelemetryInput = {
   lock: LockState
 }
 
-type Component = { id: string; kind: DeviceComponentKind }
-
 /**
  * Stores the board's heartbeat and marks it online. Only a board coming back from Offline
  * records a `device.online` event and queues "back online"; one coming from
- * `Belum terhubung` records and sends nothing.
+ * `Belum terhubung` records and sends nothing. Answers with the Safe PIN config version the
+ * ESP32 Controller should hold (0 while no PIN was saved); the camera holds none, so always 0.
  */
 export async function recordHeartbeat(
   db: PrismaClient,
   notifications: NotificationService,
-  component: Component,
-  { firmwareVersion, rssiDbm }: HeartbeatInput,
+  { component, safe }: AuthenticatedDevice,
+  { firmwareVersion, rssiDbm, appliedConfigVersion }: HeartbeatInput,
   now: Date,
 ): Promise<{ config_version: number }> {
   const data = { lastSeenAt: now, firmwareVersion, rssiDbm, connectivity: 'online' as const }
+  const isController = component.kind === 'esp32'
 
-  await db.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     // Conditional on plain columns, so of two parallel heartbeats only one claims the
     // reconnect. A Revoke resets the column to not_connected, so it never matches after one.
     const reconnected = await tx.deviceComponent.updateMany({
       where: { id: component.id, connectivity: 'offline' },
       data,
     })
-    if (reconnected.count === 1) {
+    let stored = reconnected.count === 1
+    if (stored) {
       await recordServerEvent(tx, notifications, {
         componentId: component.id,
         code: 'device.online',
@@ -71,13 +75,30 @@ export async function recordHeartbeat(
         occurredAt: now,
         receivedAt: now,
       })
-      return
+    } else {
+      // A Revoke that commits after the guard let this request in wins: the board stays not connected.
+      const updated = await tx.deviceComponent.updateMany({
+        where: { id: component.id, keys: { some: { revokedAt: null } } },
+        data,
+      })
+      stored = updated.count === 1
     }
-    // A Revoke that commits after the guard let this request in wins: the board stays not connected.
-    await tx.deviceComponent.updateMany({ where: { id: component.id, keys: { some: { revokedAt: null } } }, data })
-  })
 
-  return { config_version: CONFIG_VERSION }
+    // configAppliedAt changes only with the value, so it says when the safe applied that version.
+    if (stored && isController && appliedConfigVersion !== undefined) {
+      await tx.deviceComponent.updateMany({
+        where: {
+          id: component.id,
+          OR: [{ appliedConfigVersion: null }, { appliedConfigVersion: { not: appliedConfigVersion } }],
+        },
+        data: { appliedConfigVersion, configAppliedAt: now },
+      })
+    }
+
+    if (!isController) return { config_version: 0 }
+    const pin = await tx.safePin.findUnique({ where: { smartSafeId: safe.id }, select: { configVersion: true } })
+    return { config_version: pin?.configVersion ?? 0 }
+  })
 }
 
 /**

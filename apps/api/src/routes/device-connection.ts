@@ -1,8 +1,10 @@
 import { Elysia, t } from 'elysia'
 import type { PrismaClient } from '../generated/prisma/client'
-import { ApiError } from '../lib/errors'
+import { ApiError, validationError } from '../lib/errors'
 import { MAX_PASSWORD_LENGTH } from '../lib/password'
 import { AttemptLimiter } from '../lib/rate-limit'
+import { SAFE_PIN_PATTERN } from '../lib/safe-pin'
+import type { SecretBox } from '../lib/secret-box'
 import { sessionGuard } from '../lib/session-guard'
 import {
   confirmPassword,
@@ -12,27 +14,40 @@ import {
   revokeDeviceKey,
   rotateDeviceKey,
 } from '../services/device-registry'
+import { setSafePin } from '../services/safe-pin'
 
 const PASSWORD_WINDOW_MS = 15 * 60 * 1000
 const MAX_PASSWORD_ATTEMPTS = 5
 
 export type DeviceConnectionRoutesOptions = {
   db: PrismaClient
+  /** Seals the Safe PIN verifier (purpose `safe-pin-verifier`). */
+  pinSecrets: SecretBox
   now?: () => number
 }
+
+const currentPassword = t.String({ minLength: 1, maxLength: MAX_PASSWORD_LENGTH })
 
 const keyRouteOptions = {
   session: 'master',
   params: t.Object({ kind: t.Union([t.Literal('esp32'), t.Literal('esp32_cam')]) }),
-  body: t.Object({ current_password: t.String({ minLength: 1, maxLength: MAX_PASSWORD_LENGTH }) }),
+  body: t.Object({ current_password: currentPassword }),
 } as const
+
+// The PIN is checked by pattern only; validation messages name the rule, never the value.
+const safePinBody = t.Object({
+  pin: t.String({ pattern: SAFE_PIN_PATTERN }),
+  confirm_pin: t.String({ pattern: SAFE_PIN_PATTERN }),
+  current_password: currentPassword,
+})
 
 // Settings / Device Connection (docs/system-design/device-communication.md, section 4.3).
 // A Member reads the status; registering and every Device Key action are Master only.
-export function deviceConnectionRoutes({ db, now = Date.now }: DeviceConnectionRoutesOptions) {
+export function deviceConnectionRoutes({ db, pinSecrets, now = Date.now }: DeviceConnectionRoutesOptions) {
   const passwordLimiter = new AttemptLimiter(MAX_PASSWORD_ATTEMPTS, PASSWORD_WINDOW_MS, now)
 
   // Same limit as a password change: stops a stolen session from guessing the password.
+  // Shared by the Device Key and Safe PIN routes.
   const confirmMasterPassword = async (
     userId: string,
     password: string,
@@ -99,5 +114,15 @@ export function deviceConnectionRoutes({ db, now = Date.now }: DeviceConnectionR
         set.status = 204
       },
       keyRouteOptions,
+    )
+    .put(
+      '/safe-pin',
+      async ({ auth, body, set }) => {
+        if (body.confirm_pin !== body.pin) throw validationError({ confirm_pin: 'The PINs do not match.' })
+        const userId = auth.session.user.id
+        await confirmMasterPassword(userId, body.current_password, set)
+        return setSafePin(db, pinSecrets, userId, body.pin, new Date(now()))
+      },
+      { session: 'master', body: safePinBody },
     )
 }

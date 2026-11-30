@@ -10,6 +10,8 @@ import type { PrismaClient } from '../generated/prisma/client'
 import { generateDeviceToken, hashDeviceToken } from '../lib/device-token'
 import type { ErrorBody } from '../lib/errors'
 import { EvidenceStore } from '../lib/evidence-store'
+import { createPinVerifier, SAFE_PIN_PURPOSE, sealPinVerifier } from '../lib/safe-pin'
+import { createSecretBox } from '../lib/secret-box'
 import { makeJpeg } from '../lib/test-jpeg'
 import type { NotificationService } from '../services/notifications'
 import { deviceRoutes } from './device'
@@ -43,7 +45,16 @@ afterAll(() => {
 const photoFiles = (dir: string) =>
   readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
 
-const setup = ({ minFreeBytes = 1 }: { minFreeBytes?: number } = {}) => {
+const pinSecrets = createSecretBox(new Uint8Array(32).fill(3), SAFE_PIN_PURPOSE)
+type StoredPin = { configVersion: number; algorithm: 'sha256'; verifierCiphertext: string; verifierKeyId: string }
+const storedPin = (configVersion: number, box = pinSecrets): StoredPin => ({
+  configVersion,
+  algorithm: 'sha256',
+  verifierCiphertext: sealPinVerifier(box, createPinVerifier('123412', Buffer.alloc(16, 1))),
+  verifierKeyId: box.keyId,
+})
+
+const setup = ({ minFreeBytes = 1, pin = null }: { minFreeBytes?: number; pin?: StoredPin | null } = {}) => {
   const updates: unknown[] = []
   const readings: unknown[] = []
   const events: EventRow[] = []
@@ -101,6 +112,7 @@ const setup = ({ minFreeBytes = 1 }: { minFreeBytes?: number } = {}) => {
     },
     // No alarm to link a photo to.
     $queryRaw: async () => [],
+    safePin: { findUnique: async () => (pin ? { configVersion: pin.configVersion } : null) },
   }
   const db = {
     deviceKey: {
@@ -110,6 +122,7 @@ const setup = ({ minFreeBytes = 1 }: { minFreeBytes?: number } = {}) => {
       },
     },
     $transaction: async (run: (client: typeof tx) => Promise<unknown>) => run(tx),
+    safePin: { findUnique: async () => pin },
   } as unknown as PrismaClient
   const notifications = {
     enqueueEvent: async (message: unknown) => {
@@ -117,7 +130,7 @@ const setup = ({ minFreeBytes = 1 }: { minFreeBytes?: number } = {}) => {
       return null
     },
   } as unknown as NotificationService
-  const app = createApp().use(deviceRoutes({ db, notifications, evidence, now: () => NOW }))
+  const app = createApp().use(deviceRoutes({ db, notifications, evidence, pinSecrets, now: () => NOW }))
 
   const post = (path: string, body: unknown, { token = controllerToken, contentType = 'application/json' } = {}) =>
     app.handle(
@@ -151,7 +164,13 @@ const setup = ({ minFreeBytes = 1 }: { minFreeBytes?: number } = {}) => {
       }),
     )
   }
-  return { post, upload, updates, readings, events, photos, queued, photoDir }
+  const get = (path: string, token?: string) =>
+    app.handle(
+      new Request(`http://localhost/api/v1/device/${path}`, {
+        headers: token === undefined ? {} : { authorization: `Bearer ${token}` },
+      }),
+    )
+  return { post, get, upload, updates, readings, events, photos, queued, photoDir }
 }
 
 const errorOf = async (response: Response) => ((await response.json()) as ErrorBody).error
@@ -169,9 +188,27 @@ describe('heartbeat route', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(await response.json()).toEqual({ config_version: 0 })
-    expect(updates.at(-1)).toMatchObject({
+    expect(updates[1]).toMatchObject({
       data: { lastSeenAt: new Date(NOW), firmwareVersion: '1.0.0', rssiDbm: -61, connectivity: 'online' },
     })
+    // The ESP32 Controller's applied version, with its time only when the value changes.
+    expect(updates[2]).toMatchObject({
+      where: { OR: [{ appliedConfigVersion: null }, { appliedConfigVersion: { not: 0 } }] },
+      data: { appliedConfigVersion: 0, configAppliedAt: new Date(NOW) },
+    })
+  })
+
+  test('answers the Safe PIN version to the ESP32 Controller only', async () => {
+    const controller = setup({ pin: storedPin(3) })
+    expect(await (await controller.post('heartbeat', heartbeat)).json()).toEqual({ config_version: 3 })
+    // Without applied_config_version nothing about it is stored.
+    expect(controller.updates).toHaveLength(2)
+
+    const camera = setup({ pin: storedPin(3) })
+    const response = await camera.post('heartbeat', { ...heartbeat, applied_config_version: 3 }, { token: cameraToken })
+    expect(await response.json()).toEqual({ config_version: 0 })
+    // The camera's report is ignored.
+    expect(camera.updates).toHaveLength(2)
   })
 
   test('both boards may send it', async () => {
@@ -212,6 +249,47 @@ describe('heartbeat route', () => {
     ]) {
       expect((await post('heartbeat', { ...heartbeat, ...change })).status).toBe(200)
     }
+  })
+})
+
+describe('config route', () => {
+  test('gives the ESP32 Controller version 0 and no PIN before one is saved', async () => {
+    const { get } = setup()
+    const response = await get('config', controllerToken)
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(await response.json()).toEqual({ config_version: 0, safe_pin: null })
+  })
+
+  test('gives the ESP32 Controller the opened verifier', async () => {
+    const { get } = setup({ pin: storedPin(2) })
+    const response = await get('config', controllerToken)
+    const text = await response.text()
+
+    expect(response.status).toBe(200)
+    expect(JSON.parse(text)).toEqual({
+      config_version: 2,
+      safe_pin: { algorithm: 'sha256', ...createPinVerifier('123412', Buffer.alloc(16, 1)) },
+    })
+    expect(text).not.toContain('123412')
+  })
+
+  test('the camera cannot read it, and a missing token gets 401', async () => {
+    const { get } = setup({ pin: storedPin(1) })
+    const camera = await get('config', cameraToken)
+    expect(camera.status).toBe(403)
+    expect((await errorOf(camera)).code).toBe('forbidden')
+    expect((await get('config')).status).toBe(401)
+  })
+
+  test('a verifier sealed with another key answers 503 without detail', async () => {
+    const other = createSecretBox(new Uint8Array(32).fill(4), SAFE_PIN_PURPOSE)
+    const { get } = setup({ pin: storedPin(1, other) })
+    const response = await get('config', controllerToken)
+
+    expect(response.status).toBe(503)
+    expect(await errorOf(response)).toEqual({ code: 'config_unavailable', message: 'The configuration is not available.' })
   })
 })
 

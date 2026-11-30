@@ -1,0 +1,73 @@
+import type { PrismaClient, SafePinAlgorithm } from '../generated/prisma/client'
+import { recordAudit } from '../lib/audit'
+import { ApiError } from '../lib/errors'
+import { createPinVerifier, openPinVerifier, safePinStatus, sealPinVerifier } from '../lib/safe-pin'
+import type { SafePinStatus } from '../lib/safe-pin'
+import type { SecretBox } from '../lib/secret-box'
+import { notRegistered } from './device-registry'
+
+// Safe PIN sync (docs/system-design/device-communication.md, section 4.2): the Master saves
+// the PIN, the config version goes up, and the ESP32 Controller fetches the new verifier.
+
+/**
+ * Stores a new verifier with a new salt and the next config version (1 for the first PIN).
+ * The audit entry records only the version, never the PIN, salt, or hash.
+ */
+export async function setSafePin(
+  db: PrismaClient,
+  box: SecretBox,
+  masterId: string,
+  pin: string,
+  now = new Date(),
+): Promise<{ safe_pin: SafePinStatus }> {
+  const sealed = { verifierCiphertext: sealPinVerifier(box, createPinVerifier(pin)), verifierKeyId: box.keyId }
+
+  return db.$transaction(async (tx) => {
+    const safe = await tx.smartSafe.findFirst({ select: { id: true } })
+    if (!safe) throw notRegistered()
+
+    // One INSERT ... ON CONFLICT DO UPDATE on the primary key, so parallel saves queue on the
+    // row and each gets its own version.
+    const saved = await tx.safePin.upsert({
+      where: { smartSafeId: safe.id },
+      create: { smartSafeId: safe.id, configVersion: 1, ...sealed, setByUserId: masterId, setAt: now },
+      update: { configVersion: { increment: 1 }, algorithm: 'sha256', ...sealed, setByUserId: masterId, setAt: now },
+      select: { configVersion: true, setAt: true },
+    })
+    await recordAudit(tx, {
+      action: 'device.safe_pin_set',
+      actorUserId: masterId,
+      targetUserId: masterId,
+      metadata: { config_version: saved.configVersion },
+    })
+    const controller = await tx.deviceComponent.findFirst({
+      where: { smartSafeId: safe.id, kind: 'esp32' },
+      select: { appliedConfigVersion: true, configAppliedAt: true },
+    })
+    return { safe_pin: safePinStatus(saved, controller) }
+  })
+}
+
+export type DeviceConfig = {
+  /** 0 while no PIN was ever saved; the firmware's default PIN stays in use. */
+  config_version: number
+  safe_pin: null | { algorithm: SafePinAlgorithm; salt: string; hash: string }
+}
+
+const configUnavailable = () => new ApiError(503, 'config_unavailable', 'The configuration is not available.')
+
+/** The ESP32 Controller's own config. Unreadable when NOTIFICATION_SECRET_KEY changed since the save. */
+export async function readDeviceConfig(db: PrismaClient, box: SecretBox, smartSafeId: string): Promise<DeviceConfig> {
+  const pin = await db.safePin.findUnique({
+    where: { smartSafeId },
+    select: { configVersion: true, algorithm: true, verifierCiphertext: true, verifierKeyId: true },
+  })
+  if (!pin) return { config_version: 0, safe_pin: null }
+
+  const verifier = openPinVerifier(box, pin)
+  if (!verifier) {
+    console.error('The safe PIN cannot be opened with the current NOTIFICATION_SECRET_KEY. Save the PIN again.')
+    throw configUnavailable()
+  }
+  return { config_version: pin.configVersion, safe_pin: { algorithm: pin.algorithm, ...verifier } }
+}

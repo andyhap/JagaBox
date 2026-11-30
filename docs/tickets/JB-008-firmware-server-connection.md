@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| blocked | Hardware team | JB-007; the matching server routes from JB-003 to JB-006 |
+| blocked | Hardware team | JB-007; the matching server routes from JB-003 to JB-006 (all done) |
 
 ## Goal
 
@@ -45,3 +45,4 @@ Needs the server (after the matching ticket is done):
 
 - 2026-11-25: ticket created.
 - 2026-12-01: the evidence route for item 9 exists (JB-005): one photo per request, raw JPEG with the headers and the retry rule in `api-contracts.md` section 4.2.2, and firmware notes in `CHECKLIST.md` section 4.2. The server detects a missing photo itself, so the camera reports nothing. JB-003, JB-004, and JB-005 are done; the server side of item 10 still waits on JB-006, and the ticket stays blocked on JB-007.
+- 2026-12-01: the server side of item 10 exists (JB-006): the heartbeat answer's `config_version` is the Safe PIN version, `GET /api/v1/device/config` returns the salt and SHA-256 verifier to the ESP32 Controller, and every heartbeat should report `applied_config_version`. The byte construction, test vector, and firmware rules (constant-time compare, report the version from the config response, never fall back to the firmware default PIN on `null` or `503`, no PIN digits over Serial, flash/NVS encryption) are in `api-contracts.md` section 4.2.3 and `CHECKLIST.md` section 4.2. JB-003 to JB-006 are all done, so the ticket is blocked only on JB-007.

@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { createApp } from '../app'
 import { createPrismaClient } from '../lib/db'
 import { EvidenceStore } from '../lib/evidence-store'
+import { SAFE_PIN_PURPOSE } from '../lib/safe-pin'
 import { createSecretBox } from '../lib/secret-box'
 import type { TelegramClient } from '../lib/telegram'
 import { makeJpeg } from '../lib/test-jpeg'
@@ -27,6 +28,7 @@ const DAY_MS = 24 * 60 * 60 * SECOND
 describe.skipIf(!usableDatabase)('alarm photos', () => {
   const db = createPrismaClient(databaseUrl ?? '')
   const secrets = createSecretBox(new Uint8Array(32).fill(7), 'telegram-bot-token')
+  const pinSecrets = createSecretBox(new Uint8Array(32).fill(7), SAFE_PIN_PURPOSE)
 
   let clock = Date.now()
   let sentTexts: string[] = []
@@ -54,7 +56,7 @@ describe.skipIf(!usableDatabase)('alarm photos', () => {
 
   function buildApp() {
     return createApp().use(
-      deviceRoutes({ db, notifications, evidence: store, trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }),
+      deviceRoutes({ db, notifications, evidence: store, pinSecrets, trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }),
     )
   }
 
@@ -120,6 +122,7 @@ describe.skipIf(!usableDatabase)('alarm photos', () => {
     await db.notificationDestination.deleteMany()
     await db.deviceKey.deleteMany()
     await db.deviceComponent.deleteMany()
+    await db.safePin.deleteMany()
     await db.smartSafe.deleteMany()
     await db.$executeRaw`SELECT setval('smart_safes_number_seq', 1, false)`
     await db.accountAuditLog.deleteMany()
@@ -344,7 +347,7 @@ describe.skipIf(!usableDatabase)('alarm photos', () => {
         },
       } as unknown as NotificationService
       app = createApp().use(
-        deviceRoutes({ db, notifications: failing, evidence: store, trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }),
+        deviceRoutes({ db, notifications: failing, evidence: store, pinSecrets, trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }),
       )
 
       expect((await upload()).status).toBe(500)

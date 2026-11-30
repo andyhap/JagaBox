@@ -8,13 +8,20 @@ import type { EvidenceStore } from '../lib/evidence-store'
 import { readJpegInfo } from '../lib/jpeg'
 import { AttemptLimiter } from '../lib/rate-limit'
 import { readBinaryBody, readJsonBody } from '../lib/request'
+import type { SecretBox } from '../lib/secret-box'
 import { recordDeviceEvent } from '../services/device-events'
 import { componentName, formatDeviceId } from '../services/device-registry'
 import { recordHeartbeat, recordTelemetry } from '../services/device-telemetry'
 import { recordEvidence } from '../services/evidence'
 import type { NotificationService } from '../services/notifications'
+import { readDeviceConfig } from '../services/safe-pin'
 
-export type DeviceRoutesOptions = DeviceGuardOptions & { notifications: NotificationService; evidence: EvidenceStore }
+export type DeviceRoutesOptions = DeviceGuardOptions & {
+  notifications: NotificationService
+  evidence: EvidenceStore
+  /** Opens the sealed Safe PIN verifier (purpose `safe-pin-verifier`). */
+  pinSecrets: SecretBox
+}
 
 // A heartbeat, telemetry, or event message is a few hundred bytes.
 const MAX_BODY_BYTES = 2 * 1024
@@ -43,7 +50,7 @@ const heartbeatBody = t.Object({
   rssi_dbm: integer(-127, 0),
   // Accepted for the firmware's sake, not stored.
   uptime_s: t.Optional(integer(0, 4_294_967)),
-  // Stored by the Safe PIN sync (JB-006).
+  // The Safe PIN config version the board holds (JB-006); stored for the ESP32 Controller only.
   applied_config_version: t.Optional(integer(0, 2_147_483_647)),
 })
 
@@ -93,7 +100,7 @@ function deviceTime(value: string | undefined, now: number): Date | null {
 
 // Routes the boards call with their Device Key (docs/system-design/device-communication.md,
 // sections 3 and 4). A user session is never accepted here.
-export function deviceRoutes({ notifications, evidence, ...guardOptions }: DeviceRoutesOptions) {
+export function deviceRoutes({ notifications, evidence, pinSecrets, ...guardOptions }: DeviceRoutesOptions) {
   const { db, now = Date.now } = guardOptions
   const photoLimiter = new AttemptLimiter(MAX_PHOTOS_PER_HOUR, HOUR_MS, now)
 
@@ -118,12 +125,19 @@ export function deviceRoutes({ notifications, evidence, ...guardOptions }: Devic
         recordHeartbeat(
           db,
           notifications,
-          device.component,
-          { firmwareVersion: body.firmware_version, rssiDbm: body.rssi_dbm },
+          device,
+          {
+            firmwareVersion: body.firmware_version,
+            rssiDbm: body.rssi_dbm,
+            ...(body.applied_config_version !== undefined && { appliedConfigVersion: body.applied_config_version }),
+          },
           new Date(now()),
         ),
       { device: true, ...jsonBody, body: heartbeatBody },
     )
+    // The Safe PIN verifier, fetched when the heartbeat's config_version differs from the
+    // version the board holds. The camera never receives it.
+    .get('/config', ({ device }) => readDeviceConfig(db, pinSecrets, device.safe.id), { device: 'esp32' })
     .post(
       '/telemetry',
       async ({ device, body, set }) => {

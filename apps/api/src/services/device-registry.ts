@@ -4,6 +4,8 @@ import { recordAudit } from '../lib/audit'
 import { ApiError, validationError } from '../lib/errors'
 import { generateDeviceToken, hashDeviceToken, isDeviceToken } from '../lib/device-token'
 import { verifyPassword } from '../lib/password'
+import { pinInSync, safePinStatus } from '../lib/safe-pin'
+import type { SafePinStatus } from '../lib/safe-pin'
 
 // The SmartSafe, its two boards, and their Device Keys (docs/system-design/device-communication.md,
 // section 4.3, and database.md, section 2.3).
@@ -76,9 +78,12 @@ const SAFE_FIELDS = {
       connectivity: true,
       firmwareVersion: true,
       rssiDbm: true,
+      appliedConfigVersion: true,
+      configAppliedAt: true,
       keys: { where: { revokedAt: null }, select: { createdAt: true } },
     },
   },
+  safePin: { select: { configVersion: true, setAt: true } },
 } as const
 
 type SafeRecord = Prisma.SmartSafeGetPayload<{ select: typeof SAFE_FIELDS }>
@@ -102,6 +107,8 @@ export type DeviceDiagnostics = {
   last_photo_at: string | null
   /** When the newest `camera.upload_failed` was raised. */
   last_photo_failed_at: string | null
+  /** The ESP32 Controller applied the latest Safe PIN version; null while no PIN was saved (JB-006). */
+  pin_in_sync: boolean | null
 }
 
 /** The evidence facts behind the "Last photo upload" check. */
@@ -127,19 +134,27 @@ export type DeviceConnection = {
   diagnostics: DeviceDiagnostics
   // Master only: a Member's response leaves the key out entirely.
   provisioning?: { kind: DeviceComponentKind; key_configured: boolean; key_created_at: string | null }[]
+  // Master only, like the Safe PIN section (JB-006).
+  safe_pin?: SafePinStatus
 }
 
-function toDiagnostics(latest: TelemetryRecord | null, { lastPhotoAt, lastPhotoFailedAt }: PhotoFacts): DeviceDiagnostics {
-  const photos = {
+function toDiagnostics(
+  latest: TelemetryRecord | null,
+  { lastPhotoAt, lastPhotoFailedAt }: PhotoFacts,
+  pinSynced: boolean | null,
+): DeviceDiagnostics {
+  // Facts that do not come from telemetry.
+  const others = {
     last_photo_at: lastPhotoAt?.toISOString() ?? null,
     last_photo_failed_at: lastPhotoFailedAt?.toISOString() ?? null,
+    pin_in_sync: pinSynced,
   }
-  if (!latest) return { last_telemetry_at: null, sensors_reporting: null, device_clock_synced: null, ...photos }
+  if (!latest) return { last_telemetry_at: null, sensors_reporting: null, device_clock_synced: null, ...others }
   return {
     last_telemetry_at: latest.receivedAt.toISOString(),
     sensors_reporting: latest.temperatureC !== null && latest.humidityPct !== null,
     device_clock_synced: latest.occurredAt !== null,
-    ...photos,
+    ...others,
   }
 }
 
@@ -150,14 +165,23 @@ function toConnection(
   includeProvisioning: boolean,
   now: Date,
 ): DeviceConnection {
-  const diagnostics = toDiagnostics(latestTelemetry, photoFacts)
-  if (!safe) return { smart_safe: null, components: [], diagnostics, ...(includeProvisioning && { provisioning: [] }) }
+  if (!safe) {
+    return {
+      smart_safe: null,
+      components: [],
+      diagnostics: toDiagnostics(latestTelemetry, photoFacts, null),
+      ...(includeProvisioning && { provisioning: [], safe_pin: safePinStatus(null, null) }),
+    }
+  }
 
   const components = COMPONENT_KINDS.flatMap((kind) => safe.components.filter((component) => component.kind === kind))
   const activeKeyOf = (component: SafeRecord['components'][number]) => component.keys[0]
+  // The safe PIN is applied by the ESP32 Controller only.
+  const controller = components.find((component) => component.kind === 'esp32')
+  const diagnostics = toDiagnostics(latestTelemetry, photoFacts, pinInSync(safe.safePin, controller))
 
   // Last Sync follows the ESP32 Controller, the main board (device-communication.md, section 4.3).
-  const lastSeen = components.find((component) => component.kind === 'esp32')?.lastSeenAt
+  const lastSeen = controller?.lastSeenAt
 
   return {
     smart_safe: {
@@ -184,6 +208,7 @@ function toConnection(
         key_configured: activeKeyOf(component) !== undefined,
         key_created_at: activeKeyOf(component)?.createdAt.toISOString() ?? null,
       })),
+      safe_pin: safePinStatus(safe.safePin, controller),
     }),
   }
 }
@@ -251,7 +276,7 @@ export async function confirmPassword(db: PrismaClient, userId: string, password
 
 export type IssuedKey = { key: { kind: DeviceComponentKind; device_key: string; created_at: string } }
 
-const notRegistered = () => new ApiError(409, 'not_registered', 'Register the SmartSafe first.')
+export const notRegistered = () => new ApiError(409, 'not_registered', 'Register the SmartSafe first.')
 const keyExists = () =>
   new ApiError(409, 'key_exists', 'This board already has a Device Key. Rotate or revoke it instead.')
 const noActiveKey = () => new ApiError(409, 'no_active_key', 'This board has no active Device Key.')
@@ -346,7 +371,11 @@ export async function revokeDeviceKey(
     if (revoked.count === 0) throw noActiveKey()
     // The board starts again from `Belum terhubung`, so its next heartbeat is not a reconnect.
     // Rotate keeps the state: the same board goes Offline until it is flashed.
-    await tx.deviceComponent.update({ where: { id: componentId }, data: { connectivity: 'not_connected' } })
+    // The next board must report the Safe PIN version it applied before the page reads Applied.
+    await tx.deviceComponent.update({
+      where: { id: componentId },
+      data: { connectivity: 'not_connected', appliedConfigVersion: null, configAppliedAt: null },
+    })
     await recordAudit(tx, {
       action: 'device.key_revoked',
       actorUserId: masterId,

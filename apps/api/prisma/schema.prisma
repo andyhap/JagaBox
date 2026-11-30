@@ -48,6 +48,7 @@ model User {
   auditEntries AccountAuditLog[] @relation("AuditTarget")
   notificationDestinations NotificationDestination[]
   notificationRoutes       NotificationRoute[]
+  safePinsSet              SafePin[]
 
   @@index([createdByUserId])
   @@map("users")
@@ -195,6 +196,7 @@ model SmartSafe {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   components DeviceComponent[]
+  safePin    SafePin?
 
   @@map("smart_safes")
 }
@@ -214,6 +216,10 @@ model DeviceComponent {
   // Server-side environment checks (JB-004): set when a notification fired, cleared on re-arm.
   temperatureAlertedAt DateTime?      @map("temperature_alerted_at") @db.Timestamptz(6)
   humidityAlertedAt    DateTime?      @map("humidity_alerted_at") @db.Timestamptz(6)
+  // Safe PIN sync (JB-006), ESP32 Controller only: the config version its last heartbeat
+  // reported, and the server time that value was first reported.
+  appliedConfigVersion Int?           @map("applied_config_version")
+  configAppliedAt      DateTime?      @map("config_applied_at") @db.Timestamptz(6)
   createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
 
   smartSafe SmartSafe          @relation(fields: [smartSafeId], references: [id], onDelete: Restrict)
@@ -358,4 +364,32 @@ model EvidencePhoto {
   @@index([receivedAt(sort: Desc), id(sort: Desc)])
   @@index([eventId])
   @@map("evidence_photos")
+}
+
+enum SafePinAlgorithm {
+  sha256
+
+  @@map("safe_pin_algorithm")
+}
+
+// The safe PIN set by the Master (JB-006). One row per SmartSafe, replaced on every change;
+// the history is in account_audit_logs. The PIN itself is never stored: only the verifier the
+// ESP32 checks entries against (a new random salt + SHA-256 of salt and PIN).
+model SafePin {
+  smartSafeId        String           @id @map("smart_safe_id") @db.Uuid
+  // 1 for the first PIN, +1 on every change (check in the migration SQL).
+  configVersion      Int              @map("config_version")
+  algorithm          SafePinAlgorithm @default(sha256)
+  // Salt and hash, AES-256-GCM sealed with NOTIFICATION_SECRET_KEY for the purpose
+  // `safe-pin-verifier`. Returned only to the ESP32 Controller.
+  verifierCiphertext String           @map("verifier_ciphertext")
+  verifierKeyId      String           @map("verifier_key_id")
+  setByUserId        String           @map("set_by_user_id") @db.Uuid
+  setAt              DateTime         @map("set_at") @db.Timestamptz(6)
+
+  smartSafe SmartSafe @relation(fields: [smartSafeId], references: [id], onDelete: Restrict)
+  setBy     User      @relation(fields: [setByUserId], references: [id], onDelete: Restrict)
+
+  @@index([setByUserId])
+  @@map("safe_pins")
 }

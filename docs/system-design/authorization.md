@@ -19,12 +19,12 @@ Also confirmed on 1 Nov 2026:
 - Member can change their own password at any time, but cannot edit their name or email.
 - Email is read-only for every role until an email verification flow exists.
 
-Also decided on 25 Nov 2026 (details in [`device-communication.md`](./device-communication.md)); the device token and registration rules are implemented through the Device Connection API (ticket JB-002, 30 Nov 2026, [`api-contracts.md`](./api-contracts.md) sections 4 and 8), the rest is not implemented yet:
+Also decided on 25 Nov 2026 (details in [`device-communication.md`](./device-communication.md)); the device token and registration rules are implemented through the Device Connection API (ticket JB-002, 30 Nov 2026, [`api-contracts.md`](./api-contracts.md) sections 4 and 8), and so is setting the safe PIN (ticket JB-006, 1 Dec 2026, `api-contracts.md` section 8.4); the rest is not implemented yet:
 
 - The Master sets the safe PIN, registers and revokes device tokens, and deletes evidence photos.
 - The Member can view evidence photos (read-only).
-- On Settings / Device Connection (decided 29 Nov 2026, `device-communication.md` section 4.3; Figma handoff: [`settings-device-connection-design-handoff.md`](../design/handoffs/settings-device-connection-design-handoff.md)), the Member sees the device status only: Registered Devices, Device Components, and Device Diagnostics. Device Provisioning/Device Keys and Safe PIN are Master only. Creating, rotating, or revoking a Device Key asks for the Master's password again (Create added 30 Nov 2026); registering the SmartSafe asks for no password but is Master only and audited. The API enforces this: a Member can read the status, but the response leaves out the Device Key state entirely, and every Register or Device Key action returns `403`. The web screen is ticket JB-011; the Safe PIN routes are JB-006.
-- Device tokens cannot call user routes, and user sessions cannot call device routes (implemented in the session guard and the device guard, JB-002).
+- On Settings / Device Connection (decided 29 Nov 2026, `device-communication.md` section 4.3; Figma handoff: [`settings-device-connection-design-handoff.md`](../design/handoffs/settings-device-connection-design-handoff.md)), the Member sees the device status only: Registered Devices, Device Components, and Device Diagnostics. Device Provisioning/Device Keys and Safe PIN are Master only. Creating, rotating, or revoking a Device Key asks for the Master's password again (Create added 30 Nov 2026); registering the SmartSafe asks for no password but is Master only and audited. Saving the safe PIN also asks for the Master's password again (decided 1 Dec 2026), with the same limit of 5 wrong passwords per 15 minutes as the Device Key actions. The API enforces this: a Member can read the status, but the response leaves out the Device Key state and the Safe PIN status entirely, and every Register, Device Key, or Safe PIN action returns `403`. A Member still sees the `pin_in_sync` diagnostics fact. The web screen is ticket JB-011.
+- Device tokens cannot call user routes, and user sessions cannot call device routes (implemented in the session guard and the device guard, JB-002). Only the ESP32 Controller's token can read the Safe PIN data (`GET /api/v1/device/config`); the ESP32-CAM's token gets `403` (JB-006).
 
 Any future permission expansion remains TBD.
 
@@ -47,7 +47,7 @@ Any future permission expansion remains TBD.
 - Create Member accounts with temporary passwords.
 - Deactivate Member accounts using soft delete.
 - Cannot remove/deactivate the sole Master through member-management operations.
-- Register the SmartSafe and create, rotate, and revoke Device Keys (decided 25–30 Nov 2026, implemented in JB-002). Set the safe PIN and delete evidence photos (decided 25 Nov 2026, not implemented).
+- Register the SmartSafe and create, rotate, and revoke Device Keys (decided 25–30 Nov 2026, implemented in JB-002). Set the safe PIN, with the password asked again (decided 25 Nov and 1 Dec 2026, implemented in the API in JB-006). Delete evidence photos (decided 25 Nov 2026, not implemented).
 - Manage Settings / Notifications (Telegram configuration, test message, routing). Decided by the project owner on 7 Nov 2026. The notification API enforces this (implemented); the web hides these controls from a Member only as a usability choice.
 
 ### Member
@@ -109,7 +109,8 @@ The meaning of “read-only” applies to product data and account-management ca
 | Mutate SmartSafe settings | Allow only for approved capabilities | Deny by read-only default | Deny |
 | Read or change notification settings (Telegram configuration, routing) or send a test message | Allow | Deny | Deny |
 | Read notification delivery history (safe status fields only) | Allow | Allow | Deny |
-| Set the safe PIN (decided 25 Nov 2026, not implemented) | Allow | Deny | Deny |
+| Set the safe PIN (decided 25 Nov 2026; the password is asked again, 1 Dec 2026; implemented in the API in JB-006) | Allow | Deny | Deny |
+| View the Safe PIN status (not set, waiting, applied) | Allow | Deny | Deny |
 | View device status on Settings / Device Connection (decided 29 Nov 2026, implemented in JB-002; a Member's response has no Device Key state) | Allow | Allow | Deny |
 | View the Device Key state (configured, created time) | Allow | Deny | Deny |
 | Register the SmartSafe (no password, audited; implemented in JB-002) | Allow | Deny | Deny |
@@ -117,7 +118,7 @@ The meaning of “read-only” applies to product data and account-management ca
 | View evidence photos (decided 25 Nov 2026, not implemented) | Allow | Allow | Deny |
 | Delete an evidence photo (decided 25 Nov 2026, not implemented) | Allow | Deny | Deny |
 
-Device routes (`/api/v1/device/*`) accept only a valid device token and write or read only that device's own data. A device token is rejected on every user route, and a user session is rejected on every device route (both `401`). A route meant for one board can refuse the other board with `403` (`api-contracts.md` section 4). The device guard is `apps/api/src/lib/device-guard.ts`.
+Device routes (`/api/v1/device/*`) accept only a valid device token and write or read only that device's own data. A device token is rejected on every user route, and a user session is rejected on every device route (both `401`). A route meant for one board can refuse the other board with `403` (`api-contracts.md` section 4); for example only the ESP32 Controller can read the Safe PIN data. The device guard is `apps/api/src/lib/device-guard.ts`.
 
 The account profile screenshot shows a self-profile editing UI for the Master. For a Member, the web client shows the name and email as read-only, hides `Save profile`, and hides Manage accounts. The backend still denies these operations.
 

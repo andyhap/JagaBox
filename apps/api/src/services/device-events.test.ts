@@ -9,6 +9,7 @@ import { createApp } from '../app'
 import { createPrismaClient } from '../lib/db'
 import { EvidenceStore } from '../lib/evidence-store'
 import { DEVICE_EVENT_CODES } from '../lib/event-catalogue'
+import { SAFE_PIN_PURPOSE } from '../lib/safe-pin'
 import { createSecretBox } from '../lib/secret-box'
 import type { TelegramClient } from '../lib/telegram'
 import { deviceRoutes } from '../routes/device'
@@ -27,6 +28,7 @@ const DAY_MS = 24 * 60 * MINUTE
 describe.skipIf(!usableDatabase)('device events and environment alerts', () => {
   const db = createPrismaClient(databaseUrl ?? '')
   const secrets = createSecretBox(new Uint8Array(32).fill(7), 'telegram-bot-token')
+  const pinSecrets = createSecretBox(new Uint8Array(32).fill(7), SAFE_PIN_PURPOSE)
 
   let clock = Date.now()
   let sent: string[] = []
@@ -44,7 +46,7 @@ describe.skipIf(!usableDatabase)('device events and environment alerts', () => {
   const notifications = new NotificationService({ db, secrets, telegram, now: () => clock, minGapMs: 0 })
 
   const buildApp = () =>
-    createApp().use(deviceRoutes({ db, notifications, evidence: new EvidenceStore(join(tmpdir(), 'jagabox-unused-evidence')), trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }))
+    createApp().use(deviceRoutes({ db, notifications, evidence: new EvidenceStore(join(tmpdir(), 'jagabox-unused-evidence')), pinSecrets, trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }))
   let app = buildApp()
 
   const post = (path: string, body: unknown, key = controllerKey) =>
@@ -100,6 +102,7 @@ describe.skipIf(!usableDatabase)('device events and environment alerts', () => {
     await db.notificationDestination.deleteMany()
     await db.deviceKey.deleteMany()
     await db.deviceComponent.deleteMany()
+    await db.safePin.deleteMany()
     await db.smartSafe.deleteMany()
     await db.$executeRaw`SELECT setval('smart_safes_number_seq', 1, false)`
     await db.accountAuditLog.deleteMany()

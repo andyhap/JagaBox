@@ -1,6 +1,6 @@
 # SmartSafe API Contracts
 
-**Status:** Section 2.1 lists the implemented routes, and their contracts are in sections 4, 4.3, 5.3, 5.4, 6, 7, and 8, with evidence storage in section 9. All other routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport is HTTPS with a per-board token (decided 25 Nov 2026, `device-communication.md`); the device guard, `GET /api/v1/device/whoami`, and the Device Connection settings routes are implemented (ticket JB-002, 30 Nov 2026), and so are the heartbeat and telemetry routes with the Offline sweep (ticket JB-003, 30 Nov 2026), the events route with the server's temperature and humidity notifications (ticket JB-004, 30 Nov 2026), and the evidence photo upload with private storage, Telegram photos, and the `camera.upload_failed` check (ticket JB-005, decided 30 Nov 2026, implemented 1 Dec 2026). The final deployment configuration remains TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
+**Status:** Section 2.1 lists the implemented routes, and their contracts are in sections 4, 4.3, 5.3, 5.4, 6, 7, and 8, with evidence storage in section 9. All other routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport is HTTPS with a per-board token (decided 25 Nov 2026, `device-communication.md`); the device guard, `GET /api/v1/device/whoami`, and the Device Connection settings routes are implemented (ticket JB-002, 30 Nov 2026), and so are the heartbeat and telemetry routes with the Offline sweep (ticket JB-003, 30 Nov 2026), the events route with the server's temperature and humidity notifications (ticket JB-004, 30 Nov 2026), the evidence photo upload with private storage, Telegram photos, and the `camera.upload_failed` check (ticket JB-005, decided 30 Nov 2026, implemented 1 Dec 2026), and the Safe PIN sync: the Master's Safe PIN route, `GET /api/v1/device/config`, and the Safe PIN config version in the heartbeat (ticket JB-006, decided and implemented 1 Dec 2026). The final deployment configuration remains TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
 
 Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-flow.md), [`database.md`](./database.md), [`authentication.md`](./authentication.md), and [`authorization.md`](./authorization.md).
 
@@ -59,8 +59,10 @@ All candidate routes below are PROPOSAL unless explicitly found in the actual `a
 | `POST` | `/api/v1/settings/device-connection/components/{kind}/key` | Creates a board's Device Key | Implemented, see section 8.3 |
 | `POST` | `/api/v1/settings/device-connection/components/{kind}/key/rotate` | Replaces a board's Device Key | Implemented, see section 8.3 |
 | `POST` | `/api/v1/settings/device-connection/components/{kind}/key/revoke` | Revokes a board's Device Key | Implemented, see section 8.3 |
+| `PUT` | `/api/v1/settings/device-connection/safe-pin` | Saves a new safe PIN (as a verifier, never the digits) and bumps the config version | Implemented, see section 8.4 |
 | `GET` | `/api/v1/device/whoami` | Names the board that owns the Device Key (device token only) | Implemented, see section 4 |
 | `POST` | `/api/v1/device/heartbeat` | Stores a board's heartbeat and answers with the config version (device token, both boards) | Implemented, see section 4.1 |
+| `GET` | `/api/v1/device/config` | Returns the Safe PIN verifier and its config version (device token, ESP32 Controller only) | Implemented, see section 4.2.3 |
 | `POST` | `/api/v1/device/telemetry` | Stores one telemetry reading (device token, ESP32 Controller only) | Implemented, see section 4.2 |
 | `POST` | `/api/v1/device/events` | Stores one device event and queues its Telegram message when the code is mapped (device token, ESP32 Controller only) | Implemented, see section 4.2.1 |
 | `POST` | `/api/v1/device/evidence` | Stores one alarm photo, links it to its alarm, and queues it for Telegram (device token, ESP32-CAM only) | Implemented, see section 4.2.2 |
@@ -83,7 +85,7 @@ Authorization rules, pagination format, filters, default limits, sort order, fie
 
 ## 4. Device routes
 
-Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/device-guard.ts`, implemented in ticket JB-002 on 30 Nov 2026). Implemented: `GET /api/v1/device/whoami` (JB-002), `POST /api/v1/device/heartbeat` and `POST /api/v1/device/telemetry` (JB-003, 30 Nov 2026; sections 4.1 and 4.2), `POST /api/v1/device/events` (JB-004, 30 Nov 2026; section 4.2.1), and `POST /api/v1/device/evidence` (JB-005, 1 Dec 2026; section 4.2.2).
+Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/device-guard.ts`, implemented in ticket JB-002 on 30 Nov 2026). Implemented: `GET /api/v1/device/whoami` (JB-002), `POST /api/v1/device/heartbeat` and `POST /api/v1/device/telemetry` (JB-003, 30 Nov 2026; sections 4.1 and 4.2), `POST /api/v1/device/events` (JB-004, 30 Nov 2026; section 4.2.1), `POST /api/v1/device/evidence` (JB-005, 1 Dec 2026; section 4.2.2), and `GET /api/v1/device/config` (JB-006, 1 Dec 2026; section 4.2.3).
 
 **Device guard (implemented):**
 
@@ -93,7 +95,7 @@ Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/de
 - Rate limits, in this order, both returning `429 rate_limited` with `Retry-After` in seconds:
   1. Per client IP: 30 failed attempts per 15 minutes. The attempt is counted before the hash and lookup and refunded when the token is valid, so only failures add up and parallel guesses cannot pass the limit. Once reached, every request from that IP is refused, even with a valid token, until the window ends. The IP comes from `TRUSTED_PROXY_IP_HEADER` behind the reverse proxy, as for login.
   2. Per board (component): 120 requests per minute.
-- A route can name the board it accepts (`esp32` or `esp32_cam`); the other board then gets `403 forbidden` ("This board cannot use this route."). `POST /api/v1/device/telemetry` and `POST /api/v1/device/events` accept only `esp32`, and `POST /api/v1/device/evidence` accepts only `esp32_cam`; the Safe PIN config (JB-006) will use this too.
+- A route can name the board it accepts (`esp32` or `esp32_cam`); the other board then gets `403 forbidden` ("This board cannot use this route."). `POST /api/v1/device/telemetry` and `POST /api/v1/device/events` accept only `esp32`, `POST /api/v1/device/evidence` accepts only `esp32_cam`, and `GET /api/v1/device/config` accepts only `esp32` (JB-006).
 - A device token is refused on every user route with the session `401 unauthenticated` (section 5.3), because it is not a session token.
 - The limit counters live in the API process, like the other rate limits; a restart clears them.
 - Every device route answers with `Cache-Control: no-store`.
@@ -127,13 +129,15 @@ Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/de
 | `firmware_version` | yes | 1 to 32 characters from `0-9 A-Z a-z . _ + -` | `device_components.firmware_version` |
 | `rssi_dbm` | yes | whole number, −127 to 0 | `device_components.rssi_dbm` |
 | `uptime_s` | no | whole number, 0 to 4,294,967 (about 49.7 days) | no; accepted for the firmware's convenience |
-| `applied_config_version` | no | whole number, 0 to 2,147,483,647 | not yet; the Safe PIN sync uses it (JB-006, `device-communication.md` section 4.2) |
+| `applied_config_version` | no | whole number, 0 to 2,147,483,647: the Safe PIN config version the board holds, `0` when it holds none | `device_components.applied_config_version`, for the ESP32 Controller only; ignored for the ESP32-CAM (JB-006, `device-communication.md` section 4.2) |
 
-It returns `200` with the config version the safe should hold. Until the Safe PIN sync exists (JB-006) this is always `0`:
+It returns `200` with the Safe PIN config version the board should hold (JB-006, 1 Dec 2026). For the ESP32 Controller this is the current `safe_pins.config_version` (`database.md` section 2.12): `0` while the Master has never saved a PIN, `1` after the first save, and one more after every later save. The ESP32-CAM holds no config, so its answer is always `0`:
 
 ```json
-{ "config_version": 0 }
+{ "config_version": 2 }
 ```
+
+When the number differs from the version the ESP32 Controller holds, it fetches the new PIN data from `GET /api/v1/device/config` (section 4.2.3). The heartbeat answer needs no decryption, so it keeps working when the stored PIN data cannot be opened.
 
 Effects (`apps/api/src/services/device-telemetry.ts`):
 
@@ -141,6 +145,7 @@ Effects (`apps/api/src/services/device-telemetry.ts`):
 - If the board was `offline`, the same transaction stores a `device.online` event row (`database.md` section 2.5) and queues one `device.connectivity` message with the detail "ESP32 Controller is back online." or "ESP32-CAM is back online.". Of parallel heartbeats only one claims the reconnect.
 - A board that was `not_connected` (`Belum terhubung`: never sent a heartbeat with its current key, or its key was revoked) becomes `online` without an event row or a message.
 - The update requires an active key, so a Revoke that commits while a heartbeat is in flight wins and the board stays `not_connected`.
+- Safe PIN sync (JB-006): when the heartbeat is stored (including one that brings the board back from `offline`), the board is the ESP32 Controller, and `applied_config_version` is sent, the value is stored in `device_components.applied_config_version`. `config_applied_at` is set to the server time only when the value differs from the stored one (or none was stored), so it tells when the safe first reported that version. A heartbeat without the field leaves both columns as they are. The ESP32-CAM's value is never stored.
 
 ### 4.2 Telemetry (implemented)
 
@@ -313,6 +318,57 @@ The ESP32-CAM does not report a failed upload; the server detects it (decided by
 - Otherwise, and only if the SmartSafe's ESP32-CAM has an active Device Key, it stores a `camera.upload_failed` server event row (Warning) on the ESP32-CAM, with `occurred_at` = the due time and `received_at` = the time of the check, and queues one `camera.upload_failed` message (category default Off) with the detail `No photo arrived from the ESP32-CAM within 60 s of the alarm.` Without an active camera key no photo is expected and nothing is raised.
 - Each alarm is checked once. Unlike the Offline sweep the check has no startup grace, so an alarm that became due while the API was down is checked on its first run.
 - Whether the message reaches Telegram follows the Telegram settings and the routing of `camera.upload_failed`; the event row is stored either way. Device Diagnostics reads the newest one (section 8.1).
+
+### 4.2.3 Device config: the Safe PIN (implemented)
+
+`GET /api/v1/device/config`, ESP32 Controller only; the ESP32-CAM gets `403 forbidden`. Decided by the project owner and implemented on 1 Dec 2026 (ticket JB-006, `apps/api/src/services/safe-pin.ts` and `apps/api/src/lib/safe-pin.ts`). It takes no body, changes nothing, and goes through the device guard (section 4) like every device route, with its `401`, `429`, and `403` answers and `Cache-Control: no-store`.
+
+It returns `200`:
+
+```json
+{
+  "config_version": 2,
+  "safe_pin": {
+    "algorithm": "sha256",
+    "salt": "000102030405060708090a0b0c0d0e0f",
+    "hash": "b7907980b8f62cf2abb80ed550638782d5fe34c3bf002042cb1031f6aa54d56d"
+  }
+}
+```
+
+While the Master has never saved a PIN: `{ "config_version": 0, "safe_pin": null }`, and the safe keeps the PIN from its firmware.
+
+- `config_version`: the same number the heartbeat answer gives the ESP32 Controller (section 4.1).
+- `algorithm`: always `sha256` today (enum `safe_pin_algorithm`, `database.md` section 2.12).
+- `salt`: 16 random bytes as 32 lowercase hex characters, new on every save, so saving the same PIN again gives a different `salt` and `hash`.
+- `hash`: SHA-256 of the 16 salt **bytes** followed by the 6 PIN digits as ASCII (`'1'` is `0x31`), as 64 lowercase hex characters.
+- The PIN digits are never in this response, in any other response, in a log, or in an audit entry. The server never answers "open": the ESP32 checks every entry itself.
+
+| Status | `error.code` | Meaning |
+|---|---|---|
+| `401` | `unauthenticated` | Any token failure (section 4) |
+| `403` | `forbidden` | The ESP32-CAM's key |
+| `429` | `rate_limited` | The device guard's limits (section 4) |
+| `503` | `config_unavailable` | "The configuration is not available.": the stored PIN data cannot be opened with the API's current `NOTIFICATION_SECRET_KEY` (the key was replaced since the save, or the row was altered). The API logs one line saying the PIN must be saved again, with no value in it. The heartbeat and the status page keep working, because they need no decryption. The Master saving the PIN again ends it (`database.md` section 2.12). |
+
+The sync, end to end (`device-communication.md` section 4.2):
+
+1. The Master saves a PIN (section 8.4); the config version becomes N.
+2. The ESP32 Controller's next heartbeat answer says `config_version` N. When N differs from the version it holds, it calls `GET /api/v1/device/config`.
+3. It stores `salt`, `hash`, and the `config_version` from that response in its flash (NVS).
+4. Its later heartbeats send `applied_config_version` N, and the status shows the PIN as applied (section 8.1).
+
+**Firmware notes** (for JB-008, decided by the project owner on 1 Dec 2026):
+
+- Build the bytes exactly: decode the hex `salt` to its 16 bytes, then SHA-256 (mbedtls) over those 16 bytes followed by the 6 entered digits as ASCII characters. Do not hash the hex text of the salt. Test vector: salt `000102030405060708090a0b0c0d0e0f` and PIN `123412` give `b7907980b8f62cf2abb80ed550638782d5fe34c3bf002042cb1031f6aa54d56d`.
+- Compare the computed hash with the stored one in constant time: go through all 32 bytes (for example by OR-ing the XOR of each pair) instead of `memcmp` or `strcmp`, which stop at the first difference.
+- Send `applied_config_version` in every heartbeat: the version of the PIN data the board holds, `0` while it holds none (firmware default PIN).
+- Report the `config_version` that came in the config response, not the one from the heartbeat answer; a new save can happen between the two requests.
+- Never fall back to the firmware default PIN because of `safe_pin: null`, a `503`, another error, or a network failure: keep the PIN data the board holds and try again after a later heartbeat. Only a board that never stored PIN data uses the firmware default.
+- Never print PIN digits over Serial, not even while debugging.
+- Turn on flash encryption and NVS encryption on the ESP32 if possible, because the stored verifier is enough to find the PIN (below).
+
+**What the verifier protects, honestly.** A 6-digit PIN of digits 1–4 has 4,096 combinations. Whoever holds a verifier (the ESP32's flash, a database dump together with `NOTIFICATION_SECRET_KEY`, or the ESP32 Controller's Device Key, which can call this route) can try them all in well under a second. The salt and the hash do not stop that. The real controls are: the server never stores the PIN in plain text; the verifier goes only to the ESP32 Controller's key over TLS; a valid RFID card is needed before the PIN; and the third failed access raises the alarm (`architecture.md` section 6.1).
 
 ## 4.3 Profile and account-security operations (implemented)
 
@@ -607,14 +663,15 @@ Route names, error codes, and audit actions were approved by the project owner o
 | `POST` | `/api/v1/settings/device-connection/components/{kind}/key` | Create a board's Device Key | Master, with password |
 | `POST` | `/api/v1/settings/device-connection/components/{kind}/key/rotate` | Replace a board's Device Key | Master, with password |
 | `POST` | `/api/v1/settings/device-connection/components/{kind}/key/revoke` | Revoke a board's Device Key | Master, with password |
+| `PUT` | `/api/v1/settings/device-connection/safe-pin` | Save a new safe PIN (JB-006, section 8.4) | Master, with password |
 
 - `{kind}` is `esp32` (ESP32 Controller) or `esp32_cam` (ESP32-CAM); anything else is `422 validation_failed`.
-- These are user routes: they need a session (cookie with `X-CSRF-Token` on `POST`, or a mobile Bearer session token) and return the session errors in section 5.3. A device token is refused with `401`. A Member gets `403 forbidden` from every `POST`.
+- These are user routes: they need a session (cookie with `X-CSRF-Token` on `POST` and `PUT`, or a mobile Bearer session token) and return the session errors in section 5.3. A device token is refused with `401`. A Member gets `403 forbidden` from every `POST` and from the `PUT`.
 - Successful responses use `Cache-Control: no-store`.
-- Each change writes an `account_audit_logs` entry in the same transaction, with the acting Master as actor and target: `device.registered` (metadata `device_id`), and `device.key_created`, `device.key_rotated`, `device.key_revoked` (metadata `component`). The key and its hash are never in the entry (`database.md` section 2.1.2).
+- Each change writes an `account_audit_logs` entry in the same transaction, with the acting Master as actor and target: `device.registered` (metadata `device_id`), `device.key_created`, `device.key_rotated`, `device.key_revoked` (metadata `component`), and `device.safe_pin_set` (metadata `config_version`, JB-006). The key and its hash, and the PIN, its salt, and its hash, are never in the entry (`database.md` section 2.1.2).
 - Not built: a deregister route. The owner decided on 30 Nov 2026 that a SmartSafe can later be deregistered and registered again with the next number (for example `JB-SAFE-0002`); it needs its own design and ticket.
 
-Do not define a Test Connection or Test Sensor operation for this page. The server cannot reach a board: communication is initiated by the device. The heartbeat values and the diagnostics facts come from the device routes in section 4 (JB-003, and JB-005 for the photo facts). The Safe PIN routes (JB-006) are not part of this section yet.
+Do not define a Test Connection or Test Sensor operation for this page. The server cannot reach a board: communication is initiated by the device. The heartbeat values and the diagnostics facts come from the device routes in section 4 (JB-003, JB-005 for the photo facts, and JB-006 for the Safe PIN sync). The Safe PIN route is section 8.4; the ESP32 Controller fetches the PIN data through `GET /api/v1/device/config` (section 4.2.3).
 
 ### 8.1 Status
 
@@ -642,15 +699,17 @@ Do not define a Test Connection or Test Sensor operation for this page. The serv
     "sensors_reporting": true,
     "device_clock_synced": true,
     "last_photo_at": "2026-11-30T07:55:04.000Z",
-    "last_photo_failed_at": null
-  }
+    "last_photo_failed_at": null,
+    "pin_in_sync": true
+  },
+  "safe_pin": { "status": "applied", "set_at": "2026-12-01T09:00:00.000Z", "applied_at": "2026-12-01T09:00:30.000Z" }
 }
 ```
 
 The `diagnostics` object sits next to `components`; the key order in a real response can differ.
 
-- `provisioning` is left out entirely for a Member, so a Member's response carries no Device Key state. `diagnostics` is returned to both.
-- Before Register: `{ "smart_safe": null, "components": [], "diagnostics": { … } }`, plus `"provisioning": []` for the Master.
+- `provisioning` and `safe_pin` are left out entirely for a Member, so a Member's response carries no Device Key state and no Safe PIN section. `diagnostics` is returned to both.
+- Before Register: `{ "smart_safe": null, "components": [], "diagnostics": { … } }`, plus `"provisioning": []` and `"safe_pin": { "status": "not_set", "set_at": null, "applied_at": null }` for the Master.
 - `name` is always `SmartSafe`; there is no name field to edit. `device_id` is `JB-SAFE-` and the number padded to 4 digits.
 - `registration_status` is `active` while the ESP32 Controller has a key that is not revoked, otherwise `inactive`. It describes registration, not connection.
 - `last_sync_at` is the ESP32 Controller's `last_seen_at` (its heartbeat), or `null`. The camera's heartbeat does not change it.
@@ -660,7 +719,7 @@ The `diagnostics` object sits next to `components`; the key order in a real resp
   - `offline`: otherwise, when its last heartbeat is older than 90 s.
 - Online and Offline are computed from `last_seen_at` on every read, so they can change up to 15 s before the Offline sweep records the transition and queues its message (section 4). After a Rotate the board keeps its state and turns Offline 90 s after its last heartbeat; after a Revoke followed by a new key it stays `not_connected` until the first heartbeat with the new key.
 - `last_seen_at`, `firmware_version`, and `rssi_dbm` are returned as stored even when `status` is `not_connected`, for example after a Revoke; the UI shows them as `—` in that state. They are filled by the heartbeat (section 4.1).
-- `diagnostics` holds raw facts for the Device Diagnostics checks (`device-communication.md` section 4.3): three from the latest telemetry reading (section 4.2) and two about photos (section 4.2.2, JB-005). The web page (JB-011) turns them into OK, Warning, or No data; the API sends no sensor values here:
+- `diagnostics` holds raw facts for the Device Diagnostics checks (`device-communication.md` section 4.3): three from the latest telemetry reading (section 4.2), two about photos (section 4.2.2, JB-005), and one about the Safe PIN (JB-006). The web page (JB-011) turns them into OK, Warning, or No data; the API sends no sensor values here:
   - `last_telemetry_at`: the latest reading's `received_at`, or `null` when none has arrived. A reading older than 3 min is Stale.
   - `sensors_reporting`: `true` when that reading has both `temperature_c` and `humidity_pct`, `false` when either is `null`.
   - `device_clock_synced`: `true` when that reading carried `occurred_at` (device time after NTP), `false` when it did not.
@@ -668,11 +727,17 @@ The `diagnostics` object sits next to `components`; the key order in a real resp
   - `last_photo_at`: the `received_at` of the newest stored photo, or `null` when none is stored (photos are kept 90 days).
   - `last_photo_failed_at`: the `received_at` of the newest `camera.upload_failed` event (events are kept 365 days), or `null`.
   - For the "Last photo upload" check the newer of the two is the last result (a photo reads as OK, a failure as Warning, per the handoff table), and both `null` is No data; the web mapping itself is JB-011.
-  - The Safe PIN check has no field yet (JB-006).
+  - `pin_in_sync` (JB-006): `true` when the version the ESP32 Controller last reported in `applied_config_version` equals the latest saved Safe PIN version, `false` when it differs or the board has reported none, and `null` (No data) while the Master has never saved a PIN. A Member gets it too, although the Safe PIN section is Master only.
+- `safe_pin` (Master only, JB-006) feeds the Safe PIN section (`device-communication.md` section 4.3):
+  - `status` `not_set` (`Belum ada PIN baru`): the Master has never saved a PIN, so the safe uses its firmware PIN; `set_at` and `applied_at` are `null`.
+  - `status` `pending` (`Menunggu brankas`): a PIN is saved but the ESP32 Controller has not reported its version yet; `set_at` is the save time, `applied_at` is `null`.
+  - `status` `applied` (`Sudah diterapkan`): the ESP32 Controller reported the latest version; `applied_at` is the server time of the first heartbeat that reported it (`device_components.config_applied_at`).
+  - A new save, a board that reports another version (for example `0` after a reflash), or a Revoke of the ESP32 Controller's key (which clears the stored version) puts it back to `pending`. A Rotate keeps the stored version.
+  - While `pending`, the response does not say which PIN the safe uses meanwhile: the firmware PIN if it never applied one, otherwise the previous saved PIN.
 
 ### 8.2 Register
 
-`POST /api/v1/settings/device-connection/smart-safe` takes no body and asks for no password. It creates the SmartSafe with both board rows, takes the Device ID from the database sequence, writes `device.registered`, and returns `201` with the Master's status body above (both boards `not_connected`, no keys, every `diagnostics` field `null`).
+`POST /api/v1/settings/device-connection/smart-safe` takes no body and asks for no password. It creates the SmartSafe with both board rows, takes the Device ID from the database sequence, writes `device.registered`, and returns `201` with the Master's status body above (both boards `not_connected`, no keys, every `diagnostics` field `null`, `safe_pin` `not_set`).
 
 | Status | `error.code` | Meaning |
 |---|---|---|
@@ -703,7 +768,43 @@ All three take `{ "current_password": "…" }` (1 to 128 characters). The passwo
 | `409` | `key_exists` | Create on a board that already has an active key, including when a parallel Create won |
 | `409` | `no_active_key` | Rotate or Revoke on a board without an active key |
 | `422` | `validation_failed` | Unknown `{kind}`, a missing or empty `current_password`, or a wrong password (`fields.current_password`: "The current password is incorrect.") |
-| `429` | `rate_limited` | 5 password attempts per Master per 15 minutes across the three routes, with `Retry-After`. A correct password refunds its attempt, so only wrong ones add up |
+| `429` | `rate_limited` | 5 password attempts per Master per 15 minutes across the three routes and the Safe PIN route (section 8.4), with `Retry-After`. A correct password refunds its attempt, so only wrong ones add up. The counter lives in the API process; a restart clears it |
+
+### 8.4 Safe PIN
+
+`PUT /api/v1/settings/device-connection/safe-pin`, Master only, with the Master's password. Decided by the project owner on 1 Dec 2026 and implemented in ticket JB-006 (route in `apps/api/src/routes/device-connection.ts`, logic in `apps/api/src/services/safe-pin.ts` and `apps/api/src/lib/safe-pin.ts`, storage in `database.md` section 2.12).
+
+```json
+{ "pin": "432143", "confirm_pin": "432143", "current_password": "…" }
+```
+
+- `pin` and `confirm_pin`: strings of exactly 6 digits, each `1` to `4` (the buttons B1–B4, pattern `^[1-4]{6}$`). Both must match the pattern; a number instead of a string, a space, a `0` or `5`–`9`, a letter, or another length is refused.
+- `current_password`: 1 to 128 characters.
+
+Checks, in this order:
+
+1. Body schema: `422 validation_failed` with `fields.pin`, `fields.confirm_pin`, or `fields.current_password`. Like every schema check it runs before the session check (section 2.1). The field messages name the rule and never repeat the submitted value.
+2. Session errors (section 5.3), including `403 csrf_failed` without the CSRF token on a cookie session; a Member gets `403 forbidden`.
+3. `confirm_pin` differs from `pin`: `422 validation_failed` with `fields.confirm_pin` "The PINs do not match.". The password is not checked, so a mismatch never counts toward the password limit.
+4. Password limit: `429 rate_limited` with `Retry-After`, the same counter as the Device Key routes (5 wrong passwords per Master per 15 minutes; a correct password refunds its attempt; section 8.3).
+5. Wrong password: `422 validation_failed` with `fields.current_password` "The current password is incorrect.".
+6. No SmartSafe registered: `409 not_registered`.
+
+On success, in one transaction:
+
+- A new random 16-byte salt and the verifier SHA-256(salt bytes ‖ 6 ASCII digits) are made (section 4.2.3). Only the salt and the hash are stored, sealed with the secret box under `NOTIFICATION_SECRET_KEY` for the purpose `safe-pin-verifier`; the PIN itself is never stored.
+- The config version becomes `1` for the first PIN and goes up by one on every later save, including a save of the same PIN. Parallel saves each get their own version.
+- An `account_audit_logs` entry `device.safe_pin_set` with the Master as actor and target and only `{ "config_version": N }` as metadata.
+
+It returns `200` with `Cache-Control: no-store` and the Safe PIN status (section 8.1), normally `pending`:
+
+```json
+{ "safe_pin": { "status": "pending", "set_at": "2026-12-01T09:00:00.000Z", "applied_at": null } }
+```
+
+The PIN is never shown again: no response returns it, its salt, or its hash to a user. There is no route that removes the PIN or sends the safe back to its firmware PIN.
+
+Replacing `NOTIFICATION_SECRET_KEY` makes the stored PIN data unreadable: `GET /api/v1/device/config` answers `503 config_unavailable` until the Master saves the PIN again, and meanwhile the ESP32 keeps the last PIN it applied (section 4.2.3, `database.md` sections 2.8 and 2.12). The status page still reads `pending` or `applied` from the stored versions.
 
 ## 9. Evidence storage and access
 
@@ -735,15 +836,15 @@ Schema validation failures return `422`, and a malformed body returns `400`. Def
 
 - `400`/validation errors — malformed or unsupported input.
 - `401` — missing/invalid authentication where applicable. Device routes give one identical `401` body for every token failure (section 4).
-- `403` — authenticated actor lacks permission, or a board calls a route meant for the other board (section 4).
+- `403` — authenticated actor lacks permission, or a board calls a route meant for the other board (section 4), such as the ESP32-CAM on `GET /api/v1/device/config`.
 - `404` — resource not found or not visible under policy.
-- `409` — conflict such as account lifecycle constraints, the Device Connection state (`already_registered`, `not_registered`, `key_exists`, `no_active_key`, section 8), or duplicate/idempotency conflict, where applicable. A repeated device event or photo is not a conflict: it gets `204` (sections 4.2.1 and 4.2.2).
+- `409` — conflict such as account lifecycle constraints, the Device Connection state (`already_registered`, `not_registered`, `key_exists`, `no_active_key`, section 8; `not_registered` also for the Safe PIN, section 8.4), or duplicate/idempotency conflict, where applicable. A repeated device event or photo is not a conflict: it gets `204` (sections 4.2.1 and 4.2.2).
 - `413` — `payload_too_large`: a heartbeat, telemetry, or event body over 2 KB (section 4), or a photo over 300 KB (section 4.2.2).
 - `415` — `unsupported_media_type`: the request body is not sent as `application/json` on login, recovery, heartbeat, telemetry, and events routes, or not as `image/jpeg` on the evidence route.
 - Over 1 MB — refused by Bun, with no JSON error body. In the local test the connection was closed. Set a matching limit on the reverse proxy.
 - `422` — semantic validation errors if selected for the final API contract.
 - `429` — rate limited, such as repeated recovery-code requests, login attempts, failed device tokens, a board over its request limit, or a camera over 60 photos an hour.
-- `503` — `storage_unavailable`: a photo cannot be stored, because less than 1 GB is free or the file cannot be written (section 4.2.2). The message names no path.
+- `503` — `storage_unavailable`: a photo cannot be stored, because less than 1 GB is free or the file cannot be written (section 4.2.2). The message names no path. `config_unavailable`: the stored Safe PIN data cannot be opened with the current `NOTIFICATION_SECRET_KEY` until the Master saves the PIN again (section 4.2.3).
 - `5xx`/provider errors — service failure, safely represented without stack trace, token, webhook, or provider secret.
 
 This is a contract-design checklist, not a demand to use every code on every endpoint. The Elysia API should have a consistent safe error shape, field-level validation detail where appropriate, request correlation IDs if available, and idempotency/retry guidance for device ingestion and provider tests.

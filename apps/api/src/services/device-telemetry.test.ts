@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { createApp } from '../app'
 import { createPrismaClient } from '../lib/db'
 import { EvidenceStore } from '../lib/evidence-store'
+import { SAFE_PIN_PURPOSE } from '../lib/safe-pin'
 import { createSecretBox } from '../lib/secret-box'
 import type { TelegramClient } from '../lib/telegram'
 import { deviceRoutes } from '../routes/device'
@@ -24,6 +25,7 @@ const DAY_MS = 24 * 60 * 60 * SECOND
 describe.skipIf(!usableDatabase)('heartbeat, telemetry, and connectivity', () => {
   const db = createPrismaClient(databaseUrl ?? '')
   const secrets = createSecretBox(new Uint8Array(32).fill(7), 'telegram-bot-token')
+  const pinSecrets = createSecretBox(new Uint8Array(32).fill(7), SAFE_PIN_PURPOSE)
 
   let clock = Date.now()
   let sent: string[] = []
@@ -40,7 +42,7 @@ describe.skipIf(!usableDatabase)('heartbeat, telemetry, and connectivity', () =>
   const notifications = new NotificationService({ db, secrets, telegram, now: () => clock, minGapMs: 0 })
 
   const buildApp = () =>
-    createApp().use(deviceRoutes({ db, notifications, evidence: new EvidenceStore(join(tmpdir(), 'jagabox-unused-evidence')), trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }))
+    createApp().use(deviceRoutes({ db, notifications, evidence: new EvidenceStore(join(tmpdir(), 'jagabox-unused-evidence')), pinSecrets, trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }))
   let app = buildApp()
   // Built per test, after the clock is set, so its startup grace starts there.
   let monitor = new ConnectivityMonitor({ db, notifications, now: () => clock })
@@ -100,6 +102,7 @@ describe.skipIf(!usableDatabase)('heartbeat, telemetry, and connectivity', () =>
     await db.notificationDestination.deleteMany()
     await db.deviceKey.deleteMany()
     await db.deviceComponent.deleteMany()
+    await db.safePin.deleteMany()
     await db.smartSafe.deleteMany()
     await db.$executeRaw`SELECT setval('smart_safes_number_seq', 1, false)`
     await db.accountAuditLog.deleteMany()
@@ -352,15 +355,15 @@ describe.skipIf(!usableDatabase)('heartbeat, telemetry, and connectivity', () =>
       const key = await keyFor('esp32')
       const read = async () => (await getDeviceConnection(db, { includeProvisioning: false, now: new Date(clock) })).diagnostics
 
-      const noPhotos = { last_photo_at: null, last_photo_failed_at: null }
-      expect(await read()).toEqual({ last_telemetry_at: null, sensors_reporting: null, device_clock_synced: null, ...noPhotos })
+      const otherFacts = { last_photo_at: null, last_photo_failed_at: null, pin_in_sync: null }
+      expect(await read()).toEqual({ last_telemetry_at: null, sensors_reporting: null, device_clock_synced: null, ...otherFacts })
 
       await telemetry(key, { occurred_at: new Date(clock - 2 * SECOND).toISOString() })
       expect(await read()).toEqual({
         last_telemetry_at: new Date(clock).toISOString(),
         sensors_reporting: true,
         device_clock_synced: true,
-        ...noPhotos,
+        ...otherFacts,
       })
 
       advance(60 * SECOND)
@@ -369,7 +372,7 @@ describe.skipIf(!usableDatabase)('heartbeat, telemetry, and connectivity', () =>
         last_telemetry_at: new Date(clock).toISOString(),
         sensors_reporting: false,
         device_clock_synced: false,
-        ...noPhotos,
+        ...otherFacts,
       })
     })
 
