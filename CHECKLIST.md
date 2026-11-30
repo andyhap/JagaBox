@@ -29,7 +29,7 @@ Terakhir diperbarui: **30 Nov 2026** · status untuk branch `main`. Riwayat comm
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
 | Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login, Forgot Password, Settings / Profile, dan Settings / Notifications terhubung API + proteksi route + dark/light mode | Palet dark mode masih menunggu persetujuan tim/desainer. Tampilan, animasi, responsif, dan alur utama akun sudah dicek pemilik proyek di browser (25 Nov 2026) | Data dashboard dari API |
-| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun, pemulihan password, notifikasi Telegram (konfigurasi, pesan uji, routing, riwayat, antrean), registry perangkat + Device Key + device guard (JB-002) | Cookie `Secure` dan header IP dari reverse proxy di VPS; migrasi `add_device_registry` di staging (pemilik proyek) | Heartbeat, telemetri, event perangkat (termasuk ke antrean notifikasi), evidence, PIN brankas, deregister SmartSafe |
+| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun, pemulihan password, notifikasi Telegram (konfigurasi, pesan uji, routing, riwayat, antrean), registry perangkat + Device Key + device guard (JB-002) | Cookie `Secure` dan header IP dari reverse proxy di VPS | Heartbeat, telemetri, event perangkat (termasuk ke antrean notifikasi), evidence, PIN brankas, deregister SmartSafe |
 | Tim | Keputusan akun, session, hosting, pemulihan password, aturan alarm/akses, protokol perangkat, katalog event, dan penyimpanan foto | — | Detail implementasi perangkat, revisi desain, dan deploy VPS |
 
 > ⚠️ Data Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat.
@@ -298,7 +298,7 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] Jalankan `bun run db:migrate:deploy` untuk migration `20261105000000_add_account_audit_log` di database dev dan test (pemilik proyek, 25 Nov 2026).
 - [ ] 🔍 Atribut `Secure` lewat HTTPS dan `TRUSTED_PROXY_IP_HEADER` di balik reverse proxy VPS.
 - [x] Terapkan migrasi `20261130000000_add_device_registry` (JB-002) di database dev dan test (pemilik proyek, 30 Nov 2026).
-- [ ] Terapkan migrasi `20261130000000_add_device_registry` di staging (pemilik proyek; agent tidak menjalankan migrasi).
+- [x] Terapkan migrasi `20261130000000_add_device_registry` di staging (pemilik proyek, 30 Nov 2026).
 - [x] Jalankan tes API dengan `TEST_DATABASE_URL` ke `jagabox_test` yang sudah dimigrasi: 221 lulus, 0 gagal, termasuk 27 tes database device (30 Nov 2026). Tiket JB-002 `done`.
 
 ### 3.3 Belum dikerjakan — persiapan teknis
