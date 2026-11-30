@@ -1,11 +1,16 @@
 // No database: the routes run against a fake client, so these tests always run. The state
 // changes and notifications are covered against PostgreSQL in services/device-telemetry.test.ts
 // and services/device-events.test.ts.
-import { describe, expect, test } from 'bun:test'
+import { afterAll, describe, expect, test } from 'bun:test'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createApp } from '../app'
 import type { PrismaClient } from '../generated/prisma/client'
 import { generateDeviceToken, hashDeviceToken } from '../lib/device-token'
 import type { ErrorBody } from '../lib/errors'
+import { EvidenceStore } from '../lib/evidence-store'
+import { makeJpeg } from '../lib/test-jpeg'
 import type { NotificationService } from '../services/notifications'
 import { deviceRoutes } from './device'
 
@@ -18,20 +23,42 @@ const boards = {
 
 const NOW = Date.parse('2026-11-30T10:00:00Z')
 
-type EventRow = { componentId: string; deviceEventId: string; code: string; severity: string; payload?: unknown; occurredAt: Date | null; receivedAt: Date }
+type EventRow = {
+  componentId: string
+  deviceEventId: string
+  code: string
+  severity: string
+  payload?: unknown
+  occurredAt: Date | null
+  receivedAt: Date
+  evidenceDueAt: Date | null
+}
+type PhotoRow = { id: string; componentId: string; captureId: string; sequence: number; storageKey: string; [field: string]: unknown }
 
-const setup = () => {
+// Each setup gets its own photo directory, removed after the file.
+const photoDirs: string[] = []
+afterAll(() => {
+  for (const dir of photoDirs) rmSync(dir, { recursive: true, force: true })
+})
+const photoFiles = (dir: string) =>
+  readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+
+const setup = ({ minFreeBytes = 1 }: { minFreeBytes?: number } = {}) => {
   const updates: unknown[] = []
   const readings: unknown[] = []
   const events: EventRow[] = []
+  const photos: PhotoRow[] = []
   const queued: unknown[] = []
+  const photoDir = mkdtempSync(join(tmpdir(), 'jagabox-device-test-'))
+  photoDirs.push(photoDir)
+  const evidence = new EvidenceStore(photoDir, { minFreeBytes })
   const tx = {
     deviceComponent: {
       updateMany: async (args: unknown) => {
         updates.push(args)
         return { count: updates.length === 1 ? 0 : 1 }
       },
-      findUniqueOrThrow: async () => ({ temperatureAlertedAt: null, humidityAlertedAt: null }),
+      findUniqueOrThrow: async () => ({ temperatureAlertedAt: null, humidityAlertedAt: null, smartSafeId: 'safe' }),
     },
     telemetryReading: {
       create: async ({ data }: { data: unknown }) => {
@@ -52,7 +79,28 @@ const setup = () => {
         }
         return { count }
       },
+      findUniqueOrThrow: async () => ({ id: 'event' }),
+      update: async () => ({}),
     },
+    // Like ON CONFLICT DO NOTHING on (component_id, capture_id, sequence).
+    evidencePhoto: {
+      createMany: async ({ data }: { data: PhotoRow[] }) => {
+        let count = 0
+        for (const row of data) {
+          const repeat = photos.some(
+            (photo) => photo.componentId === row.componentId && photo.captureId === row.captureId && photo.sequence === row.sequence,
+          )
+          if (repeat) continue
+          photos.push(row)
+          count += 1
+        }
+        return { count }
+      },
+      count: async () => 0,
+      findMany: async () => [],
+    },
+    // No alarm to link a photo to.
+    $queryRaw: async () => [],
   }
   const db = {
     deviceKey: {
@@ -69,7 +117,7 @@ const setup = () => {
       return null
     },
   } as unknown as NotificationService
-  const app = createApp().use(deviceRoutes({ db, notifications, now: () => NOW }))
+  const app = createApp().use(deviceRoutes({ db, notifications, evidence, now: () => NOW }))
 
   const post = (path: string, body: unknown, { token = controllerToken, contentType = 'application/json' } = {}) =>
     app.handle(
@@ -79,7 +127,31 @@ const setup = () => {
         body: typeof body === 'string' || body instanceof ReadableStream ? body : JSON.stringify(body),
       }),
     )
-  return { post, updates, readings, events, queued }
+  const upload = (
+    body: RequestInit['body'],
+    {
+      token = cameraToken,
+      contentType = 'image/jpeg',
+      headers = {},
+    }: { token?: string; contentType?: string | null; headers?: Record<string, string | undefined> } = {},
+  ) => {
+    const all: Record<string, string | undefined> = {
+      authorization: `Bearer ${token}`,
+      'content-type': contentType ?? undefined,
+      'x-alarm-reason': 'PINTU',
+      'x-capture-id': 'boot3:17',
+      'x-photo-sequence': '1',
+      ...headers,
+    }
+    return app.handle(
+      new Request('http://localhost/api/v1/device/evidence', {
+        method: 'POST',
+        headers: Object.fromEntries(Object.entries(all).filter((entry): entry is [string, string] => entry[1] !== undefined)),
+        body,
+      }),
+    )
+  }
+  return { post, upload, updates, readings, events, photos, queued, photoDir }
 }
 
 const errorOf = async (response: Response) => ((await response.json()) as ErrorBody).error
@@ -246,6 +318,8 @@ describe('events route', () => {
         payload: stored ?? undefined,
         occurredAt: null,
         receivedAt: new Date(NOW),
+        // The alarms that take photos wait 60 s for one (JB-005).
+        evidenceDueAt: code.startsWith('alarm.') && code !== 'alarm.cleared' ? new Date(NOW + 60_000) : null,
       },
     ])
     expect(queued).toEqual(message ? [{ ...message, occurredAt: new Date(NOW) }] : [])
@@ -414,5 +488,220 @@ describe('device request bodies', () => {
       expect(response.status).toBe(401)
       expect((await errorOf(response)).code).toBe('unauthenticated')
     }
+  })
+})
+
+describe('evidence route', () => {
+  const cameraId = boards[hashDeviceToken(cameraToken)]?.id
+  const photo = makeJpeg({ width: 800, height: 600, byteLength: 20_000 })
+
+  test('stores a photo with server-made metadata and queues it', async () => {
+    const { upload, photos, queued, photoDir } = setup()
+    const response = await upload(photo, { headers: { 'x-alarm-reason': 'GUNCANG', 'x-captured-at': '2026-11-30T09:59:58Z' } })
+
+    expect(response.status).toBe(204)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(photos).toHaveLength(1)
+    const [row] = photos
+    expect(row).toMatchObject({
+      componentId: cameraId,
+      reason: 'shock',
+      captureId: 'boot3:17',
+      sequence: 1,
+      byteSize: photo.byteLength,
+      sha256: new Bun.CryptoHasher('sha256').update(photo).digest('hex'),
+      width: 800,
+      height: 600,
+      capturedAt: new Date('2026-11-30T09:59:58Z'),
+      receivedAt: new Date(NOW),
+    })
+    expect(row?.storageKey).toBe(`2026/11/${row?.id}.jpg`)
+    expect(photoFiles(photoDir).map(({ name }) => name)).toEqual([`${row?.id}.jpg`])
+    expect(queued).toEqual([{ category: 'motion.unexpected', occurredAt: new Date('2026-11-30T09:59:58Z'), evidenceId: row?.id }])
+  })
+
+  test.each([
+    ['PINTU', 'door_forced', 'alarm.door_forced'],
+    ['AKSES', 'access_failed', 'access.denied'],
+  ])('maps %s to %s under %s', async (header, reason, category) => {
+    const { upload, photos, queued } = setup()
+    expect((await upload(photo, { headers: { 'x-alarm-reason': header } })).status).toBe(204)
+    expect(photos[0]?.reason).toBe(reason)
+    expect(queued).toEqual([expect.objectContaining({ category })])
+  })
+
+  test.each(['2026-11-30T10:05:01Z', '2025-12-31T23:59:59Z'])('stores an implausible capture time %s as null', async (capturedAt) => {
+    const { upload, photos, queued } = setup()
+    expect((await upload(photo, { headers: { 'x-captured-at': capturedAt } })).status).toBe(204)
+    expect(photos[0]?.capturedAt).toBeNull()
+    expect(queued).toEqual([expect.objectContaining({ occurredAt: new Date(NOW) })])
+  })
+
+  test('a repeat answers 204 and keeps one row and one file', async () => {
+    const { upload, photos, queued, photoDir } = setup()
+    expect((await upload(photo)).status).toBe(204)
+    expect((await upload(photo)).status).toBe(204)
+    expect(photos).toHaveLength(1)
+    expect(queued).toHaveLength(1)
+    expect(photoFiles(photoDir)).toHaveLength(1)
+
+    expect((await upload(photo, { headers: { 'x-photo-sequence': '2' } })).status).toBe(204)
+    expect(photos).toHaveLength(2)
+  })
+
+  test('an ESP32 key gets 403 and nothing is stored', async () => {
+    const { upload, photos, photoDir } = setup()
+    const response = await upload(photo, { token: controllerToken })
+    expect(response.status).toBe(403)
+    expect((await errorOf(response)).code).toBe('forbidden')
+    expect(photos).toHaveLength(0)
+    expect(photoFiles(photoDir)).toHaveLength(0)
+  })
+
+  test('a missing or unknown key gets 401', async () => {
+    const { upload } = setup()
+    for (const token of ['nope', generateDeviceToken()]) {
+      const response = await upload(photo, { token })
+      expect(response.status).toBe(401)
+      expect((await errorOf(response)).code).toBe('unauthenticated')
+    }
+  })
+
+  test.each([
+    ['text/plain', 'not a photo'],
+    ['image/png', photo],
+    ['application/json', '{}'],
+    [null, photo],
+  ])('refuses the content type %s with 415', async (contentType, body) => {
+    const { upload, photos } = setup()
+    const response = await upload(body, { contentType })
+    expect(response.status).toBe(415)
+    expect((await errorOf(response)).code).toBe('unsupported_media_type')
+    expect(photos).toHaveLength(0)
+  })
+
+  test('accepts a content type with parameters', async () => {
+    const { upload } = setup()
+    expect((await upload(photo, { contentType: 'Image/JPEG; charset=binary' })).status).toBe(204)
+  })
+
+  test('refuses a photo over 300 KB by Content-Length', async () => {
+    const { upload, photos } = setup()
+    const response = await upload(makeJpeg({ byteLength: 300 * 1024 + 1 }))
+    expect(response.status).toBe(413)
+    expect((await errorOf(response)).code).toBe('payload_too_large')
+    expect(photos).toHaveLength(0)
+  })
+
+  test('refuses a chunked photo over 300 KB while reading it', async () => {
+    const { upload, photos, photoDir } = setup()
+    const big = makeJpeg({ byteLength: 400 * 1024 })
+    let pulled = 0
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (pulled >= big.byteLength) return controller.close()
+        controller.enqueue(big.slice(pulled, pulled + 64 * 1024))
+        pulled += 64 * 1024
+      },
+    })
+    const response = await upload(stream)
+    expect(response.status).toBe(413)
+    expect(pulled).toBeLessThan(big.byteLength)
+    expect(photos).toHaveLength(0)
+    expect(photoFiles(photoDir)).toHaveLength(0)
+  })
+
+  test('accepts exactly 300 KB', async () => {
+    const { upload } = setup()
+    expect((await upload(makeJpeg({ byteLength: 300 * 1024 }))).status).toBe(204)
+  })
+
+  test('refuses an empty body with 400', async () => {
+    const { upload } = setup()
+    for (const body of [null, new Uint8Array(0)]) {
+      const response = await upload(body)
+      expect(response.status).toBe(400)
+      expect((await errorOf(response)).code).toBe('invalid_body')
+    }
+  })
+
+  test.each([
+    ['a PNG', Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])],
+    ['a cut-off JPEG', photo.slice(0, 1000)],
+    ['text', new TextEncoder().encode('hello')],
+    ['a frame over 4096 px', makeJpeg({ width: 5000, height: 600 })],
+  ])('refuses %s as photo with 422', async (_name, body) => {
+    const { upload, photos, photoDir } = setup()
+    const response = await upload(body)
+    expect(response.status).toBe(422)
+    const error = await errorOf(response)
+    expect(error.code).toBe('validation_failed')
+    expect(Object.keys(error.fields ?? {})).toEqual(['photo'])
+    expect(photos).toHaveLength(0)
+    expect(photoFiles(photoDir)).toHaveLength(0)
+  })
+
+  test.each([
+    ['x-alarm-reason', { 'x-alarm-reason': undefined }],
+    ['x-alarm-reason', { 'x-alarm-reason': 'pintu' }],
+    ['x-alarm-reason', { 'x-alarm-reason': 'FIRE' }],
+    ['x-capture-id', { 'x-capture-id': undefined }],
+    ['x-capture-id', { 'x-capture-id': 'x'.repeat(65) }],
+    ['x-capture-id', { 'x-capture-id': '../boot3' }],
+    ['x-capture-id', { 'x-capture-id': 'boot 3' }],
+    ['x-photo-sequence', { 'x-photo-sequence': undefined }],
+    ['x-photo-sequence', { 'x-photo-sequence': '0' }],
+    ['x-photo-sequence', { 'x-photo-sequence': '4' }],
+    ['x-photo-sequence', { 'x-photo-sequence': '01' }],
+    ['x-captured-at', { 'x-captured-at': 'yesterday' }],
+    ['x-captured-at', { 'x-captured-at': '2026-11-30T10:00:00' }],
+  ])('refuses a bad %s header with 422', async (field, headers) => {
+    const { upload, photos } = setup()
+    const response = await upload(photo, { headers })
+    expect(response.status).toBe(422)
+    const error = await errorOf(response)
+    expect(error.code).toBe('validation_failed')
+    expect(Object.keys(error.fields ?? {})).toEqual([field])
+    expect(photos).toHaveLength(0)
+  })
+
+  test('accepts the edges of each header', async () => {
+    const { upload, photos } = setup()
+    for (const headers of [
+      { 'x-capture-id': 'x', 'x-photo-sequence': '1' },
+      { 'x-capture-id': `${'A'.repeat(60)}._:-`, 'x-photo-sequence': '3', 'x-captured-at': '2026-11-30T17:05:00.000+07:00' },
+    ]) {
+      expect((await upload(photo, { headers })).status).toBe(204)
+    }
+    expect(photos.map(({ sequence }) => sequence)).toEqual([1, 3])
+  })
+
+  test('checks the headers before the key', async () => {
+    const { upload } = setup()
+    const response = await upload(photo, { token: 'nope', headers: { 'x-photo-sequence': '9' } })
+    expect(response.status).toBe(422)
+  })
+
+  test('allows 60 photos an hour per camera', async () => {
+    const { upload, photos } = setup()
+    for (let index = 1; index <= 60; index += 1) {
+      expect((await upload(photo, { headers: { 'x-capture-id': `c${index}` } })).status).toBe(204)
+    }
+    const response = await upload(photo, { headers: { 'x-capture-id': 'c61' } })
+    expect(response.status).toBe(429)
+    expect((await errorOf(response)).code).toBe('rate_limited')
+    expect(Number(response.headers.get('retry-after'))).toBeGreaterThan(0)
+    expect(photos).toHaveLength(60)
+  })
+
+  test('answers 503 when the disk is nearly full', async () => {
+    const { upload, photos, photoDir } = setup({ minFreeBytes: Number.MAX_SAFE_INTEGER })
+    const response = await upload(photo)
+    expect(response.status).toBe(503)
+    const error = await errorOf(response)
+    expect(error.code).toBe('storage_unavailable')
+    expect(error.message).not.toContain(photoDir)
+    expect(photos).toHaveLength(0)
+    expect(photoFiles(photoDir)).toHaveLength(0)
   })
 })

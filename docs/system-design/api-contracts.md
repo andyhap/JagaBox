@@ -1,6 +1,6 @@
 # SmartSafe API Contracts
 
-**Status:** Section 2.1 lists the implemented routes, and their contracts are in sections 4, 4.3, 5.3, 5.4, 6, 7, and 8. All other routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport is HTTPS with a per-board token (decided 25 Nov 2026, `device-communication.md`); the device guard, `GET /api/v1/device/whoami`, and the Device Connection settings routes are implemented (ticket JB-002, 30 Nov 2026), and so are the heartbeat and telemetry routes with the Offline sweep (ticket JB-003, 30 Nov 2026) and the events route with the server's temperature and humidity notifications (ticket JB-004, 30 Nov 2026). The final deployment configuration remains TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
+**Status:** Section 2.1 lists the implemented routes, and their contracts are in sections 4, 4.3, 5.3, 5.4, 6, 7, and 8, with evidence storage in section 9. All other routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport is HTTPS with a per-board token (decided 25 Nov 2026, `device-communication.md`); the device guard, `GET /api/v1/device/whoami`, and the Device Connection settings routes are implemented (ticket JB-002, 30 Nov 2026), and so are the heartbeat and telemetry routes with the Offline sweep (ticket JB-003, 30 Nov 2026), the events route with the server's temperature and humidity notifications (ticket JB-004, 30 Nov 2026), and the evidence photo upload with private storage, Telegram photos, and the `camera.upload_failed` check (ticket JB-005, decided 30 Nov 2026, implemented 1 Dec 2026). The final deployment configuration remains TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
 
 Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-flow.md), [`database.md`](./database.md), [`authentication.md`](./authentication.md), and [`authorization.md`](./authorization.md).
 
@@ -63,8 +63,9 @@ All candidate routes below are PROPOSAL unless explicitly found in the actual `a
 | `POST` | `/api/v1/device/heartbeat` | Stores a board's heartbeat and answers with the config version (device token, both boards) | Implemented, see section 4.1 |
 | `POST` | `/api/v1/device/telemetry` | Stores one telemetry reading (device token, ESP32 Controller only) | Implemented, see section 4.2 |
 | `POST` | `/api/v1/device/events` | Stores one device event and queues its Telegram message when the code is mapped (device token, ESP32 Controller only) | Implemented, see section 4.2.1 |
+| `POST` | `/api/v1/device/evidence` | Stores one alarm photo, links it to its alarm, and queues it for Telegram (device token, ESP32-CAM only) | Implemented, see section 4.2.2 |
 
-Schema validation runs before the session check, so a request with an invalid body gets `422` even without a session. This reveals only the field shape documented here, never account data. The same holds for the device key check on the heartbeat, telemetry, and events routes (section 4).
+Schema validation runs before the session check, so a request with an invalid body gets `422` even without a session. This reveals only the field shape documented here, never account data. The same holds for the device key check on the heartbeat, telemetry, and events routes (section 4). The evidence route checks only its headers before the device key; it reads and checks the photo after the key (section 4.2.2).
 
 `GET /` and `GET /health` are a connectivity smoke test, not the production API contract.
 
@@ -82,7 +83,7 @@ Authorization rules, pagination format, filters, default limits, sort order, fie
 
 ## 4. Device routes
 
-Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/device-guard.ts`, implemented in ticket JB-002 on 30 Nov 2026). Implemented: `GET /api/v1/device/whoami` (JB-002), `POST /api/v1/device/heartbeat` and `POST /api/v1/device/telemetry` (JB-003, 30 Nov 2026; sections 4.1 and 4.2), and `POST /api/v1/device/events` (JB-004, 30 Nov 2026; section 4.2.1). The evidence route in the table below is still PROPOSAL.
+Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/device-guard.ts`, implemented in ticket JB-002 on 30 Nov 2026). Implemented: `GET /api/v1/device/whoami` (JB-002), `POST /api/v1/device/heartbeat` and `POST /api/v1/device/telemetry` (JB-003, 30 Nov 2026; sections 4.1 and 4.2), `POST /api/v1/device/events` (JB-004, 30 Nov 2026; section 4.2.1), and `POST /api/v1/device/evidence` (JB-005, 1 Dec 2026; section 4.2.2).
 
 **Device guard (implemented):**
 
@@ -92,7 +93,7 @@ Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/de
 - Rate limits, in this order, both returning `429 rate_limited` with `Retry-After` in seconds:
   1. Per client IP: 30 failed attempts per 15 minutes. The attempt is counted before the hash and lookup and refunded when the token is valid, so only failures add up and parallel guesses cannot pass the limit. Once reached, every request from that IP is refused, even with a valid token, until the window ends. The IP comes from `TRUSTED_PROXY_IP_HEADER` behind the reverse proxy, as for login.
   2. Per board (component): 120 requests per minute.
-- A route can name the board it accepts (`esp32` or `esp32_cam`); the other board then gets `403 forbidden` ("This board cannot use this route."). `POST /api/v1/device/telemetry` and `POST /api/v1/device/events` accept only `esp32`; evidence upload (JB-005) and the Safe PIN config (JB-006) will use this too.
+- A route can name the board it accepts (`esp32` or `esp32_cam`); the other board then gets `403 forbidden` ("This board cannot use this route."). `POST /api/v1/device/telemetry` and `POST /api/v1/device/events` accept only `esp32`, and `POST /api/v1/device/evidence` accepts only `esp32_cam`; the Safe PIN config (JB-006) will use this too.
 - A device token is refused on every user route with the session `401 unauthenticated` (section 5.3), because it is not a session token.
 - The limit counters live in the API process, like the other rate limits; a restart clears them.
 - Every device route answers with `Cache-Control: no-store`.
@@ -105,7 +106,7 @@ Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/de
 
 `id` is the component's UUID, `kind` is `esp32` or `esp32_cam`, `name` is `ESP32 Controller` or `ESP32-CAM`, and `device_id` is the SmartSafe's Device ID. It changes nothing and exists to test a board's key and the guard.
 
-**Request bodies of the heartbeat, telemetry, and events routes (implemented, JB-003 and JB-004):**
+**Request bodies of the heartbeat, telemetry, and events routes (implemented, JB-003 and JB-004).** The evidence route takes a raw JPEG instead and checks it in a different order (section 4.2.2):
 
 - The body must be `application/json`, otherwise `415 unsupported_media_type`.
 - At most 2 KB. A larger body gets `413 payload_too_large` ("The request body is too large."), decided from `Content-Length` when it is sent and otherwise while reading, which stops as soon as the limit is passed, so a chunked body is never read whole. Broken JSON gets `400 invalid_body`.
@@ -197,6 +198,7 @@ Effects:
 - A repeat (same board, same `event_id`) changes nothing and queues nothing, even when its code or payload differ: the first one stored wins. Of parallel repeats only one is stored (unique index, the insert skips duplicates).
 - In the same transaction, a new event whose code has a Telegram category queues one message: `alarm.access_failed` → `access.denied`, `alarm.door_forced` → `alarm.door_forced`, `alarm.shock` → `motion.unexpected`, `door.opened` and `door.closed` → `door.state_changed` (default Off). `access.granted`, `access.denied`, and `alarm.cleared` are stored but never notify; `access.denied` never notifies alone, even three in a row, because the ESP32 sends `alarm.access_failed` on the third failure.
 - Whether a message is actually queued follows the Telegram settings and the routing of its category (section 7); the event is stored either way. The message time is `occurred_at` when it was stored, otherwise `received_at`.
+- A new `alarm.door_forced`, `alarm.shock`, or `alarm.access_failed` event also links the photos of its reason that arrived in the 60 s before it, and starts the 60 s check that raises `camera.upload_failed` when no photo arrives (section 4.2.2).
 
 Detail lines (`apps/api/src/lib/event-catalogue.ts`), plain English, never an RFID identifier or PIN digits:
 
@@ -209,6 +211,7 @@ Detail lines (`apps/api/src/lib/event-catalogue.ts`), plain English, never an RF
 | `device.offline` / `device.online` | `<board> went offline (no heartbeat for 90 s).` / `<board> is back online.` |
 | `environment.temperature_high` | `Temperature <value> °C, above 45 °C for 2 readings.` |
 | `environment.humidity_high` | `Humidity <value> % RH, above 80 % for 1 hour.` |
+| `camera.upload_failed` | `No photo arrived from the ESP32-CAM within 60 s of the alarm.` (section 4.2.2) |
 
 `<value>` is the reading that completed the run, rounded to one decimal.
 
@@ -235,13 +238,81 @@ Each telemetry reading is checked by the server in the same transaction that sto
 - Each limit fires once per crossing. The state is kept in `device_components.temperature_alerted_at` and `humidity_alerted_at` (`database.md` section 2.3): set by a conditional update when the alert fires, so parallel readings fire once, and cleared by the re-arm reading. It is set, and the event row stored, even when Telegram is off or `environment.threshold` is routed Off; turning routing On later sends nothing for that crossing.
 - The event row belongs to the ESP32 Controller, with `occurred_at` and `received_at` set to the server time of the reading that completed the run.
 
-### Device ingestion endpoints still PROPOSAL
+### 4.2.2 Evidence photos (implemented)
 
-| Method | Candidate endpoint | Purpose | TBD items |
-|---|---|---|---|
-| `POST` | `/api/v1/device/evidence` | Upload or register photo evidence | Payload fields, route shape. Decided: direct upload by ESP32-CAM, JPEG, 300 KB × 3 starting limit, private VPS storage, 60 s event link (`device-communication.md` section 6, ticket JB-005) |
+`POST /api/v1/device/evidence`, ESP32-CAM only, one photo per request, sent after the ESP32 tells the camera to take photos on an alarm (`device-communication.md` section 6). The ESP32 Controller gets `403 forbidden`. Decided by the project owner on 30 Nov 2026 (ticket JB-005); the code is `apps/api/src/routes/device.ts`, `apps/api/src/lib/jpeg.ts`, `apps/api/src/lib/evidence-store.ts`, and `apps/api/src/services/evidence.ts`.
 
-If evidence uses a different route version or transport after reviewing firmware/network constraints, update this document and all consumers together. Do not let the frontend's REST proposal dictate the firmware transport without an explicit decision.
+The body is the raw JPEG, sent as `Content-Type: image/jpeg` (parameters such as `; charset` are ignored). There is no JSON, no multipart form, and no file name; everything else travels in headers:
+
+```http
+POST /api/v1/device/evidence HTTP/1.1
+Authorization: Bearer jbx_dev_…
+Content-Type: image/jpeg
+Content-Length: 48213
+X-Alarm-Reason: GUNCANG
+X-Capture-Id: 01JDX4A1B2C3D4E5F6G7H8J9K0
+X-Photo-Sequence: 2
+X-Captured-At: 2026-11-30T10:00:03Z
+
+<JPEG bytes>
+```
+
+| Header | Required | Rule |
+|---|---|---|
+| `X-Alarm-Reason` | yes | `PINTU` (door forced), `GUNCANG` (shock), or `AKSES` (third failed access): the reason the ESP32 sent over UART, upper case only. Stored as `door_forced`, `shock`, or `access_failed` |
+| `X-Capture-Id` | yes | 1 to 64 characters from `0-9 A-Z a-z . _ : -`. One id per alarm, shared by that alarm's photos. The firmware should use a ULID; it must stay unique across reboots and reflashes, because a photo with an id and sequence the camera already sent is ignored |
+| `X-Photo-Sequence` | yes | `1`, `2`, or `3`: the photo's number within the alarm |
+| `X-Captured-At` | no | The camera's time after NTP, in the same format as `occurred_at` on events: ISO 8601 with `Z` or `±hh:mm`, at most 40 characters. A malformed value gets `422` at step 1 below; one in the right format that is not a real date (such as month 13) gets `422` right after the device key check (`fields.x-captured-at`). Like an event, a time more than 5 min ahead of the server or before `2026-01-01T00:00:00Z` is not refused: the photo is stored with `captured_at` `null` |
+
+Checks, in this order:
+
+| Step | Answer | When |
+|---|---|---|
+| 1. Headers | `422 validation_failed`, `fields` naming the header | A missing or invalid `X-Alarm-Reason`, `X-Capture-Id`, or `X-Photo-Sequence`, or a malformed `X-Captured-At`. Runs before the device key check, like the body schema on the other device routes, and reveals only the header shape |
+| 2. Device key | `401`, `429`, `403` | The device guard above: the token, the per-IP failure limit and the per-board request limit, then `403` for the ESP32 Controller's key |
+| 3. Media type | `415 unsupported_media_type` | `Content-Type` is not `image/jpeg` |
+| 4. Size | `413 payload_too_large` | More than 300 KB (307,200 bytes), decided from `Content-Length` when it is sent and otherwise while reading, which stops as soon as the limit is passed. Exactly 300 KB is accepted |
+| 5. Empty body | `400 invalid_body` | No body, or an empty one |
+| 6. Content | `422 validation_failed`, `fields.photo` ("Send one complete JPEG photo.") | Not one complete JPEG: the bytes must start with the JPEG start marker, end with the end marker, and reach a baseline or progressive frame header through well-formed marker segments, with a width and height from 1 to 4096 px. The image is not decoded, and `Content-Type` alone is never trusted |
+| 7. Photo quota | `429 rate_limited` with `Retry-After` | More than 60 photos in an hour from this camera (3 per alarm leaves room for 20 alarms). Counted in the API process like the other limits, so a restart clears it; a repeat counts too |
+| 8. Disk space | `503 storage_unavailable` ("The photo cannot be stored right now.") | Less than 1 GB free on the disk that holds `EVIDENCE_DIR`, or the file cannot be written. The message never names a path |
+
+Unlike the JSON device routes, the body is read only after the device key check, so a client without a valid key never makes the API read a photo. Bun's 1 MB request limit (section 10) still applies before the application.
+
+It returns `204` with no body, both for a new photo and for a repeat (same camera, `X-Capture-Id`, and `X-Photo-Sequence`), so a retry never looks like a failure.
+
+Effects (`apps/api/src/services/evidence.ts`):
+
+- The server makes the file name; nothing the board sends is used in it. The file is stored under `EVIDENCE_DIR` at `<yyyy>/<mm>/<uuid>.jpg`, where `<yyyy>/<mm>` is the UTC month of the server's `received_at` and `<uuid>` is the row id (`database.md` section 2.7). It is first written to `.incoming/<uuid>.part`, flushed to disk, and then renamed into place, with mode `0600`; new folders get mode `0700`.
+- One `evidence_photos` row stores the camera, the reason, `capture_id`, `sequence`, the storage key, the size, the SHA-256, the width and height from the frame header, `captured_at` (or `null`), and `received_at`. The file is in place before the row commits and is removed again when the transaction fails or the photo is a repeat, so a file always has a row.
+- A repeat stores nothing and queues nothing; of parallel repeats only one is stored (unique index, the insert skips duplicates).
+- **Link to the alarm**, both ways, on the server clock (`received_at`):
+  - A new photo links to the latest alarm of its reason's code (`PINTU` → `alarm.door_forced`, `GUNCANG` → `alarm.shock`, `AKSES` → `alarm.access_failed`) from the same SmartSafe, received in the 60 s before the photo, that still has fewer than 3 photos. The candidate alarms are locked first, so parallel uploads never give one alarm more than 3.
+  - A new alarm with one of those three codes (section 4.2.1) links the unlinked photos of its reason received in the 60 s before it, at most 3, newest first. This covers a photo that arrives before its alarm.
+  - Otherwise the photo stays unlinked (`event_id` `null`).
+- **Telegram**: in the same transaction the photo is queued as a photo delivery (section 7.4) under the category of its reason, `door_forced` → `alarm.door_forced`, `shock` → `motion.unexpected`, `access_failed` → `access.denied`, whether it was linked or not. Whether it is queued follows the Telegram settings and the routing of that category; the photo is stored either way. The alarm's own text message is queued separately by the events route. The time in the caption is `captured_at` when stored, otherwise `received_at`.
+- Rows and files are deleted 90 days after `received_at` by the cleanup job (`database.md` section 2.7).
+
+**Firmware retry rule for photos** (for JB-008), the same classes as for events:
+
+| Answer | Firmware action |
+|---|---|
+| `204` | Stored, or stored before: go on with the next photo. |
+| `400`, `413`, `415`, `422` | This photo can never be accepted as sent: drop it. |
+| `401`, `429`, `5xx` (including `503 storage_unavailable`), network error or timeout | Keep it and retry with a growing delay, with the same `X-Capture-Id` and `X-Photo-Sequence`, so a copy that did arrive is ignored; after `429`, wait at least `Retry-After`. |
+| `403` | Wrong board key: the camera was flashed with the ESP32 Controller's key. Retrying does not help until it is flashed with the ESP32-CAM's key. |
+
+The camera has no SD card (`device-communication.md` section 6), so a photo waiting for a retry lives only in its memory. A photo that arrives more than 60 s after its alarm is still stored and sent to Telegram, but it is not linked to the alarm, and the server may already have raised `camera.upload_failed` for that alarm (below).
+
+### Photo upload failure messages (implemented)
+
+The ESP32-CAM does not report a failed upload; the server detects it (decided by the project owner on 30 Nov 2026, ticket JB-005):
+
+- A new `alarm.door_forced`, `alarm.shock`, or `alarm.access_failed` event is stored with `device_events.evidence_due_at` = its `received_at` + 60 s (`database.md` section 2.5). A photo that links to it clears the column.
+- A check in the API process (`EvidenceMonitor`, every 15 s next to the Offline sweep, at most 50 alarms per run) claims each alarm whose `evidence_due_at` has passed by clearing the column with a conditional update, so a second API process or a photo committing at the same moment cannot cause a second report. It first links the unlinked photos of the alarm's reason received from 60 s before to 60 s after the alarm, which catches a photo stored at the same moment as its alarm; if one links, nothing is raised.
+- Otherwise, and only if the SmartSafe's ESP32-CAM has an active Device Key, it stores a `camera.upload_failed` server event row (Warning) on the ESP32-CAM, with `occurred_at` = the due time and `received_at` = the time of the check, and queues one `camera.upload_failed` message (category default Off) with the detail `No photo arrived from the ESP32-CAM within 60 s of the alarm.` Without an active camera key no photo is expected and nothing is raised.
+- Each alarm is checked once. Unlike the Offline sweep the check has no startup grace, so an alarm that became due while the API was down is checked on its first run.
+- Whether the message reaches Telegram follows the Telegram settings and the routing of `camera.upload_failed`; the event row is stored either way. Device Diagnostics reads the newest one (section 8.1).
 
 ## 4.3 Profile and account-security operations (implemented)
 
@@ -492,14 +563,14 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
 
 - `summary` covers the last 24 hours. `sent` counts every queued message, including pending and failed ones.
 - `deliveries` is newest first. `limit` is 1 to 50 (default 20). Pass `next_cursor` back as `cursor` for the next page; it is `null` on the last page. The card asks for 4 rows and the full-history modal pages by 20 with Load more. A malformed cursor is `422 validation_failed`.
-- `status` is `pending` (shown as Sending), `delivered`, or `failed`. **Delivered** means Telegram accepted the message into the group, not that anyone read it.
-- Each row carries only these fields. The Bot Token, chat ID, message text, and raw Telegram errors never appear.
+- `status` is `pending` (shown as Sending), `delivered`, or `failed`. **Delivered** means Telegram accepted the message, or the alarm photo (`sendPhoto`, section 7.4), into the group, not that anyone read it.
+- Each row carries only these fields. The Bot Token, chat ID, message text, photo, and raw Telegram errors never appear. A photo delivery is listed under its category like a text message; the response does not say which rows are photos, and the summary counts both.
 
 `error_code` values:
 
 | Code | Meaning | Retried |
 |---|---|---|
-| `timeout` | Telegram did not answer within 10 seconds | Yes |
+| `timeout` | Telegram did not answer within 10 seconds (30 seconds for a photo) | Yes |
 | `network_error` | Telegram could not be reached | Yes |
 | `rate_limited` | Telegram asked to slow down (HTTP 429) | Yes, after its `retry_after` |
 | `provider_error` | Telegram returned a server error or an unreadable answer | Yes |
@@ -510,16 +581,20 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
 | `telegram_disabled` | The global switch was turned off before the message was sent | No |
 | `not_configured` | The configuration was missing when the message was due | No |
 | `token_unreadable` | The stored token could not be decrypted with the current key | No |
+| `photo_unavailable` | The photo of a photo delivery is gone: its `evidence_photos` row or its file was deleted, for example by the cleanup (JB-005) | No |
 
 ### 7.4 Sending
 
-- Event messages are queued in `notification_deliveries` only when the configuration exists, the global switch is on, and the category is routed to Telegram. Besides test messages, the queue receives device events (section 4.2.1) and the server's own `device.connectivity` and `environment.threshold` messages (section 4). `enqueueEvent` takes an optional transaction, so each of these messages commits together with its `device_events` row and, for a server event, the state change that caused it.
-- A worker in the API process sends due messages every 5 seconds, one at a time and at least 3 seconds apart. A queued message survives an API restart.
+- Event messages are queued in `notification_deliveries` only when the configuration exists, the global switch is on, and the category is routed to Telegram. Besides test messages, the queue receives device events (section 4.2.1), the server's own `device.connectivity`, `environment.threshold`, and `camera.upload_failed` messages (section 4), and alarm photos (section 4.2.2). `enqueueEvent` takes an optional transaction, so each of these messages commits together with its `device_events` or `evidence_photos` row and, for a server event, the state change that caused it.
+- A row has a `kind`: `message` (sent with `sendMessage`) or `photo` (sent with `sendPhoto`, `database.md` section 2.10). A photo row points at its photo, and the photo is read from disk only when it is sent. When the photo row or its file is gone by then, the delivery fails as `photo_unavailable` without a retry.
+- A worker in the API process sends due messages and photos every 5 seconds, one at a time and at least 3 seconds apart. A queued message survives an API restart.
 - Retries: the first attempt plus up to 3 retries, after 5 seconds, 30 seconds, and 2 minutes, for the retryable codes above. After that the message is `failed`. Delivery is best effort: a message is not guaranteed to arrive.
 - Messages are plain English text (decided 7 Nov 2026):
   - Test: `✅ SmartSafe test message` and `Telegram notifications are working.`
   - Event: `🚨 SmartSafe · <category label>`, an optional short detail line, and the time in WIB, such as `7 Nov 2026, 14:32 WIB`.
-  - Messages never contain secrets, RFID identifiers, or PIN digits; the detail lines are listed in section 4.2.1. Today they contain no photos; on 25 Nov 2026 the owner decided that alarm photos will be sent by the server with `sendPhoto` once evidence ingestion exists (`device-communication.md` section 6).
+  - Photo (JB-005): the JPEG sent with `sendPhoto` as a multipart form (`chat_id`, `caption`, and the file as `photo.jpg`), with the plain-text caption `📷 SmartSafe · <category label> · photo <n>` and the time in WIB on the next line, at most 1024 characters. `<n>` is the photo's `sequence`. The Bot Token is only in the request URL, never in the form, and a failure is reduced to a code before it is stored or logged, as for messages.
+  - Messages and captions never contain secrets, RFID identifiers, or PIN digits; the detail lines are listed in section 4.2.1.
+- Known gap (JB-005): when reading a photo file fails for a reason other than a missing file (a disk read error), the delivery stays `pending` and is tried again after its 60-second claim lease, without counting an attempt, until the read works. It is not marked `failed` and the cleanup does not delete pending rows.
 
 ## 8. Device Connection settings
 
@@ -539,7 +614,7 @@ Route names, error codes, and audit actions were approved by the project owner o
 - Each change writes an `account_audit_logs` entry in the same transaction, with the acting Master as actor and target: `device.registered` (metadata `device_id`), and `device.key_created`, `device.key_rotated`, `device.key_revoked` (metadata `component`). The key and its hash are never in the entry (`database.md` section 2.1.2).
 - Not built: a deregister route. The owner decided on 30 Nov 2026 that a SmartSafe can later be deregistered and registered again with the next number (for example `JB-SAFE-0002`); it needs its own design and ticket.
 
-Do not define a Test Connection or Test Sensor operation for this page. The server cannot reach a board: communication is initiated by the device. The heartbeat values and the diagnostics facts come from the device routes in section 4 (JB-003). The Safe PIN routes (JB-006) are not part of this section yet.
+Do not define a Test Connection or Test Sensor operation for this page. The server cannot reach a board: communication is initiated by the device. The heartbeat values and the diagnostics facts come from the device routes in section 4 (JB-003, and JB-005 for the photo facts). The Safe PIN routes (JB-006) are not part of this section yet.
 
 ### 8.1 Status
 
@@ -565,7 +640,9 @@ Do not define a Test Connection or Test Sensor operation for this page. The serv
   "diagnostics": {
     "last_telemetry_at": "2026-11-30T08:09:30.000Z",
     "sensors_reporting": true,
-    "device_clock_synced": true
+    "device_clock_synced": true,
+    "last_photo_at": "2026-11-30T07:55:04.000Z",
+    "last_photo_failed_at": null
   }
 }
 ```
@@ -583,11 +660,15 @@ The `diagnostics` object sits next to `components`; the key order in a real resp
   - `offline`: otherwise, when its last heartbeat is older than 90 s.
 - Online and Offline are computed from `last_seen_at` on every read, so they can change up to 15 s before the Offline sweep records the transition and queues its message (section 4). After a Rotate the board keeps its state and turns Offline 90 s after its last heartbeat; after a Revoke followed by a new key it stays `not_connected` until the first heartbeat with the new key.
 - `last_seen_at`, `firmware_version`, and `rssi_dbm` are returned as stored even when `status` is `not_connected`, for example after a Revoke; the UI shows them as `—` in that state. They are filled by the heartbeat (section 4.1).
-- `diagnostics` holds raw facts from the latest telemetry reading (section 4.2) for the Device Diagnostics checks (`device-communication.md` section 4.3). The web page (JB-011) turns them into OK, Warning, or No data; the API sends no sensor values here:
+- `diagnostics` holds raw facts for the Device Diagnostics checks (`device-communication.md` section 4.3): three from the latest telemetry reading (section 4.2) and two about photos (section 4.2.2, JB-005). The web page (JB-011) turns them into OK, Warning, or No data; the API sends no sensor values here:
   - `last_telemetry_at`: the latest reading's `received_at`, or `null` when none has arrived. A reading older than 3 min is Stale.
   - `sensors_reporting`: `true` when that reading has both `temperature_c` and `humidity_pct`, `false` when either is `null`.
   - `device_clock_synced`: `true` when that reading carried `occurred_at` (device time after NTP), `false` when it did not.
-  - Both booleans are `null` while no telemetry has arrived. The Safe PIN and photo upload checks have no fields yet (JB-006, JB-005).
+  - Both booleans are `null` while no telemetry has arrived.
+  - `last_photo_at`: the `received_at` of the newest stored photo, or `null` when none is stored (photos are kept 90 days).
+  - `last_photo_failed_at`: the `received_at` of the newest `camera.upload_failed` event (events are kept 365 days), or `null`.
+  - For the "Last photo upload" check the newer of the two is the last result (a photo reads as OK, a failure as Warning, per the handoff table), and both `null` is No data; the web mapping itself is JB-011.
+  - The Safe PIN check has no field yet (JB-006).
 
 ### 8.2 Register
 
@@ -624,21 +705,23 @@ All three take `{ "current_password": "…" }` (1 to 128 characters). The passwo
 | `422` | `validation_failed` | Unknown `{kind}`, a missing or empty `current_password`, or a wrong password (`fields.current_password`: "The current password is incorrect.") |
 | `429` | `rate_limited` | 5 password attempts per Master per 15 minutes across the three routes, with `Retry-After`. A correct password refunds its attempt, so only wrong ones add up |
 
-## 9. Evidence metadata and image upload (PROPOSAL / TBD)
+## 9. Evidence storage and access
 
-Decided on 25 Nov 2026 (`device-communication.md` section 6): ESP32-CAM uploads 2–3 JPEG photos per alarm directly to the API with its own device token and the alarm reason; files are stored privately on the VPS for 90 days; Master and Member can view them, only the Master can delete. The questions below that these decisions do not answer are still open.
+Decided on 25 Nov 2026 (`device-communication.md` section 6): the ESP32-CAM uploads 2–3 JPEG photos per alarm directly to the API with its own device token and the alarm reason; files are stored privately on the VPS for 90 days; Master and Member can view them, only the Master can delete. The upload, storage, linking, and Telegram photos were decided on 30 Nov 2026 and implemented in ticket JB-005 (section 4.2.2, `database.md` section 2.7).
 
-The evidence UI needs metadata such as evidence ID, related event ID where known, capture time, trigger type, source camera, upload status, and a storage reference.
+Storage (implemented, `apps/api/src/lib/evidence-store.ts`):
 
-Still open:
+- Files live in the directory named by `EVIDENCE_DIR` in `apps/api/.env`: required, an absolute path, no default, read only by the API server (the CLI and scripts do not need it). The API refuses to start without it, or with the placeholder from `.env.example`. On start it creates the directory with mode `0700` if it is missing, checks that it can write there, and removes half-written `.incoming/*.part` files left by a crash.
+- The directory must never be under a path the reverse proxy or the web server serves, and it is backed up together with the database dump (`deployment.md`). The API returns no file path, storage key, or directory in any response or error.
+- File key `<yyyy>/<mm>/<uuid>.jpg`, from the UTC month of the server's `received_at` and the row id; never from the client. A key that does not match this pattern, or that would leave the directory, is refused before any file access.
+- An upload is refused with `503 storage_unavailable` while less than 1 GB is free on that disk, so photos never fill the disk the database also uses.
+- Retention: the cleanup (when the API starts and every 6 hours) deletes photos 90 days after `received_at`, each file first and then its row, and then removes every month folder older than the month before the cutoff's month (retention plus about a month), with any file a crash left in it without a row.
 
-- How the API serves files to the web and mobile apps: short-lived signed URLs or an authorized proxy route.
-- How an upload failure is reported (the camera must tell the server so `camera.upload_failed` can be raised).
-- The route shape and payload fields of the upload.
+Not built yet (ticket JB-009): the read and delete routes for the apps (section 3), and how the API serves a file to the web and mobile apps (short-lived signed URLs or an authorized proxy route). The evidence UI needs metadata such as the evidence ID, the related event where linked, capture and receive time, the alarm reason, and the source camera. There is no per-photo upload status to show: a photo either is stored or never arrived, and a missing photo appears as a `camera.upload_failed` event (section 4.2.2).
 
-Requirement: validate the file content against the supplied MIME type and filename; never trust the upload metadata alone.
+Requirement: decide what a file is from its content, never from the client's `Content-Type` or a name. The upload is a raw body without a file name, and the API checks its JPEG structure (section 4.2.2).
 
-Do not expose the photo directory or return storage credentials to the browser as a workaround.
+Do not expose the photo directory or return storage paths or credentials to the browser as a workaround.
 
 ## 10. Error and response contract requirements
 
@@ -654,12 +737,13 @@ Schema validation failures return `422`, and a malformed body returns `400`. Def
 - `401` — missing/invalid authentication where applicable. Device routes give one identical `401` body for every token failure (section 4).
 - `403` — authenticated actor lacks permission, or a board calls a route meant for the other board (section 4).
 - `404` — resource not found or not visible under policy.
-- `409` — conflict such as account lifecycle constraints, the Device Connection state (`already_registered`, `not_registered`, `key_exists`, `no_active_key`, section 8), or duplicate/idempotency conflict, where applicable. A repeated device event is not a conflict: it gets `204` (section 4.2.1).
-- `413` — `payload_too_large`: a heartbeat, telemetry, or event body over 2 KB (section 4).
-- `415` — the request body is not sent as `application/json` on login, recovery, heartbeat, telemetry, and events routes.
+- `409` — conflict such as account lifecycle constraints, the Device Connection state (`already_registered`, `not_registered`, `key_exists`, `no_active_key`, section 8), or duplicate/idempotency conflict, where applicable. A repeated device event or photo is not a conflict: it gets `204` (sections 4.2.1 and 4.2.2).
+- `413` — `payload_too_large`: a heartbeat, telemetry, or event body over 2 KB (section 4), or a photo over 300 KB (section 4.2.2).
+- `415` — `unsupported_media_type`: the request body is not sent as `application/json` on login, recovery, heartbeat, telemetry, and events routes, or not as `image/jpeg` on the evidence route.
 - Over 1 MB — refused by Bun, with no JSON error body. In the local test the connection was closed. Set a matching limit on the reverse proxy.
 - `422` — semantic validation errors if selected for the final API contract.
-- `429` — rate limited, such as repeated recovery-code requests, login attempts, failed device tokens, or a board over its request limit.
+- `429` — rate limited, such as repeated recovery-code requests, login attempts, failed device tokens, a board over its request limit, or a camera over 60 photos an hour.
+- `503` — `storage_unavailable`: a photo cannot be stored, because less than 1 GB is free or the file cannot be written (section 4.2.2). The message names no path.
 - `5xx`/provider errors — service failure, safely represented without stack trace, token, webhook, or provider secret.
 
 This is a contract-design checklist, not a demand to use every code on every endpoint. The Elysia API should have a consistent safe error shape, field-level validation detail where appropriate, request correlation IDs if available, and idempotency/retry guidance for device ingestion and provider tests.

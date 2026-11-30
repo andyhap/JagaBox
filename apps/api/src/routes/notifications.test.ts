@@ -39,6 +39,7 @@ describe.skipIf(!usableDatabase)('notification routes', () => {
       sent.push({ botToken, chatId: chat, text })
       return sendResults.shift() ?? { ok: true, value: { messageId: 1 } }
     },
+    sendPhoto: async () => ({ ok: true, value: { messageId: 1 } }),
   }
 
   const serviceWith = (secretKey: Uint8Array) =>

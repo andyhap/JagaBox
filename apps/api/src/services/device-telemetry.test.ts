@@ -2,8 +2,11 @@
 // Covers the heartbeat and telemetry state, the Offline sweep, and their Telegram messages.
 // Telegram is replaced by a fake client, so nothing leaves the machine.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createApp } from '../app'
 import { createPrismaClient } from '../lib/db'
+import { EvidenceStore } from '../lib/evidence-store'
 import { createSecretBox } from '../lib/secret-box'
 import type { TelegramClient } from '../lib/telegram'
 import { deviceRoutes } from '../routes/device'
@@ -32,11 +35,12 @@ describe.skipIf(!usableDatabase)('heartbeat, telemetry, and connectivity', () =>
       sent.push(text)
       return { ok: true, value: { messageId: 1 } }
     },
+    sendPhoto: async () => ({ ok: true, value: { messageId: 1 } }),
   }
   const notifications = new NotificationService({ db, secrets, telegram, now: () => clock, minGapMs: 0 })
 
   const buildApp = () =>
-    createApp().use(deviceRoutes({ db, notifications, trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }))
+    createApp().use(deviceRoutes({ db, notifications, evidence: new EvidenceStore(join(tmpdir(), 'jagabox-unused-evidence')), trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }))
   let app = buildApp()
   // Built per test, after the clock is set, so its startup grace starts there.
   let monitor = new ConnectivityMonitor({ db, notifications, now: () => clock })
@@ -88,6 +92,7 @@ describe.skipIf(!usableDatabase)('heartbeat, telemetry, and connectivity', () =>
   }
 
   const clearTables = async () => {
+    await db.evidencePhoto.deleteMany()
     await db.telemetryReading.deleteMany()
     await db.deviceEvent.deleteMany()
     await db.notificationDelivery.deleteMany()
@@ -347,13 +352,15 @@ describe.skipIf(!usableDatabase)('heartbeat, telemetry, and connectivity', () =>
       const key = await keyFor('esp32')
       const read = async () => (await getDeviceConnection(db, { includeProvisioning: false, now: new Date(clock) })).diagnostics
 
-      expect(await read()).toEqual({ last_telemetry_at: null, sensors_reporting: null, device_clock_synced: null })
+      const noPhotos = { last_photo_at: null, last_photo_failed_at: null }
+      expect(await read()).toEqual({ last_telemetry_at: null, sensors_reporting: null, device_clock_synced: null, ...noPhotos })
 
       await telemetry(key, { occurred_at: new Date(clock - 2 * SECOND).toISOString() })
       expect(await read()).toEqual({
         last_telemetry_at: new Date(clock).toISOString(),
         sensors_reporting: true,
         device_clock_synced: true,
+        ...noPhotos,
       })
 
       advance(60 * SECOND)
@@ -362,6 +369,7 @@ describe.skipIf(!usableDatabase)('heartbeat, telemetry, and connectivity', () =>
         last_telemetry_at: new Date(clock).toISOString(),
         sensors_reporting: false,
         device_clock_synced: false,
+        ...noPhotos,
       })
     })
 

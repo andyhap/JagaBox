@@ -33,3 +33,4 @@ Replace the sample data in Dashboard, Monitoring, Alerts & Events, and Camera & 
 
 - 2026-11-25: ticket created.
 - 2026-11-30: JB-003 and JB-004 are done (telemetry in `telemetry_readings`, events in `device_events`). The ticket stays blocked on JB-005 and the design revisions.
+- 2026-12-01: JB-005 is done: photos are stored in `evidence_photos` with their files under `EVIDENCE_DIR`, linked to `device_events` by `event_id` (`database.md` section 2.7, `api-contracts.md` sections 4.2.2 and 9). Every dependency ticket is done; the ticket stays blocked on the design revisions only. Still to decide here: how the API serves photo files to the apps. Note for the Camera & Evidence screen: there is no per-photo upload status; a missing photo is a `camera.upload_failed` event (dated note in `camera-evidence-design-handoff.md`).

@@ -25,6 +25,8 @@ export const SERVER_EVENT_CODES = [
   'device.online',
   'environment.temperature_high',
   'environment.humidity_high',
+  // No photo arrived within 60 s of a photo alarm (ticket JB-005).
+  'camera.upload_failed',
 ] as const
 
 export type DeviceEventCode = (typeof DEVICE_EVENT_CODES)[number]
@@ -47,6 +49,7 @@ export const EVENT_CATALOGUE: Record<EventCode, CatalogueEntry> = {
   'device.online': { severity: 'warning', category: 'device.connectivity' },
   'environment.temperature_high': { severity: 'warning', category: 'environment.threshold' },
   'environment.humidity_high': { severity: 'warning', category: 'environment.threshold' },
+  'camera.upload_failed': { severity: 'warning', category: 'camera.upload_failed' },
 }
 
 // Payload
@@ -156,4 +159,8 @@ export function temperatureDetail(temperatureC: number): string {
 
 export function humidityDetail(humidityPct: number): string {
   return `Humidity ${reading(humidityPct)} % RH, above ${HUMIDITY_LIMIT_PCT} % for 1 hour.`
+}
+
+export function uploadFailedDetail(seconds: number): string {
+  return `No photo arrived from the ESP32-CAM within ${seconds} s of the alarm.`
 }

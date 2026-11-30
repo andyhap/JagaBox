@@ -165,8 +165,14 @@ model NotificationDelivery {
   occurredAt    DateTime                   @map("occurred_at") @db.Timestamptz(6)
   createdAt     DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
   finishedAt    DateTime?                  @map("finished_at") @db.Timestamptz(6)
+  kind          NotificationKind           @default(message)
+  // The photo a `photo` row sends; null once the photo is deleted.
+  evidenceId    String?                    @map("evidence_id") @db.Uuid
+
+  evidence EvidencePhoto? @relation(fields: [evidenceId], references: [id], onDelete: SetNull)
 
   @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([evidenceId])
   @@index([status, nextAttemptAt])
   @@map("notification_deliveries")
 }
@@ -214,6 +220,7 @@ model DeviceComponent {
   keys      DeviceKey[]
   telemetry TelemetryReading[]
   events    DeviceEvent[]
+  evidence  EvidencePhoto[]
 
   @@unique([smartSafeId, kind])
   @@map("device_components")
@@ -299,10 +306,56 @@ model DeviceEvent {
   // Device time when plausible; null otherwise and for unsynced clocks.
   occurredAt    DateTime?     @map("occurred_at") @db.Timestamptz(6)
   receivedAt    DateTime      @default(now()) @map("received_at") @db.Timestamptz(6)
+  // Alarm events that take photos (JB-005): when the photo check is due; cleared when a photo
+  // links or when the sweep raises camera.upload_failed.
+  evidenceDueAt DateTime?     @map("evidence_due_at") @db.Timestamptz(6)
 
   component DeviceComponent @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  evidence  EvidencePhoto[]
 
   @@unique([componentId, deviceEventId])
   @@index([receivedAt(sort: Desc), id(sort: Desc)])
   @@map("device_events")
+}
+
+enum AlarmReason {
+  door_forced
+  shock
+  access_failed
+
+  @@map("alarm_reason")
+}
+
+enum NotificationKind {
+  message
+  photo
+
+  @@map("notification_kind")
+}
+
+// Alarm photos from the ESP32-CAM (JB-005). The file lives under EVIDENCE_DIR at storage_key;
+// the name is made by the server, never by the board. Kept 90 days.
+model EvidencePhoto {
+  id          String      @id @default(uuid()) @db.Uuid
+  componentId String      @map("component_id") @db.Uuid
+  eventId     String?     @map("event_id") @db.Uuid
+  reason      AlarmReason
+  captureId   String      @map("capture_id")
+  sequence    Int         @db.SmallInt
+  storageKey  String      @unique @map("storage_key")
+  byteSize    Int         @map("byte_size")
+  sha256      String
+  width       Int         @db.SmallInt
+  height      Int         @db.SmallInt
+  capturedAt  DateTime?   @map("captured_at") @db.Timestamptz(6)
+  receivedAt  DateTime    @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  component  DeviceComponent        @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  event      DeviceEvent?           @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  deliveries NotificationDelivery[]
+
+  @@unique([componentId, captureId, sequence])
+  @@index([receivedAt(sort: Desc), id(sort: Desc)])
+  @@index([eventId])
+  @@map("evidence_photos")
 }

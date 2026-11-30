@@ -478,6 +478,11 @@ Desain halaman dan batas UI-nya sudah tersedia. Hal yang masih terbuka di atas a
 
 - Event perangkat kini ada (`POST /api/v1/device/events`, `api-contracts.md` bagian 4.2.1), tetapi pemeriksaan `Waktu perangkat (NTP)` tetap membaca `occurred_at` dari **telemetri** terakhir, bukan dari event: telemetri datang tiap 60 detik, sedangkan event jarang dan tidak teratur (keputusan pemilik proyek, 30 Nov 2026). Alasan "event perangkat belum ada" pada catatan JB-003 di atas tidak berlaku lagi; kesimpulannya tetap.
 
+**Catatan 1 Des 2026 (tiket JB-005, foto evidence).** Teks yang berasal dari Figma di atas tidak diubah; catatan ini yang berlaku bila berbeda:
+
+- Pemeriksaan `Upload foto terakhir` di bagian 8.1 kini punya data: `diagnostics.last_photo_at` (waktu server menerima foto terbaru) dan `diagnostics.last_photo_failed_at` (waktu event `camera.upload_failed` terbaru), keduanya `null` bila belum ada (`api-contracts.md` bagian 8.1). Kamera tidak melaporkan kegagalan; server mencatat `camera.upload_failed` bila alarm foto tidak mendapat foto dalam 60 detik dan ESP32-CAM punya key aktif. Yang lebih baru dari keduanya adalah hasil terakhir (`OK` untuk foto, `Peringatan` untuk gagal); pemetaan di UI dikerjakan di JB-011.
+- Kalimat terakhir bagian 8.3 dan catatan JB-003 di atas ("hanya masih berlaku untuk kegagalan upload foto (JB-005) dan Sinkron PIN (JB-006)") kini hanya berlaku untuk Sinkron PIN (JB-006).
+
 ## 18. Catatan untuk coding agent
 
 Sebelum implementasi:

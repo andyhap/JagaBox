@@ -18,7 +18,7 @@ Work units for the next sessions. One ticket is sized for one working session, s
 Project rules that apply to every ticket:
 
 - Agents do not apply database migrations by default. The agent changes `apps/api/prisma/schema.prisma` and prepares the migration; the project owner creates or applies it with `bun run db:migrate:dev` / `bun run db:migrate:deploy` inside the nix shell.
-  - Exception: when the owner explicitly allows it for one ticket, the agent may apply that ticket's migration to the **local** dev and test databases only (check first that the URLs point to the local server), and records it in the ticket's Log. Staging and production are always migrated by the owner. Decided by the owner on 30 Nov 2026; first used in JB-004.
+  - Exception: when the owner explicitly allows it for one ticket, the agent may apply that ticket's migration to the **local** dev and test databases only (check first that the URLs point to the local server), and records it in the ticket's Log. Staging and production are always migrated by the owner. Decided by the owner on 30 Nov 2026; first used in JB-004, and again in JB-005.
 - Use the toolchain from `shell.nix` (`direnv exec . bun ...`). Do not change `bun.lock` or add dependencies unless the ticket says the owner approved it.
 - Do not implement a screen without a Figma design. A ticket that needs one stays `blocked` until the design exists.
 - Commits use the owner's git identity and carry no AI attribution.
@@ -41,11 +41,11 @@ Project rules that apply to every ticket:
 | [JB-002](./JB-002-device-registry-and-tokens.md) | Device registry and device tokens | Agent + owner (migration) | done | — |
 | [JB-003](./JB-003-heartbeat-and-telemetry.md) | Heartbeat, telemetry, Offline and Stale | Agent + owner (migration) | done | JB-002 |
 | [JB-004](./JB-004-device-events-and-notifications.md) | Device events and their notifications | Agent + owner (migration) | done | JB-001, JB-002, JB-003 |
-| [JB-005](./JB-005-evidence-upload.md) | Evidence photo upload, storage, and Telegram photos | Agent + owner (migration) | ready | JB-004 |
+| [JB-005](./JB-005-evidence-upload.md) | Evidence photo upload, storage, and Telegram photos | Agent + owner (migration) | done | JB-004 |
 | [JB-006](./JB-006-safe-pin-sync-api.md) | Safe PIN sync (API side) | Agent + owner (migration) | ready | JB-002, JB-003 |
 | [JB-007](./JB-007-firmware-into-repo.md) | Move the firmware into the repository | Hardware team | ready | — |
 | [JB-008](./JB-008-firmware-server-connection.md) | Firmware changes for the server connection | Hardware team | blocked | JB-007; JB-003 to JB-006 for the server side |
-| [JB-009](./JB-009-dashboard-read-api.md) | Dashboard read API and real data in the apps | Agent | blocked | JB-003, JB-004, JB-005, design revisions |
+| [JB-009](./JB-009-dashboard-read-api.md) | Dashboard read API and real data in the apps | Agent | blocked | JB-003, JB-004, JB-005 (all done), design revisions |
 | [JB-010](./JB-010-ghcr-deploy.md) | Prebuilt images on GHCR and the VPS deploy | Agent + owner | postponed | — |
 | [JB-011](./JB-011-device-connection-page.md) | Settings / Device Connection web page | Agent | blocked | JB-002, JB-003, JB-006 |
 

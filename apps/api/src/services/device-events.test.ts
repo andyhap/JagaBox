@@ -3,8 +3,11 @@
 // alerts, the connectivity event rows, and event retention. Telegram is replaced by a fake
 // client, so nothing leaves the machine.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createApp } from '../app'
 import { createPrismaClient } from '../lib/db'
+import { EvidenceStore } from '../lib/evidence-store'
 import { DEVICE_EVENT_CODES } from '../lib/event-catalogue'
 import { createSecretBox } from '../lib/secret-box'
 import type { TelegramClient } from '../lib/telegram'
@@ -36,11 +39,12 @@ describe.skipIf(!usableDatabase)('device events and environment alerts', () => {
       sent.push(text)
       return { ok: true, value: { messageId: 1 } }
     },
+    sendPhoto: async () => ({ ok: true, value: { messageId: 1 } }),
   }
   const notifications = new NotificationService({ db, secrets, telegram, now: () => clock, minGapMs: 0 })
 
   const buildApp = () =>
-    createApp().use(deviceRoutes({ db, notifications, trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }))
+    createApp().use(deviceRoutes({ db, notifications, evidence: new EvidenceStore(join(tmpdir(), 'jagabox-unused-evidence')), trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }))
   let app = buildApp()
 
   const post = (path: string, body: unknown, key = controllerKey) =>
@@ -88,6 +92,7 @@ describe.skipIf(!usableDatabase)('device events and environment alerts', () => {
     db.notificationRoute.create({ data: { category, telegramEnabled } })
 
   const clearTables = async () => {
+    await db.evidencePhoto.deleteMany()
     await db.deviceEvent.deleteMany()
     await db.telemetryReading.deleteMany()
     await db.notificationDelivery.deleteMany()

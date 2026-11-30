@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from '../generated/prisma/client'
 import { deviceEventDetail, EVENT_CATALOGUE } from '../lib/event-catalogue'
 import type { DeviceEventCode, EventPayload, ServerEventCode } from '../lib/event-catalogue'
+import { linkWaitingPhotos, PHOTO_LINK_WINDOW_MS, photoReasonOf } from './evidence'
 import type { NotificationService } from './notifications'
 
 // Device events and the server's own events (docs/system-design/device-communication.md,
@@ -26,16 +27,38 @@ export async function recordDeviceEvent(
   now: Date,
 ): Promise<boolean> {
   const { severity, category } = EVENT_CATALOGUE[code]
+  // An alarm that takes photos waits 60 s for one before camera.upload_failed (JB-005).
+  const photoReason = photoReasonOf(code)
+  const evidenceDueAt = photoReason ? new Date(now.getTime() + PHOTO_LINK_WINDOW_MS) : null
 
   return db.$transaction(async (tx) => {
     // ON CONFLICT DO NOTHING: of parallel repeats, only one inserts.
     const { count } = await tx.deviceEvent.createMany({
       data: [
-        { componentId, deviceEventId: eventId, code, severity, payload: payload ?? undefined, occurredAt, receivedAt: now },
+        {
+          componentId,
+          deviceEventId: eventId,
+          code,
+          severity,
+          payload: payload ?? undefined,
+          occurredAt,
+          receivedAt: now,
+          evidenceDueAt,
+        },
       ],
       skipDuplicates: true,
     })
     if (count === 0) return false
+
+    // Photos that arrived before their alarm are linked to it now.
+    if (photoReason) {
+      const { id } = await tx.deviceEvent.findUniqueOrThrow({
+        where: { componentId_deviceEventId: { componentId, deviceEventId: eventId } },
+        select: { id: true },
+      })
+      const linked = await linkWaitingPhotos(tx, { eventId: id, componentId, reason: photoReason, receivedAt: now })
+      if (linked > 0) await tx.deviceEvent.update({ where: { id }, data: { evidenceDueAt: null } })
+    }
 
     if (category) {
       await notifications.enqueueEvent(

@@ -1,10 +1,13 @@
 // Runs against a real PostgreSQL database. See the note at the top of auth.test.ts.
 // Covers Settings / Device Connection and the device routes that use its keys.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createApp } from '../app'
 import { createPrismaClient } from '../lib/db'
 import { hashDeviceToken } from '../lib/device-token'
 import type { ErrorBody } from '../lib/errors'
+import { EvidenceStore } from '../lib/evidence-store'
 import { hashPassword } from '../lib/password'
 import { createSecretBox } from '../lib/secret-box'
 import { SESSION_COOKIE } from '../lib/session-guard'
@@ -35,6 +38,7 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
     telegram: {
       getMe: async () => ({ ok: true, value: { username: null } }),
       sendMessage: async () => ({ ok: true, value: { messageId: 1 } }),
+      sendPhoto: async () => ({ ok: true, value: { messageId: 1 } }),
     },
     now: () => clock,
   })
@@ -44,7 +48,7 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
       .use(authRoutes({ db, secureCookies: true, now: () => clock }))
       .use(profileRoutes({ db, now: () => clock }))
       .use(deviceConnectionRoutes({ db, now: () => clock }))
-      .use(deviceRoutes({ db, notifications, trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }))
+      .use(deviceRoutes({ db, notifications, evidence: new EvidenceStore(join(tmpdir(), 'jagabox-unused-evidence')), trustedProxyIpHeader: 'x-forwarded-for', now: () => clock }))
 
   let app = buildApp()
 
@@ -93,6 +97,7 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
     ((await (await keyAction(headers, kind, '')).json()) as IssuedKey).key.device_key
 
   const clearTables = async () => {
+    await db.evidencePhoto.deleteMany()
     await db.telemetryReading.deleteMany()
     await db.deviceEvent.deleteMany()
     await db.notificationDelivery.deleteMany()
@@ -129,7 +134,13 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
       expect(await response.json()).toEqual({
         smart_safe: null,
         components: [],
-        diagnostics: { last_telemetry_at: null, sensors_reporting: null, device_clock_synced: null },
+        diagnostics: {
+          last_telemetry_at: null,
+          sensors_reporting: null,
+          device_clock_synced: null,
+          last_photo_at: null,
+          last_photo_failed_at: null,
+        },
         provisioning: [],
       })
     })
@@ -208,7 +219,13 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
       expect('provisioning' in body).toBe(false)
       expect(text).not.toContain('key')
       // Device Diagnostics is shown to a Member too (device-communication.md, section 4.3).
-      expect(body.diagnostics).toEqual({ last_telemetry_at: null, sensors_reporting: null, device_clock_synced: null })
+      expect(body.diagnostics).toEqual({
+        last_telemetry_at: null,
+        sensors_reporting: null,
+        device_clock_synced: null,
+        last_photo_at: null,
+        last_photo_failed_at: null,
+      })
     })
 
     test('Active follows the ESP32 Controller key only', async () => {

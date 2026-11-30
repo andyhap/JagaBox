@@ -1,15 +1,20 @@
 import { Elysia, t } from 'elysia'
 import { deviceGuard } from '../lib/device-guard'
 import type { DeviceGuardOptions } from '../lib/device-guard'
-import { validationError } from '../lib/errors'
+import type { AlarmReason } from '../generated/prisma/client'
+import { ApiError, validationError } from '../lib/errors'
 import { DEVICE_EVENT_CODES, parseEventPayload } from '../lib/event-catalogue'
-import { readJsonBody } from '../lib/request'
+import type { EvidenceStore } from '../lib/evidence-store'
+import { readJpegInfo } from '../lib/jpeg'
+import { AttemptLimiter } from '../lib/rate-limit'
+import { readBinaryBody, readJsonBody } from '../lib/request'
 import { recordDeviceEvent } from '../services/device-events'
 import { componentName, formatDeviceId } from '../services/device-registry'
 import { recordHeartbeat, recordTelemetry } from '../services/device-telemetry'
+import { recordEvidence } from '../services/evidence'
 import type { NotificationService } from '../services/notifications'
 
-export type DeviceRoutesOptions = DeviceGuardOptions & { notifications: NotificationService }
+export type DeviceRoutesOptions = DeviceGuardOptions & { notifications: NotificationService; evidence: EvidenceStore }
 
 // A heartbeat, telemetry, or event message is a few hundred bytes.
 const MAX_BODY_BYTES = 2 * 1024
@@ -17,6 +22,16 @@ const MAX_BODY_BYTES = 2 * 1024
 const MAX_CLOCK_AHEAD_MS = 5 * 60 * 1000
 const EARLIEST_DEVICE_TIME = Date.parse('2026-01-01T00:00:00Z')
 const ISO_DATE_TIME = '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$'
+
+// One alarm photo per request (ticket JB-005): 300 KB, the starting limit in
+// device-communication.md, section 6.
+const MAX_PHOTO_BYTES = 300 * 1024
+// 3 photos per alarm leaves room for 20 alarms an hour from one camera.
+const MAX_PHOTOS_PER_HOUR = 60
+const HOUR_MS = 60 * 60 * 1000
+
+// The reasons the DevKit sends the camera over UART (device-communication.md, section 6).
+const ALARM_REASONS: Record<string, AlarmReason> = { PINTU: 'door_forced', GUNCANG: 'shock', AKSES: 'access_failed' }
 
 const jsonBody = { parse: ({ request }: { request: Request }) => readJsonBody(request, MAX_BODY_BYTES) }
 
@@ -50,11 +65,20 @@ const eventBody = t.Object({
   payload: t.Optional(t.Unknown()),
 })
 
+const evidenceHeaders = t.Object({
+  'x-alarm-reason': t.Union(Object.keys(ALARM_REASONS).map((reason) => t.Literal(reason))),
+  // The camera's id for one alarm's photos, for example a boot counter with a sequence number.
+  'x-capture-id': t.String({ minLength: 1, maxLength: 64, pattern: '^[0-9A-Za-z._:-]+$' }),
+  'x-photo-sequence': t.String({ pattern: '^[1-3]$' }),
+  'x-captured-at': t.Optional(t.String({ maxLength: 40, pattern: ISO_DATE_TIME })),
+  // Without this Elysia drops the other headers, Authorization included, before the guard.
+}, { additionalProperties: true })
+
 /** Undefined when the board sent no time, null when the time is not plausible. */
-function parseDeviceTime(value: string | undefined, now: number): Date | null | undefined {
+function parseDeviceTime(value: string | undefined, now: number, field = 'occurred_at'): Date | null | undefined {
   if (value === undefined) return undefined
   const time = Date.parse(value)
-  if (Number.isNaN(time)) throw validationError({ occurred_at: 'Send an ISO 8601 date and time.' })
+  if (Number.isNaN(time)) throw validationError({ [field]: 'Send an ISO 8601 date and time.' })
   if (time < EARLIEST_DEVICE_TIME || time > now + MAX_CLOCK_AHEAD_MS) return null
   return new Date(time)
 }
@@ -69,8 +93,9 @@ function deviceTime(value: string | undefined, now: number): Date | null {
 
 // Routes the boards call with their Device Key (docs/system-design/device-communication.md,
 // sections 3 and 4). A user session is never accepted here.
-export function deviceRoutes({ notifications, ...guardOptions }: DeviceRoutesOptions) {
+export function deviceRoutes({ notifications, evidence, ...guardOptions }: DeviceRoutesOptions) {
   const { db, now = Date.now } = guardOptions
+  const photoLimiter = new AttemptLimiter(MAX_PHOTOS_PER_HOUR, HOUR_MS, now)
 
   return new Elysia({ prefix: '/api/v1/device' })
     .use(deviceGuard(guardOptions))
@@ -138,5 +163,48 @@ export function deviceRoutes({ notifications, ...guardOptions }: DeviceRoutesOpt
         set.status = 204
       },
       { device: 'esp32', ...jsonBody, body: eventBody },
+    )
+    .post(
+      '/evidence',
+      async ({ device, headers, request, set }) => {
+        const at = now()
+        // Like an event, a photo is never refused for its time.
+        const capturedAt = parseDeviceTime(headers['x-captured-at'], at, 'x-captured-at') ?? null
+
+        const bytes = await readBinaryBody(request, 'image/jpeg', MAX_PHOTO_BYTES)
+        if (bytes.byteLength === 0) throw new ApiError(400, 'invalid_body', 'The request body is not valid.')
+        // The content decides, not the Content-Type header.
+        const jpeg = readJpegInfo(bytes)
+        if (!jpeg) throw validationError({ photo: 'Send one complete JPEG photo.' })
+
+        const wait = photoLimiter.take(device.component.id)
+        if (wait !== undefined) {
+          set.headers['retry-after'] = String(wait)
+          throw new ApiError(429, 'rate_limited', 'Too many requests. Try again later.')
+        }
+        await evidence.assertSpace()
+
+        await recordEvidence(
+          db,
+          notifications,
+          evidence,
+          {
+            componentId: device.component.id,
+            safeId: device.safe.id,
+            reason: ALARM_REASONS[headers['x-alarm-reason']] as AlarmReason,
+            captureId: headers['x-capture-id'],
+            sequence: Number(headers['x-photo-sequence']),
+            capturedAt,
+            bytes,
+            width: jpeg.width,
+            height: jpeg.height,
+          },
+          new Date(at),
+        )
+        // The same answer for a repeat, so a retry never looks like a failure.
+        set.status = 204
+      },
+      // The body is read by the handler after the key check, never parsed by Elysia.
+      { device: 'esp32_cam', parse: 'none', headers: evidenceHeaders },
     )
 }

@@ -98,7 +98,16 @@ export type DeviceDiagnostics = {
   sensors_reporting: boolean | null
   /** The latest reading carried the device's own NTP time. */
   device_clock_synced: boolean | null
+  /** When the newest alarm photo arrived (JB-005). */
+  last_photo_at: string | null
+  /** When the newest `camera.upload_failed` was raised. */
+  last_photo_failed_at: string | null
 }
+
+/** The evidence facts behind the "Last photo upload" check. */
+type PhotoFacts = { lastPhotoAt: Date | null; lastPhotoFailedAt: Date | null }
+
+const NO_PHOTO_FACTS: PhotoFacts = { lastPhotoAt: null, lastPhotoFailedAt: null }
 
 export type DeviceConnection = {
   smart_safe: null | {
@@ -120,22 +129,28 @@ export type DeviceConnection = {
   provisioning?: { kind: DeviceComponentKind; key_configured: boolean; key_created_at: string | null }[]
 }
 
-function toDiagnostics(latest: TelemetryRecord | null): DeviceDiagnostics {
-  if (!latest) return { last_telemetry_at: null, sensors_reporting: null, device_clock_synced: null }
+function toDiagnostics(latest: TelemetryRecord | null, { lastPhotoAt, lastPhotoFailedAt }: PhotoFacts): DeviceDiagnostics {
+  const photos = {
+    last_photo_at: lastPhotoAt?.toISOString() ?? null,
+    last_photo_failed_at: lastPhotoFailedAt?.toISOString() ?? null,
+  }
+  if (!latest) return { last_telemetry_at: null, sensors_reporting: null, device_clock_synced: null, ...photos }
   return {
     last_telemetry_at: latest.receivedAt.toISOString(),
     sensors_reporting: latest.temperatureC !== null && latest.humidityPct !== null,
     device_clock_synced: latest.occurredAt !== null,
+    ...photos,
   }
 }
 
 function toConnection(
   safe: SafeRecord | null,
   latestTelemetry: TelemetryRecord | null,
+  photoFacts: PhotoFacts,
   includeProvisioning: boolean,
   now: Date,
 ): DeviceConnection {
-  const diagnostics = toDiagnostics(latestTelemetry)
+  const diagnostics = toDiagnostics(latestTelemetry, photoFacts)
   if (!safe) return { smart_safe: null, components: [], diagnostics, ...(includeProvisioning && { provisioning: [] }) }
 
   const components = COMPONENT_KINDS.flatMap((kind) => safe.components.filter((component) => component.kind === kind))
@@ -177,11 +192,23 @@ export async function getDeviceConnection(
   db: PrismaClient,
   { includeProvisioning, now = new Date() }: { includeProvisioning: boolean; now?: Date },
 ): Promise<DeviceConnection> {
-  const [safe, latestTelemetry] = await Promise.all([
+  const [safe, latestTelemetry, lastPhoto, lastPhotoFailure] = await Promise.all([
     db.smartSafe.findFirst({ select: SAFE_FIELDS }),
     db.telemetryReading.findFirst({ orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }], select: TELEMETRY_FIELDS }),
+    db.evidencePhoto.findFirst({ orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }], select: { receivedAt: true } }),
+    db.deviceEvent.findFirst({
+      where: { code: 'camera.upload_failed' },
+      orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
+      select: { receivedAt: true },
+    }),
   ])
-  return toConnection(safe, latestTelemetry, includeProvisioning, now)
+  return toConnection(
+    safe,
+    latestTelemetry,
+    { lastPhotoAt: lastPhoto?.receivedAt ?? null, lastPhotoFailedAt: lastPhotoFailure?.receivedAt ?? null },
+    includeProvisioning,
+    now,
+  )
 }
 
 const alreadyRegistered = () => new ApiError(409, 'already_registered', 'The SmartSafe is already registered.')
@@ -206,7 +233,7 @@ export async function registerSmartSafe(db: PrismaClient, masterId: string, now 
       })
       return created
     })
-    return toConnection(safe, null, true, now)
+    return toConnection(safe, null, NO_PHOTO_FACTS, true, now)
   } catch (error) {
     // A parallel Register hit the single-row index first.
     if (isUniqueViolation(error)) throw alreadyRegistered()

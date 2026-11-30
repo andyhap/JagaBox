@@ -1,6 +1,6 @@
 # SmartSafe Database Design
 
-**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The first five of the seven migrations in `apps/api/prisma/migrations/` create `users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, the notification tables `notification_destinations`, `notification_routes`, and `notification_deliveries`, and the device registry tables `smart_safes`, `device_components`, and `device_keys` with the enum `device_component_kind`, including the partial unique indexes for active email, the single Master, and one active Device Key per board. The first four (`create_accounts`, `add_password_recovery`, `add_account_audit_log`, `add_notifications`) were applied to the staging database, run by the project owner (checked with `prisma migrate status` on 25 Nov 2026). The fifth, `20261130000000_add_device_registry` (ticket JB-002, 30 Nov 2026), was applied by the project owner to the development, test, and staging databases on 30 Nov 2026. The sixth, `20261201000000_add_heartbeat_and_telemetry` (ticket JB-003, prepared 30 Nov 2026), adds the enums `device_connectivity`, `door_state`, and `lock_state`, the column `device_components.connectivity`, the table `telemetry_readings`, and range checks; it is applied to the dev and test databases, not staging yet. The seventh, `20261202000000_add_device_events` (ticket JB-004, 30 Nov 2026), adds the enum `event_severity`, the table `device_events`, and the columns `device_components.temperature_alerted_at` and `humidity_alerted_at`; with the owner's explicit permission the agent applied it to the local dev and test databases (`prisma migrate status`: 7 migrations, up to date on `jagabox_dev` and `jagabox_test`), and it is not applied to staging yet. Production is not set up. Each developer creates their own development and test databases as described in section 1.3. Sections 2.1, 2.1.1, 2.1.2, 2.2, 2.3, 2.4, 2.5, and 2.8 to 2.10 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version and backups remain to be finalized; telemetry is kept 90 days (section 2.4) and events 365 days (section 2.5).
+**Status:** PostgreSQL on the project VPS, accessed through Prisma, is confirmed. The first five of the eight migrations in `apps/api/prisma/migrations/` create `users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, the notification tables `notification_destinations`, `notification_routes`, and `notification_deliveries`, and the device registry tables `smart_safes`, `device_components`, and `device_keys` with the enum `device_component_kind`, including the partial unique indexes for active email, the single Master, and one active Device Key per board. The first four (`create_accounts`, `add_password_recovery`, `add_account_audit_log`, `add_notifications`) were applied to the staging database, run by the project owner (checked with `prisma migrate status` on 25 Nov 2026). The fifth, `20261130000000_add_device_registry` (ticket JB-002, 30 Nov 2026), was applied by the project owner to the development, test, and staging databases on 30 Nov 2026. The sixth, `20261201000000_add_heartbeat_and_telemetry` (ticket JB-003, prepared 30 Nov 2026), adds the enums `device_connectivity`, `door_state`, and `lock_state`, the column `device_components.connectivity`, the table `telemetry_readings`, and range checks; it is applied to the dev and test databases, not staging yet. The seventh, `20261202000000_add_device_events` (ticket JB-004, 30 Nov 2026), adds the enum `event_severity`, the table `device_events`, and the columns `device_components.temperature_alerted_at` and `humidity_alerted_at`; with the owner's explicit permission the agent applied it to the local dev and test databases (`prisma migrate status`: 7 migrations, up to date on `jagabox_dev` and `jagabox_test`), and it is not applied to staging yet. The eighth, `20261203000000_add_evidence_photos` (ticket JB-005, decided 30 Nov 2026, implemented 1 Dec 2026), adds the enums `alarm_reason` and `notification_kind`, the table `evidence_photos`, the column `device_events.evidence_due_at`, and the columns `notification_deliveries.kind` and `evidence_id`; with the owner's explicit permission for this ticket the agent applied it to the local dev and test databases (`prisma migrate status`: 8 migrations, up to date on `jagabox_dev` and `jagabox_test`), and it is not applied to staging yet. Production is not set up. Each developer creates their own development and test databases as described in section 1.3. Sections 2.1, 2.1.1, 2.1.2, 2.2, 2.3, 2.4, 2.5, 2.7, and 2.8 to 2.10 describe these implemented tables. The rest of this document is the conceptual model, not an approved schema. The VPS PostgreSQL version and backups remain to be finalized; telemetry is kept 90 days (section 2.4), events 365 days (section 2.5), and evidence photos 90 days (section 2.7).
 
 Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow.md`](./data-flow.md) for lifecycle context. API operations live in [`api-contracts.md`](./api-contracts.md).
 
@@ -30,16 +30,16 @@ Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow
 - The dashboard focuses on one SmartSafe device for the current product scope.
 - The system needs account/profile data, current and historical sensor readings, events/alerts, evidence metadata, notification destinations/routing, and device connection state.
 - Alarm rules are fixed for dashboard users; the dashboard must not persist user-configurable thresholds.
-- Evidence images may be stored outside the relational/application database. Decided on 25 Nov 2026: they live in a private directory or volume on the VPS (section 2.7).
+- Evidence images are stored outside the database. Decided on 25 Nov 2026: they live in a private directory or volume on the VPS; since JB-005 (1 Dec 2026) the API keeps them under `EVIDENCE_DIR` with their metadata in `evidence_photos` (section 2.7).
 
 ### Not yet decided
 
 - PostgreSQL version and backup schedule.
 - Event/alert separation (section 2.6). The event catalogue, severities, and the `device_events` table are decided (section 2.5).
 - Session token rotation.
-- Evidence file key layout and how the API serves files to the apps (storage, 90-day retention, and starting size limits are decided, section 2.7).
+- How the API serves evidence files to the apps (JB-009). Storage, the file key layout, 90-day retention, and the size limits are decided and implemented (section 2.7).
 
-Migrations for other non-account entities wait until their schema is agreed. The notification tables (sections 2.8 to 2.10) were agreed on 7 Nov 2026, the device registry tables (section 2.3) on 30 Nov 2026, the heartbeat columns and `telemetry_readings` (sections 2.3 and 2.4), and `device_events` with the alert columns on `device_components` (sections 2.3 and 2.5), also on 30 Nov 2026. Retention decided on 30 Nov 2026: telemetry 90 days, events 365 days; heartbeats keep only the latest values.
+Migrations for other non-account entities wait until their schema is agreed. The notification tables (sections 2.8 to 2.10) were agreed on 7 Nov 2026, the device registry tables (section 2.3) on 30 Nov 2026, the heartbeat columns and `telemetry_readings` (sections 2.3 and 2.4), and `device_events` with the alert columns on `device_components` (sections 2.3 and 2.5), also on 30 Nov 2026, and `evidence_photos` with the delivery and event columns (sections 2.5, 2.7, and 2.10) on 30 Nov 2026 as well. Retention decided on 30 Nov 2026: telemetry 90 days, events 365 days; heartbeats keep only the latest values. Evidence photos are kept 90 days (decided 25 Nov 2026).
 
 ### 1.1 Database roles
 
@@ -313,14 +313,15 @@ Enum `event_severity`: `info`, `warning`, `critical`.
 - `id` — UUID primary key.
 - `component_id` — `device_components.id`, `ON DELETE RESTRICT`. The board that sent the event; for a server event, the board it concerns (the board that went offline or came back, or the ESP32 Controller for temperature and humidity).
 - `device_event_id` — nullable text: the board's `event_id` (`api-contracts.md` section 4.2.1), with a check `char_length BETWEEN 1 AND 64`. Null for server events.
-- `code` — text. Device codes: `access.granted`, `access.denied`, `alarm.access_failed`, `alarm.door_forced`, `alarm.shock`, `alarm.cleared`, `door.opened`, `door.closed`. Server codes: `device.offline`, `device.online`, `environment.temperature_high`, `environment.humidity_high`. The API checks the code against the catalogue; the database has no enum or check for it.
-- `severity` — `event_severity`, not null, from the catalogue: Info for `access.granted`, `alarm.cleared`, and the door events; Warning for `access.denied` and every server event; Critical for `alarm.access_failed`, `alarm.door_forced`, and `alarm.shock`.
+- `code` — text. Device codes: `access.granted`, `access.denied`, `alarm.access_failed`, `alarm.door_forced`, `alarm.shock`, `alarm.cleared`, `door.opened`, `door.closed`. Server codes: `device.offline`, `device.online`, `environment.temperature_high`, `environment.humidity_high`, and `camera.upload_failed` (JB-005). The API checks the code against the catalogue; the database has no enum or check for it.
+- `severity` — `event_severity`, not null, from the catalogue: Info for `access.granted`, `alarm.cleared`, and the door events; Warning for `access.denied` and every server event, including `camera.upload_failed`; Critical for `alarm.access_failed`, `alarm.door_forced`, and `alarm.shock`.
 - `payload` — nullable JSONB: only the fields the catalogue allows for the code (`method` `rfid`/`pin`, `peak_g`), after checking them. Anything else the board sent is dropped and never stored, so it never holds an RFID identifier or PIN digits. Null when nothing is left, and always for server events.
-- `occurred_at` — nullable timestamptz. For a device event, the device time when sent and plausible; null when left out, or when more than 5 min ahead of the server or before 2026-01-01 (stored as null, not refused). For a server event, when it happened: last heartbeat + 90 s for `device.offline`; the server time of the heartbeat or reading for the others.
+- `occurred_at` — nullable timestamptz. For a device event, the device time when sent and plausible; null when left out, or when more than 5 min ahead of the server or before 2026-01-01 (stored as null, not refused). For a server event, when it happened: last heartbeat + 90 s for `device.offline`; the photo due time (`evidence_due_at`) for `camera.upload_failed`; the server time of the heartbeat or reading for the others.
 - `received_at` — timestamptz, not null, the server time.
-- Indexes: unique `(component_id, device_event_id)`, the per-board idempotency key; PostgreSQL treats nulls as distinct, so server events never conflict. `(received_at DESC, id DESC)` for newest-first lists and the cleanup.
+- `evidence_due_at` — nullable timestamptz (JB-005, migration `20261203000000_add_evidence_photos`). Set to `received_at` + 60 s on a new `alarm.door_forced`, `alarm.shock`, or `alarm.access_failed` event: when its photo is due. Cleared when a photo links to the event, and when the photo check claims it (`api-contracts.md` section 4.2.2). Null for every other code.
+- Indexes: unique `(component_id, device_event_id)`, the per-board idempotency key; PostgreSQL treats nulls as distinct, so server events never conflict. `(received_at DESC, id DESC)` for newest-first lists and the cleanup. A partial index `device_events_evidence_due_at_idx ON (evidence_due_at) WHERE evidence_due_at IS NOT NULL` for the photo check (JB-005).
 
-The `device_event_id` length check cannot be expressed in `schema.prisma` and is hand-written SQL at the end of the migration, like the checks in sections 2.3 and 2.4.
+The `device_event_id` length check and the partial index cannot be expressed in `schema.prisma` and are hand-written SQL at the end of their migrations, like the checks in sections 2.3 and 2.4.
 
 Rules (`apps/api/src/services/device-events.ts`):
 
@@ -328,7 +329,9 @@ Rules (`apps/api/src/services/device-events.ts`):
 - A row and the Telegram message it causes commit in one transaction. A server event also commits with the state change that caused it: the `connectivity` transition (section 2.3) or the alert column claim. The row is written even when Telegram is off or the category is routed Off.
 - `access.granted`, `access.denied`, and `alarm.cleared` are stored but never queue a message. `notification_deliveries` rows (section 2.10) have no foreign key to the event that caused them.
 - Retention: rows are deleted 365 days after `received_at` by the cleanup that runs when the API starts and every 6 hours (decided 30 Nov 2026).
-- `camera.upload_failed` is not stored yet (JB-005). The read routes for Alerts & Events are JB-009. Whether alerts need their own lifecycle is still open (section 2.6). The official fixed alarm rules decide what an event means; do not derive alarm behavior from a frontend string.
+- `camera.upload_failed` (JB-005) is stored on the ESP32-CAM row when a photo alarm got no photo within 60 s and the camera has an active key, with its `camera.upload_failed` message in the same transaction.
+- Alarm photos (section 2.7) point at their alarm row with `ON DELETE SET NULL`. A new photo alarm links the photos of its reason that arrived in the 60 s before it, in the same transaction as the row.
+- The read routes for Alerts & Events are JB-009. Whether alerts need their own lifecycle is still open (section 2.6). The official fixed alarm rules decide what an event means; do not derive alarm behavior from a frontend string.
 
 ### 2.6 `Alert` (optional separate entity/view)
 
@@ -338,19 +341,36 @@ Possible data: event reference, alert status, opened/cleared acknowledgement fie
 
 Alarm thresholds remain fixed for dashboard users; there must be no user-managed threshold records in the normal dashboard settings schema unless the team changes that decision explicitly.
 
-### 2.7 `Evidence`
+### 2.7 `EvidencePhoto` / PostgreSQL `evidence_photos`
 
-Purpose: metadata for a captured image associated with a camera/event.
+Purpose: one row per alarm photo from the ESP32-CAM; the image itself is a file under `EVIDENCE_DIR`, never in a database row. Storage, 90-day retention, and the starting limits were decided on 25 Nov 2026 (`device-communication.md` section 6); the table, enum, and column names were approved by the project owner on 30 Nov 2026 and implemented in migration `20261203000000_add_evidence_photos` (ticket JB-005), applied to the local dev and test databases, not staging yet. The upload contract is `api-contracts.md` section 4.2.2, the storage rules section 9.
 
-Conceptual fields:
+Enum `alarm_reason`: `door_forced`, `shock`, `access_failed` (the camera's `PINTU`, `GUNCANG`, `AKSES`).
 
-- `id`, `device_id` and camera/device identity where known.
-- `event_id` optional relationship if the trigger can be correlated reliably.
-- `captured_at`, `received_at`, trigger type/source.
-- `storage_key`/object reference, safe display metadata (content type, size, checksum if needed), and upload state.
-- Failure detail in a safe/non-secret form where useful.
+- `id` — UUID primary key, made by the API before the file is written; it is also the file name.
+- `component_id` — `device_components.id`, `ON DELETE RESTRICT`: the ESP32-CAM that uploaded it.
+- `event_id` — nullable, `device_events.id`, `ON DELETE SET NULL`: the alarm it is linked to, or `null` while unlinked.
+- `reason` — `alarm_reason`, not null.
+- `capture_id` — text, the camera's id for one alarm's photos, check `char_length BETWEEN 1 AND 64`.
+- `sequence` — smallint, check `BETWEEN 1 AND 3`.
+- `storage_key` — text, unique: `<yyyy>/<mm>/<uuid>.jpg` under `EVIDENCE_DIR`, from the UTC month of `received_at` and `id`, with a check that it matches `^[0-9]{4}/[0-9]{2}/[0-9a-f-]{36}\.jpg$`. Never taken from the client.
+- `byte_size` — integer, check `BETWEEN 1 AND 307200` (300 KB).
+- `sha256` — text, lowercase hex of the file, check `^[0-9a-f]{64}$`.
+- `width`, `height` — smallint, from the JPEG frame header, each checked `BETWEEN 1 AND 4096`.
+- `captured_at` — nullable timestamptz: the camera's `X-Captured-At` when plausible, otherwise `null`.
+- `received_at` — timestamptz, not null, the server time; it decides the folder, the link window, and retention.
+- Indexes: unique `(component_id, capture_id, sequence)`, the idempotency key; `(received_at DESC, id DESC)` for newest-first lists and the cleanup; `(event_id)` for the per-alarm count; unique `storage_key`.
 
-Decided on 25 Nov 2026: the image files live in a private directory or volume on the VPS (not in database rows), are included in backups, and are deleted 90 days after capture by the cleanup job. ESP32-CAM uploads them with its own device token; JPEG only, starting limit 300 KB per photo and 3 per alarm. Master and Member can view, only the Master can delete. Still TBD: the table schema, file key layout, and how the API serves the files to the apps.
+The checks are hand-written SQL at the end of the migration, like those in sections 2.3 to 2.5. There is no upload-state column: a photo either has a row (stored) or never arrived, which the server reports as a `camera.upload_failed` event (section 2.5).
+
+Rules (`apps/api/src/services/evidence.ts`, `apps/api/src/lib/evidence-store.ts`):
+
+- The file is written and renamed into place before the row commits, and removed again when the transaction fails or the photo is a repeat, so a file on disk always has a row. Files have mode `0600`, folders `0700`.
+- A repeat (same camera, `capture_id`, and `sequence`) changes nothing; the insert skips duplicates, so parallel repeats store one row and one file.
+- Linking, on `received_at`, both ways: a new photo links to the latest alarm of its reason's code from the same SmartSafe received in the 60 s before it that has fewer than 3 photos (the candidate alarm rows are locked first); a new alarm links up to 3 unlinked photos of its reason from the 60 s before it, newest first; the photo check links photos from 60 s before to 60 s after the alarm before it raises `camera.upload_failed`. An alarm never has more than 3 photos.
+- The photo's Telegram delivery (section 2.10) is queued in the same transaction, linked or not, when Telegram and the category's routing allow it.
+- Retention: the cleanup that runs when the API starts and every 6 hours deletes photos 90 days after `received_at` in batches of 100, each file first and then the rows; a file that is already gone does not stop its row. Then it removes month folders older than the month before the cutoff's month, with any file left in them without a row.
+- Access: Master and Member can view, only the Master can delete (decided 25 Nov 2026). The read and delete routes, and how the API serves files to the apps, are JB-009.
 
 ### 2.8 `NotificationDestination` / PostgreSQL `notification_destinations`
 
@@ -406,15 +426,18 @@ Fields:
 - `status` — `pending` (waiting for its first attempt or a retry), `delivered`, or `failed`.
 - `attempt_count`, `next_attempt_at` (set while pending), `error_code` (the last failure, from the short list in `api-contracts.md` section 7), `finished_at`.
 - `detail` — a short, safe line for the message text of an event, kept only while the row is pending and cleared when it finishes. Test messages have none.
-- `occurred_at` — when the event happened; `created_at` — when the message was queued, shown as the delivery time.
+- `occurred_at` — when the event happened (for a photo, its `captured_at`, otherwise its `received_at`); `created_at` — when the message was queued, shown as the delivery time.
+- `kind` — enum `notification_kind`, `message` (default) or `photo` (JB-005): a photo row is sent with `sendPhoto`.
+- `evidence_id` — nullable, `evidence_photos.id`, `ON DELETE SET NULL`, indexed: the photo a `photo` row sends; `null` for messages and once the photo is deleted. A check allows it only on `photo` rows. The photo file is read when the row is sent, never copied into this table.
 
 Meaning of the statuses (decided 7 Nov 2026):
 
-- **Delivered**: Telegram answered `ok: true` to `sendMessage`, so the message reached the group. It does not mean anyone read it.
+- **Delivered**: Telegram answered `ok: true` to `sendMessage`, or to `sendPhoto` for a photo row, so the message or photo reached the group. It does not mean anyone read it.
+- A photo row whose photo row or file is gone when it is sent fails as `photo_unavailable` without a retry. A disk read error other than a missing file leaves the row pending, to be tried again after its 60-second claim lease (known gap, `api-contracts.md` section 7.4).
 - **Failed**: every attempt failed, or the failure cannot be retried.
 - **Sent** in the summary: every message queued in the period, including pending and failed ones. While a message is being retried the UI shows **Sending**.
 
-Never stored: the Bot Token, the chat ID, the full message text after delivery, and raw Telegram responses or errors. The Telegram API URL contains the Bot Token, so failures are reduced to a code before they are saved or logged.
+Never stored: the Bot Token, the chat ID, the full message text after delivery, the photo itself, and raw Telegram responses or errors. The Telegram API URL contains the Bot Token, so failures are reduced to a code before they are saved or logged.
 
 Retention: finished rows are deleted 90 days after `created_at` by the cleanup that runs every 6 hours. Pending rows are never deleted by it.
 
@@ -436,15 +459,16 @@ erDiagram
   DEVICE_COMPONENT ||--o{ DEVICE_KEY : authenticates_with
   DEVICE_COMPONENT ||--o{ TELEMETRY_READING : reports
   DEVICE_COMPONENT ||--o{ DEVICE_EVENT : records
-  DEVICE ||--o{ EVIDENCE : captures
-  DEVICE_EVENT o|--o{ EVIDENCE : related_to
+  DEVICE_COMPONENT ||--o{ EVIDENCE_PHOTO : captures
+  DEVICE_EVENT o|--o{ EVIDENCE_PHOTO : related_to
+  EVIDENCE_PHOTO o|--o{ NOTIFICATION_DELIVERY : sent_as
   USER_ACCOUNT ||--o{ PASSWORD_RECOVERY_CHALLENGE : requests
   DEVICE_EVENT ||--o{ NOTIFICATION_DELIVERY : may_trigger
   NOTIFICATION_DESTINATION ||--o{ NOTIFICATION_ROUTE : receives
   EVENT_CATEGORY ||--o{ NOTIFICATION_ROUTE : routed_by
 ```
 
-This is an illustrative conceptual ER diagram. `SMART_SAFE`, `DEVICE_COMPONENT`, and `DEVICE_KEY` are implemented (section 2.3), `TELEMETRY_READING` is implemented as `telemetry_readings` (section 2.4), and `DEVICE_EVENT` as `device_events` (section 2.5); `DEVICE` stands for the SmartSafe or one of its components until the evidence schema is agreed. A notification delivery has no foreign key to its event; the `may_trigger` link is conceptual. `EVENT_CATEGORY` may be an enum/config/catalog rather than a database table, and `NOTIFICATION_DELIVERY`, `ALERT`, and `ACCESS_RECORD` may be separate tables or modeled differently. Final cardinalities are TBD.
+This is an illustrative conceptual ER diagram. `SMART_SAFE`, `DEVICE_COMPONENT`, and `DEVICE_KEY` are implemented (section 2.3), `TELEMETRY_READING` is implemented as `telemetry_readings` (section 2.4), `DEVICE_EVENT` as `device_events` (section 2.5), and `EVIDENCE_PHOTO` as `evidence_photos` (section 2.7). A notification delivery has no foreign key to its event; the `may_trigger` link is conceptual. A photo delivery has a real foreign key to its photo (`evidence_id`, section 2.10). `EVENT_CATEGORY` may be an enum/config/catalog rather than a database table, and `NOTIFICATION_DELIVERY`, `ALERT`, and `ACCESS_RECORD` may be separate tables or modeled differently. Final cardinalities are TBD.
 
 ## 4. Proposed data integrity and query considerations
 
@@ -468,6 +492,6 @@ These are design recommendations to review after the DB engine and query pattern
 3. ~~What is the canonical event catalogue, and which payload fields must every event contain?~~ The catalogue was answered on 25 Nov 2026 (`device-communication.md` section 3.1), the payload fields on 30 Nov 2026 (`api-contracts.md` section 4.2.1, section 2.5).
 4. Are Alert and Event different persisted entities or two views of the same event model?
 5. What retention/audit rules apply to deactivated Member accounts and their historical records?
-6. ~~Where are evidence files stored~~: answered on 25 Nov 2026 (private VPS directory or volume, 90 days, section 2.7). Still open: the file key layout and the table schema.
+6. ~~Where are evidence files stored~~: answered on 25 Nov 2026 (private VPS directory or volume, 90 days, section 2.7). ~~The file key layout and the table schema~~: decided on 30 Nov 2026 and implemented in JB-005 (`<yyyy>/<mm>/<uuid>.jpg` under `EVIDENCE_DIR`, table `evidence_photos`, section 2.7). Still open: how the API serves the files to the apps (JB-009).
 7. ~~How long is device heartbeat history kept?~~ Answered on 30 Nov 2026: no heartbeat history is kept, only the latest values on `device_components` (section 2.3).
 8. ~~Which physical/access events are logged and how are credential identifiers minimized?~~ Answered on 30 Nov 2026 (JB-004): every device event code is stored, including each `access.granted` and `access.denied`, for 365 days; only the access `method` (`rfid` or `pin`) is kept, never an RFID identifier or PIN digits (section 2.5).

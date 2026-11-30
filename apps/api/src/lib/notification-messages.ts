@@ -27,6 +27,23 @@ export function cleanDetail(detail: string | null | undefined): string | null {
   return line.length > MAX_DETAIL_LENGTH ? `${line.slice(0, MAX_DETAIL_LENGTH - 1)}…` : line
 }
 
+// Telegram allows at most 1024 characters in a photo caption.
+const MAX_CAPTION_LENGTH = 1024
+
+/** The caption of an alarm photo: plain text, like the messages. */
+export function photoCaption({
+  category,
+  sequence,
+  occurredAt,
+}: {
+  category: string
+  sequence: number
+  occurredAt: Date
+}): string {
+  const caption = `📷 SmartSafe · ${categoryLabel(category)} · photo ${sequence}\n${wibFormat.format(occurredAt)} WIB`
+  return caption.slice(0, MAX_CAPTION_LENGTH)
+}
+
 export function eventMessage({
   category,
   detail,

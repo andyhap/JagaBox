@@ -1,6 +1,6 @@
 # SmartSafe Data Flow
 
-**Status:** Describes confirmed conceptual flows and marks unresolved links as TBD. The device flows follow the decisions of 25 Nov 2026 in `device-communication.md`; only the evidence payload fields and route shape are still open. Device registration, Device Keys, and the device token check are implemented in the API (ticket JB-002, 30 Nov 2026). Heartbeat, telemetry, and the Offline notifications are implemented (ticket JB-003, 30 Nov 2026), and so are device events, their notifications, and the temperature and humidity notifications (ticket JB-004, 30 Nov 2026). Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed. This is not a wiring diagram or a final payload specification. The web, API, and PostgreSQL will be hosted on one VPS, but deployment has not been configured.
+**Status:** Describes confirmed conceptual flows and marks unresolved links as TBD. The device flows follow the decisions of 25 Nov 2026 in `device-communication.md`; the evidence upload was decided on 30 Nov 2026. Device registration, Device Keys, and the device token check are implemented in the API (ticket JB-002, 30 Nov 2026). Heartbeat, telemetry, and the Offline notifications are implemented (ticket JB-003, 30 Nov 2026), and so are device events, their notifications, and the temperature and humidity notifications (ticket JB-004, 30 Nov 2026), and the evidence photo upload, storage, Telegram photos, and the failed-upload check (ticket JB-005, 1 Dec 2026). Showing photos in the apps is not implemented (JB-009). Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed. This is not a wiring diagram or a final payload specification. The web, API, and PostgreSQL will be hosted on one VPS, but deployment has not been configured.
 
 See [`architecture.md`](./architecture.md) for component responsibilities and [`api-contracts.md`](./api-contracts.md) for proposed API operations. Shared engineering/security rules are in [`../frontend.md`](../frontend.md) and [`../backend.md`](../backend.md); repository-wide agent workflow is defined by root `AGENTS.md`.
 
@@ -96,7 +96,7 @@ The flow separates **event/rule detection** from **notification destination**:
 
 Settings/Notifications has one global Telegram delivery enablement control and an On/Off route per event category. These controls do **not** change thresholds, alarm triggers, solenoid behavior, buzzer behavior, or other fixed physical rules.
 
-The Telegram Bot Token is a secret. Keep the full value server-side; the browser may show only a masked indicator and connection/delivery status. Decided on 7 Nov 2026 and implemented: the routable categories (six, plus `alarm.door_forced` added on 25 Nov 2026, seven in all), plain English message templates, the queue with retries, best-effort delivery, the meaning of Sent, Delivered, and Failed, and 90-day history retention (`api-contracts.md` section 7, `database.md` sections 2.8 to 2.10). The mapping from device events to categories is decided (`device-communication.md` section 3.1) and, since ticket JB-004 (30 Nov 2026), device events reach the queue: a new event with a mapped category queues its message in the same transaction as its `device_events` row; a repeated `event_id` queues nothing, and `access.denied` never notifies alone. The server's own events, `device.connectivity` (JB-003) and `environment.threshold` (JB-004), are stored as rows and queued the same way. Step 4 therefore runs for test messages, device events, and these server events.
+The Telegram Bot Token is a secret. Keep the full value server-side; the browser may show only a masked indicator and connection/delivery status. Decided on 7 Nov 2026 and implemented: the routable categories (six, plus `alarm.door_forced` added on 25 Nov 2026, seven in all), plain English message templates, the queue with retries, best-effort delivery, the meaning of Sent, Delivered, and Failed, and 90-day history retention (`api-contracts.md` section 7, `database.md` sections 2.8 to 2.10). The mapping from device events to categories is decided (`device-communication.md` section 3.1) and, since ticket JB-004 (30 Nov 2026), device events reach the queue: a new event with a mapped category queues its message in the same transaction as its `device_events` row; a repeated `event_id` queues nothing, and `access.denied` never notifies alone. The server's own events, `device.connectivity` (JB-003), `environment.threshold` (JB-004), and `camera.upload_failed` (JB-005), are stored as rows and queued the same way. Since JB-005 alarm photos are queued as photo deliveries under the category of their alarm and sent with `sendPhoto` (section 5). Step 4 therefore runs for test messages, device events, these server events, and alarm photos.
 
 ## 5. Camera and evidence flow
 
@@ -105,22 +105,34 @@ sequenceDiagram
   participant E as ESP32 controller
   participant C as ESP32-CAM
   participant API as Bun + Elysia API
-  participant OBJ as Private VPS volume
+  participant OBJ as EVIDENCE_DIR (private VPS volume)
   participant DB as PostgreSQL
-  participant UI as Camera & Evidence page
+  participant TG as Telegram
+  E->>API: POST /device/events alarm.door_forced / alarm.shock / alarm.access_failed
+  API->>DB: Store the alarm with a photo due time (+60 s), link photos already waiting
   E-->>C: UART CAPTURE:PINTU / GUNCANG / AKSES
-  C->>C: Capture image
-  C-->>API: HTTPS POST 2–3 JPEG photos + alarm reason
-  API->>API: Authenticate/validate upload, type, size, and relation
-  API->>OBJ: Store image file
-  API->>DB: Store metadata and storage key
-  UI->>API: Request evidence metadata
-  API-->>UI: Metadata + authorized image URL/reference
+  C->>C: Capture 2–3 JPEG photos
+  loop one request per photo
+    C->>API: POST /device/evidence (raw JPEG, X-Alarm-Reason, X-Capture-Id, X-Photo-Sequence)
+    API->>API: Check headers, device key, type, size, JPEG structure, quota, free space
+    API->>OBJ: Write <yyyy>/<mm>/<uuid>.jpg
+    API->>DB: Store the photo row, link it to the latest matching alarm within 60 s, queue the photo
+    API-->>C: 204
+  end
+  API->>TG: sendPhoto with caption (send queue)
+  Note over API,DB: Every 15 s: an alarm 60 s old with no photo raises camera.upload_failed (only if the camera has an active key)
 ```
 
-Confirmed on 25 Nov 2026: photos are taken only on an alarm; the ESP32 tells the camera over UART (`CAPTURE:PINTU`, `CAPTURE:GUNCANG`, `CAPTURE:AKSES`); the camera takes 2–3 VGA JPEG photos and uploads them to the API itself; the server stores them and sends them to Telegram. Also decided: photos are linked to the latest matching alarm event within 60 s, stored privately on the VPS for 90 days, and viewable by Master and Member; only the Master deletes. Still TBD: the storage-key format and how the API serves the files. See `device-communication.md` section 6.
+Confirmed on 25 Nov 2026: photos are taken only on an alarm; the ESP32 tells the camera over UART (`CAPTURE:PINTU`, `CAPTURE:GUNCANG`, `CAPTURE:AKSES`); the camera takes 2–3 VGA JPEG photos and uploads them to the API itself; the server stores them and sends them to Telegram. Also decided: photos are linked to the latest matching alarm event within 60 s, stored privately on the VPS for 90 days, and viewable by Master and Member; only the Master deletes. See `device-communication.md` section 6.
 
-The UI should display a clear empty state if no evidence exists, and a failed/pending upload status when the backend can verify that condition. A thumbnail drawn in Figma is illustrative, not a real capture.
+Decided on 30 Nov 2026 and implemented in ticket JB-005 (`api-contracts.md` sections 4.2.2 and 9):
+
+- One photo per request, ESP32-CAM key only, answered `204` for a new photo and for a repeat. The order of the alarm and its photos does not matter: a photo links to an alarm received in the 60 s before it, and an alarm links photos received in the 60 s before it, at most 3 per alarm, on the server clock.
+- Every photo is queued for Telegram under the category of its reason, linked or not, following the routing switches.
+- The camera does not report failures; the server raises `camera.upload_failed` when a photo alarm has no photo 60 s after it was received and the camera has an active key.
+- Files are named by the server under `EVIDENCE_DIR` and deleted with their rows 90 days after they were received.
+
+Still open (JB-009): the read routes and how the API serves the files to the apps. The UI should display a clear empty state if no evidence exists. A photo has no upload status of its own: it is stored or it never arrived, and a missing photo is the `camera.upload_failed` event, which Device Diagnostics also reads. A thumbnail drawn in Figma is illustrative, not a real capture.
 
 ## 6. Login and password recovery flow
 
@@ -194,7 +206,7 @@ Transport, authentication, and the heartbeat timeout are decided (25 Nov 2026). 
 1. The Master registers one logical SmartSafe (Device ID `JB-SAFE-0001`, name `SmartSafe`) and provisions each board (ESP32 Controller and ESP32-CAM) with its own Device Key/token, shown once, after entering the password again (`device-communication.md` section 4). Each step writes an audit entry without the key.
 2. The token, Wi-Fi credentials, and API address are written into the Git-ignored `secrets.h` and flashed over USB (no setup portal).
 3. The UI shows registration as `Active`/`Inactive` (Active while the ESP32 Controller has a key), separately from per-board Device Status `Online`/`Offline`/`Belum terhubung` (no active key or no heartbeat yet). Last Sync is the ESP32 Controller's heartbeat. The API computes all three; registration status must never be used as a connectivity status. After Revoke the board is `Belum terhubung` until its first heartbeat with a new key, and that heartbeat sends no "back online" message; after Rotate it turns Offline 90 s after its last heartbeat and stays so until it is flashed with the new key.
-4. Each board sends a heartbeat every 30 s (`POST /api/v1/device/heartbeat`), which stores its time, firmware version, and RSSI. A board becomes Offline after 90 s without one: a sweep every 15 s records it, stores a `device.offline` event, and queues one `device.connectivity` message naming the board, and its next heartbeat stores a `device.online` event and queues one "back online" message. Readings older than 3 min are Stale. The status also carries the Device Diagnostics facts from the latest telemetry (`diagnostics`, Master and Member). The page polls live data every 15 s.
+4. Each board sends a heartbeat every 30 s (`POST /api/v1/device/heartbeat`), which stores its time, firmware version, and RSSI. A board becomes Offline after 90 s without one: a sweep every 15 s records it, stores a `device.offline` event, and queues one `device.connectivity` message naming the board, and its next heartbeat stores a `device.online` event and queues one "back online" message. Readings older than 3 min are Stale. The status also carries the Device Diagnostics facts from the latest telemetry and, since JB-005, the newest photo and the newest `camera.upload_failed` (`diagnostics`, Master and Member). The page polls live data every 15 s.
 5. The Member sees status-only sections; Device Provisioning and Safe PIN are Master only, and the API leaves the Device Key state out of the Member's status response.
 
 Never put device secrets in a public UI or repository. Connection status must come from a verifiable backend/device signal. The page has no Test Connection or Test Sensor button, because the server cannot reach a board.

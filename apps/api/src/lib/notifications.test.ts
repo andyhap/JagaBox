@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { decodeCursor, encodeCursor, nextStep } from '../services/notifications'
 import { readNotificationSecretKey } from './env'
 import { categoryLabel, defaultTelegramRoute, isNotificationCategory, NOTIFICATION_CATEGORIES } from './notification-catalogue'
-import { cleanDetail, eventMessage, testMessage } from './notification-messages'
+import { cleanDetail, eventMessage, photoCaption, testMessage } from './notification-messages'
 import { createSecretBox } from './secret-box'
 import { classifyTelegramError, createTelegramClient } from './telegram'
 
@@ -92,6 +92,36 @@ describe('Telegram client', () => {
     expect(body).not.toHaveProperty('parse_mode')
   })
 
+  test('sends a photo as multipart with a plain caption, the token only in the URL', async () => {
+    const { send, calls } = fakeSend(() => json({ ok: true, result: { message_id: 43 } }))
+    const photo = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: 'image/jpeg' })
+    const result = await createTelegramClient(send).sendPhoto(token, '-100123', photo, 'Caption')
+
+    expect(result).toEqual({ ok: true, value: { messageId: 43 } })
+    expect(calls[0]?.url).toBe(`https://api.telegram.org/bot${token}/sendPhoto`)
+    const body = calls[0]?.init.body
+    expect(body).toBeInstanceOf(FormData)
+    const form = body as FormData
+    expect(form.get('chat_id')).toBe('-100123')
+    expect(form.get('caption')).toBe('Caption')
+    expect(form.has('parse_mode')).toBe(false)
+    const file = form.get('photo') as File
+    expect(file.name).toBe('photo.jpg')
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]))
+    // fetch sets the multipart Content-Type with its boundary.
+    expect(new Headers(calls[0]?.init.headers).has('content-type')).toBe(false)
+    expect([...form.values()].some((value) => typeof value === 'string' && value.includes(token))).toBe(false)
+  })
+
+  test('a failed photo is reported as a code without the token', async () => {
+    const { send } = fakeSend(() => {
+      throw new TypeError(`fetch failed for https://api.telegram.org/bot${token}/sendPhoto`)
+    })
+    const result = await createTelegramClient(send).sendPhoto(token, '-1', new Blob([]), 'x')
+    expect(result).toEqual({ ok: false, code: 'network_error', retryable: true })
+    expect(JSON.stringify(result)).not.toContain(token)
+  })
+
   test('getMe returns the bot username', async () => {
     const { send } = fakeSend(() => json({ ok: true, result: { id: 1, is_bot: true, username: 'smartsafe_bot' } }))
     expect(await createTelegramClient(send).getMe(token)).toEqual({ ok: true, value: { username: 'smartsafe_bot' } })
@@ -176,6 +206,13 @@ describe('notification catalogue and messages', () => {
     expect(eventMessage({ category: 'alarm.door_forced', occurredAt: new Date('2026-11-07T07:32:00Z') })).toBe(
       '🚨 SmartSafe · Safe forced open\n7 Nov 2026, 14:32 WIB',
     )
+  })
+
+  test('a photo caption has the label, the photo number, and the time in WIB', () => {
+    expect(photoCaption({ category: 'motion.unexpected', sequence: 2, occurredAt: new Date('2026-11-07T07:32:00Z') })).toBe(
+      '📷 SmartSafe · Unexpected movement · photo 2\n7 Nov 2026, 14:32 WIB',
+    )
+    expect(photoCaption({ category: 'x'.repeat(2000), sequence: 1, occurredAt: new Date() }).length).toBe(1024)
   })
 
   test('a missing detail leaves its line out, and a long one is cut', () => {

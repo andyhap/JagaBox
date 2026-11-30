@@ -44,3 +44,4 @@ Needs the server (after the matching ticket is done):
 ## Log
 
 - 2026-11-25: ticket created.
+- 2026-12-01: the evidence route for item 9 exists (JB-005): one photo per request, raw JPEG with the headers and the retry rule in `api-contracts.md` section 4.2.2, and firmware notes in `CHECKLIST.md` section 4.2. The server detects a missing photo itself, so the camera reports nothing. JB-003, JB-004, and JB-005 are done; the server side of item 10 still waits on JB-006, and the ticket stays blocked on JB-007.

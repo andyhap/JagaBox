@@ -1,7 +1,8 @@
 import { createApp } from './app'
 import { createPrismaClient } from './lib/db'
 import { describeError } from './lib/errors'
-import { readEnv, readNotificationSecretKey, readResendApiKey } from './lib/env'
+import { readEnv, readEvidenceDir, readNotificationSecretKey, readResendApiKey } from './lib/env'
+import { EvidenceStore } from './lib/evidence-store'
 import { createResendMailer } from './lib/mailer'
 import { createSecretBox } from './lib/secret-box'
 import { createTelegramClient } from './lib/telegram'
@@ -14,6 +15,7 @@ import { profileRoutes } from './routes/profile'
 import { recoveryRoutes } from './routes/recovery'
 import { deleteExpiredRecords } from './services/cleanup'
 import { ConnectivityMonitor } from './services/device-telemetry'
+import { EvidenceMonitor } from './services/evidence'
 import { NotificationService } from './services/notifications'
 
 const CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000
@@ -23,10 +25,13 @@ const CONNECTIVITY_SWEEP_INTERVAL_MS = 15_000
 const { databaseUrl, host, port, secureCookies, trustedProxyIpHeader } = readEnv()
 const mailer = createResendMailer(readResendApiKey())
 const secrets = createSecretBox(readNotificationSecretKey(), 'telegram-bot-token')
+// Creates the private photo directory and checks it before the API accepts any upload.
+const evidence = await EvidenceStore.open(readEvidenceDir())
 
 const db = createPrismaClient(databaseUrl)
-const notifications = new NotificationService({ db, secrets, telegram: createTelegramClient() })
+const notifications = new NotificationService({ db, secrets, telegram: createTelegramClient(), evidence })
 const connectivity = new ConnectivityMonitor({ db, notifications })
+const evidenceMonitor = new EvidenceMonitor({ db, notifications })
 const app = createApp()
   .use(authRoutes({ db, secureCookies, trustedProxyIpHeader }))
   .use(recoveryRoutes({ db, mailer, trustedProxyIpHeader }))
@@ -34,13 +39,13 @@ const app = createApp()
   .use(accountRoutes(db))
   .use(notificationRoutes({ db, notifications }))
   .use(deviceConnectionRoutes({ db }))
-  .use(deviceRoutes({ db, notifications, trustedProxyIpHeader }))
+  .use(deviceRoutes({ db, notifications, evidence, trustedProxyIpHeader }))
   .listen({ hostname: host, port })
 
 console.log(`SmartSafe API listening at http://${app.server?.hostname}:${app.server?.port}`)
 
 function runCleanup() {
-  deleteExpiredRecords(db).catch((error: unknown) => {
+  deleteExpiredRecords(db, new Date(), evidence).catch((error: unknown) => {
     console.error(`Cleanup failed: ${describeError(error)}`)
   })
 }
@@ -66,3 +71,12 @@ function runConnectivitySweep() {
 }
 
 setInterval(runConnectivitySweep, CONNECTIVITY_SWEEP_INTERVAL_MS)
+
+// Raises camera.upload_failed for photo alarms that got no photo within 60 s.
+function runEvidenceSweep() {
+  evidenceMonitor.sweep().catch((error: unknown) => {
+    console.error(`Evidence sweep failed: ${describeError(error)}`)
+  })
+}
+
+setInterval(runEvidenceSweep, CONNECTIVITY_SWEEP_INTERVAL_MS)
