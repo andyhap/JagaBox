@@ -225,3 +225,4 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Checks: `direnv exec . bun run test` 107 pass, 0 fail (36 new tests for the status mapping); root lint pass; `direnv exec . bun run build` pass. Not verified: the visual comparison with Figma frame `65:1823` at 1440, which stays open for the owner.
 - Tickets: JB-011 is `done`.
 - Updated: `architecture.md`, `api-contracts.md`, `authorization.md`, `device-communication.md`, `data-flow.md`, `README.md`, `PROJECT_STRUCTURE.md`, `CHECKLIST.md`, `docs/design/README.md`, `settings-device-connection-design-handoff.md`, ticket JB-011, and `docs/tickets/README.md`.
+- Later on 1 Dec 2026: the project owner tested the Device Connection page and checked it at 1440; the visual check is done. `main` was pushed to `origin`.
