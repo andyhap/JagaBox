@@ -73,3 +73,4 @@ Still to settle with the owner before coding:
 - 2026-12-01: not verified (the agent has no browser), open for the owner as for JB-011: the stage 2 screens in both languages: Dashboard, Monitoring, the Alerts & Events filter toolbar widths (for example `Semua jenis kejadian`), and the Camera & Evidence detail label column and pills.
 - 2026-12-01: known limitation: `View event log` on Camera & Evidence passes the event title in the current language as the search text. If the language is switched afterwards, the search box keeps the old text, so the list can look empty until the search is cleared.
 - 2026-12-01: ticket `done`; the owner's stage 2 browser check is the only open item (`CHECKLIST.md`).
+- 2026-12-01: the owner checked the stage 2 screens in the browser in both languages: they look right. Every browser check for this ticket is done.

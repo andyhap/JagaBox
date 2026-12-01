@@ -248,4 +248,4 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Checks: `direnv exec . bun run test` 147 pass, 0 fail (12 files); `direnv exec . bun run lint` pass; `direnv exec . bun run build` pass. The owner checked stage 1 in the browser in both languages. Open: the owner's browser check of the stage 2 screens in both languages (`CHECKLIST.md`).
 - Known limitation: `View event log` on Camera & Evidence passes the event title in the current language as the search text, so switching language afterwards leaves a stale search until it is cleared.
 - Updated: `architecture.md`, `README.md`, `PROJECT_STRUCTURE.md`, `CHECKLIST.md`, ticket JB-016, and `docs/tickets/README.md`. `docs/frontend.md` is generic and was not changed.
-
+- Later on 1 Dec 2026: the project owner checked the stage 2 screens in the browser in both languages; the open item in `CHECKLIST.md` is ticked.
