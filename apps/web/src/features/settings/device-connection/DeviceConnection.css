@@ -1,0 +1,739 @@
+/*
+ * Settings / Device Connection. Sizes are rem-based design units from the 1440 × 1080
+ * reference frame (docs/design/reference/settings-device-connection-reference.png).
+ */
+
+/* Sections */
+
+.dc-section {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem 1rem;
+  border-radius: var(--radius-card);
+}
+
+.settings-tabs + .dc-section,
+.settings-tabs + .dc-refresh-note {
+  margin-top: 1.25rem;
+}
+
+.dc-section__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dc-section__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.375rem;
+  height: 2.375rem;
+  border-radius: var(--radius-nav);
+  background: var(--color-soft);
+  color: var(--color-brand-deep);
+}
+
+.dc-section__glyph {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.dc-section__heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.dc-section__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.dc-section__subtitle {
+  margin-top: 0.125rem;
+  font-size: 0.625rem;
+  color: var(--color-text-secondary);
+}
+
+.dc-section__note {
+  margin-top: 0.625rem;
+  font-size: 0.625rem;
+  color: var(--color-text-secondary);
+}
+
+.dc-section .settings-notice:not(:empty) {
+  margin-top: 0.625rem;
+}
+
+.dc-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding: 1.25rem 1rem;
+  font-size: 0.6875rem;
+  color: var(--color-text-secondary);
+}
+
+.dc-refresh-note {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius-row);
+  background: var(--color-warning-soft);
+  font-size: 0.625rem;
+  color: var(--color-text);
+}
+
+/* Status badge: the label carries the meaning, the colour supports it. */
+
+.dc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.375rem;
+  padding: 0.1875rem 0.75rem 0.1875rem 0.5625rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-soft-strong);
+  font-size: 0.5625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-text-secondary);
+}
+
+.dc-badge__dot {
+  flex: none;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.dc-badge--success {
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
+}
+
+.dc-badge--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.dc-badge--danger {
+  background: var(--color-critical-soft);
+  color: var(--color-critical);
+}
+
+.dc-badge--neutral .dc-badge__dot {
+  background: var(--color-neutral);
+}
+
+/* Buttons */
+
+.dc-button {
+  gap: 0.375rem;
+  min-height: 1.75rem;
+  padding: 0 0.75rem;
+  font-size: 0.5625rem;
+}
+
+.dc-button__icon {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.dc-button--outline {
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-brand-deep);
+  color: var(--color-brand-deep);
+}
+
+.dc-button--outline:hover:not(:disabled) {
+  background: var(--color-soft);
+}
+
+.dc-button--danger-outline {
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-critical);
+  color: var(--color-danger);
+}
+
+.dc-button--danger-outline:hover:not(:disabled) {
+  background: var(--color-critical-soft);
+}
+
+/* Disabled actions stay in place, quietly outlined (handoff section 7.1). */
+.dc-button:disabled {
+  opacity: 1;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-soft-strong);
+  color: var(--color-text-tertiary);
+}
+
+.dc-icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 0;
+  border-radius: var(--radius-nav);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.dc-icon-button:hover {
+  background: var(--color-soft-strong);
+  color: var(--color-brand-deep);
+}
+
+.dc-icon-button__glyph {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* Registered Devices */
+
+.dc-device-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.25rem;
+  min-height: 3.625rem;
+  margin-top: 0.875rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: var(--radius-row);
+  background: var(--color-chart-surface);
+}
+
+.dc-device-row__identity {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.dc-device-row__name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.dc-device-row__description {
+  margin-top: 0.125rem;
+  font-size: 0.5625rem;
+  color: var(--color-text-secondary);
+}
+
+.dc-device-row__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  margin: 0;
+}
+
+.dc-fact {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 10.75rem;
+  padding: 0.125rem 1.125rem;
+  border-left: 1px solid var(--color-frame);
+}
+
+.dc-fact--sync {
+  position: relative;
+  min-width: 11.5rem;
+  padding-left: 2.75rem;
+}
+
+.dc-fact__icon {
+  position: absolute;
+  top: 50%;
+  left: 1.125rem;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-text-secondary);
+  transform: translateY(-50%);
+}
+
+.dc-fact__label {
+  font-size: 0.53125rem;
+  color: var(--color-text-secondary);
+}
+
+.dc-fact__value {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.dc-fact__value--id {
+  justify-content: space-between;
+}
+
+/* Device Components */
+
+.dc-components {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.dc-component {
+  min-width: 0;
+  padding: 0.375rem 0.75rem 0.625rem;
+  border-radius: var(--radius-row);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.dc-component__name {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.dc-component__description {
+  margin-top: 0.125rem;
+  font-size: 0.5625rem;
+  color: var(--color-text-secondary);
+}
+
+.dc-component__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(5.5rem, 1.1fr);
+  margin: 0.75rem 0 0;
+}
+
+.dc-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0 0.5rem;
+  border-left: 1px solid var(--color-frame);
+}
+
+.dc-metric:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.dc-metric__label {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  font-size: 0.53125rem;
+  color: var(--color-text-secondary);
+}
+
+.dc-metric__icon {
+  flex: none;
+  width: 0.6875rem;
+  height: 0.6875rem;
+}
+
+.dc-metric__value {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+/* Device Provisioning */
+
+.dc-info {
+  display: flex;
+  flex: 0 1 26.875rem;
+  align-items: center;
+  gap: 0.625rem;
+  align-self: flex-start;
+  min-width: 0;
+  padding: 0.4375rem 0.75rem;
+  border-radius: var(--radius-nav);
+  background: var(--color-soft);
+}
+
+.dc-info__icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-brand-deep);
+}
+
+.dc-info__title {
+  font-size: 0.5625rem;
+  font-weight: 600;
+}
+
+.dc-info__text {
+  margin-top: 0.0625rem;
+  font-size: 0.5rem;
+  color: var(--color-text-secondary);
+}
+
+.dc-key-list {
+  margin-top: 0.75rem;
+}
+
+.dc-key-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.6875rem;
+}
+
+.dc-key-row + .dc-key-row {
+  border-top: 1px solid var(--color-frame);
+}
+
+.dc-key-row__icon {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+  background: var(--color-soft);
+  color: var(--color-text-secondary);
+}
+
+.dc-key-row__glyph {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.dc-key-row__name {
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.dc-key-row__actions {
+  display: grid;
+  grid-template-columns: repeat(3, 7rem);
+  gap: 0.5rem;
+}
+
+/* Device Diagnostics: 2–2–1 grid, the fifth card in the left column. */
+
+.dc-updated {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: flex-start;
+  margin-top: 0.75rem;
+  font-size: 0.5625rem;
+  color: var(--color-text-secondary);
+}
+
+.dc-updated__icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--color-text);
+}
+
+.dc-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  margin-top: 1.25rem;
+}
+
+.dc-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4rem;
+  padding: 0.625rem 0.75rem 0.625rem 0.9375rem;
+  border-radius: var(--radius-nav);
+  background: var(--color-chart-surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.dc-check__icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.dc-check--ok .dc-check__icon {
+  color: var(--color-success-strong);
+}
+
+.dc-check--warning .dc-check__icon {
+  color: var(--color-warning);
+}
+
+.dc-check--no_data .dc-check__icon {
+  color: var(--color-neutral);
+}
+
+.dc-check__name {
+  font-size: 0.625rem;
+  font-weight: 600;
+}
+
+.dc-check__description {
+  margin-top: 0.0625rem;
+  font-size: 0.5rem;
+  color: var(--color-text-secondary);
+}
+
+.dc-check__result {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.dc-check__result .dc-badge {
+  flex: none;
+  min-width: 4.75rem;
+}
+
+.dc-check__detail {
+  min-width: 0;
+  font-size: 0.53125rem;
+  color: var(--color-text-secondary);
+}
+
+/* Safe PIN */
+
+.dc-pin-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr) auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.875rem;
+  margin-top: 0.75rem;
+  padding: 0.625rem 1rem 0.625rem 1.25rem;
+  border-radius: var(--radius-row);
+  background: var(--color-chart-surface);
+}
+
+.dc-pin-row__title {
+  font-size: 0.625rem;
+  font-weight: 600;
+}
+
+.dc-pin-row__text {
+  margin-top: 0.25rem;
+  font-size: 0.5625rem;
+  color: var(--color-text-secondary);
+}
+
+.dc-pin-row__indicator {
+  justify-self: end;
+}
+
+.dc-pin-row__sync {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--color-frame);
+}
+
+.dc-pin-row__sync-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-text);
+}
+
+.dc-pin-row__label,
+.dc-pin-row__detail {
+  font-size: 0.5rem;
+  color: var(--color-text-secondary);
+}
+
+.dc-pin-row__value {
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.dc-pin-row__action {
+  gap: 0.5rem;
+  min-width: 7.875rem;
+  min-height: 2.25rem;
+}
+
+/* One-time key dialog */
+
+.dc-key-modal .settings-field__input {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+.dc-key-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding-left: 1.125rem;
+  font-size: 0.6875rem;
+}
+
+.dc-key-steps code {
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  background: var(--color-soft);
+  font-size: 0.95em;
+}
+
+/* Entrance stagger for the sections after the tabs (Settings.css stops at the sixth child). */
+
+.device-connection > :nth-child(7) {
+  --stagger: 6;
+}
+
+/* Tablet and mobile: stacked content at the fixed base size, no horizontal overflow. */
+
+@media (max-width: 1023px) {
+  .dc-section__title {
+    font-size: 1rem;
+  }
+
+  .dc-device-row__name,
+  .dc-component__name,
+  .dc-key-row__name,
+  .dc-fact__value,
+  .dc-metric__value,
+  .dc-pin-row__value,
+  .dc-state,
+  .dc-key-steps {
+    font-size: 0.8125rem;
+  }
+
+  .dc-section__subtitle,
+  .dc-section__note,
+  .dc-refresh-note,
+  .dc-device-row__description,
+  .dc-component__description,
+  .dc-fact__label,
+  .dc-metric__label,
+  .dc-info__title,
+  .dc-info__text,
+  .dc-updated,
+  .dc-check__name,
+  .dc-check__description,
+  .dc-check__detail,
+  .dc-pin-row__title,
+  .dc-pin-row__text,
+  .dc-pin-row__label,
+  .dc-pin-row__detail {
+    font-size: 0.75rem;
+  }
+
+  .dc-badge,
+  .dc-button {
+    font-size: 0.6875rem;
+  }
+
+  .dc-section__header {
+    flex-wrap: wrap;
+  }
+
+  .dc-info {
+    flex-basis: 100%;
+  }
+
+  .dc-components,
+  .dc-checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dc-check {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .dc-check__result {
+    grid-column: 2;
+    flex-wrap: wrap;
+  }
+
+  .dc-pin-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .dc-pin-row__sync {
+    grid-column: 1 / -1;
+    padding: 0.75rem 0 0;
+    border-top: 1px solid var(--color-frame);
+    border-left: 0;
+  }
+
+  .dc-pin-row__action {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 640px) {
+  .dc-device-row {
+    padding: 0.75rem 1rem;
+  }
+
+  .dc-device-row__facts {
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  .dc-fact {
+    min-width: 0;
+    padding: 0;
+    border-left: 0;
+  }
+
+  .dc-fact--sync {
+    padding-left: 1.75rem;
+  }
+
+  .dc-fact__icon {
+    left: 0;
+  }
+
+  .dc-fact__value--id {
+    justify-content: flex-start;
+  }
+
+  .dc-component__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 0;
+  }
+
+  .dc-metric:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .dc-key-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 0.75rem 0;
+  }
+
+  .dc-key-row__status,
+  .dc-key-row__actions {
+    grid-column: 1 / -1;
+  }
+
+  .dc-key-row__actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dc-pin-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dc-pin-row__indicator {
+    justify-self: start;
+  }
+}

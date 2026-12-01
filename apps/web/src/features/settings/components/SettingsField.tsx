@@ -13,6 +13,8 @@ type SettingsFieldProps = {
   helper?: string
   error?: string
   readOnly?: boolean
+  inputMode?: 'text' | 'numeric'
+  maxLength?: number
 }
 
 export function SettingsField({
@@ -27,6 +29,8 @@ export function SettingsField({
   helper,
   error,
   readOnly,
+  inputMode,
+  maxLength,
 }: SettingsFieldProps) {
   const [revealed, setRevealed] = useState(false)
   const isPassword = type === 'password'
@@ -50,6 +54,8 @@ export function SettingsField({
           placeholder={placeholder}
           value={value}
           readOnly={readOnly}
+          inputMode={inputMode}
+          maxLength={maxLength}
           onChange={(event) => onChange?.(event.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={hint ? hintId : undefined}

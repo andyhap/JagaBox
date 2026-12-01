@@ -8,6 +8,7 @@ import { CameraEvidencePage } from './features/camera/CameraEvidencePage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { MonitoringPage } from './features/monitoring/MonitoringPage'
 import { NotFoundPage } from './features/not-found/NotFoundPage'
+import { DeviceConnectionPage } from './features/settings/DeviceConnectionPage'
 import { NotificationSettingsPage } from './features/settings/NotificationSettingsPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { redirect, useCurrentPath } from './lib/router'
@@ -28,6 +29,7 @@ const routes: Record<string, Route> = {
   '/camera-evidence': { title: 'Camera & Evidence', Page: CameraEvidencePage },
   '/settings': { title: 'Settings', Page: SettingsPage },
   '/settings/notifications': { title: 'Notification settings', Page: NotificationSettingsPage },
+  '/settings/device-connection': { title: 'Device connection settings', Page: DeviceConnectionPage },
   '/login': { title: 'Sign in', Page: LoginPage, standalone: true },
   '/forgot-password': { title: 'Forgot password', Page: ForgotPasswordPage, standalone: true },
 }

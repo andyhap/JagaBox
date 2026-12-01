@@ -47,7 +47,7 @@ Project rules that apply to every ticket:
 | [JB-008](./JB-008-firmware-server-connection.md) | Firmware changes for the server connection | Hardware team | blocked | JB-007; JB-003 to JB-006 for the server side (all done) |
 | [JB-009](./JB-009-dashboard-read-api.md) | Dashboard read API and real data in the apps | Agent | blocked | JB-003, JB-004, JB-005 (all done), design revisions |
 | [JB-010](./JB-010-ghcr-deploy.md) | Prebuilt images on GHCR and the VPS deploy | Agent + owner | postponed | — |
-| [JB-011](./JB-011-device-connection-page.md) | Settings / Device Connection web page | Agent | ready | JB-002, JB-003, JB-006 (all done) |
+| [JB-011](./JB-011-device-connection-page.md) | Settings / Device Connection web page | Agent | done | JB-002, JB-003, JB-006 |
 
 Work for people outside this list (designer revisions, landing screenshots, Vercel, EAS Build) stays in `CHECKLIST.md`.
 

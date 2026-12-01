@@ -29,7 +29,7 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - **PROPOSAL** — candidate route/operation for implementation review.
 - **TBD** — request/response details or policies are not yet decided.
 
-All candidate routes below are PROPOSAL unless explicitly found in the actual `apps/api/` source code and verified. Section 2.1 lists the routes currently implemented. The web client calls the auth, recovery, profile, account, and notification routes through `apps/web/src/lib/api/`. No client calls the Device Connection routes yet (the web page is ticket JB-011).
+All candidate routes below are PROPOSAL unless explicitly found in the actual `apps/api/` source code and verified. Section 2.1 lists the routes currently implemented. The web client calls the auth, recovery, profile, account, and notification routes through `apps/web/src/lib/api/`. The Device Connection routes are called by the web page `/settings/device-connection` (ticket JB-011, 1 Dec 2026; `apps/web/src/lib/api/endpoints.ts`).
 
 ## 2.1 Routes currently implemented in the repository
 
@@ -654,7 +654,7 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
 
 ## 8. Device Connection settings
 
-Route names, error codes, and audit actions were approved by the project owner on 30 Nov 2026 and implemented in ticket JB-002 (`apps/api/src/routes/device-connection.ts`, logic in `apps/api/src/services/device-registry.ts`). The page they serve is `device-communication.md` section 4.3, with the UI handoff in [`settings-device-connection-design-handoff.md`](../design/handoffs/settings-device-connection-design-handoff.md) (Figma node `65:1823`); the web page itself is ticket JB-011. Storage is in `database.md` section 2.3.
+Route names, error codes, and audit actions were approved by the project owner on 30 Nov 2026 and implemented in ticket JB-002 (`apps/api/src/routes/device-connection.ts`, logic in `apps/api/src/services/device-registry.ts`). The page they serve is `device-communication.md` section 4.3, with the UI handoff in [`settings-device-connection-design-handoff.md`](../design/handoffs/settings-device-connection-design-handoff.md) (Figma node `65:1823`); the web page that uses them is `/settings/device-connection` (ticket JB-011, 1 Dec 2026). Storage is in `database.md` section 2.3.
 
 | Method | Endpoint | Purpose | Access |
 |---|---|---|---|
