@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { ComponentType } from 'react'
+import { useDeviceConnection } from '../../features/settings/device-connection/deviceConnectionStore'
+import { shellStatus } from '../../features/settings/device-connection/shellStatus'
 import { useT } from '../../lib/i18n'
 import type { MessageKey } from '../../lib/i18n'
 import { followLink } from '../../lib/router'
@@ -36,6 +38,8 @@ type SidebarProps = {
 
 export function Sidebar({ activePath }: SidebarProps) {
   const t = useT()
+  const { connection, loadedAt } = useDeviceConnection()
+  const status = shellStatus(connection, loadedAt, t)
   const navRef = useRef<HTMLElement>(null)
   const indicatorRef = useRef<HTMLSpanElement>(null)
   const hasPlacedRef = useRef(false)
@@ -136,11 +140,10 @@ export function Sidebar({ activePath }: SidebarProps) {
 
       <div className="sidebar__workspace">
         <p className="sidebar__workspace-title">
-          <span className="sidebar__workspace-dot" aria-hidden="true" />
-          {t('sidebar.demoWorkspace')}
+          <span className={`status-dot status-dot--${status.tone}`} aria-hidden="true" />
+          {status.sidebarTitle}
         </p>
-        <p className="sidebar__workspace-text">{t('sidebar.noLiveDevice')}</p>
-        <p className="sidebar__workspace-note">{t('sidebar.previewOnly')}</p>
+        <p className="sidebar__workspace-text">{status.sidebarText}</p>
       </div>
     </aside>
   )

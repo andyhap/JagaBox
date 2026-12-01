@@ -86,11 +86,16 @@ export const registrationLabels = {
 } as const satisfies Record<string, StatusLabel>
 
 /** Last Sync is the Controller's heartbeat; it is not shown while the Controller is not connected. */
-export function lastSyncText(connection: DeviceConnection, now: number, t: Translate): string {
+export function controllerLastSync(connection: DeviceConnection): string | null {
   const lastSync = connection.smart_safe?.last_sync_at
   const controller = connection.components.find((component) => component.kind === 'esp32')
-  if (!lastSync || !controller || controller.status === 'not_connected') return EMPTY_VALUE
-  return formatDeviceTimeWithAgo(lastSync, now, t)
+  if (!lastSync || !controller || controller.status === 'not_connected') return null
+  return lastSync
+}
+
+export function lastSyncText(connection: DeviceConnection, now: number, t: Translate): string {
+  const lastSync = controllerLastSync(connection)
+  return lastSync ? formatDeviceTimeWithAgo(lastSync, now, t) : EMPTY_VALUE
 }
 
 // Device Components

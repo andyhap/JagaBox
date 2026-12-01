@@ -91,3 +91,13 @@ Desain di dokumen ini **tidak diubah**. Keputusan perangkat 25 Nov 2026 (`docs/s
 - **Baris pembacaan MPU6050 (`Motion / shock`, `Stable`)** tidak punya sumber data: guncangan hanya datang sebagai event alarm `alarm.shock`, bukan pembacaan terus-menerus.
 - **Status kunci (software)** dikirim dalam telemetri 60 detik, tetapi belum punya tempat di desain. Hanya reed switch yang sensor fisik; status kunci bukan posisi baut yang terlihat.
 - **State `Stale`** (pembacaan lebih dari 3 menit) belum punya desain, dan `Offline` dihitung setelah 90 detik tanpa heartbeat.
+
+## Catatan 1 Des 2026 — tiket JB-012 (status perangkat nyata di shell)
+
+Teks yang berasal dari Figma di atas tidak diubah; catatan ini yang berlaku bila berbeda. Kartu bawah sidebar dan chip perangkat di header kini menampilkan Device Status ESP32 Controller yang nyata (satu polling 15 detik bersama dengan halaman Device Connection), bukan `Demo workspace`, `No live device connected`, `Design preview only`, atau `SmartSafe 01` / `Demo device`:
+
+- Belum ada SmartSafe: kartu `SmartSafe belum terdaftar` / `Daftarkan di Pengaturan > Koneksi perangkat` (Inggris: `Register it in Settings > Device connection`); chip `SmartSafe` / `Belum terdaftar`, titik abu-abu.
+- Online / Offline: kartu `SmartSafe Online` atau `SmartSafe Offline` / `Last Sync: <waktu>`; chip `<Device ID>` / `Online` atau `Offline`, titik hijau atau merah (`--color-danger`).
+- `Belum terhubung`: kartu `SmartSafe Belum terhubung` / `Last Sync: —`; chip `<Device ID>` / `Belum terhubung`, titik abu-abu.
+- Sebelum data pertama tiba: `SmartSafe` / `Memuat status…`. Polling yang gagal mempertahankan nilai terakhir. Baris `Design preview only` di kartu sidebar dihapus. Avatar di chip tetap.
+- Teks dalam dua bahasa lewat kamus i18n (kunci `shellDevice.*`).

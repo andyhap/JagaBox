@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useState } from 'react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { errorMessage } from '../../lib/api/client'
-import { fetchDeviceConnection } from '../../lib/api/endpoints'
 import type { DeviceConnection, SafePinStatus } from '../../lib/api/endpoints'
-import { getT, useT } from '../../lib/i18n'
+import { useT } from '../../lib/i18n'
 import { useCurrentUser } from '../../lib/session'
 import { SettingsTabs } from './components/SettingsTabs'
 import { DeviceComponentsSection } from './device-connection/DeviceComponentsSection'
-import { formatDeviceTime, POLL_INTERVAL_MS } from './device-connection/deviceConnectionStatus'
+import { formatDeviceTime } from './device-connection/deviceConnectionStatus'
+import {
+  applyDeviceConnection,
+  reloadDeviceConnection,
+  useDeviceConnection,
+} from './device-connection/deviceConnectionStore'
 import { DiagnosticsSection } from './device-connection/DiagnosticsSection'
 import { ProvisioningSection } from './device-connection/ProvisioningSection'
 import { RegisteredDevicesSection } from './device-connection/RegisteredDevicesSection'
@@ -42,51 +45,18 @@ export function DeviceConnectionPage() {
   )
 }
 
-type Snapshot = { connection: DeviceConnection; loadedAt: number }
-
+// The data comes from the poll this page shares with the app shell (deviceConnectionStore),
+// so the page runs no polling loop of its own. An action reloads it at once, which updates
+// the shell too.
 function DeviceConnectionContent({ isMaster }: { isMaster: boolean }) {
   const t = useT()
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
-  const [loadError, setLoadError] = useState('')
-  const [loadKey, setLoadKey] = useState(0)
+  const { connection, loadedAt, error } = useDeviceConnection()
 
-  // Polls every 15 s. A new load (after an action) cancels the one in flight, so an older
-  // answer never overwrites a newer one.
-  useEffect(() => {
-    let isCurrent = true
-    let timer: ReturnType<typeof setTimeout> | undefined
-    fetchDeviceConnection()
-      .then((connection) => {
-        if (!isCurrent) return
-        setSnapshot({ connection, loadedAt: Date.now() })
-        setLoadError('')
-      })
-      .catch((error: unknown) => {
-        if (isCurrent) setLoadError(errorMessage(error, getT()))
-      })
-      .finally(() => {
-        if (isCurrent) timer = setTimeout(() => setLoadKey((key) => key + 1), POLL_INTERVAL_MS)
-      })
-    return () => {
-      isCurrent = false
-      clearTimeout(timer)
-    }
-  }, [loadKey])
-
-  const reload = useCallback(() => setLoadKey((key) => key + 1), [])
-
-  if (!snapshot) {
-    return loadError ? (
+  if (!connection) {
+    return error !== null ? (
       <section className="panel dc-section dc-state" role="alert">
-        <p>{t('dc.loadFailed', { error: loadError })}</p>
-        <button
-          type="button"
-          className="button button--primary"
-          onClick={() => {
-            setLoadError('')
-            reload()
-          }}
-        >
+        <p>{t('dc.loadFailed', { error: errorMessage(error, t) })}</p>
+        <button type="button" className="button button--primary" onClick={() => reloadDeviceConnection()}>
           {t('common.tryAgain')}
         </button>
       </section>
@@ -97,25 +67,18 @@ function DeviceConnectionContent({ isMaster }: { isMaster: boolean }) {
     )
   }
 
-  const { connection, loadedAt } = snapshot
-
-  function handleRegistered(registered: DeviceConnection) {
-    setSnapshot({ connection: registered, loadedAt: Date.now() })
-    reload()
-  }
-
+  // The Register and Safe PIN answers show at once; the reload that follows fills in the rest.
   function handlePinSaved(safePin: SafePinStatus) {
-    setSnapshot((current) => current && { ...current, connection: { ...current.connection, safe_pin: safePin } })
-    reload()
+    applyDeviceConnection((current) => ({ ...current, safe_pin: safePin }))
   }
 
   return (
     <>
-      {loadError && (
+      {error !== null && (
         <p className="dc-refresh-note" role="status">
           {t('dc.refreshFailed', {
             time: formatDeviceTime(new Date(loadedAt).toISOString(), loadedAt, t),
-            error: loadError,
+            error: errorMessage(error, t),
           })}
         </p>
       )}
@@ -124,11 +87,11 @@ function DeviceConnectionContent({ isMaster }: { isMaster: boolean }) {
         connection={connection}
         now={loadedAt}
         isMaster={isMaster}
-        onRegistered={handleRegistered}
-        onStale={reload}
+        onRegistered={(registered: DeviceConnection) => applyDeviceConnection(registered)}
+        onStale={reloadDeviceConnection}
       />
       <DeviceComponentsSection connection={connection} now={loadedAt} />
-      {isMaster && <ProvisioningSection connection={connection} onChanged={reload} />}
+      {isMaster && <ProvisioningSection connection={connection} onChanged={reloadDeviceConnection} />}
       <DiagnosticsSection diagnostics={connection.diagnostics} loadedAt={loadedAt} />
       {isMaster && connection.safe_pin && (
         <SafePinSection
@@ -136,7 +99,7 @@ function DeviceConnectionContent({ isMaster }: { isMaster: boolean }) {
           isRegistered={connection.smart_safe !== null}
           now={loadedAt}
           onSaved={handlePinSaved}
-          onStale={reload}
+          onStale={reloadDeviceConnection}
         />
       )}
     </>

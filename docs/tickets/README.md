@@ -48,7 +48,7 @@ Project rules that apply to every ticket:
 | [JB-009](./JB-009-dashboard-read-api.md) | Dashboard read API and real data in the apps | Agent | blocked | JB-003, JB-004, JB-005 (all done), design revisions |
 | [JB-010](./JB-010-ghcr-deploy.md) | Prebuilt images on GHCR and the VPS deploy | Agent + owner | postponed | — |
 | [JB-011](./JB-011-device-connection-page.md) | Settings / Device Connection web page | Agent | done | JB-002, JB-003, JB-006 |
-| [JB-012](./JB-012-live-device-status-in-shell.md) | Real device status in the sidebar card and header chip | Agent | ready | JB-003, JB-011 |
+| [JB-012](./JB-012-live-device-status-in-shell.md) | Real device status in the sidebar card and header chip | Agent | done | JB-003, JB-011 |
 | [JB-013](./JB-013-safe-pin-remove-or-reset.md) | Remove the safe PIN or reset it to the firmware default | Agent + hardware team + owner | blocked | JB-006, JB-011; decisions and design |
 | [JB-014](./JB-014-smartsafe-deregister.md) | Deregister the SmartSafe | Agent + owner | blocked | JB-002, JB-011; decisions and design |
 | [JB-015](./JB-015-ci-actions-node24.md) | Move CI actions off the deprecated Node 20 runtime | Agent | done | — |

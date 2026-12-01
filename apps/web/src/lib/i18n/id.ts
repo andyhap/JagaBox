@@ -54,10 +54,12 @@ export const id: Record<MessageKey, string> = {
   'sidebar.workspace': 'Ruang kerja',
   'sidebar.system': 'Sistem',
   'sidebar.notAvailable': ' (belum tersedia di pratinjau ini)',
-  'sidebar.demoWorkspace': 'Ruang kerja demo',
-  'sidebar.noLiveDevice': 'Tidak ada perangkat aktif yang terhubung',
-  'sidebar.previewOnly': 'Hanya pratinjau desain',
-  'header.demoDevice': 'Perangkat demo',
+  'shellDevice.loading': 'Memuat status…',
+  'shellDevice.notRegistered': 'SmartSafe belum terdaftar',
+  'shellDevice.registerHint': 'Daftarkan di Pengaturan > Koneksi perangkat',
+  'shellDevice.chipNotRegistered': 'Belum terdaftar',
+  'shellDevice.title': 'SmartSafe {status}',
+  'shellDevice.lastSync': 'Last Sync: {time}',
 
   // ---- shared controls ----
   'pagination.previous': 'Halaman sebelumnya',

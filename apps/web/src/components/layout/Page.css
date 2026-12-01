@@ -210,8 +210,17 @@
 }
 
 .device-chip__meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3125rem;
   font-size: 0.5625rem;
   color: var(--color-text-secondary);
+}
+
+.device-chip__meta .status-dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
 }
 
 .device-chip__avatar {

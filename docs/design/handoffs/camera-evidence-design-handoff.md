@@ -105,3 +105,13 @@ Desain dan teks dari Figma di atas **tidak diubah**. Upload, penyimpanan, dan pe
 - **Trigger** hanya tiga nilai dari kamera: `PINTU` (pintu dipaksa), `GUNCANG` (guncangan), `AKSES` (3x akses gagal). Foto bisa tidak tertaut ke event (tidak ada alarm yang cocok dalam 60 detik); `Related event` harus punya keadaan kosong.
 - **`Captured at`** bisa kosong bila jam kamera belum sinkron; waktu terima server selalu ada.
 
+
+## Catatan 1 Des 2026 — tiket JB-012 (status perangkat nyata di shell)
+
+Teks yang berasal dari Figma di atas tidak diubah; catatan ini yang berlaku bila berbeda. Kartu bawah sidebar dan chip perangkat di header kini menampilkan Device Status ESP32 Controller yang nyata (satu polling 15 detik bersama dengan halaman Device Connection), bukan `Demo workspace`, `No live device connected`, `Design preview only`, atau `SmartSafe 01` / `Demo device`:
+
+- Belum ada SmartSafe: kartu `SmartSafe belum terdaftar` / `Daftarkan di Pengaturan > Koneksi perangkat` (Inggris: `Register it in Settings > Device connection`); chip `SmartSafe` / `Belum terdaftar`, titik abu-abu.
+- Online / Offline: kartu `SmartSafe Online` atau `SmartSafe Offline` / `Last Sync: <waktu>`; chip `<Device ID>` / `Online` atau `Offline`, titik hijau atau merah (`--color-danger`).
+- `Belum terhubung`: kartu `SmartSafe Belum terhubung` / `Last Sync: —`; chip `<Device ID>` / `Belum terhubung`, titik abu-abu.
+- Sebelum data pertama tiba: `SmartSafe` / `Memuat status…`. Polling yang gagal mempertahankan nilai terakhir. Baris `Design preview only` di kartu sidebar dihapus. Avatar di chip tetap.
+- Teks dalam dua bahasa lewat kamus i18n (kunci `shellDevice.*`).

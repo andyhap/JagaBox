@@ -1,3 +1,5 @@
+import { useDeviceConnection } from '../../features/settings/device-connection/deviceConnectionStore'
+import { shellStatus } from '../../features/settings/device-connection/shellStatus'
 import { nameInitial } from '../../features/settings/settingsForms'
 import { useT } from '../../lib/i18n'
 import { useCurrentUser } from '../../lib/session'
@@ -12,6 +14,8 @@ type PageHeaderProps = {
 export function PageHeader({ title, subtitle }: PageHeaderProps) {
   const t = useT()
   const user = useCurrentUser()
+  const { connection, loadedAt } = useDeviceConnection()
+  const status = shellStatus(connection, loadedAt, t)
 
   return (
     <header className="page-header">
@@ -25,8 +29,11 @@ export function PageHeader({ title, subtitle }: PageHeaderProps) {
         <ThemeToggle />
         <div className="device-chip">
           <div className="device-chip__text">
-            <p className="device-chip__name">SmartSafe 01</p>
-            <p className="device-chip__meta">{t('header.demoDevice')}</p>
+            <p className="device-chip__name">{status.chipName}</p>
+            <p className="device-chip__meta">
+              <span className={`status-dot status-dot--${status.tone}`} aria-hidden="true" />
+              {status.chipMeta}
+            </p>
           </div>
           <span className="device-chip__avatar" aria-hidden="true">
             {nameInitial(user?.name ?? '')}

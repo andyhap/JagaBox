@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| ready | Agent | JB-003, JB-011 |
+| done | Agent | JB-003, JB-011 |
 
 ## Goal
 
@@ -68,3 +68,9 @@ Settle with the owner:
   - `Belum terhubung`: sidebar `SmartSafe Belum terhubung` / `Last Sync: —`; chip `<Device ID>` / `Belum terhubung`, grey dot.
   - The chip keeps the user's avatar initial.
   - One shared 15 s poll for the shell and the Device Connection page. A failed request keeps the last value; before any data arrives the shell shows a neutral `Memuat status…`.
+- 2026-12-01: implemented. One shared store, `apps/web/src/features/settings/device-connection/deviceConnectionStore.ts` (`useSyncExternalStore`): the first subscriber starts a 15 s poll of `GET /api/v1/settings/device-connection`, the last one to unmount stops it and clears the data (sign-out). It requests only while signed in (none on Login or Forgot password), an older answer never overwrites a newer one, and a failed poll keeps the last value. The state-to-text mapping is `shellStatus.ts`, which reuses the Device Connection status mapping; the texts are the `shellDevice.*` keys in `lib/i18n/en.ts` and `id.ts`. The sidebar card (`Sidebar.tsx`) and the header chip (`PageHeader.tsx`, avatar initial kept) show the ESP32 Controller's Device Status for both roles, never Device Key or PIN details.
+- 2026-12-01: the Device Connection page (`DeviceConnectionPage.tsx`) no longer runs its own loop. It reads the same store; the first-load error with Try again and the refresh-failed note are unchanged. The Register and PIN-save responses are applied to the store at once and then reloaded, and key actions trigger an immediate reload, so the shell updates too. Opening the page shows the shared data, which can be up to 15 s old.
+- 2026-12-01: deviations from the decisions above: (1) the sidebar card's old `Design preview only` line is removed; (2) while loading, the shell shows `SmartSafe` / `Memuat status…` (`Loading status…` in English); (3) the Offline dot uses `--color-danger`; (4) the Indonesian register hint reads `Daftarkan di Pengaturan > Koneksi perangkat`, matching the Indonesian menu labels, instead of the literal `Settings > Device connection`; the English text is `Register it in Settings > Device connection`. Both languages go through the i18n dictionary (JB-016).
+- 2026-12-01: checks: `direnv exec . bun run test` 162 pass, 0 fail (14 files; 15 new tests for the shell texts in both languages and the store behaviour); `direnv exec . bun run lint` pass; `direnv exec . bun run build` pass. No API, database, or dependency change.
+- 2026-12-01: not verified (the agent has no browser), open for the owner as for JB-011 and JB-016: light and dark themes, both languages, Master and Member, the Offline transition within about 15 s, one request every 15 s in the Network tab, and no request on Login (`CHECKLIST.md`).
+- 2026-12-01: ticket `done`; the owner's browser check is the only open item.

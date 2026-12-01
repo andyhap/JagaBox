@@ -51,10 +51,13 @@ export const en = {
   'sidebar.workspace': 'Workspace',
   'sidebar.system': 'System',
   'sidebar.notAvailable': ' (not available in this preview)',
-  'sidebar.demoWorkspace': 'Demo workspace',
-  'sidebar.noLiveDevice': 'No live device connected',
-  'sidebar.previewOnly': 'Design preview only',
-  'header.demoDevice': 'Demo device',
+  // SmartSafe status in the sidebar card and header chip ({status} is a dc.status.* label)
+  'shellDevice.loading': 'Loading status…',
+  'shellDevice.notRegistered': 'SmartSafe not registered',
+  'shellDevice.registerHint': 'Register it in Settings > Device connection',
+  'shellDevice.chipNotRegistered': 'Not registered',
+  'shellDevice.title': 'SmartSafe {status}',
+  'shellDevice.lastSync': 'Last Sync: {time}',
 
   // ---- shared controls ----
   'pagination.previous': 'Previous page',
