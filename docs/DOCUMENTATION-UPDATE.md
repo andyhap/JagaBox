@@ -226,3 +226,10 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Tickets: JB-011 is `done`.
 - Updated: `architecture.md`, `api-contracts.md`, `authorization.md`, `device-communication.md`, `data-flow.md`, `README.md`, `PROJECT_STRUCTURE.md`, `CHECKLIST.md`, `docs/design/README.md`, `settings-device-connection-design-handoff.md`, ticket JB-011, and `docs/tickets/README.md`.
 - Later on 1 Dec 2026: the project owner tested the Device Connection page and checked it at 1440; the visual check is done. `main` was pushed to `origin`.
+
+## New tickets on 1 Dec 2026
+
+- The owner applied migration `20261204000000_add_safe_pin` (JB-006) to staging. Recorded in the JB-006 Log and `CHECKLIST.md`.
+- New tickets: JB-012 (real device status in the sidebar card and header chip, `ready`), JB-013 (remove the safe PIN or reset it to the firmware default, `blocked` on the device contract, decisions, and design), JB-014 (deregister the SmartSafe, `blocked` on data decisions and design), JB-015 (move `actions/checkout` off Node 20, `ready`), JB-016 (English and Indonesian in the web app, `ready`).
+- Owner decisions for JB-016: web app only, the choice kept in the browser, the browser language as the default, and an EN/ID switch in the landing style in the header (an approved exception to the Figma rule for this control only).
+- Updated: `docs/tickets/README.md`, `CHECKLIST.md`, ticket JB-006, and this manifest.
