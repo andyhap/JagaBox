@@ -229,7 +229,8 @@ Semua item di bagian ini sudah diverifikasi sendiri oleh pemilik proyek di brows
 - [x] Pemeriksaan visual halaman Settings / Device Connection terhadap frame Figma `65:1823` pada 1440. (diverifikasi pemilik proyek, 1 Des 2026)
 - [ ] Sidebar mini status dan chip status di header masih statis; hubungkan ke status perangkat nyata (tiket JB-012). Belum ada cara menghapus PIN / mengembalikannya ke PIN bawaan firmware (tiket JB-013, blocked: kontrak device, keputusan, desain), dan belum ada deregister SmartSafe (tiket JB-014, blocked: keputusan data dan desain).
 - [ ] Web app dua bahasa EN/ID (tiket JB-016). Keputusan pemilik proyek 1 Des 2026: hanya `apps/web`, pilihan disimpan di browser, default ikut bahasa browser, tombol EN/ID gaya landing di header (pengecualian aturan desain Figma khusus kontrol ini).
-- [ ] CI: naikkan `actions/checkout@v4` ke versi yang berjalan di Node 24 (tiket JB-015; CI run 46636202519 memberi peringatan Node 20).
+- [x] CI: `actions/checkout@v4` dinaikkan ke `@v5`, major pertama yang berjalan di Node 24 (tiket JB-015, 1 Des 2026). `oven-sh/setup-bun@v2` sudah di Node 24 (v2.2.0), jadi tidak diubah.
+- [ ] Cek run CI setelah push: lolos tanpa anotasi Node 20 (tiket JB-015).
 - [x] **Landing page** (`apps/landing`, aplikasi statis terpisah di Vercel; keputusan pemilik proyek, dibuat 7 Nov 2026) — sesuai `landing-page-design-handoff.md`:
   - [x] App `apps/landing` (React + TypeScript + Vite), tanpa API, login, cookie, atau form. Yang disimpan hanya pilihan bahasa dan tema di browser pengunjung.
   - [x] Sembilan section, layout desktop/tablet/mobile, navbar menempel dengan hamburger di bawah 1024px (tablet dan mobile), pemilih bahasa EN/ID untuk seluruh copy, judul tab, dan atribut `lang`, FAQ accordion yang bisa dipakai dengan keyboard, dan tautan "Skip to content".

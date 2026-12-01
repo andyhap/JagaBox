@@ -233,3 +233,9 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - New tickets: JB-012 (real device status in the sidebar card and header chip, `ready`), JB-013 (remove the safe PIN or reset it to the firmware default, `blocked` on the device contract, decisions, and design), JB-014 (deregister the SmartSafe, `blocked` on data decisions and design), JB-015 (move `actions/checkout` off Node 20, `ready`), JB-016 (English and Indonesian in the web app, `ready`).
 - Owner decisions for JB-016: web app only, the choice kept in the browser, the browser language as the default, and an EN/ID switch in the landing style in the header (an approved exception to the Figma rule for this control only).
 - Updated: `docs/tickets/README.md`, `CHECKLIST.md`, ticket JB-006, and this manifest.
+
+## Ticket JB-015 on 1 Dec 2026
+
+- Ticket JB-015 done (1 Dec 2026): `.github/workflows/ci.yml` uses `actions/checkout@v5`, the first major on Node 24 (release v5.0.0, 11 Aug 2025). `oven-sh/setup-bun@v2` already resolves to v2.2.0, which runs on Node 24, so it is unchanged; the Bun version, jobs, and steps are unchanged.
+- Checks: root lint pass. The CI run without a Node 20 annotation is checked after the owner pushes (open item in `CHECKLIST.md`).
+- Updated: `ci.yml`, ticket JB-015, `docs/tickets/README.md`, `CHECKLIST.md`.

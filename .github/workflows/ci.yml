@@ -33,7 +33,7 @@ jobs:
       TEST_DATABASE_URL: postgresql://smartsafe:ci-only-password@localhost:5432/smartsafe_test
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: oven-sh/setup-bun@v2
         with:

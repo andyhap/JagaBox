@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| ready | Agent | — |
+| done | Agent | — |
 
 ## Goal
 
@@ -43,3 +43,6 @@ Remove the Node 20 deprecation notice from GitHub CI by moving `actions/checkout
 ## Log
 
 - 2026-12-01: ticket created after CI run 46636202519 passed with a Node 20 deprecation notice.
+- 2026-12-01: the first `actions/checkout` major that runs on Node 24 is v5: release v5.0.0 (11 Aug 2025, "Update actions checkout to use node 24", minimum runner v2.327.1), source https://github.com/actions/checkout/releases/tag/v5.0.0; its `action.yml` has `runs.using: node24`, while v4 has `node20`. Newer majors exist (v6, v7); the ticket asks for the first Node 24 major, so `ci.yml` now uses `actions/checkout@v5`. GitHub-hosted `ubuntu-24.04` runners are newer than v2.327.1.
+- 2026-12-01: `oven-sh/setup-bun@v2` already runs on Node 24: the `v2` tag points at the same commit as release v2.2.0 (`0c5077e`, 14 Mar 2026), whose `action.yml` has `runs.using: "node24"` (v2.1.x and older used `node20`); source https://github.com/oven-sh/setup-bun/releases/tag/v2.2.0. No bump; `bun-version: 1.4.3` unchanged. This matches run 46636202519, whose only annotation named `actions/checkout@v4`.
+- 2026-12-01: checks: `direnv exec . bun run lint` pass (it does not lint the workflow file). Not verified yet: the CI run and its annotations, which need a push; the acceptance check stays open until the owner pushes. Status set to done; docs updated: `CHECKLIST.md`, `DOCUMENTATION-UPDATE.md`, and the index.
