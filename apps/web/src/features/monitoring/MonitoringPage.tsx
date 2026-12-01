@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { MetricGrid } from '../../components/ui/MetricGrid'
 import { PreviewBanner } from '../../components/ui/PreviewBanner'
+import { useT } from '../../lib/i18n'
 import { moveSamplesToRecentDays } from '../../lib/sampleDates'
 import { ActuatorStatusPanel } from './components/ActuatorStatusPanel'
 import { DeviceHealthPanel } from './components/DeviceHealthPanel'
@@ -11,6 +12,7 @@ import { demoActuators, demoDeviceHealth, demoReadings, demoTrends } from './dem
 import './Monitoring.css'
 
 export function MonitoringPage() {
+  const t = useT()
   const [now] = useState(() => Date.now())
   // The sample readings keep their design dates, so move them to the last day, like
   // the Alerts & Events and Camera & Evidence samples.
@@ -18,10 +20,7 @@ export function MonitoringPage() {
 
   return (
     <div className="page monitoring">
-      <PageHeader
-        title="Monitoring"
-        subtitle="Current sensor readings, historical trends, and device health."
-      />
+      <PageHeader title={t('page.monitoring')} subtitle={t('monitoring.subtitle')} />
       <PreviewBanner />
       <MetricGrid />
 
@@ -32,7 +31,7 @@ export function MonitoringPage() {
         <ActuatorStatusPanel actuators={demoActuators} />
       </div>
 
-      <footer className="page-footer">SmartSafe dashboard · Design preview</footer>
+      <footer className="page-footer">{t('common.footerPreview')}</footer>
     </div>
   )
 }

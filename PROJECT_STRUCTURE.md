@@ -27,7 +27,7 @@ JagaBox/
 │   │       ├── index.css              # Global styles, light/dark tokens, theme transition, viewport scaling
 │   │       ├── main.tsx               # React entry point
 │   │       ├── components/            # Shared UI (ui/) and layout (layout/, incl. Page.css buttons)
-│   │       ├── lib/                   # API client (api/), session, router, theme, and small helpers
+│   │       ├── lib/                   # API client (api/), session, router, theme, English and Indonesian dictionaries (i18n/), and small helpers
 │   │       └── features/              # Screens; dashboard, monitoring, alerts, and camera use demo data
 │   │           ├── dashboard/         # Route "/"
 │   │           ├── monitoring/        # Route "/monitoring"

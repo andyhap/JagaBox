@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { demoLogEvents } from '../features/alerts/demoData'
 import { filterEvents, defaultFilters } from '../features/alerts/eventFilters'
+import { translators } from './i18n/translate'
 import { moveSamplesToRecentDays } from './sampleDates'
 
 const samples = [
@@ -44,6 +45,6 @@ describe('moveSamplesToRecentDays', () => {
   test('keeps every sample event in the default "Last 30 days" view months later', () => {
     const now = Date.parse('2027-06-01T08:00:00+07:00')
     const events = moveSamplesToRecentDays(demoLogEvents, 'occurredAt', now)
-    expect(filterEvents(events, defaultFilters, now)).toHaveLength(demoLogEvents.length)
+    expect(filterEvents(events, defaultFilters, now, translators.en)).toHaveLength(demoLogEvents.length)
   })
 })

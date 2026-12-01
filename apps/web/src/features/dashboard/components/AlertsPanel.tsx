@@ -1,9 +1,11 @@
+import { useT } from '../../../lib/i18n'
+import type { MessageKey } from '../../../lib/i18n'
 import type { DemoEvent, DemoEventTone } from '../demoData'
 
-const toneLabel: Record<DemoEventTone, string> = {
-  critical: 'Critical (illustrative)',
-  warning: 'Warning (illustrative)',
-  info: 'Info (illustrative)',
+const toneLabel: Record<DemoEventTone, MessageKey> = {
+  critical: 'dashboard.tone.critical',
+  warning: 'dashboard.tone.warning',
+  info: 'dashboard.tone.info',
 }
 
 type AlertsPanelProps = {
@@ -11,16 +13,17 @@ type AlertsPanelProps = {
 }
 
 export function AlertsPanel({ events }: AlertsPanelProps) {
+  const t = useT()
   return (
     <section className="panel alerts" aria-labelledby="alerts-title">
       <header className="panel__header">
         <div>
           <h2 className="panel__title" id="alerts-title">
-            Alerts &amp; events
+            {t('dashboard.alerts.title')}
           </h2>
-          <p className="panel__subtitle">Latest illustrative events</p>
+          <p className="panel__subtitle">{t('dashboard.alerts.subtitle')}</p>
         </div>
-        <span className="count-badge" aria-label={`${events.length} illustrative events`}>
+        <span className="count-badge" aria-label={t('dashboard.alerts.count', { n: events.length })}>
           {String(events.length).padStart(2, '0')}
         </span>
       </header>
@@ -33,11 +36,11 @@ export function AlertsPanel({ events }: AlertsPanelProps) {
             </span>
             <div>
               <h3 className="event-row__title">
-                <span className="visually-hidden">{toneLabel[event.tone]}: </span>
-                {event.title}
+                <span className="visually-hidden">{t(toneLabel[event.tone])}: </span>
+                {t(event.title)}
               </h3>
-              <p className="event-row__source">{event.source}</p>
-              <p className="event-row__time">{event.time}</p>
+              <p className="event-row__source">{t(event.source)}</p>
+              <p className="event-row__time">{t(event.time)}</p>
             </div>
           </li>
         ))}

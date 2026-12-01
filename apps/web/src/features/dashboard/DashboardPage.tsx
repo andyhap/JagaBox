@@ -1,6 +1,7 @@
 import { PageHeader } from '../../components/layout/PageHeader'
 import { MetricGrid } from '../../components/ui/MetricGrid'
 import { PreviewBanner } from '../../components/ui/PreviewBanner'
+import { useT } from '../../lib/i18n'
 import { AlertsPanel } from './components/AlertsPanel'
 import { DeviceMapPanel } from './components/DeviceMapPanel'
 import { EvidencePanel } from './components/EvidencePanel'
@@ -9,12 +10,10 @@ import { demoEvents, demoInventory } from './demoData'
 import './Dashboard.css'
 
 export function DashboardPage() {
+  const t = useT()
   return (
     <div className="page">
-      <PageHeader
-        title="Dashboard overview"
-        subtitle="Monitor your SmartSafe device and review recent activity."
-      />
+      <PageHeader title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
       <PreviewBanner />
       <MetricGrid />
 
@@ -25,7 +24,7 @@ export function DashboardPage() {
         <EvidencePanel />
       </div>
 
-      <footer className="page-footer">SmartSafe dashboard · Design preview</footer>
+      <footer className="page-footer">{t('common.footerPreview')}</footer>
     </div>
   )
 }

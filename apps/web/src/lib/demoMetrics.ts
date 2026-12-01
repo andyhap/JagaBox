@@ -1,17 +1,28 @@
+import type { MessageKey } from './i18n'
+
 // Static placeholders shared by the Dashboard and Monitoring design previews.
 // They do not come from a device or the API and are not alarm thresholds.
 
 export type DemoMetric = {
   id: string
-  label: string
-  value: string
+  label: MessageKey
+  // A word such as "Closed", or a reading shown with `digits` decimals in the chosen language.
+  value: MessageKey | number
+  digits?: number
   unit?: string
-  caption: string
+  caption: MessageKey
 }
 
 export const demoMetrics: DemoMetric[] = [
-  { id: 'door', label: 'Door status', value: 'Closed', caption: 'Demo state · Reed switch' },
-  { id: 'temperature', label: 'Temperature', value: '27.4', unit: '°C', caption: 'Demo value · SHT31' },
-  { id: 'humidity', label: 'Humidity', value: '58', unit: '%', caption: 'Demo value · SHT31' },
-  { id: 'movement', label: 'Movement', value: 'Stable', caption: 'Demo state · MPU6050' },
+  { id: 'door', label: 'metric.door', value: 'metric.closed', caption: 'metric.doorCaption' },
+  {
+    id: 'temperature',
+    label: 'metric.temperature',
+    value: 27.4,
+    digits: 1,
+    unit: '°C',
+    caption: 'metric.sht31Caption',
+  },
+  { id: 'humidity', label: 'metric.humidity', value: 58, unit: '%', caption: 'metric.sht31Caption' },
+  { id: 'movement', label: 'metric.movement', value: 'metric.stable', caption: 'metric.movementCaption' },
 ]

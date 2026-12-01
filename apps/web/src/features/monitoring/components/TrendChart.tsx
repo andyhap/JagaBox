@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { useT } from '../../../lib/i18n'
 import type { TrendSeries } from '../demoData'
 
 type TrendChartProps = {
@@ -8,11 +9,15 @@ type TrendChartProps = {
 const axisLabels = ['00:00', '12:00', '24:00']
 
 export function TrendChart({ series }: TrendChartProps) {
+  const t = useT()
   const { values, band } = series
   const min = Math.min(...values)
   const max = Math.max(...values)
   const span = max - min || 1
   const latest = values[values.length - 1]
+  const label = t(series.label)
+  const low = series.formatRange(min, t)
+  const high = series.formatRange(max, t)
 
   // Plot coordinates in percent of the plot area.
   const points = values.map((value, index) => ({
@@ -25,17 +30,21 @@ export function TrendChart({ series }: TrendChartProps) {
     <figure className={`trend-chart trend-chart--${series.id}`}>
       <figcaption className="trend-chart__header">
         <span className="trend-chart__label">
-          {series.label} · {series.formatValue(latest)}
+          {label} · {series.formatValue(latest, t)}
         </span>
         <span className="trend-chart__range">
-          {series.formatRange(min)} — {series.formatRange(max)}
+          {low} — {high}
         </span>
       </figcaption>
 
       <div
         className="trend-chart__box"
         role="img"
-        aria-label={`Illustrative ${series.label.toLowerCase()} trend over 24 hours, from ${series.formatRange(min)} to ${series.formatRange(max)}. Sample data, not device readings.`}
+        aria-label={t('monitoring.trends.chartLabel', {
+          series: label.toLocaleLowerCase(t.locale),
+          min: low,
+          max: high,
+        })}
       >
         <div className="trend-chart__plot">
           <svg className="trend-chart__grid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

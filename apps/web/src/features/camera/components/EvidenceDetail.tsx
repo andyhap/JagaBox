@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatWibDateTime } from '../../../lib/formatTime'
+import { useT } from '../../../lib/i18n'
 import { navigate } from '../../../lib/router'
 import { demoLogEvents } from '../../alerts/demoData'
 import { triggerLabels, uploadStatusLabels } from '../demoData'
@@ -13,6 +14,7 @@ type EvidenceDetailProps = {
 }
 
 export function EvidenceDetail({ item }: EvidenceDetailProps) {
+  const t = useT()
   const [copyResult, setCopyResult] = useState<CopyResult | null>(null)
 
   useEffect(() => {
@@ -24,11 +26,11 @@ export function EvidenceDetail({ item }: EvidenceDetailProps) {
   if (!item) {
     return (
       <aside className="evidence-detail evidence-detail--empty" aria-labelledby="evidence-detail-title">
-        <p className="evidence-detail__eyebrow">Selected evidence</p>
+        <p className="evidence-detail__eyebrow">{t('evidence.selected')}</p>
         <h2 className="evidence-detail__title" id="evidence-detail-title">
-          No evidence selected
+          {t('evidence.noneSelected')}
         </h2>
-        <p className="evidence-detail__note">Select an item in the gallery to inspect its metadata.</p>
+        <p className="evidence-detail__note">{t('evidence.noneSelectedText')}</p>
       </aside>
     )
   }
@@ -47,56 +49,71 @@ export function EvidenceDetail({ item }: EvidenceDetailProps) {
   // Feedback only belongs to the item it was produced for.
   const copyState = copyResult?.id === item.id ? (copyResult.ok ? 'copied' : 'failed') : 'idle'
 
-  const rows: { label: string; value: string }[] = [
-    { label: 'Captured at', value: formatWibDateTime(item.capturedAt, ', ') },
-    { label: 'Trigger', value: triggerLabels[item.trigger] },
-    { label: 'Source device', value: item.device },
-    { label: 'Upload status', value: `${uploadStatusLabels[item.status]} · sample` },
-    { label: 'Related event', value: item.relatedEvent?.label ?? 'None linked' },
-    { label: 'Storage key', value: item.storageKey ?? 'Not stored' },
+  const rows: { id: string; label: string; value: string }[] = [
+    { id: 'captured', label: t('evidence.capturedAt'), value: formatWibDateTime(item.capturedAt, ', ', t.language) },
+    { id: 'trigger', label: t('evidence.trigger'), value: t(triggerLabels[item.trigger]) },
+    { id: 'device', label: t('evidence.sourceDevice'), value: item.device },
+    {
+      id: 'status',
+      label: t('evidence.uploadStatus'),
+      value: t('evidence.statusSample', { status: t(uploadStatusLabels[item.status]) }),
+    },
+    {
+      id: 'related',
+      label: t('evidence.relatedEvent'),
+      value: item.relatedEvent ? t(item.relatedEvent.label) : t('evidence.noneLinked'),
+    },
+    { id: 'storage', label: t('evidence.storageKey'), value: item.storageKey ?? t('evidence.notStored') },
   ]
 
   return (
     <aside className="evidence-detail" aria-labelledby="evidence-detail-title">
       {/* Keyed by item so the content eases in again on each selection. */}
       <div className="evidence-detail__content" key={item.id}>
-        <p className="evidence-detail__eyebrow">Selected evidence</p>
+        <p className="evidence-detail__eyebrow">{t('evidence.selected')}</p>
         <h2 className="evidence-detail__title" id="evidence-detail-title">
-          {item.title}
+          {t(item.title)}
         </h2>
-        <p className="evidence-detail__reference">{item.id} · Sample item</p>
+        <p className="evidence-detail__reference">{t('evidence.sampleItem', { id: item.id })}</p>
 
-        <SampleFrame scene={item.scene} caption="Sample frame — not a real photo" large />
+        <SampleFrame scene={item.scene} caption={t('evidence.sampleFrameLarge')} large />
 
         <dl className="evidence-detail__meta">
           {rows.map((row) => (
-            <div key={row.label} className="evidence-detail__row">
+            <div key={row.id} className="evidence-detail__row">
               <dt>{row.label}</dt>
               <dd>{row.value}</dd>
             </div>
           ))}
         </dl>
 
-        <p className="evidence-detail__note">
-          Storage key is a sample reference. Real object-storage metadata will come from the backend.
-        </p>
+        <p className="evidence-detail__note">{t('evidence.storageNote')}</p>
 
         <div className="evidence-detail__actions">
           <button
             type="button"
             className="button button--primary"
             disabled={!logEvent}
-            title={logEvent ? undefined : 'This related event is not in the sample event log'}
-            onClick={() => logEvent && navigate(`/alerts-events?q=${encodeURIComponent(logEvent.title)}`)}
+            title={logEvent ? undefined : t('evidence.notInLog')}
+            // The log searches the texts in the chosen language, so the link carries the title in it.
+            onClick={() => logEvent && navigate(`/alerts-events?q=${encodeURIComponent(t(logEvent.title))}`)}
           >
-            View event log
+            {t('evidence.viewEventLog')}
           </button>
           <button type="button" className="button button--ghost" onClick={copyReference}>
-            {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed' : 'Copy reference'}
+            {copyState === 'copied'
+              ? t('evidence.copied')
+              : copyState === 'failed'
+                ? t('evidence.copyFailed')
+                : t('evidence.copyReference')}
           </button>
         </div>
         <p className="visually-hidden" aria-live="polite">
-          {copyState === 'copied' ? `Reference ${item.id} copied` : copyState === 'failed' ? 'Copy failed' : ''}
+          {copyState === 'copied'
+            ? t('evidence.referenceCopied', { id: item.id })
+            : copyState === 'failed'
+              ? t('evidence.copyFailed')
+              : ''}
         </p>
       </div>
     </aside>

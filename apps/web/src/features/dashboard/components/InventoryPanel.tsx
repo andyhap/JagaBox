@@ -1,3 +1,4 @@
+import { useT } from '../../../lib/i18n'
 import type { DemoInventoryItem } from '../demoData'
 
 type InventoryPanelProps = {
@@ -5,16 +6,15 @@ type InventoryPanelProps = {
 }
 
 export function InventoryPanel({ items }: InventoryPanelProps) {
+  const t = useT()
   return (
     <section className="panel inventory" aria-labelledby="inventory-title">
       <header className="panel__header">
         <div>
           <h2 className="panel__title panel__title--large" id="inventory-title">
-            Sensor &amp; actuator inventory
+            {t('dashboard.inventory.title')}
           </h2>
-          <p className="panel__subtitle">
-            Example component status; replace with backend telemetry when integrated.
-          </p>
+          <p className="panel__subtitle">{t('dashboard.inventory.subtitle')}</p>
         </div>
       </header>
 
@@ -25,9 +25,9 @@ export function InventoryPanel({ items }: InventoryPanelProps) {
               {item.initial}
             </span>
             <div>
-              <h3 className="inventory-item__name">{item.name}</h3>
-              <p className="inventory-item__description">{item.description}</p>
-              <p className="inventory-item__status">{item.status}</p>
+              <h3 className="inventory-item__name">{t(item.name)}</h3>
+              <p className="inventory-item__description">{t(item.description)}</p>
+              <p className="inventory-item__status">{t(item.status)}</p>
             </div>
           </li>
         ))}

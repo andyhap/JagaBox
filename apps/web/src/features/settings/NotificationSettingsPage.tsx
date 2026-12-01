@@ -46,7 +46,7 @@ export function NotificationSettingsPage() {
         </section>
       )}
 
-      <footer className="page-footer">{t('notifications.footer')}</footer>
+      <footer className="page-footer">{t('common.footerPreview')}</footer>
     </div>
   )
 }

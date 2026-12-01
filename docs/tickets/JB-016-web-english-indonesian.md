@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| in-progress | Agent | — |
+| done | Agent | — |
 
 ## Goal
 
@@ -68,3 +68,8 @@ Still to settle with the owner before coding:
 - 2026-12-01: stage 1 implemented: the dictionary in `apps/web/src/lib/i18n/` (`en.ts` is the key source, `id.ts` is typed against it, `useT()` in components, `getT()` outside them, `{name}` parameters, choice in `localStorage` key `smartsafe-language` inside try/catch, browser language as the default, `<html lang>` and the tab title follow the language), the EN/ID switch (`LanguageToggle`) before the theme toggle, and both languages for the shell, Login, Forgot password, all three Settings tabs, the 404 page, and the shared Pagination and Clear filters controls. English Device Connection labels: `Not connected`, `Warning`, `No data`, `No new PIN yet`, `Waiting for the safe`, `Applied`, `Using the firmware default PIN`; Indonesian keeps the JB-011 texts. Known API error codes and known field messages are translated (`lib/api/localize.ts`); unknown ones show the server text. Dates follow the language (en-GB or id-ID), 24-hour, WIB.
 - 2026-12-01: stage 1 checks: `direnv exec . bun run test` 140 pass, 0 fail (new `i18n.test.ts` fails on a missing or empty `id` key; `localize.test.ts`); `direnv exec . bun run lint` pass; `direnv exec . bun run build` pass. Not checked in a browser (the agent has none): the header switch at desktop and phone width, the sidebar item `Peringatan & Kejadian` wrapping, Login and Forgot password, the Settings tabs and dialogs, the Device Connection buttons and cards in Indonesian, the tab title and `<html lang>` on switch, and persistence across a reload. Stage 2 (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) is still English apart from the shell around them.
 - 2026-12-01: the owner checked the stage 1 screens in the browser in both languages: they look right.
+- 2026-12-01: stage 2 implemented: Dashboard, Monitoring, Alerts & Events, and Camera & Evidence in both languages, including their sample data (about 270 new keys each in `en.ts` and `id.ts`). The wording reuses the mobile app where the meaning is the same (`Dasbor`, `Pemantauan`, `Peringatan & Kejadian`, `Kamera & Bukti`). New `lib/formatNumber.ts`: readings use the language's decimal mark (`27.4` in English, `27,4` in Indonesian). Dates follow the language and stay WIB. Dropdown filters now compare fixed codes and show translated names (the sources became codes); free-text search matches the text shown in the current language. The footer key `notifications.footer` is renamed `common.footerPreview`. Product and part names are unchanged in both languages. `index.html` keeps `lang="en"` and its title until the app loads.
+- 2026-12-01: stage 2 checks: `direnv exec . bun run test` 147 pass, 0 fail (12 files); `direnv exec . bun run lint` pass; `direnv exec . bun run build` pass.
+- 2026-12-01: not verified (the agent has no browser), open for the owner as for JB-011: the stage 2 screens in both languages: Dashboard, Monitoring, the Alerts & Events filter toolbar widths (for example `Semua jenis kejadian`), and the Camera & Evidence detail label column and pills.
+- 2026-12-01: known limitation: `View event log` on Camera & Evidence passes the event title in the current language as the search text. If the language is switched afterwards, the search box keeps the old text, so the list can look empty until the search is cleared.
+- 2026-12-01: ticket `done`; the owner's stage 2 browser check is the only open item (`CHECKLIST.md`).

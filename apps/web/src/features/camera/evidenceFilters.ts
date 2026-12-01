@@ -1,5 +1,6 @@
 import { isWithinRange } from '../../lib/dateRanges'
 import type { DateRangeId } from '../../lib/dateRanges'
+import type { Translate } from '../../lib/i18n'
 import type { DemoEvidence, EvidenceTrigger, UploadStatus } from './demoData'
 
 export type EvidenceFilters = {
@@ -23,16 +24,19 @@ export function isDefaultEvidenceFilters(filters: EvidenceFilters) {
 }
 
 // Keeps the gallery order of the source list. `now` is passed in for testability.
-export function filterEvidence(items: DemoEvidence[], filters: EvidenceFilters, now: number) {
-  const query = filters.query.trim().toLowerCase()
+// The selects compare codes; the search text matches the ID and the texts as shown
+// in the chosen language.
+export function filterEvidence(items: DemoEvidence[], filters: EvidenceFilters, now: number, t: Translate) {
+  const query = filters.query.trim().toLocaleLowerCase(t.locale)
 
   return items.filter((item) => {
     if (!isWithinRange(item.capturedAt, filters.range, now)) return false
     if (filters.trigger !== 'all' && item.trigger !== filters.trigger) return false
     if (filters.status !== 'all' && item.status !== filters.status) return false
     if (!query) return true
-    return [item.id, item.title, item.summary, item.relatedEvent?.label ?? ''].some((text) =>
-      text.toLowerCase().includes(query),
+    const related = item.relatedEvent ? t(item.relatedEvent.label) : ''
+    return [item.id, t(item.title), t(item.summary), related].some((text) =>
+      text.toLocaleLowerCase(t.locale).includes(query),
     )
   })
 }

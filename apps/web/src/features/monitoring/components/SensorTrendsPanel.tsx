@@ -1,3 +1,4 @@
+import { useT } from '../../../lib/i18n'
 import type { TrendSeries } from '../demoData'
 import { TrendChart } from './TrendChart'
 
@@ -6,20 +7,21 @@ type SensorTrendsPanelProps = {
 }
 
 export function SensorTrendsPanel({ series }: SensorTrendsPanelProps) {
+  const t = useT()
   return (
     <section className="panel trends" aria-labelledby="trends-title">
       <header className="panel__header">
         <div>
           <h2 className="panel__title" id="trends-title">
-            Sensor trends
+            {t('monitoring.trends.title')}
           </h2>
-          <p className="panel__subtitle">Illustrative readings · last 24 hours</p>
+          <p className="panel__subtitle">{t('monitoring.trends.subtitle')}</p>
         </div>
-        <ul className="trends__legend" aria-label="Series">
+        <ul className="trends__legend" aria-label={t('monitoring.trends.legend')}>
           {series.map((item) => (
             <li key={item.id} className={`legend-pill legend-pill--${item.id}`}>
               <span className="legend-pill__dot" aria-hidden="true" />
-              {item.label}
+              {t(item.label)}
             </li>
           ))}
         </ul>

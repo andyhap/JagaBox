@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { isWithinRange } from './dateRanges'
+import { dateRanges, isWithinRange } from './dateRanges'
+import { demoMetrics } from './demoMetrics'
+import { formatNumber } from './formatNumber'
 import { formatWibDateTime, formatWibShortDateTime } from './formatTime'
+import { translators } from './i18n/translate'
 import { paginate } from './paginate'
 
 describe('isWithinRange', () => {
@@ -51,5 +54,32 @@ describe('formatWibShortDateTime', () => {
     expect(formatWibShortDateTime('2026-10-15T18:42:10+07:00')).toBe('15 Oct · 18:42:10')
     expect(formatWibShortDateTime('2026-11-06T20:05:00Z')).toBe('7 Nov · 03:05:00')
     expect(formatWibShortDateTime('2026-12-06T20:05:00Z', 'id')).toBe('7 Des · 03:05:00')
+  })
+})
+
+describe('formatNumber', () => {
+  test('uses the decimal mark of the chosen language', () => {
+    expect(formatNumber(27.4, 1, translators.en)).toBe('27.4')
+    expect(formatNumber(27.4, 1, translators.id)).toBe('27,4')
+    expect(formatNumber(26, 1, translators.id)).toBe('26,0')
+    expect(formatNumber(58.6, 0, translators.en)).toBe('59')
+  })
+})
+
+describe('sample labels', () => {
+  test('date ranges and key readings read in both languages', () => {
+    expect(dateRanges.map((range) => translators.en(range.label))).toEqual([
+      'Last 24 hours',
+      'Last 7 days',
+      'Last 30 days',
+      'All time',
+    ])
+    expect(translators.id(dateRanges[0].label)).toBe('24 jam terakhir')
+    expect(demoMetrics.map((metric) => translators.id(metric.label))).toEqual([
+      'Status pintu',
+      'Suhu',
+      'Kelembapan',
+      'Gerakan',
+    ])
   })
 })
