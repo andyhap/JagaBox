@@ -1,5 +1,7 @@
 import { nameInitial } from '../../features/settings/settingsForms'
+import { useT } from '../../lib/i18n'
 import { useCurrentUser } from '../../lib/session'
+import { LanguageToggle } from '../ui/LanguageToggle'
 import { ThemeToggle } from '../ui/ThemeToggle'
 
 type PageHeaderProps = {
@@ -8,6 +10,7 @@ type PageHeaderProps = {
 }
 
 export function PageHeader({ title, subtitle }: PageHeaderProps) {
+  const t = useT()
   const user = useCurrentUser()
 
   return (
@@ -18,11 +21,12 @@ export function PageHeader({ title, subtitle }: PageHeaderProps) {
       </div>
 
       <div className="page-header__actions">
+        <LanguageToggle />
         <ThemeToggle />
         <div className="device-chip">
           <div className="device-chip__text">
             <p className="device-chip__name">SmartSafe 01</p>
-            <p className="device-chip__meta">Demo device</p>
+            <p className="device-chip__meta">{t('header.demoDevice')}</p>
           </div>
           <span className="device-chip__avatar" aria-hidden="true">
             {nameInitial(user?.name ?? '')}

@@ -4,8 +4,10 @@ import { ArrowUpRightIcon, CheckIcon, CrossIcon, HistoryIcon, RefreshIcon } from
 import { errorMessage } from '../../../lib/api/client'
 import { fetchDeliveries } from '../../../lib/api/endpoints'
 import type { DeliveryHistory } from '../../../lib/api/endpoints'
+import { getT, useT } from '../../../lib/i18n'
+import type { MessageKey } from '../../../lib/i18n'
 import { DeliveryHistoryModal } from './DeliveryHistoryModal'
-import { categoryText, deliveryStatusLabels, failureReason, shortDeliveryTime } from './notificationLabels'
+import { categoryText, deliveryStatusLabel, failureReason, shortDeliveryTime } from './notificationLabels'
 
 const CARD_ROWS = 4
 // While a message is still being sent or retried, the card checks again on its own.
@@ -13,14 +15,14 @@ const PENDING_REFRESH_MS = 10_000
 
 type SummaryTile = {
   key: 'sent' | 'delivered' | 'failed'
-  label: string
+  label: MessageKey
   Icon: ComponentType<{ className?: string }>
 }
 
 const tiles: SummaryTile[] = [
-  { key: 'sent', label: 'Sent · 24h', Icon: ArrowUpRightIcon },
-  { key: 'delivered', label: 'Delivered', Icon: CheckIcon },
-  { key: 'failed', label: 'Failed', Icon: CrossIcon },
+  { key: 'sent', label: 'delivery.sent24h', Icon: ArrowUpRightIcon },
+  { key: 'delivered', label: 'delivery.delivered', Icon: CheckIcon },
+  { key: 'failed', label: 'delivery.failed', Icon: CrossIcon },
 ]
 
 type DeliveryHistoryCardProps = {
@@ -30,6 +32,7 @@ type DeliveryHistoryCardProps = {
 
 // Read-only, so the Master and a Member see the same card (docs/system-design/authorization.md).
 export function DeliveryHistoryCard({ version = 0 }: DeliveryHistoryCardProps) {
+  const t = useT()
   const [history, setHistory] = useState<DeliveryHistory | null>(null)
   const [loadError, setLoadError] = useState('')
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -47,7 +50,7 @@ export function DeliveryHistoryCard({ version = 0 }: DeliveryHistoryCardProps) {
         setLoadError('')
       })
       .catch((error: unknown) => {
-        if (isCurrent) setLoadError(errorMessage(error))
+        if (isCurrent) setLoadError(errorMessage(error, getT()))
       })
       .finally(() => {
         if (isCurrent) setIsRefreshing(false)
@@ -77,9 +80,9 @@ export function DeliveryHistoryCard({ version = 0 }: DeliveryHistoryCardProps) {
         </span>
         <div className="channel-card__heading">
           <h3 className="channel-card__title" id="delivery-title">
-            Delivery history
+            {t('delivery.title')}
           </h3>
-          <p className="channel-card__subtitle">Telegram messages · summary of the last 24 hours</p>
+          <p className="channel-card__subtitle">{t('delivery.subtitle')}</p>
         </div>
         <button
           type="button"
@@ -88,25 +91,25 @@ export function DeliveryHistoryCard({ version = 0 }: DeliveryHistoryCardProps) {
           disabled={isRefreshing}
         >
           <RefreshIcon className="button__icon" />
-          {isRefreshing && history ? 'Refreshing…' : 'Refresh'}
+          {t(isRefreshing && history ? 'delivery.refreshing' : 'delivery.refresh')}
         </button>
       </header>
 
       {!history && !loadError && (
         <p className="delivery-card__state" role="status">
-          Loading…
+          {t('common.loading')}
         </p>
       )}
 
       {!history && loadError && (
         <p className="delivery-card__state delivery-card__state--error" role="alert">
-          Couldn't load delivery history. {loadError} Use Refresh to try again.
+          {t('delivery.loadFailedRefresh', { error: loadError })}
         </p>
       )}
 
       {history && (
         <>
-          <ul className="delivery-summary" aria-label="Delivery summary, last 24 hours">
+          <ul className="delivery-summary" aria-label={t('delivery.summaryLabel')}>
             {tiles.map(({ key, label, Icon }) => (
               <li key={key} className="delivery-summary__item">
                 <span className={`delivery-summary__icon delivery-summary__icon--${key}`} aria-hidden="true">
@@ -114,37 +117,37 @@ export function DeliveryHistoryCard({ version = 0 }: DeliveryHistoryCardProps) {
                 </span>
                 <span>
                   <span className="delivery-summary__value">{history.summary[key]}</span>
-                  <span className="delivery-summary__label">{label}</span>
+                  <span className="delivery-summary__label">{t(label)}</span>
                 </span>
               </li>
             ))}
           </ul>
 
           {history.deliveries.length === 0 ? (
-            <p className="delivery-card__state">No notifications sent yet.</p>
+            <p className="delivery-card__state">{t('delivery.empty')}</p>
           ) : (
             <table className="delivery-table">
-              <caption className="visually-hidden">Most recent Telegram deliveries</caption>
+              <caption className="visually-hidden">{t('delivery.recentCaption')}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Time</th>
-                  <th scope="col">Event</th>
-                  <th scope="col">Status</th>
+                  <th scope="col">{t('delivery.time')}</th>
+                  <th scope="col">{t('delivery.event')}</th>
+                  <th scope="col">{t('delivery.status')}</th>
                 </tr>
               </thead>
               <tbody>
                 {history.deliveries.map((delivery) => (
                   <tr key={delivery.id}>
                     <td className="delivery-table__time">
-                      <time dateTime={delivery.sent_at}>{shortDeliveryTime(delivery.sent_at, loadedAt)}</time>
+                      <time dateTime={delivery.sent_at}>{shortDeliveryTime(delivery.sent_at, loadedAt, t.language)}</time>
                     </td>
-                    <td className="delivery-table__event">{categoryText(delivery.category).label}</td>
+                    <td className="delivery-table__event">{categoryText(delivery.category, t).label}</td>
                     <td>
                       <span
                         className={`delivery-status delivery-status--${delivery.status}`}
-                        title={failureReason(delivery.error_code)}
+                        title={failureReason(delivery.error_code, t)}
                       >
-                        {deliveryStatusLabels[delivery.status]}
+                        {deliveryStatusLabel(delivery.status, t)}
                       </span>
                     </td>
                   </tr>
@@ -155,13 +158,13 @@ export function DeliveryHistoryCard({ version = 0 }: DeliveryHistoryCardProps) {
 
           {loadError && (
             <p className="settings-notice" role="alert">
-              Couldn't refresh. {loadError}
+              {t('delivery.refreshFailed', { error: loadError })}
             </p>
           )}
 
           {history.deliveries.length > 0 && (
             <button type="button" className="delivery-card__more" onClick={() => setIsHistoryOpen(true)}>
-              View full history <span aria-hidden="true">→</span>
+              {t('delivery.viewAll')} <span aria-hidden="true">→</span>
             </button>
           )}
         </>

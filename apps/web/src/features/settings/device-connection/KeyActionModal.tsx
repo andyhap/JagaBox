@@ -4,8 +4,10 @@ import { Modal } from '../../../components/ui/Modal'
 import { ApiRequestError } from '../../../lib/api/client'
 import { createDeviceKey, revokeDeviceKey, rotateDeviceKey } from '../../../lib/api/endpoints'
 import type { DeviceKind, IssuedDeviceKey } from '../../../lib/api/endpoints'
+import { useT } from '../../../lib/i18n'
+import type { Translate } from '../../../lib/i18n'
 import { SettingsField } from '../components/SettingsField'
-import { actionErrorMessage, componentText, passwordFieldError } from './deviceConnectionStatus'
+import { actionErrorMessage, componentNames, passwordFieldError } from './deviceConnectionStatus'
 import type { KeyAction } from './deviceConnectionStatus'
 
 type KeyActionModalProps = {
@@ -20,37 +22,48 @@ type KeyActionModalProps = {
 
 const PASSWORD_FIELD_ID = 'device-key-password'
 
-function actionCopy(action: KeyAction, name: string, kind: DeviceKind) {
+function actionCopy(action: KeyAction, name: string, kind: DeviceKind, t: Translate) {
   switch (action) {
     case 'create':
       return {
-        title: `Create key for ${name}`,
-        description: `Enter your Master password to create a Device Key for the ${name}. The key is shown once, right after it is created.`,
-        submit: 'Create key',
-        busy: 'Creating…',
+        title: t('dc.key.createTitle', { name }),
+        description: t('dc.key.createText', { name }),
+        submit: t('dc.key.createSubmit'),
+        busy: t('dc.key.creating'),
       }
     case 'rotate':
       return {
-        title: `Rotate key for ${name}`,
-        description: `The current key stops working immediately. The ${name} shows as Offline until it is flashed with the new key, which is shown once.`,
-        submit: 'Rotate key',
-        busy: 'Rotating…',
+        title: t('dc.key.rotateTitle', { name }),
+        description: t('dc.key.rotateText', { name }),
+        submit: t('dc.key.rotateSubmit'),
+        busy: t('dc.key.rotating'),
       }
     case 'revoke':
       return {
-        title: `Revoke key for ${name}`,
-        description: `The ${name} can no longer reach the SmartSafe API and shows as Belum terhubung until it gets a new key.${
-          kind === 'esp32' ? ' The SmartSafe becomes Inactive.' : ''
-        }`,
-        submit: 'Revoke key',
-        busy: 'Revoking…',
+        title: t('dc.key.revokeTitle', { name }),
+        description: t('dc.key.revokeText', { name }) + (kind === 'esp32' ? t('dc.key.revokeInactive') : ''),
+        submit: t('dc.key.revokeSubmit'),
+        busy: t('dc.key.revoking'),
       }
   }
+}
+
+// Places the file name in its <code> element inside a translated sentence.
+function withFile(sentence: string, file: string) {
+  const [before, after = ''] = sentence.split('{file}')
+  return (
+    <>
+      {before}
+      <code>{file}</code>
+      {after}
+    </>
+  )
 }
 
 const requests = { create: createDeviceKey, rotate: rotateDeviceKey }
 
 export function KeyActionModal({ action, kind, onCancel, onChanged, onCompleted }: KeyActionModalProps) {
+  const t = useT()
   const [password, setPassword] = useState('')
   const [passwordError, setPasswordError] = useState<string>()
   const [notice, setNotice] = useState('')
@@ -58,8 +71,8 @@ export function KeyActionModal({ action, kind, onCancel, onChanged, onCompleted 
   // Held only in this component: closing the dialog discards the key for good.
   const [issuedKey, setIssuedKey] = useState<IssuedDeviceKey | null>(null)
 
-  const { name } = componentText[kind]
-  const copy = actionCopy(action, name, kind)
+  const name = componentNames[kind]
+  const copy = actionCopy(action, name, kind, t)
 
   function showPasswordError(message: string) {
     setPasswordError(message)
@@ -70,7 +83,7 @@ export function KeyActionModal({ action, kind, onCancel, onChanged, onCompleted 
     event.preventDefault()
     setNotice('')
     if (!password) {
-      showPasswordError('Enter your password.')
+      showPasswordError(t('validation.password'))
       return
     }
     setPasswordError(undefined)
@@ -92,9 +105,9 @@ export function KeyActionModal({ action, kind, onCancel, onChanged, onCompleted 
       onChanged()
     } catch (error) {
       setNotice('')
-      const fieldMessage = passwordFieldError(error)
+      const fieldMessage = passwordFieldError(error, t)
       if (fieldMessage) showPasswordError(fieldMessage)
-      else setNotice(actionErrorMessage(error))
+      else setNotice(actionErrorMessage(error, t))
       if (error instanceof ApiRequestError && error.status === 409) onChanged()
     } finally {
       setIsBusy(false)
@@ -104,33 +117,31 @@ export function KeyActionModal({ action, kind, onCancel, onChanged, onCompleted 
   async function handleCopy(deviceKey: string) {
     try {
       await navigator.clipboard.writeText(deviceKey)
-      setNotice('Key copied.')
+      setNotice(t('dc.key.copied'))
     } catch {
-      setNotice('Could not copy automatically. Select the key and copy it.')
+      setNotice(t('dc.key.copyFailed'))
     }
   }
 
   if (issuedKey) {
     return (
       <Modal
-        title={`Device key for ${name}`}
-        description="Copy this key now. It cannot be shown again after you close this dialog."
+        title={t('dc.key.issuedTitle', { name })}
+        description={t('dc.key.issuedText')}
         dismissable={false}
         className="dc-key-modal"
       >
         <div className="modal__body">
           <SettingsField
             id="device-key-value"
-            label="Device key"
+            label={t('dc.key.label')}
             value={issuedKey.device_key}
             autoComplete="off"
             readOnly
           />
           <ol className="dc-key-steps">
-            <li>
-              Paste the key into the local <code>secrets.h</code> for the {name}.
-            </li>
-            <li>Re-flash the {name} over USB.</li>
+            <li>{withFile(t('dc.key.stepPaste', { name }), 'secrets.h')}</li>
+            <li>{t('dc.key.stepFlash', { name })}</li>
           </ol>
         </div>
 
@@ -145,10 +156,10 @@ export function KeyActionModal({ action, kind, onCancel, onChanged, onCompleted 
             onClick={() => handleCopy(issuedKey.device_key)}
             autoFocus
           >
-            Copy key
+            {t('dc.key.copy')}
           </button>
           <button type="button" className="button button--primary" onClick={onCompleted}>
-            Done
+            {t('common.done')}
           </button>
         </div>
       </Modal>
@@ -161,7 +172,7 @@ export function KeyActionModal({ action, kind, onCancel, onChanged, onCompleted 
         <div className="modal__body">
           <SettingsField
             id={PASSWORD_FIELD_ID}
-            label="Master password"
+            label={t('dc.key.masterPassword')}
             type="password"
             autoComplete="current-password"
             value={password}
@@ -176,7 +187,7 @@ export function KeyActionModal({ action, kind, onCancel, onChanged, onCompleted 
 
         <div className="modal__actions">
           <button type="button" className="button button--ghost" onClick={onCancel} disabled={isBusy}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"

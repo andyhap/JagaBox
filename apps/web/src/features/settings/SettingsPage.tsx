@@ -3,10 +3,12 @@ import { AccountSecurityCard } from './components/AccountSecurityCard'
 import { ManageAccountsCard } from './components/ManageAccountsCard'
 import { ProfileCard } from './components/ProfileCard'
 import { SettingsTabs } from './components/SettingsTabs'
+import { useT } from '../../lib/i18n'
 import { useCurrentUser } from '../../lib/session'
 import './Settings.css'
 
 export function SettingsPage() {
+  const t = useT()
   const user = useCurrentUser()
   if (!user) return null
 
@@ -15,7 +17,7 @@ export function SettingsPage() {
 
   return (
     <div className="page settings">
-      <PageHeader title="Settings" subtitle="Manage your profile and account security." />
+      <PageHeader title={t('page.settings')} subtitle={t('settings.subtitle')} />
 
       <SettingsTabs active="profile" />
 
@@ -29,15 +31,13 @@ export function SettingsPage() {
         </span>
         <div>
           <h2 className="settings-banner__title" id="settings-banner-title">
-            Account security
+            {t('settings.bannerTitle')}
           </h2>
-          <p className="settings-banner__text">
-            Profile, password, and session actions are securely handled by the SmartSafe backend.
-          </p>
+          <p className="settings-banner__text">{t('settings.bannerText')}</p>
         </div>
       </section>
 
-      <footer className="page-footer">SmartSafe · Settings</footer>
+      <footer className="page-footer">{t('common.footerSettings')}</footer>
     </div>
   )
 }

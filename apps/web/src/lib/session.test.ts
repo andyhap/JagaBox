@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { ApiRequestError, apiRequest, errorMessage, setCsrfToken } from './api/client'
+import { translators } from './i18n'
 import { completePasswordChange, getSession, loadSession, redirectFor, signIn, signOut, updateCurrentUser } from './session'
 import type { Session } from './session'
 
@@ -123,7 +124,8 @@ describe('with a mocked API', () => {
     test('hides server failures and non-JSON answers', async () => {
       fetchMock.mockResolvedValue(new Response('<html>proxy error</html>', { status: 502 }))
       const failure = await apiRequest('GET', '/thing').catch((caught: unknown) => caught)
-      expect(errorMessage(failure)).toBe('Something went wrong. Try again in a moment.')
+      expect(errorMessage(failure, translators.en)).toBe('Something went wrong. Try again in a moment.')
+      expect(errorMessage(failure, translators.id)).toBe('Terjadi kesalahan. Coba lagi sebentar lagi.')
 
       // A missing proxy can answer an API path with the HTML app and a 200.
       fetchMock.mockResolvedValue(new Response('<!doctype html>', { status: 200 }))

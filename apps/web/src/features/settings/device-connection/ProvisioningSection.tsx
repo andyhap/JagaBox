@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { CameraOutlineIcon, ChipIcon, InfoIcon, KeyIcon, PlusIcon, RefreshIcon, TrashIcon } from '../../../components/ui/icons'
 import type { DeviceConnection, DeviceKind } from '../../../lib/api/endpoints'
-import { componentKinds, componentText, keyStatusLabels, provisioningView } from './deviceConnectionStatus'
+import { useT } from '../../../lib/i18n'
+import type { MessageKey } from '../../../lib/i18n'
+import { componentKinds, componentNames, keyStatusLabels, provisioningView } from './deviceConnectionStatus'
 import type { KeyAction } from './deviceConnectionStatus'
 import { KeyActionModal } from './KeyActionModal'
 import { SectionHeader, StatusBadge } from './SectionParts'
@@ -13,14 +15,15 @@ type ProvisioningSectionProps = {
 
 const kindIcons = { esp32: ChipIcon, esp32_cam: CameraOutlineIcon }
 
-const doneMessages: Record<KeyAction, (name: string) => string> = {
-  create: (name) => `Key created for the ${name}. Flash the board with it to connect.`,
-  rotate: (name) => `Key rotated for the ${name}. The old key no longer works.`,
-  revoke: (name) => `Key revoked for the ${name}.`,
+const doneMessages: Record<KeyAction, MessageKey> = {
+  create: 'dc.provisioning.created',
+  rotate: 'dc.provisioning.rotated',
+  revoke: 'dc.provisioning.revoked',
 }
 
 // Master only; the page leaves this section out for a Member (handoff section 10).
 export function ProvisioningSection({ connection, onChanged }: ProvisioningSectionProps) {
+  const t = useT()
   const [dialog, setDialog] = useState<{ action: KeyAction; kind: DeviceKind } | null>(null)
   const [notice, setNotice] = useState('')
 
@@ -32,7 +35,7 @@ export function ProvisioningSection({ connection, onChanged }: ProvisioningSecti
   // Create and Rotate complete when the one-time key dialog closes, which removes the key from the DOM.
   function complete(action: KeyAction, kind: DeviceKind) {
     setDialog(null)
-    setNotice(doneMessages[action](componentText[kind].name))
+    setNotice(t(doneMessages[action], { name: componentNames[kind] }))
   }
 
   return (
@@ -40,17 +43,14 @@ export function ProvisioningSection({ connection, onChanged }: ProvisioningSecti
       <SectionHeader
         id="dc-provisioning-title"
         Icon={KeyIcon}
-        title="Device Provisioning"
-        subtitle="Kelola Device Key (device token) untuk tiap modul (create, rotate, revoke)."
+        title={t('dc.provisioning.title')}
+        subtitle={t('dc.provisioning.subtitle')}
         aside={
-          <aside className="dc-info" aria-label="Device Key actions">
+          <aside className="dc-info" aria-label={t('dc.provisioning.infoLabel')}>
             <InfoIcon className="dc-info__icon" />
             <div>
-              <p className="dc-info__title">Create / Rotate / Revoke perlu password Master.</p>
-              <p className="dc-info__text">
-                Setelah Rotate, key lama langsung nonaktif dan brankas Offline sampai board di-flash ulang. Setelah
-                Revoke, board Belum terhubung.
-              </p>
+              <p className="dc-info__title">{t('dc.provisioning.infoTitle')}</p>
+              <p className="dc-info__text">{t('dc.provisioning.infoText')}</p>
             </div>
           </aside>
         }
@@ -59,9 +59,9 @@ export function ProvisioningSection({ connection, onChanged }: ProvisioningSecti
       <ul className="dc-key-list">
         {componentKinds.map((kind) => {
           const view = provisioningView(connection, kind)
-          const { name } = componentText[kind]
+          const name = componentNames[kind]
           const KindIcon = kindIcons[kind]
-          const hiddenName = <span className="visually-hidden"> key for {name}</span>
+          const hiddenName = <span className="visually-hidden">{t('dc.provisioning.keyFor', { name })}</span>
           return (
             <li key={kind} className="dc-key-row">
               <span className="dc-key-row__icon" aria-hidden="true">
@@ -79,7 +79,8 @@ export function ProvisioningSection({ connection, onChanged }: ProvisioningSecti
                   onClick={() => openDialog('rotate', kind)}
                 >
                   <RefreshIcon className="dc-button__icon" />
-                  Rotate{hiddenName}
+                  {t('dc.provisioning.rotate')}
+                  {hiddenName}
                 </button>
                 <button
                   type="button"
@@ -88,7 +89,8 @@ export function ProvisioningSection({ connection, onChanged }: ProvisioningSecti
                   onClick={() => openDialog('revoke', kind)}
                 >
                   <TrashIcon className="dc-button__icon" />
-                  Revoke{hiddenName}
+                  {t('dc.provisioning.revoke')}
+                  {hiddenName}
                 </button>
                 <button
                   type="button"
@@ -97,7 +99,8 @@ export function ProvisioningSection({ connection, onChanged }: ProvisioningSecti
                   onClick={() => openDialog('create', kind)}
                 >
                   <PlusIcon className="dc-button__icon" />
-                  Create{hiddenName}
+                  {t('dc.provisioning.create')}
+                  {hiddenName}
                 </button>
               </span>
             </li>
@@ -106,7 +109,7 @@ export function ProvisioningSection({ connection, onChanged }: ProvisioningSecti
       </ul>
 
       {!connection.smart_safe && (
-        <p className="dc-section__note">Register the SmartSafe before creating Device Keys.</p>
+        <p className="dc-section__note">{t('dc.provisioning.registerFirst')}</p>
       )}
 
       <p className="settings-notice" role="status">

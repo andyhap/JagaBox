@@ -1,3 +1,7 @@
+import type { Translate } from '../i18n'
+import { localizeApiError, localizeFieldMessage } from './localize'
+
+// English fallbacks kept on the error itself; the screens show the localized text instead.
 const NETWORK_MESSAGE = 'Could not reach SmartSafe. Check your connection and try again.'
 const SERVER_MESSAGE = 'Something went wrong. Try again in a moment.'
 
@@ -94,6 +98,15 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
   }
 }
 
-export function errorMessage(error: unknown): string {
-  return error instanceof ApiRequestError ? error.message : SERVER_MESSAGE
+/** The message for a failed request in the chosen language; the server text only for an unknown code. */
+export function errorMessage(error: unknown, t: Translate): string {
+  return error instanceof ApiRequestError ? localizeApiError(t, error.code, error.message) : t('error.server')
+}
+
+/** The field messages of a 422 in the chosen language, keyed by API field name; empty otherwise. */
+export function fieldErrors(error: unknown, t: Translate): Record<string, string> {
+  if (!(error instanceof ApiRequestError)) return {}
+  return Object.fromEntries(
+    Object.entries(error.fields).map(([field, message]) => [field, localizeFieldMessage(t, message)]),
+  )
 }

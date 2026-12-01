@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Modal } from '../../components/ui/Modal'
-import { ApiRequestError, errorMessage } from '../../lib/api/client'
+import { errorMessage, fieldErrors } from '../../lib/api/client'
 import { resetPassword } from '../../lib/api/endpoints'
+import { useT } from '../../lib/i18n'
 import { SettingsField } from '../settings/components/SettingsField'
 import { MIN_PASSWORD_LENGTH, validateNewPassword } from '../settings/settingsForms'
 import type { NewPasswordErrors } from '../settings/settingsForms'
@@ -14,6 +15,7 @@ type NewPasswordModalProps = {
 }
 
 export function NewPasswordModal({ recoveryGrant, onCancel, onDone }: NewPasswordModalProps) {
+  const t = useT()
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [errors, setErrors] = useState<NewPasswordErrors>({})
@@ -30,7 +32,7 @@ export function NewPasswordModal({ recoveryGrant, onCancel, onDone }: NewPasswor
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setNotice('')
-    if (showErrors(validateNewPassword({ newPassword, confirmPassword }))) return
+    if (showErrors(validateNewPassword({ newPassword, confirmPassword }, t))) return
 
     setIsSaving(true)
     try {
@@ -41,34 +43,34 @@ export function NewPasswordModal({ recoveryGrant, onCancel, onDone }: NewPasswor
       })
       onDone()
     } catch (error) {
-      const fields = error instanceof ApiRequestError ? error.fields : {}
+      const fields = fieldErrors(error, t)
       const serverErrors = { newPassword: fields.new_password, confirmPassword: fields.confirm_password }
-      if (!showErrors(serverErrors)) setNotice(errorMessage(error))
+      if (!showErrors(serverErrors)) setNotice(errorMessage(error, t))
       setIsSaving(false)
     }
   }
 
   return (
     <Modal
-      title="Set a new password"
-      description="Every device signed in to this account will be signed out."
+      title={t('forgot.newPasswordTitle')}
+      description={t('forgot.newPasswordText')}
       dismissable={false}
     >
       <form onSubmit={handleSubmit} noValidate>
         <div className="modal__body">
           <SettingsField
             id="recovery-new-password"
-            label="New password"
+            label={t('password.new')}
             type="password"
             autoComplete="new-password"
             value={newPassword}
             onChange={setNewPassword}
-            helper={`At least ${MIN_PASSWORD_LENGTH} characters`}
+            helper={t('password.atLeast', { n: MIN_PASSWORD_LENGTH })}
             error={errors.newPassword}
           />
           <SettingsField
             id="recovery-confirm-password"
-            label="Confirm new password"
+            label={t('password.confirm')}
             type="password"
             autoComplete="new-password"
             value={confirmPassword}
@@ -83,10 +85,10 @@ export function NewPasswordModal({ recoveryGrant, onCancel, onDone }: NewPasswor
 
         <div className="modal__actions">
           <button type="button" className="button button--ghost" onClick={onCancel} disabled={isSaving}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="submit" className="button button--primary" disabled={isSaving}>
-            {isSaving ? 'Saving…' : 'Save password'}
+            {isSaving ? t('common.saving') : t('forgot.savePassword')}
           </button>
         </div>
       </form>

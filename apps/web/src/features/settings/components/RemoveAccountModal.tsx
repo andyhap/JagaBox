@@ -3,6 +3,7 @@ import { Modal } from '../../../components/ui/Modal'
 import { ApiRequestError, errorMessage } from '../../../lib/api/client'
 import { removeAccount } from '../../../lib/api/endpoints'
 import type { Account } from '../../../lib/api/endpoints'
+import { useT } from '../../../lib/i18n'
 
 type RemoveAccountModalProps = {
   account: Account
@@ -11,6 +12,7 @@ type RemoveAccountModalProps = {
 }
 
 export function RemoveAccountModal({ account, onRemoved, onClose }: RemoveAccountModalProps) {
+  const t = useT()
   const [notice, setNotice] = useState('')
   const [isRemoving, setIsRemoving] = useState(false)
 
@@ -26,15 +28,15 @@ export function RemoveAccountModal({ account, onRemoved, onClose }: RemoveAccoun
         onRemoved()
         return
       }
-      setNotice(`Account not removed. ${errorMessage(error)}`)
+      setNotice(t('removeAccount.notRemoved', { error: errorMessage(error, t) }))
       setIsRemoving(false)
     }
   }
 
   return (
     <Modal
-      title={`Remove ${account.name}?`}
-      description="This account will be deactivated and can no longer sign in. It is not permanently deleted, and its history is kept."
+      title={t('removeAccount.title', { name: account.name })}
+      description={t('removeAccount.text')}
       onClose={onClose}
     >
       <p className="modal__notice" role="status">
@@ -43,10 +45,10 @@ export function RemoveAccountModal({ account, onRemoved, onClose }: RemoveAccoun
 
       <div className="modal__actions">
         <button type="button" className="button button--ghost" onClick={onClose} disabled={isRemoving}>
-          Cancel
+          {t('common.cancel')}
         </button>
         <button type="button" className="button button--danger" onClick={handleRemove} disabled={isRemoving}>
-          {isRemoving ? 'Removing…' : 'Remove account'}
+          {t(isRemoving ? 'removeAccount.removing' : 'removeAccount.confirm')}
         </button>
       </div>
     </Modal>

@@ -35,6 +35,7 @@
 
 .page-header__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
 }
@@ -105,6 +106,86 @@
 :root[data-theme='dark'] .theme-icon__moon {
   opacity: 1;
   transform: none;
+}
+
+/*
+ * Language switch, in the landing page's style: a globe and the current language. The
+ * globe turns when pressed and the new code slides in. Sized to sit beside the theme toggle.
+ */
+.language-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  height: 3.3125rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+  color: var(--color-brand-deep);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    transform 0.35s var(--ease-out),
+    box-shadow 0.35s var(--ease-out);
+}
+
+.language-toggle:hover {
+  transform: translateY(-0.0625rem);
+  box-shadow: var(--shadow-panel);
+}
+
+.language-toggle__icon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--color-brand);
+  transition: transform 0.45s var(--ease-out);
+}
+
+.language-toggle:hover .language-toggle__icon {
+  transform: rotate(-25deg);
+}
+
+.language-toggle:active .language-toggle__icon {
+  transform: rotate(-180deg);
+}
+
+.language-toggle__code {
+  display: inline-block;
+  min-width: 1.25rem;
+  text-align: left;
+  animation: language-in 0.35s var(--ease-out);
+}
+
+@keyframes language-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .language-toggle,
+  .language-toggle__icon,
+  .language-toggle__code {
+    transition: none;
+    animation: none;
+  }
+
+  .language-toggle:hover,
+  .language-toggle:hover .language-toggle__icon,
+  .language-toggle:active .language-toggle__icon {
+    transform: none;
+  }
 }
 
 .device-chip {

@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| ready | Agent | — |
+| in-progress | Agent | — |
 
 ## Goal
 
@@ -65,3 +65,5 @@ Still to settle with the owner before coding:
 
 - 2026-12-01: ticket created. Owner decisions: web only, browser storage, browser language as the default, and an EN/ID switch in the landing style in the header (approved exception to the Figma rule).
 - 2026-12-01: owner answers to the open questions: (1) English mode translates the Device Connection status and diagnostic labels too (Indonesian mode keeps the JB-011 texts). (2) The web translates known API error codes and shows the server text only as a fallback. (3) The work is split into two stages, each verified and committed on its own: stage 1 is the language module, the EN/ID switch, the shell (sidebar and header), Login, Forgot password, and Settings; stage 2 is Dashboard, Monitoring, Alerts & Events, and Camera & Evidence. Nothing is left to settle.
+- 2026-12-01: stage 1 implemented: the dictionary in `apps/web/src/lib/i18n/` (`en.ts` is the key source, `id.ts` is typed against it, `useT()` in components, `getT()` outside them, `{name}` parameters, choice in `localStorage` key `smartsafe-language` inside try/catch, browser language as the default, `<html lang>` and the tab title follow the language), the EN/ID switch (`LanguageToggle`) before the theme toggle, and both languages for the shell, Login, Forgot password, all three Settings tabs, the 404 page, and the shared Pagination and Clear filters controls. English Device Connection labels: `Not connected`, `Warning`, `No data`, `No new PIN yet`, `Waiting for the safe`, `Applied`, `Using the firmware default PIN`; Indonesian keeps the JB-011 texts. Known API error codes and known field messages are translated (`lib/api/localize.ts`); unknown ones show the server text. Dates follow the language (en-GB or id-ID), 24-hour, WIB.
+- 2026-12-01: stage 1 checks: `direnv exec . bun run test` 140 pass, 0 fail (new `i18n.test.ts` fails on a missing or empty `id` key; `localize.test.ts`); `direnv exec . bun run lint` pass; `direnv exec . bun run build` pass. Not checked in a browser (the agent has none): the header switch at desktop and phone width, the sidebar item `Peringatan & Kejadian` wrapping, Login and Forgot password, the Settings tabs and dialogs, the Device Connection buttons and cards in Indonesian, the tab title and `<html lang>` on switch, and persistence across a reload. Stage 2 (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) is still English apart from the shell around them.

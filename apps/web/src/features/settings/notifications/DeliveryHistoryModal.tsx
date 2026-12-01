@@ -4,13 +4,15 @@ import { errorMessage } from '../../../lib/api/client'
 import { fetchDeliveries } from '../../../lib/api/endpoints'
 import type { NotificationDelivery } from '../../../lib/api/endpoints'
 import { formatWibDateTime } from '../../../lib/formatTime'
-import { categoryText, deliveryStatusLabels, failureReason } from './notificationLabels'
+import { getT, useT } from '../../../lib/i18n'
+import { categoryText, deliveryStatusLabel, failureReason } from './notificationLabels'
 
 const PAGE_SIZE = 20
 
 // Read-only, so the Master and a Member see the same list. The full-history screen has no
 // Figma frame, so it reuses the modal (project owner, 7 Nov 2026).
 export function DeliveryHistoryModal({ onClose }: { onClose: () => void }) {
+  const t = useT()
   const [entries, setEntries] = useState<NotificationDelivery[] | null>(null)
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loadError, setLoadError] = useState('')
@@ -28,7 +30,7 @@ export function DeliveryHistoryModal({ onClose }: { onClose: () => void }) {
         setNextCursor(page.next_cursor)
       })
       .catch((error: unknown) => {
-        if (isCurrent) setLoadError(errorMessage(error))
+        if (isCurrent) setLoadError(errorMessage(error, getT()))
       })
       .finally(() => {
         if (isCurrent) setIsLoading(false)
@@ -46,45 +48,45 @@ export function DeliveryHistoryModal({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title="Delivery history"
-      description="Every Telegram message from the last 90 days, newest first. Times are in WIB."
+      title={t('delivery.title')}
+      description={t('delivery.modalText')}
       onClose={onClose}
       className="history-modal"
     >
       <div className="history-modal__body" aria-busy={isLoading}>
         {!entries && !loadError && (
           <p className="delivery-card__state" role="status">
-            Loading…
+            {t('common.loading')}
           </p>
         )}
 
-        {entries?.length === 0 && <p className="delivery-card__state">No notifications sent yet.</p>}
+        {entries?.length === 0 && <p className="delivery-card__state">{t('delivery.empty')}</p>}
 
         {entries && entries.length > 0 && (
           <table className="delivery-table history-table">
-            <caption className="visually-hidden">Telegram deliveries, newest first</caption>
+            <caption className="visually-hidden">{t('delivery.modalCaption')}</caption>
             <thead>
               <tr>
-                <th scope="col">Time</th>
-                <th scope="col">Event</th>
-                <th scope="col">Status</th>
+                <th scope="col">{t('delivery.time')}</th>
+                <th scope="col">{t('delivery.event')}</th>
+                <th scope="col">{t('delivery.status')}</th>
               </tr>
             </thead>
             <tbody>
               {entries.map((entry) => {
-                const reason = entry.status === 'pending' ? undefined : failureReason(entry.error_code)
+                const reason = entry.status === 'pending' ? undefined : failureReason(entry.error_code, t)
                 return (
                   <tr key={entry.id}>
                     <td className="history-table__time">
-                      <time dateTime={entry.sent_at}>{formatWibDateTime(entry.sent_at, '\n')}</time>
+                      <time dateTime={entry.sent_at}>{formatWibDateTime(entry.sent_at, '\n', t.language)}</time>
                     </td>
                     <td>
-                      <span className="delivery-table__event">{categoryText(entry.category).label}</span>
+                      <span className="delivery-table__event">{categoryText(entry.category, t).label}</span>
                       {reason && <span className="history-table__reason">{reason}</span>}
                     </td>
                     <td>
                       <span className={`delivery-status delivery-status--${entry.status}`}>
-                        {deliveryStatusLabels[entry.status]}
+                        {deliveryStatusLabel(entry.status, t)}
                       </span>
                     </td>
                   </tr>
@@ -96,7 +98,7 @@ export function DeliveryHistoryModal({ onClose }: { onClose: () => void }) {
 
         {loadError && (
           <p className="delivery-card__state delivery-card__state--error" role="alert">
-            Couldn't load delivery history. {loadError}
+            {t('delivery.loadFailed', { error: loadError })}
           </p>
         )}
       </div>
@@ -110,11 +112,11 @@ export function DeliveryHistoryModal({ onClose }: { onClose: () => void }) {
             onClick={() => load(loadError ? { ...request } : { cursor: nextCursor ?? undefined })}
             disabled={isLoading}
           >
-            {isLoading ? 'Loading…' : loadError ? 'Try again' : 'Load more'}
+            {t(isLoading ? 'common.loading' : loadError ? 'common.tryAgain' : 'delivery.loadMore')}
           </button>
         )}
         <button type="button" className="button button--primary" onClick={onClose}>
-          Close
+          {t('common.close')}
         </button>
       </div>
     </Modal>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { errorMessage } from '../../../lib/api/client'
 import { fetchAccounts } from '../../../lib/api/endpoints'
 import type { Account } from '../../../lib/api/endpoints'
+import { getT, useT } from '../../../lib/i18n'
 import { accountStatus, nameInitial } from '../settingsForms'
 import { AddAccountModal } from './AddAccountModal'
 import { RemoveAccountModal } from './RemoveAccountModal'
@@ -11,6 +12,7 @@ type ManageAccountsCardProps = {
 }
 
 export function ManageAccountsCard({ currentAccountId }: ManageAccountsCardProps) {
+  const t = useT()
   const [accounts, setAccounts] = useState<Account[] | null>(null)
   const [loadError, setLoadError] = useState('')
   const [loadAttempt, setLoadAttempt] = useState(0)
@@ -24,7 +26,8 @@ export function ManageAccountsCard({ currentAccountId }: ManageAccountsCardProps
         if (isCurrent) setAccounts(result.accounts)
       })
       .catch((error: unknown) => {
-        if (isCurrent) setLoadError(errorMessage(error))
+        // Read at failure time, so a language switch does not reload the list.
+        if (isCurrent) setLoadError(errorMessage(error, getT()))
       })
     return () => {
       isCurrent = false
@@ -43,18 +46,16 @@ export function ManageAccountsCard({ currentAccountId }: ManageAccountsCardProps
       <div className="settings-card__header">
         <div>
           <h2 className="panel__title" id="manage-accounts-title">
-            Manage accounts
+            {t('accounts.title')}
           </h2>
-          <p className="panel__subtitle">
-            The master account can create or remove member accounts. The master account itself is protected.
-          </p>
+          <p className="panel__subtitle">{t('accounts.subtitle')}</p>
         </div>
         <button
           type="button"
           className="button button--primary settings-card__action"
           onClick={() => setIsAdding(true)}
         >
-          Add account
+          {t('accounts.add')}
         </button>
       </div>
 
@@ -62,14 +63,14 @@ export function ManageAccountsCard({ currentAccountId }: ManageAccountsCardProps
         <div className="account-list__state" role="alert">
           <p>{loadError}</p>
           <button type="button" className="button button--secondary" onClick={retryLoading}>
-            Try again
+            {t('common.tryAgain')}
           </button>
         </div>
       )}
 
       {!loadError && !accounts && (
         <p className="account-list__state" role="status">
-          Loading accounts…
+          {t('accounts.loading')}
         </p>
       )}
 
@@ -85,20 +86,20 @@ export function ManageAccountsCard({ currentAccountId }: ManageAccountsCardProps
                 <div className="account-row__text">
                   <p className="account-row__name">{account.name}</p>
                   <p className="account-row__meta">
-                    {account.email} · {accountStatus(account)}
+                    {account.email} · {accountStatus(account, t)}
                   </p>
                 </div>
                 <p className="account-row__role">
-                  {isMember ? 'Member' : account.id === currentAccountId ? 'Master · Current' : 'Master'}
+                  {t(isMember ? 'common.member' : account.id === currentAccountId ? 'common.masterCurrent' : 'common.master')}
                 </p>
                 {isMember && (
                   <button
                     type="button"
                     className="button button--danger-soft account-row__remove"
-                    aria-label={`Remove ${account.name}`}
+                    aria-label={t('accounts.removeLabel', { name: account.name })}
                     onClick={() => setRemoving(account)}
                   >
-                    Remove
+                    {t('accounts.remove')}
                   </button>
                 )}
               </li>
@@ -108,8 +109,8 @@ export function ManageAccountsCard({ currentAccountId }: ManageAccountsCardProps
       )}
 
       <p className="account-list__note">
-        {accounts && !hasMembers ? 'No member accounts yet. ' : ''}
-        Only member accounts can be removed. Account creation and deletion are handled by the backend.
+        {accounts && !hasMembers ? `${t('accounts.none')} ` : ''}
+        {t('accounts.note')}
       </p>
 
       {isAdding && (

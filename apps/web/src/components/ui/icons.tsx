@@ -95,6 +95,18 @@ export function CameraIcon({ className }: IconProps) {
 }
 
 // Sun and moon share one SVG; Page.css cross-rotates them based on <html data-theme>.
+// The language switch's globe, the same shape as on the landing page.
+export function GlobeIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <g stroke="currentColor" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="8" cy="8" r="6.25" />
+        <path d="M1.75 8h12.5M8 1.75c1.7 1.75 2.55 3.83 2.55 6.25S9.7 12.5 8 14.25C6.3 12.5 5.45 10.42 5.45 8S6.3 3.5 8 1.75Z" />
+      </g>
+    </svg>
+  )
+}
+
 export function ThemeIcon({ className }: IconProps) {
   return (
     <svg className={className} width="20" height="20" viewBox="0 0 24 24" {...svgProps}>

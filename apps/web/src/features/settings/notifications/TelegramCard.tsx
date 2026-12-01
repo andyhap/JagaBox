@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { TelegramIcon } from '../../../components/ui/icons'
-import { ApiRequestError, errorMessage } from '../../../lib/api/client'
+import { errorMessage, fieldErrors } from '../../../lib/api/client'
 import { saveTelegramSettings, sendTelegramTest } from '../../../lib/api/endpoints'
 import type { TelegramSettings } from '../../../lib/api/endpoints'
+import { useT } from '../../../lib/i18n'
 import { SettingsField } from '../components/SettingsField'
 import { configState, failureReason } from './notificationLabels'
 
@@ -22,6 +23,7 @@ type FieldErrors = { bot_token?: string; chat_id?: string }
  * starts empty and an empty field keeps the saved token.
  */
 export function TelegramCard({ telegram, onSaved, onTested }: TelegramCardProps) {
+  const t = useT()
   const [botToken, setBotToken] = useState('')
   const [chatId, setChatId] = useState(telegram.chat_id ?? '')
   // A first setup is meant to be switched on.
@@ -30,15 +32,13 @@ export function TelegramCard({ telegram, onSaved, onTested }: TelegramCardProps)
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState<'saving' | 'testing' | null>(null)
 
-  const state = configState(telegram)
+  const state = configState(telegram, t)
   const hasSavedToken = telegram.configured && telegram.token_readable
   const canTest = hasSavedToken && busy === null
 
   const tokenHelper = hasSavedToken
-    ? `Saved as ••••${telegram.bot_token_hint}. Leave empty to keep it.`
-    : telegram.configured
-      ? 'The saved token can no longer be read. Enter it again.'
-      : 'From @BotFather. It is stored encrypted and never shown again.'
+    ? t('telegram.tokenSaved', { hint: telegram.bot_token_hint ?? '' })
+    : t(telegram.configured ? 'telegram.tokenUnreadable' : 'telegram.tokenHelp')
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -53,14 +53,14 @@ export function TelegramCard({ telegram, onSaved, onTested }: TelegramCardProps)
       })
       setBotToken('')
       onSaved(result.telegram)
-      setNotice('Telegram settings saved.')
+      setNotice(t('telegram.saved'))
     } catch (error) {
-      const fields = error instanceof ApiRequestError ? error.fields : {}
+      const fields = fieldErrors(error, t)
       if (fields.bot_token || fields.chat_id) {
         setErrors({ bot_token: fields.bot_token, chat_id: fields.chat_id })
         document.getElementById(fields.bot_token ? 'telegram-bot-token' : 'telegram-chat-id')?.focus()
       } else {
-        setNotice(errorMessage(error))
+        setNotice(errorMessage(error, t))
       }
     } finally {
       setBusy(null)
@@ -74,12 +74,12 @@ export function TelegramCard({ telegram, onSaved, onTested }: TelegramCardProps)
       const { delivery } = await sendTelegramTest()
       setNotice(
         delivery.status === 'delivered'
-          ? 'Test message delivered to the Telegram group.'
-          : `Test message failed: ${failureReason(delivery.error_code)}.`,
+          ? t('telegram.testDelivered')
+          : t('telegram.testFailed', { reason: failureReason(delivery.error_code, t) ?? t('notifications.reason.unknown') }),
       )
       onTested()
     } catch (error) {
-      setNotice(errorMessage(error))
+      setNotice(errorMessage(error, t))
     } finally {
       setBusy(null)
     }
@@ -97,8 +97,8 @@ export function TelegramCard({ telegram, onSaved, onTested }: TelegramCardProps)
           </h3>
           <p className="channel-card__subtitle">
             {telegram.bot_username
-              ? `Sending as @${telegram.bot_username} to one Telegram group.`
-              : 'Send SmartSafe notifications to a Telegram group.'}
+              ? t('telegram.subtitleBot', { bot: telegram.bot_username })
+              : t('telegram.subtitle')}
           </p>
         </div>
         <p className={`config-status config-status--${state.tone}`}>{state.label}</p>
@@ -107,10 +107,10 @@ export function TelegramCard({ telegram, onSaved, onTested }: TelegramCardProps)
       <form className="telegram-form" noValidate onSubmit={handleSubmit}>
         <SettingsField
           id="telegram-bot-token"
-          label="Bot token"
+          label={t('telegram.botToken')}
           type="password"
           autoComplete="off"
-          placeholder={hasSavedToken ? `••••••••••••${telegram.bot_token_hint}` : 'Paste the bot token'}
+          placeholder={hasSavedToken ? `••••••••••••${telegram.bot_token_hint}` : t('telegram.botTokenPlaceholder')}
           value={botToken}
           onChange={setBotToken}
           helper={tokenHelper}
@@ -118,9 +118,9 @@ export function TelegramCard({ telegram, onSaved, onTested }: TelegramCardProps)
         />
         <SettingsField
           id="telegram-chat-id"
-          label="Chat ID (group)"
+          label={t('telegram.chatId')}
           autoComplete="off"
-          placeholder="Enter Telegram group chat ID"
+          placeholder={t('telegram.chatIdPlaceholder')}
           value={chatId}
           onChange={setChatId}
           error={errors.chat_id}
@@ -136,15 +136,15 @@ export function TelegramCard({ telegram, onSaved, onTested }: TelegramCardProps)
           >
             <span className="switch__knob" aria-hidden="true" />
           </button>
-          <span className="switch-row__label">Telegram group delivery enabled</span>
+          <span className="switch-row__label">{t('telegram.enabled')}</span>
         </label>
 
         <div className="telegram-form__actions">
           <button type="button" className="button button--soft" onClick={handleTest} disabled={!canTest}>
-            {busy === 'testing' ? 'Sending…' : 'Test Telegram'}
+            {t(busy === 'testing' ? 'telegram.sending' : 'telegram.test')}
           </button>
           <button type="submit" className="button button--primary" disabled={busy !== null}>
-            {busy === 'saving' ? 'Saving…' : 'Configure Telegram'}
+            {busy === 'saving' ? t('common.saving') : t('telegram.configure')}
           </button>
         </div>
         <p className="settings-notice" role="status">

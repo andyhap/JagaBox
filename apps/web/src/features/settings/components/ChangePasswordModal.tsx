@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Modal } from '../../../components/ui/Modal'
-import { ApiRequestError, errorMessage } from '../../../lib/api/client'
+import { errorMessage, fieldErrors } from '../../../lib/api/client'
 import { changePassword } from '../../../lib/api/endpoints'
+import { useT } from '../../../lib/i18n'
 import { changePasswordErrorsFromServer, MIN_PASSWORD_LENGTH, validateChangePassword } from '../settingsForms'
 import type { ChangePasswordErrors, ChangePasswordValues } from '../settingsForms'
 import { SettingsField } from './SettingsField'
@@ -25,6 +26,7 @@ function firstInvalidField(errors: ChangePasswordErrors) {
 }
 
 export function ChangePasswordModal({ required = false, onClose, onChanged }: ChangePasswordModalProps) {
+  const t = useT()
   const [values, setValues] = useState<ChangePasswordValues>({
     currentPassword: '',
     newPassword: '',
@@ -34,7 +36,7 @@ export function ChangePasswordModal({ required = false, onClose, onChanged }: Ch
   const [notice, setNotice] = useState('')
   const [isBusy, setIsBusy] = useState(false)
 
-  const currentLabel = required ? 'Temporary password' : 'Current password'
+  const currentLabel = t(required ? 'password.temporary' : 'password.current')
 
   const update = (patch: Partial<ChangePasswordValues>) => setValues((previous) => ({ ...previous, ...patch }))
 
@@ -49,10 +51,10 @@ export function ChangePasswordModal({ required = false, onClose, onChanged }: Ch
     event.preventDefault()
     setNotice('')
 
-    const { currentPassword, ...others } = validateChangePassword(values)
+    const { currentPassword, ...others } = validateChangePassword(values, t)
     const nextErrors = {
       ...others,
-      ...(currentPassword && { currentPassword: `Enter your ${currentLabel.toLowerCase()}.` }),
+      ...(currentPassword && { currentPassword: t(required ? 'validation.temporaryPassword' : 'validation.currentPassword') }),
     }
     if (showErrors(nextErrors)) return
 
@@ -65,8 +67,8 @@ export function ChangePasswordModal({ required = false, onClose, onChanged }: Ch
       })
       onChanged()
     } catch (error) {
-      const fields = error instanceof ApiRequestError ? changePasswordErrorsFromServer(error.fields) : {}
-      if (!showErrors(fields)) setNotice(errorMessage(error))
+      const fields = changePasswordErrorsFromServer(fieldErrors(error, t))
+      if (!showErrors(fields)) setNotice(errorMessage(error, t))
       setIsBusy(false)
     }
   }
@@ -77,19 +79,15 @@ export function ChangePasswordModal({ required = false, onClose, onChanged }: Ch
     try {
       await onClose()
     } catch (error) {
-      setNotice(errorMessage(error))
+      setNotice(errorMessage(error, t))
       setIsBusy(false)
     }
   }
 
   return (
     <Modal
-      title={required ? 'Set a new password' : 'Change password'}
-      description={
-        required
-          ? 'Replace your temporary password to continue to SmartSafe.'
-          : 'Other devices are signed out after a password change.'
-      }
+      title={t(required ? 'password.requiredTitle' : 'password.changeTitle')}
+      description={t(required ? 'password.requiredText' : 'password.changeText')}
       onClose={onClose}
       dismissable={!required}
     >
@@ -106,17 +104,17 @@ export function ChangePasswordModal({ required = false, onClose, onChanged }: Ch
           />
           <SettingsField
             id={fieldIds.newPassword}
-            label="New password"
+            label={t('password.new')}
             type="password"
             autoComplete="new-password"
             value={values.newPassword}
             onChange={(newPassword) => update({ newPassword })}
-            helper={`At least ${MIN_PASSWORD_LENGTH} characters`}
+            helper={t('password.atLeast', { n: MIN_PASSWORD_LENGTH })}
             error={errors.newPassword}
           />
           <SettingsField
             id={fieldIds.confirmPassword}
-            label="Confirm new password"
+            label={t('password.confirm')}
             type="password"
             autoComplete="new-password"
             value={values.confirmPassword}
@@ -131,10 +129,10 @@ export function ChangePasswordModal({ required = false, onClose, onChanged }: Ch
 
         <div className="modal__actions">
           <button type="button" className="button button--ghost" onClick={handleSecondaryAction} disabled={isBusy}>
-            {required ? 'Sign out' : 'Cancel'}
+            {t(required ? 'common.signOut' : 'common.cancel')}
           </button>
           <button type="submit" className="button button--primary" disabled={isBusy}>
-            {isBusy ? 'Saving…' : 'Save'}
+            {t(isBusy ? 'common.saving' : 'common.save')}
           </button>
         </div>
       </form>

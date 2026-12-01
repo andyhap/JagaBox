@@ -3,6 +3,7 @@ import { PageHeader } from '../../components/layout/PageHeader'
 import { errorMessage } from '../../lib/api/client'
 import { fetchDeviceConnection } from '../../lib/api/endpoints'
 import type { DeviceConnection, SafePinStatus } from '../../lib/api/endpoints'
+import { getT, useT } from '../../lib/i18n'
 import { useCurrentUser } from '../../lib/session'
 import { SettingsTabs } from './components/SettingsTabs'
 import { DeviceComponentsSection } from './device-connection/DeviceComponentsSection'
@@ -19,6 +20,7 @@ import './device-connection/DeviceConnection.css'
 // safe PIN; a Member sees the three status sections. Hiding sections is a usability choice:
 // the API enforces the same split and leaves the Master-only data out of a Member's response.
 export function DeviceConnectionPage() {
+  const t = useT()
   const user = useCurrentUser()
   if (!user) return null
 
@@ -27,17 +29,15 @@ export function DeviceConnectionPage() {
   return (
     <div className="page settings device-connection">
       <PageHeader
-        title="Settings"
-        subtitle={
-          isMaster ? 'Manage your SmartSafe, device keys, and safe PIN.' : 'See the status of your SmartSafe.'
-        }
+        title={t('page.settings')}
+        subtitle={t(isMaster ? 'dc.subtitleMaster' : 'dc.subtitleMember')}
       />
 
       <SettingsTabs active="device-connection" />
 
       <DeviceConnectionContent isMaster={isMaster} />
 
-      <footer className="page-footer">SmartSafe · Settings</footer>
+      <footer className="page-footer">{t('common.footerSettings')}</footer>
     </div>
   )
 }
@@ -45,6 +45,7 @@ export function DeviceConnectionPage() {
 type Snapshot = { connection: DeviceConnection; loadedAt: number }
 
 function DeviceConnectionContent({ isMaster }: { isMaster: boolean }) {
+  const t = useT()
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [loadError, setLoadError] = useState('')
   const [loadKey, setLoadKey] = useState(0)
@@ -61,7 +62,7 @@ function DeviceConnectionContent({ isMaster }: { isMaster: boolean }) {
         setLoadError('')
       })
       .catch((error: unknown) => {
-        if (isCurrent) setLoadError(errorMessage(error))
+        if (isCurrent) setLoadError(errorMessage(error, getT()))
       })
       .finally(() => {
         if (isCurrent) timer = setTimeout(() => setLoadKey((key) => key + 1), POLL_INTERVAL_MS)
@@ -77,7 +78,7 @@ function DeviceConnectionContent({ isMaster }: { isMaster: boolean }) {
   if (!snapshot) {
     return loadError ? (
       <section className="panel dc-section dc-state" role="alert">
-        <p>Couldn't load the device connection. {loadError}</p>
+        <p>{t('dc.loadFailed', { error: loadError })}</p>
         <button
           type="button"
           className="button button--primary"
@@ -86,12 +87,12 @@ function DeviceConnectionContent({ isMaster }: { isMaster: boolean }) {
             reload()
           }}
         >
-          Try again
+          {t('common.tryAgain')}
         </button>
       </section>
     ) : (
       <p className="panel dc-section dc-state" role="status">
-        Loading device connection…
+        {t('dc.loading')}
       </p>
     )
   }
@@ -112,8 +113,10 @@ function DeviceConnectionContent({ isMaster }: { isMaster: boolean }) {
     <>
       {loadError && (
         <p className="dc-refresh-note" role="status">
-          Couldn't refresh. Showing the status from {formatDeviceTime(new Date(loadedAt).toISOString(), loadedAt)}.{' '}
-          {loadError}
+          {t('dc.refreshFailed', {
+            time: formatDeviceTime(new Date(loadedAt).toISOString(), loadedAt, t),
+            error: loadError,
+          })}
         </p>
       )}
 

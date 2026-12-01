@@ -1,5 +1,6 @@
 import { emailError } from '../auth/loginForm'
 import type { Account } from '../../lib/api/endpoints'
+import type { Translate } from '../../lib/i18n'
 
 // Usability checks only; the backend remains the authority on every value.
 // These limits match apps/api/src/lib/accounts.ts and apps/api/src/lib/password.ts.
@@ -22,19 +23,19 @@ export type ChangePasswordValues = {
 
 export type ChangePasswordErrors = Partial<Record<keyof ChangePasswordValues, string>>
 
-export function fullNameError(fullName: string): string | undefined {
+export function fullNameError(fullName: string, t: Translate): string | undefined {
   const trimmed = fullName.trim()
-  if (!trimmed) return 'Enter a full name.'
-  if (trimmed.length > MAX_NAME_LENGTH) return `Use at most ${MAX_NAME_LENGTH} characters.`
+  if (!trimmed) return t('validation.fullName')
+  if (trimmed.length > MAX_NAME_LENGTH) return t('validation.maxLength', { n: MAX_NAME_LENGTH })
 }
 
-export function validateAddAccount({ fullName, email }: AddAccountValues): AddAccountErrors {
+export function validateAddAccount({ fullName, email }: AddAccountValues, t: Translate): AddAccountErrors {
   const errors: AddAccountErrors = {}
 
-  const nameMessage = fullNameError(fullName)
+  const nameMessage = fullNameError(fullName, t)
   if (nameMessage) errors.fullName = nameMessage
 
-  const emailMessage = emailError(email)
+  const emailMessage = emailError(email, t)
   if (emailMessage) errors.email = emailMessage
 
   return errors
@@ -44,30 +45,30 @@ export type NewPasswordValues = Pick<ChangePasswordValues, 'newPassword' | 'conf
 
 export type NewPasswordErrors = Partial<Record<keyof NewPasswordValues, string>>
 
-export function validateChangePassword({
-  currentPassword,
-  ...newPasswordValues
-}: ChangePasswordValues): ChangePasswordErrors {
-  const errors: ChangePasswordErrors = validateNewPassword(newPasswordValues)
-  if (!currentPassword) errors.currentPassword = 'Enter your current password.'
+export function validateChangePassword(
+  { currentPassword, ...newPasswordValues }: ChangePasswordValues,
+  t: Translate,
+): ChangePasswordErrors {
+  const errors: ChangePasswordErrors = validateNewPassword(newPasswordValues, t)
+  if (!currentPassword) errors.currentPassword = t('validation.currentPassword')
   return errors
 }
 
-export function validateNewPassword({ newPassword, confirmPassword }: NewPasswordValues): NewPasswordErrors {
+export function validateNewPassword({ newPassword, confirmPassword }: NewPasswordValues, t: Translate): NewPasswordErrors {
   const errors: NewPasswordErrors = {}
 
   if (!newPassword) {
-    errors.newPassword = 'Enter a new password.'
+    errors.newPassword = t('validation.newPassword')
   } else if (newPassword.length < MIN_PASSWORD_LENGTH) {
-    errors.newPassword = `Use at least ${MIN_PASSWORD_LENGTH} characters.`
+    errors.newPassword = t('validation.minLength', { n: MIN_PASSWORD_LENGTH })
   } else if (newPassword.length > MAX_PASSWORD_LENGTH) {
-    errors.newPassword = `Use at most ${MAX_PASSWORD_LENGTH} characters.`
+    errors.newPassword = t('validation.maxLength', { n: MAX_PASSWORD_LENGTH })
   }
 
   if (!confirmPassword) {
-    errors.confirmPassword = 'Confirm your new password.'
+    errors.confirmPassword = t('validation.confirmPassword')
   } else if (confirmPassword !== newPassword) {
-    errors.confirmPassword = 'The passwords do not match.'
+    errors.confirmPassword = t('validation.passwordsMismatch')
   }
 
   return errors
@@ -88,10 +89,12 @@ export function addAccountErrorsFromServer(fields: Record<string, string>): AddA
   return errors
 }
 
-export function accountStatus(account: Account, now = Date.now()): string {
-  if (!account.must_change_password) return 'Active'
+export function accountStatus(account: Account, t: Translate, now = Date.now()): string {
+  if (!account.must_change_password) return t('accounts.status.active')
   const expiresAt = account.temp_password_expires_at
-  return expiresAt && new Date(expiresAt).getTime() > now ? 'Awaiting first sign-in' : 'Temporary password expired'
+  return expiresAt && new Date(expiresAt).getTime() > now
+    ? t('accounts.status.awaiting')
+    : t('accounts.status.expired')
 }
 
 // Array.from keeps a character outside the basic plane in one piece.

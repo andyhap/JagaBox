@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Modal } from '../../../components/ui/Modal'
-import { ApiRequestError } from '../../../lib/api/client'
+import { ApiRequestError, fieldErrors } from '../../../lib/api/client'
 import { saveSafePin } from '../../../lib/api/endpoints'
 import type { SafePinStatus } from '../../../lib/api/endpoints'
+import { useT } from '../../../lib/i18n'
 import { SettingsField } from '../components/SettingsField'
 import { actionErrorMessage, safePinErrorsFromServer, sanitizePinInput, validateSafePin } from './deviceConnectionStatus'
 import type { SafePinErrors, SafePinValues } from './deviceConnectionStatus'
@@ -22,6 +23,7 @@ const fieldIds: Record<keyof SafePinValues, string> = {
 
 // The PIN lives only in this form's state, so closing the dialog discards it.
 export function SafePinModal({ onClose, onSaved, onStale }: SafePinModalProps) {
+  const t = useT()
   const [values, setValues] = useState<SafePinValues>({ pin: '', confirmPin: '', currentPassword: '' })
   const [errors, setErrors] = useState<SafePinErrors>({})
   const [notice, setNotice] = useState('')
@@ -39,10 +41,10 @@ export function SafePinModal({ onClose, onSaved, onStale }: SafePinModalProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setNotice('')
-    if (showErrors(validateSafePin(values))) return
+    if (showErrors(validateSafePin(values, t))) return
 
     setIsSaving(true)
-    setNotice('Saving the PIN…')
+    setNotice(t('dc.pin.saving'))
     try {
       const { safe_pin } = await saveSafePin({
         pin: values.pin,
@@ -52,8 +54,8 @@ export function SafePinModal({ onClose, onSaved, onStale }: SafePinModalProps) {
       onSaved(safe_pin)
     } catch (error) {
       setNotice('')
-      const fields = error instanceof ApiRequestError ? safePinErrorsFromServer(error.fields) : {}
-      if (!showErrors(fields)) setNotice(`PIN not saved. ${actionErrorMessage(error)}`)
+      const fields = safePinErrorsFromServer(fieldErrors(error, t))
+      if (!showErrors(fields)) setNotice(t('dc.pin.notSaved', { error: actionErrorMessage(error, t) }))
       if (error instanceof ApiRequestError && error.code === 'not_registered') onStale()
       setIsSaving(false)
     }
@@ -61,27 +63,27 @@ export function SafePinModal({ onClose, onSaved, onStale }: SafePinModalProps) {
 
   return (
     <Modal
-      title="Set safe PIN"
-      description="Use 6 digits, each from 1 to 4 (buttons B1–B4). The PIN is not shown again after it is saved."
+      title={t('dc.pin.modalTitle')}
+      description={t('dc.pin.modalText')}
       onClose={isSaving ? undefined : onClose}
     >
       <form onSubmit={handleSubmit} noValidate>
         <div className="modal__body">
           <SettingsField
             id={fieldIds.pin}
-            label="New PIN"
+            label={t('dc.pin.new')}
             type="password"
             inputMode="numeric"
             maxLength={6}
             autoComplete="off"
             value={values.pin}
             onChange={(pin) => update({ pin: sanitizePinInput(pin) })}
-            helper="6 digits, each 1–4"
+            helper={t('dc.pin.newHelp')}
             error={errors.pin}
           />
           <SettingsField
             id={fieldIds.confirmPin}
-            label="Confirm PIN"
+            label={t('dc.pin.confirm')}
             type="password"
             inputMode="numeric"
             maxLength={6}
@@ -92,7 +94,7 @@ export function SafePinModal({ onClose, onSaved, onStale }: SafePinModalProps) {
           />
           <SettingsField
             id={fieldIds.currentPassword}
-            label="Master password"
+            label={t('dc.key.masterPassword')}
             type="password"
             autoComplete="current-password"
             value={values.currentPassword}
@@ -107,10 +109,10 @@ export function SafePinModal({ onClose, onSaved, onStale }: SafePinModalProps) {
 
         <div className="modal__actions">
           <button type="button" className="button button--ghost" onClick={onClose} disabled={isSaving}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="submit" className="button button--primary" disabled={isSaving}>
-            {isSaving ? 'Saving…' : 'Save PIN'}
+            {isSaving ? t('common.saving') : t('dc.pin.save')}
           </button>
         </div>
       </form>

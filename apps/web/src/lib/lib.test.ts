@@ -39,11 +39,17 @@ describe('formatWibDateTime', () => {
   test('supports a custom date/time separator', () => {
     expect(formatWibDateTime('2026-10-15T08:42:12+07:00', ', ')).toBe('15 Oct 2026, 08:42:12 WIB')
   })
+
+  test('uses Indonesian month names in Indonesian, with the same clock and zone', () => {
+    expect(formatWibDateTime('2026-10-14T21:14:09+07:00', ' · ', 'id')).toBe('14 Okt 2026 · 21:14:09 WIB')
+    expect(formatWibDateTime('2026-08-05T01:00:00Z', ' · ', 'id')).toBe('05 Agu 2026 · 08:00:00 WIB')
+  })
 })
 
 describe('formatWibShortDateTime', () => {
   test('drops the year and zone, and still converts to WIB', () => {
     expect(formatWibShortDateTime('2026-10-15T18:42:10+07:00')).toBe('15 Oct · 18:42:10')
     expect(formatWibShortDateTime('2026-11-06T20:05:00Z')).toBe('7 Nov · 03:05:00')
+    expect(formatWibShortDateTime('2026-12-06T20:05:00Z', 'id')).toBe('7 Des · 03:05:00')
   })
 })

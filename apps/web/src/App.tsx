@@ -11,42 +11,46 @@ import { NotFoundPage } from './features/not-found/NotFoundPage'
 import { DeviceConnectionPage } from './features/settings/DeviceConnectionPage'
 import { NotificationSettingsPage } from './features/settings/NotificationSettingsPage'
 import { SettingsPage } from './features/settings/SettingsPage'
+import { useT } from './lib/i18n'
+import type { MessageKey } from './lib/i18n'
 import { redirect, useCurrentPath } from './lib/router'
 import { loadSession, redirectFor, useSession } from './lib/session'
 import './App.css'
 
 type Route = {
-  title: string
+  title: MessageKey
   Page: ComponentType
   // Auth pages render full-screen without the sidebar shell.
   standalone?: boolean
 }
 
 const routes: Record<string, Route> = {
-  '/': { title: 'Dashboard', Page: DashboardPage },
-  '/monitoring': { title: 'Monitoring', Page: MonitoringPage },
-  '/alerts-events': { title: 'Alerts & Events', Page: AlertsEventsPage },
-  '/camera-evidence': { title: 'Camera & Evidence', Page: CameraEvidencePage },
-  '/settings': { title: 'Settings', Page: SettingsPage },
-  '/settings/notifications': { title: 'Notification settings', Page: NotificationSettingsPage },
-  '/settings/device-connection': { title: 'Device connection settings', Page: DeviceConnectionPage },
-  '/login': { title: 'Sign in', Page: LoginPage, standalone: true },
-  '/forgot-password': { title: 'Forgot password', Page: ForgotPasswordPage, standalone: true },
+  '/': { title: 'page.dashboard', Page: DashboardPage },
+  '/monitoring': { title: 'page.monitoring', Page: MonitoringPage },
+  '/alerts-events': { title: 'page.alertsEvents', Page: AlertsEventsPage },
+  '/camera-evidence': { title: 'page.cameraEvidence', Page: CameraEvidencePage },
+  '/settings': { title: 'page.settings', Page: SettingsPage },
+  '/settings/notifications': { title: 'page.notificationSettings', Page: NotificationSettingsPage },
+  '/settings/device-connection': { title: 'page.deviceConnectionSettings', Page: DeviceConnectionPage },
+  '/login': { title: 'page.signIn', Page: LoginPage, standalone: true },
+  '/forgot-password': { title: 'page.forgotPassword', Page: ForgotPasswordPage, standalone: true },
 }
 
 // Any other path. Signed-out visitors are still sent to Login first, so an unknown
 // address does not reveal anything before sign-in.
-const notFound: Route = { title: 'Page not found', Page: NotFoundPage }
+const notFound: Route = { title: 'page.notFound', Page: NotFoundPage }
 
 function App() {
+  const t = useT()
   const path = useCurrentPath()
   const session = useSession()
   const { title, Page, standalone } = Object.hasOwn(routes, path) ? routes[path] : notFound
   const target = redirectFor(path, session)
 
+  // Follows the language too, so switching it renames the browser tab at once.
   useEffect(() => {
-    document.title = `${title} · SmartSafe`
-  }, [title])
+    document.title = `${t(title)} · SmartSafe`
+  }, [t, title])
 
   useEffect(() => {
     if (target) redirect(target)
@@ -55,7 +59,7 @@ function App() {
   if (session.status === 'loading') {
     return (
       <div className="session-screen">
-        <p role="status">Loading SmartSafe…</p>
+        <p role="status">{t('shell.loading')}</p>
       </div>
     )
   }
@@ -63,10 +67,10 @@ function App() {
   if (session.status === 'unavailable') {
     return (
       <div className="session-screen">
-        <h1 className="session-screen__title">SmartSafe is unavailable</h1>
-        <p role="alert">Your session could not be checked. Try again in a moment.</p>
+        <h1 className="session-screen__title">{t('shell.unavailableTitle')}</h1>
+        <p role="alert">{t('shell.unavailableText')}</p>
         <button type="button" className="button button--primary" onClick={() => void loadSession()}>
-          Try again
+          {t('common.tryAgain')}
         </button>
       </div>
     )

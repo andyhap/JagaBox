@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { EyeIcon } from '../../../components/ui/icons'
+import { useT } from '../../../lib/i18n'
 
 type SettingsFieldProps = {
   id: string
@@ -32,6 +33,7 @@ export function SettingsField({
   inputMode,
   maxLength,
 }: SettingsFieldProps) {
+  const t = useT()
   const [revealed, setRevealed] = useState(false)
   const isPassword = type === 'password'
   const hint = error ?? helper
@@ -65,7 +67,7 @@ export function SettingsField({
             type="button"
             className="settings-field__toggle"
             onClick={() => setRevealed((shown) => !shown)}
-            aria-label={`${revealed ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
+            aria-label={t(revealed ? 'common.hideField' : 'common.showField', { label: label.toLowerCase() })}
             aria-pressed={revealed}
             aria-controls={id}
           >

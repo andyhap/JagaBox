@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { EyeIcon, LockIcon, MailIcon } from '../../components/ui/icons'
 import { errorMessage } from '../../lib/api/client'
+import { useT } from '../../lib/i18n'
 import { followLink } from '../../lib/router'
 import { completePasswordChange, signIn, signOut, useSession } from '../../lib/session'
 import { ChangePasswordModal } from '../settings/components/ChangePasswordModal'
@@ -11,24 +12,26 @@ import type { LoginErrors } from './loginForm'
 import './Auth.css'
 
 export function LoginPage() {
+  const t = useT()
   const session = useSession()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(false)
   const [errors, setErrors] = useState<LoginErrors>({})
-  const [notice, setNotice] = useState(() =>
-    new URLSearchParams(window.location.search).has(PASSWORD_RESET_PARAM)
-      ? 'Password changed. Sign in with your new password.'
-      : '',
+  // The reset notice is drawn from the dictionary, so it follows a language switch.
+  const [showResetNotice, setShowResetNotice] = useState(() =>
+    new URLSearchParams(window.location.search).has(PASSWORD_RESET_PARAM),
   )
+  const [notice, setNotice] = useState('')
   const [isSigningIn, setIsSigningIn] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const nextErrors = validateLogin({ email, password })
+    const nextErrors = validateLogin({ email, password }, t)
     setErrors(nextErrors)
     setNotice('')
+    setShowResetNotice(false)
 
     if (nextErrors.email || nextErrors.password) {
       const firstInvalid = nextErrors.email ? 'login-email' : 'login-password'
@@ -41,7 +44,7 @@ export function LoginPage() {
       await signIn({ email, password, remember_me: rememberMe })
       setPassword('')
     } catch (error) {
-      setNotice(errorMessage(error))
+      setNotice(errorMessage(error, t))
     } finally {
       setIsSigningIn(false)
     }
@@ -53,14 +56,14 @@ export function LoginPage() {
 
       <section className="auth-card" aria-labelledby="login-title">
         <h1 className="auth-card__title" id="login-title">
-          Sign in to SmartSafe
+          {t('login.title')}
         </h1>
-        <p className="auth-card__subtitle">Enter your account details to continue to your dashboard.</p>
+        <p className="auth-card__subtitle">{t('login.subtitle')}</p>
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="auth-field">
             <label className="auth-field__label" htmlFor="login-email">
-              Email address
+              {t('login.email')}
             </label>
             <div className={`auth-field__control${errors.email ? ' is-invalid' : ''}`}>
               <MailIcon className="auth-field__icon" />
@@ -70,7 +73,7 @@ export function LoginPage() {
                 type="email"
                 name="email"
                 autoComplete="username"
-                placeholder="you@example.com"
+                placeholder={t('common.emailPlaceholder')}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 aria-invalid={errors.email ? true : undefined}
@@ -86,7 +89,7 @@ export function LoginPage() {
 
           <div className="auth-field">
             <label className="auth-field__label" htmlFor="login-password">
-              Password
+              {t('login.password')}
             </label>
             <div className={`auth-field__control${errors.password ? ' is-invalid' : ''}`}>
               <LockIcon className="auth-field__icon" />
@@ -96,7 +99,7 @@ export function LoginPage() {
                 type={showPassword ? 'text' : 'password'}
                 name="password"
                 autoComplete="current-password"
-                placeholder="Enter your password"
+                placeholder={t('login.passwordPlaceholder')}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 aria-invalid={errors.password ? true : undefined}
@@ -106,7 +109,7 @@ export function LoginPage() {
                 type="button"
                 className="auth-field__toggle"
                 onClick={() => setShowPassword((shown) => !shown)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={t(showPassword ? 'common.hidePassword' : 'common.showPassword')}
                 aria-pressed={showPassword}
                 aria-controls="login-password"
               >
@@ -130,19 +133,19 @@ export function LoginPage() {
                 onChange={(event) => setRememberMe(event.target.checked)}
               />
               <span className="login-checkbox__box" aria-hidden="true" />
-              Remember me
+              {t('login.remember')}
             </label>
             <a className="auth-link" href="/forgot-password" onClick={(event) => followLink(event, '/forgot-password')}>
-              Forgot password?
+              {t('login.forgot')}
             </a>
           </div>
 
           <button type="submit" className="button button--primary auth-form__submit" disabled={isSigningIn}>
-            {isSigningIn ? 'Signing in…' : 'Sign in'}
+            {t(isSigningIn ? 'login.signingIn' : 'login.signIn')}
           </button>
 
           <p className="auth-form__notice" role="status">
-            {notice}
+            {showResetNotice ? t('login.passwordReset') : notice}
           </p>
         </form>
       </section>

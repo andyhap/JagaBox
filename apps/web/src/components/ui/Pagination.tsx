@@ -1,3 +1,4 @@
+import { useT } from '../../lib/i18n'
 import { ChevronIcon } from './icons'
 import './Pagination.css'
 
@@ -11,6 +12,7 @@ type PaginationProps = {
 }
 
 export function Pagination({ page, pageCount, onChange, label, meta }: PaginationProps) {
+  const t = useT()
   const pages = Array.from({ length: pageCount }, (_, index) => index + 1)
 
   return (
@@ -20,7 +22,7 @@ export function Pagination({ page, pageCount, onChange, label, meta }: Paginatio
         className="pagination__button pagination__button--prev"
         onClick={() => onChange(page - 1)}
         disabled={page <= 1}
-        aria-label="Previous page"
+        aria-label={t('pagination.previous')}
       >
         <ChevronIcon className="pagination__chevron" />
       </button>
@@ -31,7 +33,7 @@ export function Pagination({ page, pageCount, onChange, label, meta }: Paginatio
           className={`pagination__button${number === page ? ' is-current' : ''}`}
           onClick={() => onChange(number)}
           aria-current={number === page ? 'page' : undefined}
-          aria-label={`Page ${number}`}
+          aria-label={t('pagination.page', { n: number })}
         >
           {number}
         </button>
@@ -41,7 +43,7 @@ export function Pagination({ page, pageCount, onChange, label, meta }: Paginatio
         className="pagination__button pagination__button--next"
         onClick={() => onChange(page + 1)}
         disabled={page >= pageCount}
-        aria-label="Next page"
+        aria-label={t('pagination.next')}
       >
         <ChevronIcon className="pagination__chevron" />
       </button>

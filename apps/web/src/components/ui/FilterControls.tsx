@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useT } from '../../lib/i18n'
 import { ChevronIcon, SearchIcon } from './icons'
 import './FilterControls.css'
 
@@ -51,9 +52,10 @@ type ClearFiltersButtonProps = {
 }
 
 export function ClearFiltersButton({ disabled, onClick }: ClearFiltersButtonProps) {
+  const t = useT()
   return (
     <button type="button" className="filter-toolbar__clear" onClick={onClick} disabled={disabled}>
-      Clear filters
+      {t('filters.clear')}
     </button>
   )
 }

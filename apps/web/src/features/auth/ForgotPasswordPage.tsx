@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowLeftIcon, CodeIcon, MailIcon, UserIcon } from '../../components/ui/icons'
-import { ApiRequestError, errorMessage } from '../../lib/api/client'
+import { ApiRequestError, errorMessage, fieldErrors } from '../../lib/api/client'
 import { requestRecoveryCode, verifyRecoveryCode } from '../../lib/api/endpoints'
+import { useT } from '../../lib/i18n'
 import { followLink, redirect } from '../../lib/router'
 import { AuthBrand } from './AuthBrand'
 import { CODE_LENGTH, sanitizeCode, validateCodeRequest, validateVerification } from './forgotPasswordForm'
@@ -14,6 +15,7 @@ import './Auth.css'
 type FieldErrors = Partial<Record<'name' | 'email' | 'code', string>>
 
 export function ForgotPasswordPage() {
+  const t = useT()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   // The code and grant live only in component state: never logged, stored, or put in the URL.
@@ -41,18 +43,18 @@ export function ForgotPasswordPage() {
   // Each action reports only the fields it uses, so stale errors from the other action are dropped.
   async function handleSendCode() {
     setNotice('')
-    if (showFieldError(validateCodeRequest({ name, email }))) return
+    if (showFieldError(validateCodeRequest({ name, email }, t))) return
 
     setIsSending(true)
     try {
       const { resend_after_seconds } = await requestRecoveryCode({ name, email })
       setCooldown(resend_after_seconds)
       // The same words for every outcome, so the page never reveals a registered email.
-      setNotice('If these details match an account, a code is on its way. It expires in 10 minutes.')
+      setNotice(t('forgot.codeSent'))
     } catch (error) {
       if (error instanceof ApiRequestError && error.retryAfterSeconds) setCooldown(error.retryAfterSeconds)
-      const fields = error instanceof ApiRequestError ? error.fields : {}
-      if (!showFieldError({ name: fields.name, email: fields.email })) setNotice(errorMessage(error))
+      const fields = fieldErrors(error, t)
+      if (!showFieldError({ name: fields.name, email: fields.email })) setNotice(errorMessage(error, t))
     } finally {
       setIsSending(false)
     }
@@ -61,15 +63,15 @@ export function ForgotPasswordPage() {
   async function handleVerify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setNotice('')
-    if (showFieldError(validateVerification({ email, code }))) return
+    if (showFieldError(validateVerification({ email, code }, t))) return
 
     setIsVerifying(true)
     try {
       const { recovery_grant } = await verifyRecoveryCode({ email, code })
       setRecoveryGrant(recovery_grant)
     } catch (error) {
-      const fields = error instanceof ApiRequestError ? error.fields : {}
-      if (!showFieldError({ code: fields.code })) setNotice(errorMessage(error))
+      const fields = fieldErrors(error, t)
+      if (!showFieldError({ code: fields.code })) setNotice(errorMessage(error, t))
     } finally {
       setIsVerifying(false)
     }
@@ -80,7 +82,11 @@ export function ForgotPasswordPage() {
     setCode('')
   }
 
-  const sendLabel = isSending ? 'Sending…' : cooldown > 0 ? `Resend in ${cooldown}s` : 'Send verification code'
+  const sendLabel = isSending
+    ? t('forgot.sending')
+    : cooldown > 0
+      ? t('forgot.resendIn', { n: cooldown })
+      : t('forgot.send')
   const codeDescribedBy = errors.code ? 'recovery-code-help recovery-code-error' : 'recovery-code-help'
 
   return (
@@ -89,18 +95,16 @@ export function ForgotPasswordPage() {
 
       <section className="auth-card auth-card--recovery" aria-labelledby="recovery-title">
         <BrandLogo className="auth-card__logo" />
-        <p className="auth-card__eyebrow">Account recovery</p>
+        <p className="auth-card__eyebrow">{t('forgot.eyebrow')}</p>
         <h1 className="auth-card__title" id="recovery-title">
-          Forgot password?
+          {t('forgot.title')}
         </h1>
-        <p className="auth-card__subtitle">
-          Enter your name and registered email. We’ll send a verification code to your inbox.
-        </p>
+        <p className="auth-card__subtitle">{t('forgot.subtitle')}</p>
 
         <form className="auth-form" onSubmit={handleVerify} noValidate>
           <div className="auth-field">
             <label className="auth-field__label" htmlFor="recovery-name">
-              Full name
+              {t('forgot.fullName')}
             </label>
             <div className={`auth-field__control${errors.name ? ' is-invalid' : ''}`}>
               <UserIcon className="auth-field__icon" />
@@ -110,7 +114,7 @@ export function ForgotPasswordPage() {
                 type="text"
                 name="name"
                 autoComplete="name"
-                placeholder="Your full name"
+                placeholder={t('forgot.fullNamePlaceholder')}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 aria-invalid={errors.name ? true : undefined}
@@ -126,7 +130,7 @@ export function ForgotPasswordPage() {
 
           <div className="auth-field">
             <label className="auth-field__label" htmlFor="recovery-email">
-              Email address
+              {t('forgot.email')}
             </label>
             <div className={`auth-field__control${errors.email ? ' is-invalid' : ''}`}>
               <MailIcon className="auth-field__icon" />
@@ -136,7 +140,7 @@ export function ForgotPasswordPage() {
                 type="email"
                 name="email"
                 autoComplete="email"
-                placeholder="you@example.com"
+                placeholder={t('common.emailPlaceholder')}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 aria-invalid={errors.email ? true : undefined}
@@ -152,7 +156,7 @@ export function ForgotPasswordPage() {
 
           <div className="auth-field">
             <label className="auth-field__label" htmlFor="recovery-code">
-              Verification code
+              {t('forgot.code')}
             </label>
             <div className={`auth-field__control recovery-code${errors.code ? ' is-invalid' : ''}`}>
               <CodeIcon className="auth-field__icon" />
@@ -164,7 +168,7 @@ export function ForgotPasswordPage() {
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={CODE_LENGTH}
-                placeholder="Enter the 6-digit code"
+                placeholder={t('forgot.codePlaceholder', { n: CODE_LENGTH })}
                 value={code}
                 onChange={(event) => setCode(sanitizeCode(event.target.value))}
                 aria-invalid={errors.code ? true : undefined}
@@ -180,7 +184,7 @@ export function ForgotPasswordPage() {
               </button>
             </div>
             <p className="recovery-code__help" id="recovery-code-help">
-              Check your email, then enter the code here.
+              {t('forgot.codeHelp')}
             </p>
             {errors.code && (
               <p className="auth-field__error" id="recovery-code-error">
@@ -190,7 +194,7 @@ export function ForgotPasswordPage() {
           </div>
 
           <button type="submit" className="button button--primary auth-form__submit" disabled={isVerifying}>
-            {isVerifying ? 'Verifying…' : 'Verify code'}
+            {t(isVerifying ? 'forgot.verifying' : 'forgot.verify')}
           </button>
 
           <p className="auth-form__notice" role="status">
@@ -200,13 +204,13 @@ export function ForgotPasswordPage() {
 
         <a className="auth-link recovery-back" href="/login" onClick={(event) => followLink(event, '/login')}>
           <ArrowLeftIcon className="auth-link__icon" />
-          Back to sign in
+          {t('forgot.back')}
         </a>
 
-        <p className="recovery-note">Accounts with a temporary password need a new account from the Master.</p>
+        <p className="recovery-note">{t('forgot.tempNote')}</p>
       </section>
 
-      <p className="auth-page__footer">SmartSafe · Account recovery</p>
+      <p className="auth-page__footer">{t('forgot.footer')}</p>
 
       {recoveryGrant && (
         <NewPasswordModal

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { CheckIcon } from '../../../components/ui/icons'
 import { errorMessage } from '../../../lib/api/client'
+import { useT } from '../../../lib/i18n'
 import { signOut } from '../../../lib/session'
 import { ChangePasswordModal } from './ChangePasswordModal'
 
 export function AccountSecurityCard() {
+  const t = useT()
   const [isChangingPassword, setIsChangingPassword] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [notice, setNotice] = useState('')
@@ -15,7 +17,7 @@ export function AccountSecurityCard() {
     try {
       await signOut()
     } catch (error) {
-      setNotice(`You are still signed in. ${errorMessage(error)}`)
+      setNotice(t('security.stillSignedIn', { error: errorMessage(error, t) }))
       setIsSigningOut(false)
     }
   }
@@ -23,9 +25,9 @@ export function AccountSecurityCard() {
   return (
     <section className="panel settings-card settings-card--security" aria-labelledby="account-security-title">
       <h2 className="panel__title" id="account-security-title">
-        Account security
+        {t('security.title')}
       </h2>
-      <p className="panel__subtitle">Password and sign-in security for this account.</p>
+      <p className="panel__subtitle">{t('security.subtitle')}</p>
 
       <div className="security-list">
         <div className="security-row">
@@ -33,8 +35,8 @@ export function AccountSecurityCard() {
             <span className="security-row__dot" />
           </span>
           <div className="security-row__text">
-            <h3 className="security-row__title">Password</h3>
-            <p className="security-row__description">Change the password used to sign in to SmartSafe.</p>
+            <h3 className="security-row__title">{t('security.password')}</h3>
+            <p className="security-row__description">{t('security.passwordText')}</p>
           </div>
           <button
             type="button"
@@ -44,7 +46,7 @@ export function AccountSecurityCard() {
               setIsChangingPassword(true)
             }}
           >
-            Change password
+            {t('security.changePassword')}
           </button>
         </div>
 
@@ -53,10 +55,8 @@ export function AccountSecurityCard() {
             <CheckIcon className="security-row__check" />
           </span>
           <div className="security-row__text">
-            <h3 className="security-row__title">Current session</h3>
-            <p className="security-row__description">
-              Signed in on this device · session details are provided by the backend.
-            </p>
+            <h3 className="security-row__title">{t('security.session')}</h3>
+            <p className="security-row__description">{t('security.sessionText')}</p>
           </div>
           <button
             type="button"
@@ -64,7 +64,7 @@ export function AccountSecurityCard() {
             onClick={handleSignOut}
             disabled={isSigningOut}
           >
-            {isSigningOut ? 'Signing out…' : 'Sign out'}
+            {t(isSigningOut ? 'common.signingOut' : 'common.signOut')}
           </button>
         </div>
       </div>
@@ -78,7 +78,7 @@ export function AccountSecurityCard() {
           onClose={() => setIsChangingPassword(false)}
           onChanged={() => {
             setIsChangingPassword(false)
-            setNotice('Password changed. Other devices were signed out.')
+            setNotice(t('security.passwordChanged'))
           }}
         />
       )}

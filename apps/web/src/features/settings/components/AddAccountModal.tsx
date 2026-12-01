@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Modal } from '../../../components/ui/Modal'
-import { ApiRequestError, errorMessage } from '../../../lib/api/client'
+import { errorMessage, fieldErrors } from '../../../lib/api/client'
 import { createAccount } from '../../../lib/api/endpoints'
 import type { Account } from '../../../lib/api/endpoints'
+import { useT } from '../../../lib/i18n'
 import { addAccountErrorsFromServer, validateAddAccount } from '../settingsForms'
 import type { AddAccountErrors } from '../settingsForms'
 import { SettingsField } from './SettingsField'
@@ -20,6 +21,7 @@ function focusFirstInvalid(errors: AddAccountErrors) {
 }
 
 export function AddAccountModal({ onCreated, onClose }: AddAccountModalProps) {
+  const t = useT()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [errors, setErrors] = useState<AddAccountErrors>({})
@@ -30,7 +32,7 @@ export function AddAccountModal({ onCreated, onClose }: AddAccountModalProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const nextErrors = validateAddAccount({ fullName, email })
+    const nextErrors = validateAddAccount({ fullName, email }, t)
     setErrors(nextErrors)
     setNotice('')
 
@@ -45,10 +47,10 @@ export function AddAccountModal({ onCreated, onClose }: AddAccountModalProps) {
       onCreated(account)
       setCreated({ email: account.email, temporaryPassword: temporary_password })
     } catch (error) {
-      const fields = error instanceof ApiRequestError ? addAccountErrorsFromServer(error.fields) : {}
+      const fields = addAccountErrorsFromServer(fieldErrors(error, t))
       setErrors(fields)
       if (fields.fullName || fields.email) focusFirstInvalid(fields)
-      else setNotice(`Account not created. ${errorMessage(error)}`)
+      else setNotice(t('addAccount.notCreated', { error: errorMessage(error, t) }))
     } finally {
       setIsSaving(false)
     }
@@ -57,23 +59,23 @@ export function AddAccountModal({ onCreated, onClose }: AddAccountModalProps) {
   async function handleCopy(temporaryPassword: string) {
     try {
       await navigator.clipboard.writeText(temporaryPassword)
-      setNotice('Copied.')
+      setNotice(t('common.copied'))
     } catch {
-      setNotice('Could not copy automatically. Select the password and copy it.')
+      setNotice(t('addAccount.copyFailed'))
     }
   }
 
   if (created) {
     return (
       <Modal
-        title="Account created"
-        description={`Give this temporary password to ${created.email}. It is valid for 24 hours and will not be shown again.`}
+        title={t('addAccount.createdTitle')}
+        description={t('addAccount.createdText', { email: created.email })}
         dismissable={false}
       >
         <div className="modal__body">
           <SettingsField
             id="add-account-temporary-password"
-            label="Temporary password"
+            label={t('addAccount.temporaryPassword')}
             value={created.temporaryPassword}
             autoComplete="off"
             readOnly
@@ -91,10 +93,10 @@ export function AddAccountModal({ onCreated, onClose }: AddAccountModalProps) {
             onClick={() => handleCopy(created.temporaryPassword)}
             autoFocus
           >
-            Copy password
+            {t('addAccount.copy')}
           </button>
           <button type="button" className="button button--primary" onClick={onClose}>
-            Done
+            {t('common.done')}
           </button>
         </div>
       </Modal>
@@ -103,15 +105,15 @@ export function AddAccountModal({ onCreated, onClose }: AddAccountModalProps) {
 
   return (
     <Modal
-      title="Add account"
-      description="Create a member account. A temporary password valid for 24 hours is shown once after creation."
+      title={t('addAccount.title')}
+      description={t('addAccount.text')}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} noValidate>
         <div className="modal__body">
           <SettingsField
             id="add-account-name"
-            label="Full name"
+            label={t('addAccount.fullName')}
             value={fullName}
             onChange={setFullName}
             autoComplete="off"
@@ -119,7 +121,7 @@ export function AddAccountModal({ onCreated, onClose }: AddAccountModalProps) {
           />
           <SettingsField
             id="add-account-email"
-            label="Email address"
+            label={t('addAccount.email')}
             type="email"
             value={email}
             onChange={setEmail}
@@ -134,10 +136,10 @@ export function AddAccountModal({ onCreated, onClose }: AddAccountModalProps) {
 
         <div className="modal__actions">
           <button type="button" className="button button--ghost" onClick={onClose} disabled={isSaving}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="submit" className="button button--primary" disabled={isSaving}>
-            {isSaving ? 'Adding…' : 'Add account'}
+            {t(isSaving ? 'addAccount.adding' : 'addAccount.title')}
           </button>
         </div>
       </form>

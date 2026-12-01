@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { LockIcon, PencilIcon, RefreshIcon } from '../../../components/ui/icons'
 import type { SafePinStatus } from '../../../lib/api/endpoints'
+import { useT } from '../../../lib/i18n'
 import { safePinView } from './deviceConnectionStatus'
 import { SafePinModal } from './SafePinModal'
-import { SectionHeader, StatusBadge } from './SectionParts'
+import { Badge, SectionHeader } from './SectionParts'
 
 type SafePinSectionProps = {
   safePin: SafePinStatus
@@ -15,13 +16,14 @@ type SafePinSectionProps = {
 
 // Master only; the page leaves this section out for a Member (handoff section 10).
 export function SafePinSection({ safePin, isRegistered, now, onSaved, onStale }: SafePinSectionProps) {
+  const t = useT()
   const [isEditing, setIsEditing] = useState(false)
   const [notice, setNotice] = useState('')
-  const view = safePinView(safePin, now)
+  const view = safePinView(safePin, now, t)
 
   function handleSaved(saved: SafePinStatus) {
     setIsEditing(false)
-    setNotice('PIN saved. Waiting for the safe to apply it.')
+    setNotice(t('dc.pin.saved'))
     onSaved(saved)
   }
 
@@ -30,22 +32,22 @@ export function SafePinSection({ safePin, isRegistered, now, onSaved, onStale }:
       <SectionHeader
         id="dc-safe-pin-title"
         Icon={LockIcon}
-        title="Safe PIN"
-        subtitle="Atur PIN brankas (6 digit, tiap digit 1–4) dan sinkronkan ke perangkat."
+        title={t('dc.pin.title')}
+        subtitle={t('dc.pin.subtitle')}
       />
 
       <div className="dc-pin-row">
         <div className="dc-pin-row__status">
-          <p className="dc-pin-row__title">Status PIN</p>
+          <p className="dc-pin-row__title">{t('dc.pin.status')}</p>
           <p className="dc-pin-row__text">{view.pinStatusText}</p>
         </div>
         <div className="dc-pin-row__indicator">
-          {view.firmwarePinIndicator && <StatusBadge tone="warning" label={view.firmwarePinIndicator} />}
+          {view.firmwarePinIndicator && <Badge tone="warning" text={view.firmwarePinIndicator} />}
         </div>
         <div className="dc-pin-row__sync">
           <RefreshIcon className="dc-pin-row__sync-icon" />
           <div>
-            <p className="dc-pin-row__label">Status Sinkronisasi</p>
+            <p className="dc-pin-row__label">{t('dc.pin.syncStatus')}</p>
             <p className="dc-pin-row__value">{view.syncLabel}</p>
             {view.syncDetail && <p className="dc-pin-row__detail">{view.syncDetail}</p>}
           </div>
@@ -60,11 +62,11 @@ export function SafePinSection({ safePin, isRegistered, now, onSaved, onStale }:
           disabled={!isRegistered}
         >
           <PencilIcon className="dc-button__icon" />
-          Atur PIN
+          {t('dc.pin.set')}
         </button>
       </div>
 
-      {!isRegistered && <p className="dc-section__note">Register the SmartSafe before setting a PIN.</p>}
+      {!isRegistered && <p className="dc-section__note">{t('dc.pin.registerFirst')}</p>}
 
       <p className="settings-notice" role="status">
         {notice}

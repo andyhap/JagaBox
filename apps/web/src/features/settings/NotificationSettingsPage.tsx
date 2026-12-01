@@ -3,6 +3,7 @@ import { PageHeader } from '../../components/layout/PageHeader'
 import { errorMessage } from '../../lib/api/client'
 import { fetchNotificationSettings } from '../../lib/api/endpoints'
 import type { NotificationRoute, TelegramSettings } from '../../lib/api/endpoints'
+import { getT, useT } from '../../lib/i18n'
 import { useCurrentUser } from '../../lib/session'
 import { SettingsTabs } from './components/SettingsTabs'
 import { DeliveryHistoryCard } from './notifications/DeliveryHistoryCard'
@@ -16,6 +17,7 @@ import './notifications/Notifications.css'
 // a Member reads the delivery history only. Hiding the controls is a usability choice:
 // the API enforces the same split.
 export function NotificationSettingsPage() {
+  const t = useT()
   const user = useCurrentUser()
   if (!user) return null
 
@@ -24,12 +26,8 @@ export function NotificationSettingsPage() {
   return (
     <div className="page settings">
       <PageHeader
-        title="Settings"
-        subtitle={
-          isMaster
-            ? 'Manage Telegram notifications and delivery preferences.'
-            : 'See whether SmartSafe notifications reached Telegram.'
-        }
+        title={t('page.settings')}
+        subtitle={t(isMaster ? 'notifications.subtitleMaster' : 'notifications.subtitleMember')}
       />
 
       <SettingsTabs active="notifications" />
@@ -39,16 +37,16 @@ export function NotificationSettingsPage() {
       ) : (
         <section className="panel settings-card channels channels--history-only" aria-labelledby="channels-title">
           <h2 className="panel__title" id="channels-title">
-            Notification delivery
+            {t('notifications.deliveryTitle')}
           </h2>
-          <p className="panel__subtitle">Telegram setup and event routing are managed by the Master account.</p>
+          <p className="panel__subtitle">{t('notifications.deliverySubtitle')}</p>
           <div className="channels__grid">
             <DeliveryHistoryCard />
           </div>
         </section>
       )}
 
-      <footer className="page-footer">SmartSafe dashboard · Design preview</footer>
+      <footer className="page-footer">{t('notifications.footer')}</footer>
     </div>
   )
 }
@@ -56,6 +54,7 @@ export function NotificationSettingsPage() {
 type Settings = { telegram: TelegramSettings; routes: NotificationRoute[] }
 
 function MasterNotifications() {
+  const t = useT()
   const [settings, setSettings] = useState<Settings | null>(null)
   const [loadError, setLoadError] = useState('')
   const [loadAttempt, setLoadAttempt] = useState(0)
@@ -68,7 +67,7 @@ function MasterNotifications() {
         if (isCurrent) setSettings(result)
       })
       .catch((error: unknown) => {
-        if (isCurrent) setLoadError(errorMessage(error))
+        if (isCurrent) setLoadError(errorMessage(error, getT()))
       })
     return () => {
       isCurrent = false
@@ -82,14 +81,14 @@ function MasterNotifications() {
 
   const settingsState = loadError ? (
     <div className="channel-card notifications-state" role="alert">
-      <p>Couldn't load the Telegram settings. {loadError}</p>
+      <p>{t('notifications.loadTelegramFailed', { error: loadError })}</p>
       <button type="button" className="button button--soft" onClick={retryLoading}>
-        Try again
+        {t('common.tryAgain')}
       </button>
     </div>
   ) : (
     <p className="channel-card notifications-state" role="status">
-      Loading Telegram settings…
+      {t('notifications.loadingTelegram')}
     </p>
   )
 
@@ -97,9 +96,9 @@ function MasterNotifications() {
     <>
       <section className="panel settings-card channels" aria-labelledby="channels-title">
         <h2 className="panel__title" id="channels-title">
-          Notification channels
+          {t('notifications.channelsTitle')}
         </h2>
-        <p className="panel__subtitle">Configure Telegram and monitor notification delivery.</p>
+        <p className="panel__subtitle">{t('notifications.channelsSubtitle')}</p>
         <div className="channels__grid">
           {settings ? (
             <TelegramCard
