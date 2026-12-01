@@ -61,3 +61,10 @@ Settle with the owner:
 ## Log
 
 - 2026-12-01: ticket created from the JB-011 follow-ups (the sidebar mini status and header chip stayed static by the owner's decision).
+- 2026-12-01: owner decisions (nothing left to settle). The status shown is the ESP32 Controller's Device Status. Texts (Indonesian shown; English follows JB-016):
+  - No SmartSafe: sidebar `SmartSafe belum terdaftar` / `Daftarkan di Settings > Device connection`; chip `SmartSafe` / `Belum terdaftar`, grey dot.
+  - Online: sidebar `SmartSafe Online` / `Last Sync: <time>`; chip `<Device ID>` / `Online`, green dot.
+  - Offline: sidebar `SmartSafe Offline` / `Last Sync: <time>`; chip `<Device ID>` / `Offline`, red dot.
+  - `Belum terhubung`: sidebar `SmartSafe Belum terhubung` / `Last Sync: —`; chip `<Device ID>` / `Belum terhubung`, grey dot.
+  - The chip keeps the user's avatar initial.
+  - One shared 15 s poll for the shell and the Device Connection page. A failed request keeps the last value; before any data arrives the shell shows a neutral `Memuat status…`.

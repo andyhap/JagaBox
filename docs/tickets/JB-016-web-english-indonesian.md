@@ -64,3 +64,4 @@ Still to settle with the owner before coding:
 ## Log
 
 - 2026-12-01: ticket created. Owner decisions: web only, browser storage, browser language as the default, and an EN/ID switch in the landing style in the header (approved exception to the Figma rule).
+- 2026-12-01: owner answers to the open questions: (1) English mode translates the Device Connection status and diagnostic labels too (Indonesian mode keeps the JB-011 texts). (2) The web translates known API error codes and shows the server text only as a fallback. (3) The work is split into two stages, each verified and committed on its own: stage 1 is the language module, the EN/ID switch, the shell (sidebar and header), Login, Forgot password, and Settings; stage 2 is Dashboard, Monitoring, Alerts & Events, and Camera & Evidence. Nothing is left to settle.
