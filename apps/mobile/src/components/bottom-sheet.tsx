@@ -42,6 +42,7 @@ export function BottomSheet({
   title,
   onClose,
   dismissible = true,
+  footer,
   children,
 }: {
   visible: boolean;
@@ -49,6 +50,8 @@ export function BottomSheet({
   onClose: () => void;
   // False while an action is in flight, so it cannot be dismissed mid-way.
   dismissible?: boolean;
+  // Stays pinned under the scrolling content, for the sheet's main actions.
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const colors = useColors();
@@ -172,11 +175,21 @@ export function BottomSheet({
             style={styles.content}
             contentContainerStyle={{
               paddingHorizontal: 16,
-              paddingBottom: bottom + 20,
+              paddingBottom: footer ? 16 : bottom + 20,
             }}
           >
             {children}
           </ScrollView>
+          {footer ? (
+            <View
+              style={[
+                styles.footer,
+                { paddingBottom: bottom + 12, borderTopColor: colors.softStrong },
+              ]}
+            >
+              {footer}
+            </View>
+          ) : null}
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
@@ -220,6 +233,11 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 20,
     fontWeight: "700",
+  },
+  footer: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   close: {
     alignItems: "center",

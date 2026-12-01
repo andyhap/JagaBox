@@ -1,0 +1,46 @@
+import { StyleSheet, Text, View } from "react-native";
+
+import { useColors } from "@/lib/colors";
+import { useT } from "@/lib/i18n";
+
+import type { SensorState } from "../demo-data";
+
+// The word carries the state; the dot repeats it for a quick scan. Both dot colors keep
+// 3:1 against the badge in either theme, and the text uses the main text color because
+// the secondary one falls under 4.5:1 on this fill.
+export function StateBadge({ state }: { state: SensorState }) {
+  const colors = useColors();
+  const t = useT();
+
+  return (
+    <View style={[styles.badge, { backgroundColor: colors.soft }]}>
+      <View
+        style={[
+          styles.dot,
+          { backgroundColor: state === "normal" ? colors.tile.success : colors.neutral },
+        ]}
+      />
+      <Text style={[styles.text, { color: colors.text }]}>{t(`mon.state.${state}`)}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  badge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  text: {
+    fontSize: 12,
+    fontWeight: "600",
+  },
+});

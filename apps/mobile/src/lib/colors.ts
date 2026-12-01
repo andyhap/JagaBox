@@ -6,6 +6,8 @@ const light = {
   surface: "#FFFFFF",
   soft: "#F1EDF5",
   softStrong: "#E9E4EF",
+  // Inside the drawn sample frames on Camera, standing in for a photo.
+  frame: "#E4DDEC",
   brand: "#887BA6",
   brandDeep: "#51475F",
   brandFill: "#51475F",
@@ -52,6 +54,7 @@ const dark: typeof light = {
   surface: "#211E27",
   soft: "#2C2834",
   softStrong: "#363141",
+  frame: "#3A3346",
   brand: "#A597C4",
   brandDeep: "#D8CFE8",
   brandFill: "#6C5F86",

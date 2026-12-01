@@ -1,14 +1,19 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
+import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 
 import { AuthGate } from "@/features/auth/auth-gate";
+import { LaunchSplash } from "@/components/launch-splash";
 import { TabBar } from "@/components/tab-bar";
 import { gateFor } from "@/lib/auth-gate";
 import { useColors } from "@/lib/colors";
 import { loadLanguage, useT } from "@/lib/i18n";
 import { loadSession, useSession } from "@/lib/session";
+
+// The native splash stays up until LaunchSplash has drawn over it and hides it.
+void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const base = useColorScheme() === "dark" ? DarkTheme : DefaultTheme;
@@ -58,6 +63,7 @@ export default function RootLayout() {
       ) : (
         <AuthGate gate={gate} />
       )}
+      <LaunchSplash ready={gate !== "loading"} />
     </ThemeProvider>
   );
 }

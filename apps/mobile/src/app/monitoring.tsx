@@ -1,7 +1,5 @@
-import { PlaceholderScreen } from "@/components/placeholder-screen";
-import { useT } from "@/lib/i18n";
+import { MonitoringScreen } from "@/features/monitoring/monitoring-screen";
 
 export default function Monitoring() {
-  const t = useT();
-  return <PlaceholderScreen title={t("tab.monitoring")} />;
+  return <MonitoringScreen />;
 }

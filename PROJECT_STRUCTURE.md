@@ -53,7 +53,7 @@ JagaBox/
 │   │       ├── services/              # Account, session, recovery, cleanup, and notification logic (settings, history, send queue)
 │   │       └── generated/             # Prisma client from `bun run db:generate` (not committed)
 │   │
-│   ├── mobile/                        # Expo (React Native) app; auth and Settings use the API, dashboard is demo data
+│   ├── mobile/                        # Expo (React Native) app; auth and Settings use the API, dashboard and Monitoring are demo data
 │   │   ├── package.json               # Mobile dependencies and scripts
 │   │   ├── .env.example               # EXPO_PUBLIC_API_URL, the public API address
 │   │   ├── AGENTS.md                  # Expo-specific rules for coding agents
@@ -63,7 +63,7 @@ JagaBox/
 │   │   └── src/
 │   │       ├── app/                   # Expo Router screens
 │   │       ├── components/            # Shared UI
-│   │       ├── features/              # auth, dashboard, settings
+│   │       ├── features/              # auth, dashboard, monitoring, settings
 │   │       └── lib/                   # API client, session, secure storage, biometrics, i18n
 │   │
 │   └── landing/                       # Public landing page: static React + TypeScript + Vite site on Vercel, no API or login
