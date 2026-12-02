@@ -154,18 +154,9 @@ The GitHub buttons stay disabled until `REPOSITORY_URL` in `apps/landing/src/con
 
 ## Deployment
 
-The VPS runs only the web and the API. It never needs the Expo packages, so install with a filter:
+The VPS runs only the web and the API, as two images on GHCR that `.github/workflows/images.yml` builds for `linux/amd64`. A `vX.Y.Z` tag publishes release tags, and a manual run publishes `:staging` and `:sha-<short>`. The web image serves the SPA with the route fallback and proxies `/api` to the API, so everything is on one origin. Migrations run once from the API image with `MIGRATION_DATABASE_URL`, never when the API starts.
 
-```sh
-bun install --frozen-lockfile --filter '@jagabox/web' --filter '@jagabox/api'
-bun run build                  # build the web to apps/web/dist/
-cd apps/api
-bun run db:generate
-bun run db:migrate:deploy      # connects with MIGRATION_DATABASE_URL
-bun run start                  # connects with DATABASE_URL; keep it running with a process manager
-```
-
-The reverse proxy serves `apps/web/dist/` with a fallback to `index.html` and forwards `/api` to the API process. Production is not set up yet.
+[`deploy/README.md`](./deploy/README.md) is the runbook. It covers the env file, the first migration and Master, Compose or rootless Podman with Quadlet, updates and rollbacks, the reverse proxy rules with a Traefik example, and the setup behind a CDN or tunnel for the boards. The production deploy is not set up yet (ticket JB-010, owner part).
 
 CI runs lint, tests, builds, and migrations against a throwaway PostgreSQL on every push to `main` or `staging` and on pull requests.
 

@@ -1,0 +1,5 @@
+# Private network for the JagaBox containers, so the web container reaches the API as
+# http://jagabox-api:3000. Install with the other units (deploy/README.md).
+
+[Network]
+NetworkName=jagabox

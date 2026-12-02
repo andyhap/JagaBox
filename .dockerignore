@@ -1,0 +1,17 @@
+# Keeps secrets, build output, and local files out of the image build context.
+# Docker and Podman both read this file.
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+**/*.local
+**/*.local.*
+.git
+.direnv
+.vercel
+docs
+deploy
+firmware
+apps/api/src/generated
+VPS_Operations_Fieldbook.md

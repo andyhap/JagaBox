@@ -1,0 +1,40 @@
+# JagaBox web (SPA and /api proxy) for rootless Podman (Quadlet). Copy to
+# ~/.config/containers/systemd/ with the other units, replace OWNER, TAG, and PORT, then
+# `systemctl --user daemon-reload` and `systemctl --user start jagabox-web`.
+
+[Unit]
+Description=JagaBox web
+Wants=network-online.target
+After=network-online.target jagabox-api.service
+Requires=jagabox-api.service
+
+[Container]
+ContainerName=jagabox-web
+Image=ghcr.io/OWNER/jagabox-web:TAG
+Network=jagabox.network
+Environment=API_UPSTREAM=http://jagabox-api:3000
+
+# Loopback only, never 0.0.0.0. The reverse proxy on the host forwards HTTPS traffic here.
+PublishPort=127.0.0.1:PORT:8080
+
+ReadOnly=true
+Tmpfs=/tmp
+NoNewPrivileges=true
+DropCapability=ALL
+
+HealthCmd=wget -q -O /dev/null http://127.0.0.1:8080/healthz
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=3
+HealthStartPeriod=10s
+
+[Service]
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=300
+CPUQuota=50%
+MemoryHigh=96M
+MemoryMax=128M
+
+[Install]
+WantedBy=default.target

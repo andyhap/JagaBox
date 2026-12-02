@@ -1,0 +1,5 @@
+# Alarm photos (EVIDENCE_DIR). Mounted into the API container only; never served by the web
+# container or the reverse proxy. Include it in backups together with the database dump.
+
+[Volume]
+VolumeName=jagabox-evidence

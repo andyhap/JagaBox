@@ -59,3 +59,6 @@ skills-lock.json
 
 # Arduino build output
 firmware/*/build/
+
+# Real deploy settings, created from deploy/env.example
+deploy/*.env

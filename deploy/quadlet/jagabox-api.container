@@ -1,0 +1,44 @@
+# JagaBox API for rootless Podman (Quadlet). Copy to ~/.config/containers/systemd/ of the
+# Linux user that runs JagaBox, replace OWNER and TAG, then `systemctl --user daemon-reload`
+# and `systemctl --user start jagabox-api`. See deploy/README.md.
+
+[Unit]
+Description=JagaBox API
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+ContainerName=jagabox-api
+# Pin a sha- tag in production; rolling back means changing this line.
+Image=ghcr.io/OWNER/jagabox-api:TAG
+Network=jagabox.network
+Volume=jagabox-evidence.volume:/var/lib/jagabox/evidence
+
+# DATABASE_URL (runtime role), RESEND_API_KEY, NOTIFICATION_SECRET_KEY, and
+# TRUSTED_PROXY_IP_HEADER. Mode 0600, owned by this user, never in the repository.
+# Format: KEY=value, no quotes. Never put MIGRATION_DATABASE_URL here.
+EnvironmentFile=%h/.config/jagabox/api.env
+
+# No published port: requests reach the API only through the web container's /api proxy.
+
+ReadOnly=true
+Tmpfs=/tmp
+NoNewPrivileges=true
+DropCapability=ALL
+
+HealthCmd=bun --eval "const r = await fetch('http://127.0.0.1:3000/health'); process.exit(r.ok ? 0 : 1)"
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=3
+HealthStartPeriod=20s
+
+[Service]
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=300
+CPUQuota=100%
+MemoryHigh=320M
+MemoryMax=384M
+
+[Install]
+WantedBy=default.target
