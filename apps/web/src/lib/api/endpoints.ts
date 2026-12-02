@@ -137,7 +137,13 @@ export type DeviceDiagnostics = {
   pin_in_sync: boolean | null
 }
 
-export type SafePinStatus = { status: SafePinSyncStatus; set_at: string | null; applied_at: string | null }
+// `mode` (JB-013): custom PIN from the web, or a reset to the firmware PIN; null before any save.
+export type SafePinStatus = {
+  status: SafePinSyncStatus
+  mode: 'custom' | 'firmware_default' | null
+  set_at: string | null
+  applied_at: string | null
+}
 
 export type DeviceConnection = {
   smart_safe: SmartSafe | null
@@ -164,6 +170,10 @@ export const revokeDeviceKey = (kind: DeviceKind, currentPassword: string) =>
   apiRequest<void>('POST', `${keyPath(kind)}/revoke`, { current_password: currentPassword })
 export const saveSafePin = (body: { pin: string; confirm_pin: string; current_password: string }) =>
   apiRequest<{ safe_pin: SafePinStatus }>('PUT', `${DEVICE_CONNECTION_PATH}/safe-pin`, body)
+export const resetSafePin = (currentPassword: string) =>
+  apiRequest<{ safe_pin: SafePinStatus }>('POST', `${DEVICE_CONNECTION_PATH}/safe-pin/reset`, {
+    current_password: currentPassword,
+  })
 
 // Dashboard read routes (docs/system-design/api-contracts.md, section 3; ticket JB-018).
 

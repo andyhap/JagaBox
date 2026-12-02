@@ -372,6 +372,15 @@ enum SafePinAlgorithm {
   @@map("safe_pin_algorithm")
 }
 
+// JB-013: `custom` holds a PIN set from the web; `firmware_default` is a reset that tells the
+// ESP32 Controller to go back to its firmware PIN (pin_mode in GET /api/v1/device/config).
+enum SafePinMode {
+  custom
+  firmware_default
+
+  @@map("safe_pin_mode")
+}
+
 // The safe PIN set by the Master (JB-006). One row per SmartSafe, replaced on every change;
 // the history is in account_audit_logs. The PIN itself is never stored: only the verifier the
 // ESP32 checks entries against (a new random salt + SHA-256 of salt and PIN).
@@ -380,10 +389,12 @@ model SafePin {
   // 1 for the first PIN, +1 on every change (check in the migration SQL).
   configVersion      Int              @map("config_version")
   algorithm          SafePinAlgorithm @default(sha256)
+  mode               SafePinMode      @default(custom)
   // Salt and hash, AES-256-GCM sealed with NOTIFICATION_SECRET_KEY for the purpose
-  // `safe-pin-verifier`. Returned only to the ESP32 Controller.
-  verifierCiphertext String           @map("verifier_ciphertext")
-  verifierKeyId      String           @map("verifier_key_id")
+  // `safe-pin-verifier`. Returned only to the ESP32 Controller. Null after a reset to the
+  // firmware PIN (mode firmware_default), so the old verifier can never be sent again.
+  verifierCiphertext String?          @map("verifier_ciphertext")
+  verifierKeyId      String?          @map("verifier_key_id")
   setByUserId        String           @map("set_by_user_id") @db.Uuid
   setAt              DateTime         @map("set_at") @db.Timestamptz(6)
 

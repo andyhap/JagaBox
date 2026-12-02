@@ -278,6 +278,16 @@ export function safePinView(safePin: SafePinStatus, now: number, t: Translate): 
       }
     case 'pending':
       // The API does not say which PIN the safe uses meanwhile, so nothing is claimed here.
+      if (safePin.mode === 'firmware_default') {
+        return {
+          firmwarePinIndicator: null,
+          pinStatusText: t('dc.pin.resetPendingText'),
+          syncLabel: t('dc.pin.pending'),
+          syncDetail: safePin.set_at
+            ? t('dc.pin.resetPendingSince', { time: formatDeviceTime(safePin.set_at, now, t) })
+            : t('dc.pin.pendingDetail'),
+        }
+      }
       return {
         firmwarePinIndicator: null,
         pinStatusText: t('dc.pin.pendingText'),
@@ -287,6 +297,15 @@ export function safePinView(safePin: SafePinStatus, now: number, t: Translate): 
           : t('dc.pin.pendingDetail'),
       }
     case 'applied':
+      // After a reset the indicator comes back only once the safe has applied it.
+      if (safePin.mode === 'firmware_default') {
+        return {
+          firmwarePinIndicator: t('dc.pin.firmwareIndicator'),
+          pinStatusText: t('dc.pin.resetAppliedText'),
+          syncLabel: t('dc.pin.applied'),
+          syncDetail: safePin.applied_at ? t('dc.pin.appliedAt', { time: formatDeviceTime(safePin.applied_at, now, t) }) : '',
+        }
+      }
       return {
         firmwarePinIndicator: null,
         pinStatusText: t('dc.pin.appliedText'),

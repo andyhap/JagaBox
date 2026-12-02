@@ -464,6 +464,16 @@ export const en = {
   'dc.pin.saving': 'Saving the PIN…',
   'dc.pin.save': 'Save PIN',
   'dc.pin.notSaved': 'PIN not saved. {error}',
+  'dc.pin.reset': 'Reset to firmware PIN',
+  'dc.pin.resetTitle': 'Reset to the firmware PIN?',
+  'dc.pin.resetText': 'The safe stops using the PIN set here and goes back to its firmware default PIN after its next sync. Enter your password to confirm.',
+  'dc.pin.resetConfirm': 'Reset PIN',
+  'dc.pin.resetting': 'Resetting…',
+  'dc.pin.resetFailed': 'PIN not reset. {error}',
+  'dc.pin.resetDone': 'Reset saved. Waiting for the safe to go back to its firmware PIN.',
+  'dc.pin.resetPendingText': 'Waiting for the safe to go back to its firmware PIN.',
+  'dc.pin.resetPendingSince': 'Reset {time} · not applied yet.',
+  'dc.pin.resetAppliedText': 'The safe uses its firmware default PIN again.',
 
   // ---- date ranges (event log and evidence filters) ----
   'dateRange.last24h': 'Last 24 hours',

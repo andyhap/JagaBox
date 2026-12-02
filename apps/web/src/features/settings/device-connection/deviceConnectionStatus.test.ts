@@ -55,7 +55,7 @@ function connection(overrides: Partial<DeviceConnection> = {}): DeviceConnection
       { kind: 'esp32_cam', key_configured: false, key_created_at: null },
     ],
     diagnostics: noDiagnostics,
-    safe_pin: { status: 'not_set', set_at: null, applied_at: null },
+    safe_pin: { status: 'not_set', mode: null, set_at: null, applied_at: null },
     ...overrides,
   }
 }
@@ -303,7 +303,7 @@ describe('diagnosticChecks', () => {
 
 describe('safePinView', () => {
   test('shows the firmware PIN indicator only while no PIN was saved', () => {
-    expect(safePinView({ status: 'not_set', set_at: null, applied_at: null }, NOW, id)).toEqual({
+    expect(safePinView({ status: 'not_set', mode: null, set_at: null, applied_at: null }, NOW, id)).toEqual({
       firmwarePinIndicator: 'Menggunakan PIN bawaan firmware',
       pinStatusText: 'PIN bawaan firmware masih digunakan.',
       syncLabel: 'Belum ada PIN baru',
@@ -312,32 +312,55 @@ describe('safePinView', () => {
   })
 
   test('makes no claim about the active PIN while pending', () => {
-    const view = safePinView({ status: 'pending', set_at: secondsAgo(60), applied_at: null }, NOW, id)
+    const view = safePinView({ status: 'pending', mode: 'custom', set_at: secondsAgo(60), applied_at: null }, NOW, id)
     expect(view.firmwarePinIndicator).toBeNull()
     expect(view.pinStatusText).toBe('Menunggu brankas menerapkan PIN baru.')
     expect(view.syncLabel).toBe('Menunggu brankas')
   })
 
   test('reads in English in English mode', () => {
-    expect(safePinView({ status: 'not_set', set_at: null, applied_at: null }, NOW, en)).toEqual({
+    expect(safePinView({ status: 'not_set', mode: null, set_at: null, applied_at: null }, NOW, en)).toEqual({
       firmwarePinIndicator: 'Using the firmware default PIN',
       pinStatusText: 'The firmware default PIN is still in use.',
       syncLabel: 'No new PIN yet',
       syncDetail: 'Not applied yet.',
     })
-    const pending = safePinView({ status: 'pending', set_at: secondsAgo(60), applied_at: null }, NOW, en)
+    const pending = safePinView({ status: 'pending', mode: 'custom', set_at: secondsAgo(60), applied_at: null }, NOW, en)
     expect(pending.syncLabel).toBe('Waiting for the safe')
     expect(pending.syncDetail).toBe('Saved Today, 18:23 · not applied yet.')
-    expect(safePinView({ status: 'applied', set_at: null, applied_at: secondsAgo(60) }, NOW, en).syncDetail).toBe(
+    expect(safePinView({ status: 'applied', mode: 'custom', set_at: null, applied_at: secondsAgo(60) }, NOW, en).syncDetail).toBe(
       'Applied Today, 18:23.',
     )
   })
 
   test('shows when the PIN was applied', () => {
-    const view = safePinView({ status: 'applied', set_at: secondsAgo(120), applied_at: secondsAgo(60) }, NOW, id)
+    const view = safePinView({ status: 'applied', mode: 'custom', set_at: secondsAgo(120), applied_at: secondsAgo(60) }, NOW, id)
     expect(view.firmwarePinIndicator).toBeNull()
     expect(view.syncLabel).toBe('Sudah diterapkan')
     expect(view.syncDetail).toBe('Diterapkan Hari ini, 18:23.')
+  })
+})
+
+describe('safePinView after a reset to the firmware PIN (JB-013)', () => {
+  test('waits for the safe, then shows the firmware PIN indicator again', () => {
+    const pending = safePinView({ status: 'pending', mode: 'firmware_default', set_at: secondsAgo(60), applied_at: null }, NOW, id)
+    expect(pending).toEqual({
+      firmwarePinIndicator: null,
+      pinStatusText: 'Menunggu brankas kembali ke PIN bawaan firmware.',
+      syncLabel: 'Menunggu brankas',
+      syncDetail: 'Dikembalikan Hari ini, 18:23 · belum diterapkan.',
+    })
+    const applied = safePinView(
+      { status: 'applied', mode: 'firmware_default', set_at: secondsAgo(120), applied_at: secondsAgo(60) },
+      NOW,
+      en,
+    )
+    expect(applied).toEqual({
+      firmwarePinIndicator: 'Using the firmware default PIN',
+      pinStatusText: 'The safe uses its firmware default PIN again.',
+      syncLabel: 'Applied',
+      syncDetail: 'Applied Today, 18:23.',
+    })
   })
 })
 

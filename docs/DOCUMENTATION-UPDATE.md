@@ -358,3 +358,10 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - `settings-notifications`: the design revision is closed without a Figma change (dated note in the handoff). The trigger-rule texts on web and mobile now name the server rules: temperature and humidity, heartbeat, and the photo check.
 - Security review: `docs/system-design/security-review.md` (new). The web container adds HSTS and `Permissions-Policy`, and `deploy/README.md` section 5 notes the headers. Open items: dependency advisories (need a lockfile update), a CSP after Inter is self-hosted, and the Cloudflare checks.
 - Updated: the settings-notifications handoff, both web and mobile dictionaries, the nginx template, `deploy/README.md`, `CHECKLIST.md`, and this manifest.
+
+## Ticket JB-013 on 3 Dec 2026
+
+- Reset of the Safe PIN to the firmware PIN: `POST …/safe-pin/reset` (Master, password, audit `device.safe_pin_reset`). The device config gains `pin_mode` (`custom` or `firmware_default`), and the status gains `mode`. Migration `20261205000000_add_safe_pin_reset`, applied by the agent to the local dev and test databases.
+- Web: a reset button and dialog in the Safe PIN section, and status texts for a reset.
+- Checks: API tests 500 pass; web tests 141 pass; lint, typecheck, and build pass.
+- Updated: `api-contracts.md` (sections 4.2.3 and 8.4), `database.md` (section 2.12, the migration status, the audit table), `device-communication.md` (section 4.2), the Device Connection handoff, JB-008, JB-013, the tickets index, `CHECKLIST.md`, and this manifest.

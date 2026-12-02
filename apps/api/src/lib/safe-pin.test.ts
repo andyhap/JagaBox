@@ -88,18 +88,19 @@ describe('safe PIN status', () => {
   const appliedAt = new Date('2026-12-01T08:00:30Z')
 
   test('not set, waiting, and applied', () => {
-    expect(safePinStatus(null, undefined)).toEqual({ status: 'not_set', set_at: null, applied_at: null })
+    expect(safePinStatus(null, undefined)).toEqual({ status: 'not_set', mode: null, set_at: null, applied_at: null })
     expect(pinInSync(null, { appliedConfigVersion: 0, configAppliedAt: appliedAt })).toBeNull()
 
-    const pin = { configVersion: 2, setAt }
+    const pin = { configVersion: 2, setAt, mode: 'custom' as const }
     for (const controller of [undefined, { appliedConfigVersion: null, configAppliedAt: null }, { appliedConfigVersion: 1, configAppliedAt: appliedAt }]) {
-      expect(safePinStatus(pin, controller)).toEqual({ status: 'pending', set_at: setAt.toISOString(), applied_at: null })
+      expect(safePinStatus(pin, controller)).toEqual({ status: 'pending', mode: 'custom', set_at: setAt.toISOString(), applied_at: null })
       expect(pinInSync(pin, controller)).toBe(false)
     }
 
     const applied = { appliedConfigVersion: 2, configAppliedAt: appliedAt }
     expect(safePinStatus(pin, applied)).toEqual({
       status: 'applied',
+      mode: 'custom',
       set_at: setAt.toISOString(),
       applied_at: appliedAt.toISOString(),
     })

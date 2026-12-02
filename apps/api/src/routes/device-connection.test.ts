@@ -149,7 +149,7 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
           pin_in_sync: null,
         },
         provisioning: [],
-        safe_pin: { status: 'not_set', set_at: null, applied_at: null },
+        safe_pin: { status: 'not_set', mode: null, set_at: null, applied_at: null },
       })
     })
 
@@ -173,7 +173,7 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
         { kind: 'esp32', key_configured: false, key_created_at: null },
         { kind: 'esp32_cam', key_configured: false, key_created_at: null },
       ])
-      expect(body.safe_pin).toEqual({ status: 'not_set', set_at: null, applied_at: null })
+      expect(body.safe_pin).toEqual({ status: 'not_set', mode: null, set_at: null, applied_at: null })
       expect(body.diagnostics.pin_in_sync).toBeNull()
 
       const audit = await db.accountAuditLog.findFirstOrThrow({ where: { action: 'device.registered' } })
@@ -542,7 +542,7 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
 
   describe('Safe PIN', () => {
     const PIN = '432143'
-    type ConfigBody = { config_version: number; safe_pin: null | { algorithm: string; salt: string; hash: string } }
+    type ConfigBody = { config_version: number; pin_mode: string; safe_pin: null | { algorithm: string; salt: string; hash: string } }
 
     const setPin = (
       headers: Record<string, string>,
@@ -576,7 +576,7 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
 
       expect(response.status).toBe(200)
       expect(response.headers.get('cache-control')).toBe('no-store')
-      expect(JSON.parse(text)).toEqual({ safe_pin: { status: 'pending', set_at: new Date(clock).toISOString(), applied_at: null } })
+      expect(JSON.parse(text)).toEqual({ safe_pin: { status: 'pending', mode: 'custom', set_at: new Date(clock).toISOString(), applied_at: null } })
       expect(text).not.toContain(PIN)
 
       const row = await db.safePin.findFirstOrThrow()
@@ -731,14 +731,14 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
       const before = await config(controllerKey)
       expect(before.status).toBe(200)
       expect(before.headers.get('cache-control')).toBe('no-store')
-      expect(await before.json()).toEqual({ config_version: 0, safe_pin: null })
+      expect(await before.json()).toEqual({ config_version: 0, pin_mode: 'firmware_default', safe_pin: null })
 
       await setPin(headers)
       const after = await config(controllerKey)
       const text = await after.text()
       const body = JSON.parse(text) as ConfigBody
       expect(after.status).toBe(200)
-      expect(body).toEqual({ config_version: 1, safe_pin: { algorithm: 'sha256', ...(await storedVerifier()) } as ConfigBody['safe_pin'] })
+      expect(body).toEqual({ config_version: 1, pin_mode: 'custom', safe_pin: { algorithm: 'sha256', ...(await storedVerifier()) } as ConfigBody['safe_pin'] })
       expect(body.safe_pin?.salt).toMatch(/^[0-9a-f]{32}$/)
       expect(body.safe_pin?.hash).toBe(pinVerifierHash(Buffer.from(body.safe_pin?.salt ?? '', 'hex'), PIN))
       expect(text).not.toContain(PIN)
@@ -748,6 +748,68 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
       expect((await errorOf(camera)).code).toBe('forbidden')
       expect((await call('GET', '/device/config', { 'x-forwarded-for': '198.51.100.1' })).status).toBe(401)
       expect((await call('GET', '/device/config', headers)).status).toBe(401)
+    })
+
+    describe('reset to the firmware PIN (JB-013)', () => {
+      const reset = (headers: Record<string, string>, currentPassword = password) =>
+        call('POST', `${PAGE}/safe-pin/reset`, headers, { current_password: currentPassword })
+
+      test('drops the verifier, bumps the version, audits it, and tells the board firmware_default', async () => {
+        const { headers, userId } = await setUp()
+        const key = await issue(headers, 'esp32')
+        await setPin(headers)
+        expect((await beat(key, 1)).status).toBe(200)
+
+        clock += 1000
+        const response = await reset(headers)
+        const text = await response.text()
+        expect(response.status).toBe(200)
+        expect(response.headers.get('cache-control')).toBe('no-store')
+        expect(JSON.parse(text)).toEqual({
+          safe_pin: { status: 'pending', mode: 'firmware_default', set_at: new Date(clock).toISOString(), applied_at: null },
+        })
+
+        const row = await db.safePin.findFirstOrThrow()
+        expect(row).toMatchObject({ configVersion: 2, mode: 'firmware_default', verifierCiphertext: null, verifierKeyId: null })
+        const audit = await db.accountAuditLog.findFirstOrThrow({ where: { action: 'device.safe_pin_reset' } })
+        expect(audit).toMatchObject({ actorUserId: userId, targetUserId: userId, metadata: { config_version: 2 } })
+
+        expect(await versionOf(await beat(key, 1))).toBe(2)
+        const config = await (await call('GET', '/device/config', deviceHeaders(key))).json()
+        expect(config).toEqual({ config_version: 2, pin_mode: 'firmware_default', safe_pin: null })
+
+        // The board applies version 2: the page shows the firmware PIN as applied.
+        await beat(key, 2)
+        expect((await page(headers)).safe_pin).toMatchObject({ status: 'applied', mode: 'firmware_default' })
+
+        // A new PIN afterwards is custom again, with the next version.
+        await setPin(headers)
+        expect(await db.safePin.findFirstOrThrow()).toMatchObject({ configVersion: 3, mode: 'custom' })
+        expect(((await (await call('GET', '/device/config', deviceHeaders(key))).json()) as ConfigBody).pin_mode).toBe('custom')
+      })
+
+      test('needs a PIN set from the web, the Master role, CSRF, and the password', async () => {
+        const { headers } = await setUp()
+        const notSet = await reset(headers)
+        expect(notSet.status).toBe(409)
+        expect((await errorOf(notSet)).code).toBe('safe_pin_not_set')
+
+        await setPin(headers)
+        const wrong = await reset(headers, 'not the password')
+        expect(wrong.status).toBe(422)
+        expect((await errorOf(wrong)).fields).toEqual({ current_password: 'The current password is incorrect.' })
+        expect(await db.safePin.findFirstOrThrow()).toMatchObject({ configVersion: 1, mode: 'custom' })
+
+        const member = await signInAs('member@example.com', 'member')
+        expect((await reset(member.headers)).status).toBe(403)
+        const noCsrf = await call('POST', `${PAGE}/safe-pin/reset`, { cookie: headers.cookie ?? '' }, { current_password: password })
+        expect(noCsrf.status).toBe(403)
+
+        expect((await reset(headers)).status).toBe(200)
+        const again = await reset(headers)
+        expect(again.status).toBe(409)
+        expect(await db.accountAuditLog.count({ where: { action: 'device.safe_pin_reset' } })).toBe(1)
+      })
     })
 
     test('a verifier sealed with another key answers 503 until the PIN is saved again', async () => {
@@ -824,21 +886,21 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
       const key = await issue(headers, 'esp32')
       const member = await signInAs('member@example.com', 'member')
 
-      expect((await page(headers)).safe_pin).toEqual({ status: 'not_set', set_at: null, applied_at: null })
+      expect((await page(headers)).safe_pin).toEqual({ status: 'not_set', mode: null, set_at: null, applied_at: null })
       expect((await page(headers)).diagnostics.pin_in_sync).toBeNull()
       await beat(key, 0)
       expect((await page(headers)).safe_pin?.status).toBe('not_set')
 
       const setAt = new Date(clock).toISOString()
       await setPin(headers)
-      expect((await page(headers)).safe_pin).toEqual({ status: 'pending', set_at: setAt, applied_at: null })
+      expect((await page(headers)).safe_pin).toEqual({ status: 'pending', mode: 'custom', set_at: setAt, applied_at: null })
       expect((await page(headers)).diagnostics.pin_in_sync).toBe(false)
 
       clock += 30 * 1000
       await beat(key, 1)
       const appliedAt = new Date(clock).toISOString()
       const applied = await page(headers)
-      expect(applied.safe_pin).toEqual({ status: 'applied', set_at: setAt, applied_at: appliedAt })
+      expect(applied.safe_pin).toEqual({ status: 'applied', mode: 'custom', set_at: setAt, applied_at: appliedAt })
       expect(applied.diagnostics.pin_in_sync).toBe(true)
 
       // A Member sees the sync fact but not the Safe PIN section.
@@ -849,12 +911,12 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
       // A reflashed board reports 0 until it fetches the config again.
       clock += 30 * 1000
       await beat(key, 0)
-      expect((await page(headers)).safe_pin).toEqual({ status: 'pending', set_at: setAt, applied_at: null })
+      expect((await page(headers)).safe_pin).toEqual({ status: 'pending', mode: 'custom', set_at: setAt, applied_at: null })
       expect((await page(member.headers)).diagnostics.pin_in_sync).toBe(false)
 
       clock += 30 * 1000
       await beat(key, 1)
-      expect((await page(headers)).safe_pin).toEqual({ status: 'applied', set_at: setAt, applied_at: new Date(clock).toISOString() })
+      expect((await page(headers)).safe_pin).toEqual({ status: 'applied', mode: 'custom', set_at: setAt, applied_at: new Date(clock).toISOString() })
 
       // A new PIN waits for the safe again.
       await setPin(headers)

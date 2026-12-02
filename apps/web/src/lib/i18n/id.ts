@@ -470,6 +470,16 @@ export const id: Record<MessageKey, string> = {
   'dc.pin.saving': 'Menyimpan PIN…',
   'dc.pin.save': 'Simpan PIN',
   'dc.pin.notSaved': 'PIN tidak disimpan. {error}',
+  'dc.pin.reset': 'Kembalikan ke PIN bawaan',
+  'dc.pin.resetTitle': 'Kembalikan ke PIN bawaan firmware?',
+  'dc.pin.resetText': 'Brankas berhenti memakai PIN yang diatur di sini dan kembali ke PIN bawaan firmware setelah sinkronisasi berikutnya. Masukkan password untuk konfirmasi.',
+  'dc.pin.resetConfirm': 'Kembalikan PIN',
+  'dc.pin.resetting': 'Mengembalikan…',
+  'dc.pin.resetFailed': 'PIN tidak dikembalikan. {error}',
+  'dc.pin.resetDone': 'Reset disimpan. Menunggu brankas kembali ke PIN bawaan firmware.',
+  'dc.pin.resetPendingText': 'Menunggu brankas kembali ke PIN bawaan firmware.',
+  'dc.pin.resetPendingSince': 'Dikembalikan {time} · belum diterapkan.',
+  'dc.pin.resetAppliedText': 'Brankas kembali memakai PIN bawaan firmware.',
 
   // ---- date ranges (event log and evidence filters) ----
   'dateRange.last24h': '24 jam terakhir',

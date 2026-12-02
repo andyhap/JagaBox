@@ -14,7 +14,7 @@ import {
   revokeDeviceKey,
   rotateDeviceKey,
 } from '../services/device-registry'
-import { setSafePin } from '../services/safe-pin'
+import { resetSafePin, setSafePin } from '../services/safe-pin'
 
 const PASSWORD_WINDOW_MS = 15 * 60 * 1000
 const MAX_PASSWORD_ATTEMPTS = 5
@@ -124,5 +124,15 @@ export function deviceConnectionRoutes({ db, pinSecrets, now = Date.now }: Devic
         return setSafePin(db, pinSecrets, userId, body.pin, new Date(now()))
       },
       { session: 'master', body: safePinBody },
+    )
+    // JB-013: back to the firmware PIN, with the password asked again like a save.
+    .post(
+      '/safe-pin/reset',
+      async ({ auth, body, set }) => {
+        const userId = auth.session.user.id
+        await confirmMasterPassword(userId, body.current_password, set)
+        return resetSafePin(db, userId, new Date(now()))
+      },
+      { session: 'master', body: t.Object({ current_password: currentPassword }) },
     )
 }

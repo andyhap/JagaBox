@@ -47,9 +47,9 @@ export function sealPinVerifier(box: SecretBox, { salt, hash }: PinVerifier): st
  */
 export function openPinVerifier(
   box: SecretBox,
-  { verifierCiphertext, verifierKeyId }: { verifierCiphertext: string; verifierKeyId: string },
+  { verifierCiphertext, verifierKeyId }: { verifierCiphertext: string | null; verifierKeyId: string | null },
 ): PinVerifier | undefined {
-  if (verifierKeyId !== box.keyId) return undefined
+  if (verifierCiphertext === null || verifierKeyId !== box.keyId) return undefined
   const match = SEALED_FORM.exec(box.open(verifierCiphertext) ?? '')
   if (!match?.[1] || !match[2]) return undefined
   return { salt: match[1], hash: match[2] }
@@ -57,25 +57,33 @@ export function openPinVerifier(
 
 export type SafePinSyncStatus = 'not_set' | 'pending' | 'applied'
 
+export type SafePinMode = 'custom' | 'firmware_default'
+
 export type SafePinStatus = {
   /** `Belum ada PIN baru`, `Menunggu brankas`, or `Sudah diterapkan` on screen. */
   status: SafePinSyncStatus
+  /**
+   * What the latest save asks the safe to use: a PIN set from the web (`custom`), or the firmware
+   * PIN after a reset (`firmware_default`, JB-013). Null while no PIN was ever saved.
+   */
+  mode: SafePinMode | null
   set_at: string | null
   /** When the ESP32 Controller first reported the current version; null unless applied. */
   applied_at: string | null
 }
 
-type SavedPin = { configVersion: number; setAt: Date } | null
+type SavedPin = { configVersion: number; setAt: Date; mode: SafePinMode } | null
 type ControllerState = { appliedConfigVersion: number | null; configAppliedAt: Date | null } | null | undefined
 
 const isApplied = (pin: NonNullable<SavedPin>, controller: ControllerState) =>
   controller?.appliedConfigVersion === pin.configVersion
 
 export function safePinStatus(pin: SavedPin, controller: ControllerState): SafePinStatus {
-  if (!pin) return { status: 'not_set', set_at: null, applied_at: null }
+  if (!pin) return { status: 'not_set', mode: null, set_at: null, applied_at: null }
   const applied = isApplied(pin, controller)
   return {
     status: applied ? 'applied' : 'pending',
+    mode: pin.mode,
     set_at: pin.setAt.toISOString(),
     applied_at: applied ? (controller?.configAppliedAt?.toISOString() ?? null) : null,
   }
