@@ -18,6 +18,10 @@ Compiled on 2 Dec 2026 with the esp32 board package (Espressif) 3.3.12, board `e
 - GFX Library for Arduino 1.6.9
 - ESP32Servo 3.2.1
 
+## TLS
+
+How the boards connect over HTTPS, and the tests to run: `TLS.md` (decided 3 Dec 2026). The board package must be 3.3.12 or later.
+
 ## Create `secrets.h`
 
 ```sh
