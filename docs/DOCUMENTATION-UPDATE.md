@@ -258,3 +258,28 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Checks: `direnv exec . bun run test` 162 pass, 0 fail (14 files; 15 new tests for the shell texts in both languages and the store behaviour); `direnv exec . bun run lint` pass; `direnv exec . bun run build` pass. Not verified: the browser check (light and dark, both languages, Master and Member, the Offline transition within about 15 s, one request every 15 s, none on Login), which stays open for the owner in `CHECKLIST.md`.
 - Tickets: JB-012 is `done`.
 - Updated: `architecture.md`, `device-communication.md`, `README.md`, `PROJECT_STRUCTURE.md`, `CHECKLIST.md`, the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, and Settings / Device Connection handoffs (dated notes; Figma-derived text unchanged), ticket JB-012, and `docs/tickets/README.md`. `docs/frontend.md` is generic and was not changed.
+
+## Landing screenshots per theme on 2 Dec 2026
+
+- Owner decisions: the hero preview becomes an image comparison slider (Dashboard light against dark); Features and Demo previews follow the landing theme; every screenshot is prepared in a light and a dark version. This replaces the 7 Nov 2026 rule of one light screenshot for both themes. Code first; the owner adds the screenshots later.
+- New ticket JB-017 (`ready`).
+- Updated: landing handoff sections 6 and 15, `CHECKLIST.md`, `docs/tickets/README.md`, and this manifest.
+
+## Ticket JB-017 on 2 Dec 2026
+
+- Ticket JB-017 done (2 Dec 2026): landing previews pick the screenshot for the site theme (or the only one a screen has), and the hero shows a light/dark Dashboard comparison slider once both Dashboard files are registered in `apps/landing/src/screens.ts`. With no files registered the page looks as before.
+- Checks: landing `bun run test` 23 pass, 0 fail; `bun run lint` pass; landing `bun run build` pass. Not verified in a browser.
+- Updated: landing handoff sections 6 and 15, `CHECKLIST.md`, `PROJECT_STRUCTURE.md`, `docs/tickets/README.md`, the JB-017 ticket, and this manifest.
+
+## Landing screenshots on 2 Dec 2026
+
+- The owner's 12 PNG screenshots (six screens, light and dark, about 1920 × 1080) were converted to WebP (`cwebp -q 85`) in `apps/landing/public/screens/` and registered in `apps/landing/src/screens.ts`. The PNG originals are kept outside the repository. The hero comparison slider is now active.
+- Checks: landing `bun run test` 23 pass, 0 fail; `bun run lint` pass; landing `bun run build` pass. Not verified in a browser.
+- Updated: `CHECKLIST.md`, `PROJECT_STRUCTURE.md`, and this manifest.
+
+## Landing navbar on 2 Dec 2026
+
+- Owner request: once the page scrolls, the navbar pill shrinks and grows back with a springy ease, the JagaBox name folds away behind the logo, and every link and button stays. It stays full size while the mobile menu is open; reduced motion turns the transition off.
+- Checks: landing `bun run test` 23 pass; `bun run lint` pass; landing `bun run build` pass. Not verified in a browser.
+- The tablet and phone dropdown menu now opens with a fade and a springy scale from the top right, its links appearing one after another, and fades out when closed (same day).
+- Updated: landing handoff section 5, `CHECKLIST.md`, and this manifest.

@@ -53,6 +53,7 @@ Project rules that apply to every ticket:
 | [JB-014](./JB-014-smartsafe-deregister.md) | Deregister the SmartSafe | Agent + owner | blocked | JB-002, JB-011; decisions and design |
 | [JB-015](./JB-015-ci-actions-node24.md) | Move CI actions off the deprecated Node 20 runtime | Agent | done | — |
 | [JB-016](./JB-016-web-english-indonesian.md) | English and Indonesian in the web app | Agent | done | — |
+| [JB-017](./JB-017-landing-theme-screenshots.md) | Landing: hero comparison slider and theme-matched screenshots | Agent | done | — |
 
 Work for people outside this list (designer revisions, landing screenshots, Vercel, EAS Build) stays in `CHECKLIST.md`.
 

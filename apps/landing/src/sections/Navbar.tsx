@@ -13,15 +13,39 @@ type NavbarProps = {
 
 const sections = ['home', 'about', 'features', 'demo', 'tech', 'faq'] as const
 
+// How far the page scrolls before the pill shrinks.
+const COMPACT_AFTER = 24
+
 /*
  * Sticky pill navbar. From 1024px wide all six anchors show; below that (tablet and
  * mobile) they move into a hamburger menu, decided by the project owner on 7 Nov 2026.
+ * Once the page scrolls, the pill shrinks with a springy ease and the JagaBox name folds
+ * away behind the logo; every link and button stays (owner request, 2 Dec 2026). It
+ * stays full size while the mobile menu is open.
  */
 export function Navbar({ copy, language, onLanguageChange }: NavbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(false)
   const theme = useTheme()
   const navRef = useRef<HTMLElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      setIsScrolled(window.scrollY > COMPACT_AFTER)
+    }
+    const onScroll = () => {
+      if (frame === 0) frame = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (frame !== 0) cancelAnimationFrame(frame)
+    }
+  }, [])
 
   useEffect(() => {
     if (!isMenuOpen) return
@@ -60,7 +84,7 @@ export function Navbar({ copy, language, onLanguageChange }: NavbarProps) {
 
   return (
     <div className="navbar-wrap">
-      <nav className="navbar" aria-label={copy.nav.label} ref={navRef}>
+      <nav className={`navbar${isScrolled && !isMenuOpen ? ' is-compact' : ''}`} aria-label={copy.nav.label} ref={navRef}>
         <a className="brand" href="#home">
           <BrandLogo />
           <span className="brand__name">JagaBox</span>
@@ -113,7 +137,8 @@ export function Navbar({ copy, language, onLanguageChange }: NavbarProps) {
           </button>
         </div>
 
-        <div className="navbar__menu" id="site-menu" hidden={!isMenuOpen}>
+        {/* Always rendered so it can animate; closed, CSS hides it from focus and screen readers. */}
+        <div className={`navbar__menu${isMenuOpen ? ' is-open' : ''}`} id="site-menu">
           <ul className="navbar__menu-list">{links}</ul>
         </div>
       </nav>
