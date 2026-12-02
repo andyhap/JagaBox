@@ -250,7 +250,8 @@ Semua item di bagian ini sudah diverifikasi sendiri oleh pemilik proyek di brows
 - [x] Cek landing di browser sungguhan pada 1440, 768, dan 390 (sudah dicek dengan screenshot headless Edge pada 7 Nov 2026, termasuk tanpa scroll horizontal di 390). (diverifikasi pemilik proyek, 25 Nov 2026)
 - [x] Rasakan scroll dan animasi muncul di browser sungguhan (desktop dan HP); screenshot headless hanya memastikan semua konten akhirnya tampil. (diverifikasi pemilik proyek, 25 Nov 2026)
 - [x] Landing: ganti tema berkali-kali (lingkaran dari tengah atas, tanpa kilatan), refresh di mode gelap (langsung gelap), dan kontras semua section di mode gelap. (diverifikasi pemilik proyek, 25 Nov 2026)
-- [ ] Ambil screenshot asli untuk landing (Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Notifications, Login) sesuai aturan di handoff bagian 15, simpan di `apps/landing/public/screens/`, lalu daftarkan di `apps/landing/src/screens.ts`.
+- [ ] Ambil screenshot asli untuk landing (Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Notifications, Login) dalam **versi terang dan gelap** sesuai aturan di handoff bagian 15 (diubah 2 Des 2026), simpan di `apps/landing/public/screens/`, lalu daftarkan di `apps/landing/src/screens.ts`.
+- [ ] Landing: slider perbandingan Dashboard terang/gelap di hero, dan preview Features serta Demo mengikuti tema (tiket JB-017, keputusan pemilik proyek 2 Des 2026).
 - [ ] Hubungkan `apps/landing` ke Vercel (Root Directory `apps/landing`) — dikerjakan pemilik proyek.
 - [ ] Isi `REPOSITORY_URL` di `apps/landing/src/config.ts` setelah repository publik.
 - [ ] Panduan perakitan JagaBox, dikerjakan setelah firmware ESP32/ESP32-CAM dan wiring disepakati. Catatan "Build it yourself" / "Rakit sendiri" di landing sekarang hanya bilang brankas dirakit sendiri dan firmware masih dalam pengembangan, tanpa panduan. Saat panduannya siap:

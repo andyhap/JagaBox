@@ -258,3 +258,9 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Checks: `direnv exec . bun run test` 162 pass, 0 fail (14 files; 15 new tests for the shell texts in both languages and the store behaviour); `direnv exec . bun run lint` pass; `direnv exec . bun run build` pass. Not verified: the browser check (light and dark, both languages, Master and Member, the Offline transition within about 15 s, one request every 15 s, none on Login), which stays open for the owner in `CHECKLIST.md`.
 - Tickets: JB-012 is `done`.
 - Updated: `architecture.md`, `device-communication.md`, `README.md`, `PROJECT_STRUCTURE.md`, `CHECKLIST.md`, the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, and Settings / Device Connection handoffs (dated notes; Figma-derived text unchanged), ticket JB-012, and `docs/tickets/README.md`. `docs/frontend.md` is generic and was not changed.
+
+## Landing screenshots per theme on 2 Dec 2026
+
+- Owner decisions: the hero preview becomes an image comparison slider (Dashboard light against dark); Features and Demo previews follow the landing theme; every screenshot is prepared in a light and a dark version. This replaces the 7 Nov 2026 rule of one light screenshot for both themes. Code first; the owner adds the screenshots later.
+- New ticket JB-017 (`ready`).
+- Updated: landing handoff sections 6 and 15, `CHECKLIST.md`, `docs/tickets/README.md`, and this manifest.
