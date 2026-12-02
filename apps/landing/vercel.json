@@ -4,7 +4,7 @@
   "installCommand": "cd ../.. && bun install --frozen-lockfile --filter '@jagabox/landing'",
   "buildCommand": "bun run build",
   "outputDirectory": "dist",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- .",
+  "ignoreCommand": "[ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- .",
   "headers": [
     {
       "source": "/(.*)",
