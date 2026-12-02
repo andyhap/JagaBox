@@ -1,48 +1,75 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Pagination } from '../../components/ui/Pagination'
+import { errorMessage } from '../../lib/api/client'
+import { fetchEvents } from '../../lib/api/endpoints'
+import { eventCodes, isRange, parseRef } from '../../lib/deviceData'
 import { useT } from '../../lib/i18n'
-import { paginate } from '../../lib/paginate'
+import { useCursorPages } from '../../lib/useCursorPages'
+import { LIVE_POLL_MS, useNow, usePolling } from '../../lib/usePolling'
 import { EventTable } from './components/EventTable'
 import { EventToolbar } from './components/EventToolbar'
-import { moveSamplesToRecentDays } from '../../lib/sampleDates'
-import { demoLogEvents } from './demoData'
-import { defaultFilters, eventSources, filterEvents, isDefaultFilters } from './eventFilters'
+import { defaultFilters } from './eventFilters'
 import type { EventFilters } from './eventFilters'
+import '../../components/ui/LiveData.css'
 import './AlertsEvents.css'
 
 // Matches the nine rows visible in the 1440 × 1080 reference frame.
 const PAGE_SIZE = 9
 
-// Other pages can link here with ?q=<search text> to open a pre-filtered log. The text
-// is in the language the link was made in, which is the chosen one.
-function getInitialFilters(): EventFilters {
-  const query = new URLSearchParams(window.location.search).get('q')?.slice(0, 100) ?? ''
-  return { ...defaultFilters, query }
+// Other pages link here with ?ref=<reference>, ?code=<event code>, and ?range=<preset>.
+function initialFilters(): EventFilters {
+  const params = new URLSearchParams(window.location.search)
+  const code = params.get('code')
+  const range = params.get('range')
+  return {
+    ...defaultFilters,
+    search: params.get('ref')?.slice(0, 20) ?? '',
+    ...(code && (eventCodes as readonly string[]).includes(code) && { code }),
+    ...(isRange(range) && { range }),
+  }
 }
 
 export function AlertsEventsPage() {
   const t = useT()
-  const [filters, setFilters] = useState<EventFilters>(getInitialFilters)
-  const [page, setPage] = useState(1)
-  // Relative date ranges are evaluated against the time the page was opened.
-  const [now] = useState(() => Date.now())
-  // The sample rows keep their design dates, so move them to the last few days.
-  const events = useMemo(() => moveSamplesToRecentDays(demoLogEvents, 'occurredAt', now), [now])
-  const sources = useMemo(() => eventSources(demoLogEvents, t), [t])
+  const now = useNow()
+  const [filters, setFilters] = useState<EventFilters>(initialFilters)
+  // The last reference that parsed; a half-typed one keeps the previous result.
+  const [ref, setRef] = useState(() => parseRef(filters.search) ?? '')
+  const parsed = parseRef(filters.search)
+  useEffect(() => {
+    if (parsed === undefined) return
+    const timer = setTimeout(() => setRef(parsed), 300)
+    return () => clearTimeout(timer)
+  }, [parsed])
 
-  const matches = useMemo(() => filterEvents(events, filters, now, t), [events, filters, now, t])
-  const current = paginate(matches, page, PAGE_SIZE)
-
-  const updateFilters = (patch: Partial<EventFilters>) => {
-    setFilters((previous) => ({ ...previous, ...patch }))
-    setPage(1)
+  const query = {
+    range: filters.range,
+    ...(filters.code !== 'all' && { code: filters.code }),
+    ...(filters.severity !== 'all' && { severity: filters.severity }),
+    ...(filters.source !== 'all' && { source: filters.source }),
+    ...(ref && { ref }),
   }
+  const filterKey = JSON.stringify(query)
+  const pages = useCursorPages(filterKey)
+  const { data, error, loading, reload } = usePolling(
+    () => fetchEvents({ ...query, limit: PAGE_SIZE, ...(pages.cursor && { cursor: pages.cursor }) }),
+    `${filterKey}:${pages.page}:${pages.cursor ?? ''}`,
+    // Only the newest page refreshes by itself.
+    pages.page === 1 ? LIVE_POLL_MS : 0,
+  )
+  const { onPage, page } = pages
+  useEffect(() => {
+    if (data && !loading) onPage(page, data.next_cursor)
+  }, [data, loading, onPage, page])
 
+  const updateFilters = (patch: Partial<EventFilters>) => setFilters((previous) => ({ ...previous, ...patch }))
   const clearFilters = () => {
     setFilters(defaultFilters)
-    setPage(1)
+    setRef('')
   }
+  const isDefault = JSON.stringify(filters) === JSON.stringify(defaultFilters)
+  const events = loading ? null : (data?.events ?? null)
 
   return (
     <div className="page events">
@@ -50,35 +77,35 @@ export function AlertsEventsPage() {
 
       <EventToolbar
         filters={filters}
-        sources={sources}
-        canClear={!isDefaultFilters(filters)}
+        canClear={!isDefault}
         onChange={updateFilters}
         onClear={clearFilters}
       />
 
+      {parsed === undefined && (
+        <p className="ref-search__hint" role="status">
+          {t('events.refHint')}
+        </p>
+      )}
+
+      {error ? (
+        <p className="live-error" role="alert">
+          {errorMessage(error, t)}{' '}
+          <button type="button" className="events-empty__action" onClick={reload}>
+            {t('common.tryAgain')}
+          </button>
+        </p>
+      ) : null}
+
       <p className="visually-hidden" aria-live="polite">
-        {t('events.liveSummary', {
-          shown: matches.length,
-          total: demoLogEvents.length,
-          page: current.page,
-          pages: current.pageCount,
-        })}
+        {events ? t('events.liveSummary', { shown: events.length, page: pages.page }) : ''}
       </p>
 
-      <EventTable
-        events={current.items}
-        viewKey={`${JSON.stringify(filters)}:${current.page}`}
-        onClearFilters={clearFilters}
-      />
+      <EventTable events={events} now={now} viewKey={`${filterKey}:${pages.page}`} onClearFilters={clearFilters} />
 
       <div className="events-bottom">
-        <footer className="page-footer">{t('common.footerPreview')}</footer>
-        <Pagination
-          page={current.page}
-          pageCount={current.pageCount}
-          onChange={setPage}
-          label={t('events.pagesLabel')}
-        />
+        <footer className="page-footer">{t('common.footer')}</footer>
+        <Pagination page={pages.page} pageCount={pages.pageCount} onChange={pages.setPage} label={t('events.pagesLabel')} />
       </div>
     </div>
   )

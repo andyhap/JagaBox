@@ -1,12 +1,12 @@
 import type { CSSProperties } from 'react'
+import type { EvidenceItem } from '../../../lib/api/endpoints'
+import { eventTitle, evidenceRef, reasonLabels } from '../../../lib/deviceData'
 import { formatWibDateTime } from '../../../lib/formatTime'
 import { useT } from '../../../lib/i18n'
-import { uploadStatusLabels } from '../demoData'
-import type { DemoEvidence } from '../demoData'
-import { SampleFrame } from './SampleFrame'
+import { EvidencePhoto } from './EvidencePhoto'
 
 type EvidenceCardProps = {
-  item: DemoEvidence
+  item: EvidenceItem
   index: number
   selected: boolean
   onSelect: (id: string) => void
@@ -14,6 +14,7 @@ type EvidenceCardProps = {
 
 export function EvidenceCard({ item, index, selected, onSelect }: EvidenceCardProps) {
   const t = useT()
+  const time = item.captured_at ?? item.received_at
   return (
     <li className="evidence-card-item" style={{ '--card-index': index } as CSSProperties}>
       <button
@@ -22,18 +23,17 @@ export function EvidenceCard({ item, index, selected, onSelect }: EvidenceCardPr
         aria-pressed={selected}
         onClick={() => onSelect(item.id)}
       >
-        <SampleFrame scene={item.scene} status={item.status} caption={t('evidence.sampleFrame')} />
-        <span className="evidence-card__title">{t(item.title)}</span>
-        <span className="evidence-card__summary">{t(item.summary)}</span>
-        <time className="evidence-card__time" dateTime={item.capturedAt}>
-          {formatWibDateTime(item.capturedAt, ' · ', t.language)}
-        </time>
-        <span className="evidence-card__device">{item.device}</span>
-        <span className="visually-hidden">
-          {t('evidence.uploadStatusHidden', { status: t(uploadStatusLabels[item.status]) })}
+        <EvidencePhoto item={item} />
+        <span className="evidence-card__title">{t(reasonLabels[item.reason])}</span>
+        <span className="evidence-card__summary">
+          {item.event ? eventTitle(item.event.code, t) : t('evidence.noneLinked')}
         </span>
+        <time className="evidence-card__time" dateTime={time}>
+          {formatWibDateTime(time, ' · ', t.language)}
+        </time>
+        <span className="evidence-card__device">ESP32-CAM</span>
         <span className="evidence-card__footer">
-          <span className="evidence-card__id">{item.id}</span>
+          <span className="evidence-card__id">{evidenceRef(item.ref)}</span>
           <span className="evidence-card__action" aria-hidden="true">
             {t('evidence.viewDetails')} ↗
           </span>

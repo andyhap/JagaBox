@@ -1,20 +1,60 @@
+import type { Telemetry } from '../../../lib/api/endpoints'
 import { formatNumber } from '../../../lib/formatNumber'
 import { formatWibShortDateTime } from '../../../lib/formatTime'
 import { useT } from '../../../lib/i18n'
 import type { MessageKey } from '../../../lib/i18n'
-import type { DemoReading, ReadingState } from '../demoData'
+
+type ReadingState = 'fresh' | 'stale' | 'unknown'
 
 const stateLabel: Record<ReadingState, MessageKey> = {
-  normal: 'state.normal',
-  unknown: 'state.unknown',
+  fresh: 'state.normal',
+  stale: 'state.stale',
+  unknown: 'state.noData',
 }
+
+type Row = { id: string; sensor: MessageKey; detail: MessageKey; value: string | null; unit?: string }
 
 type SensorReadingsPanelProps = {
-  readings: DemoReading[]
+  telemetry: Telemetry | null
+  /** True when the board is Offline or the reading is Stale: values are the last ones received. */
+  old: boolean
 }
 
-export function SensorReadingsPanel({ readings }: SensorReadingsPanelProps) {
+// The latest telemetry row. The lock row replaces the MPU6050 row (JB-009 decisions): shocks
+// arrive only as alarm events.
+export function SensorReadingsPanel({ telemetry, old }: SensorReadingsPanelProps) {
   const t = useT()
+  const sht = (value: number | null | undefined, digits: number) =>
+    value === null || value === undefined ? null : formatNumber(value, digits, t)
+  const rows: Row[] = [
+    {
+      id: 'temperature',
+      sensor: 'monitoring.readings.sht31Temperature',
+      detail: 'monitoring.readings.ambient',
+      value: sht(telemetry?.temperature_c, 1),
+      unit: '°C',
+    },
+    {
+      id: 'humidity',
+      sensor: 'monitoring.readings.sht31Humidity',
+      detail: 'monitoring.readings.relativeHumidity',
+      value: sht(telemetry?.humidity_pct, 0),
+      unit: '%',
+    },
+    {
+      id: 'door',
+      sensor: 'component.reedSwitch',
+      detail: 'monitoring.readings.doorOpenClosed',
+      value: telemetry ? t(telemetry.door === 'open' ? 'metric.open' : 'metric.closed') : null,
+    },
+    {
+      id: 'lock',
+      sensor: 'monitoring.readings.lock',
+      detail: 'monitoring.readings.lockDetail',
+      value: telemetry ? t(telemetry.lock === 'locked' ? 'metric.locked' : 'metric.unlocked') : null,
+    },
+  ]
+
   return (
     <section className="panel readings" aria-labelledby="readings-title">
       <header className="panel__header">
@@ -46,34 +86,39 @@ export function SensorReadingsPanel({ readings }: SensorReadingsPanelProps) {
           </tr>
         </thead>
         <tbody className="readings-table__body" role="rowgroup">
-          {readings.map((reading) => (
-            <tr key={reading.id} className="readings-row" role="row">
-              <td className="readings-row__sensor" role="cell">
-                <span className={`state-dot state-dot--${reading.state}`} aria-hidden="true" />
-                <span>
-                  <span className="readings-row__name">{t(reading.sensor)}</span>
-                  <span className="readings-row__detail">{t(reading.detail)}</span>
-                </span>
-              </td>
-              <td className="readings-row__value" role="cell">
-                <span className="readings-row__number">
-                  {typeof reading.value === 'number'
-                    ? formatNumber(reading.value, reading.digits ?? 0, t)
-                    : t(reading.value)}
-                </span>
-                {reading.unit && <span className="readings-row__unit">{reading.unit}</span>}
-              </td>
-              <td role="cell">
-                <span className={`state-badge state-badge--${reading.state}`}>
-                  <span className={`state-dot state-dot--${reading.state}`} aria-hidden="true" />
-                  {t(stateLabel[reading.state])}
-                </span>
-              </td>
-              <td className="readings-row__updated" role="cell">
-                <time dateTime={reading.updatedAt}>{formatWibShortDateTime(reading.updatedAt, t.language)}</time>
-              </td>
-            </tr>
-          ))}
+          {rows.map((row) => {
+            const state: ReadingState = !telemetry || row.value === null ? 'unknown' : old ? 'stale' : 'fresh'
+            return (
+              <tr key={row.id} className="readings-row" role="row">
+                <td className="readings-row__sensor" role="cell">
+                  <span className={`state-dot state-dot--${state}`} aria-hidden="true" />
+                  <span>
+                    <span className="readings-row__name">{t(row.sensor)}</span>
+                    <span className="readings-row__detail">{t(row.detail)}</span>
+                  </span>
+                </td>
+                <td className="readings-row__value" role="cell">
+                  <span className="readings-row__number">{row.value ?? '—'}</span>
+                  {row.value !== null && row.unit && <span className="readings-row__unit">{row.unit}</span>}
+                </td>
+                <td role="cell">
+                  <span className={`state-badge state-badge--${state}`}>
+                    <span className={`state-dot state-dot--${state}`} aria-hidden="true" />
+                    {t(stateLabel[state])}
+                  </span>
+                </td>
+                <td className="readings-row__updated" role="cell">
+                  {telemetry ? (
+                    <time dateTime={telemetry.received_at}>
+                      {formatWibShortDateTime(telemetry.received_at, t.language)}
+                    </time>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </section>

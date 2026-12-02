@@ -14,6 +14,7 @@ import { deviceConnectionRoutes } from './routes/device-connection'
 import { notificationRoutes } from './routes/notifications'
 import { profileRoutes } from './routes/profile'
 import { recoveryRoutes } from './routes/recovery'
+import { smartSafeRoutes } from './routes/smartsafe'
 import { deleteExpiredRecords } from './services/cleanup'
 import { ConnectivityMonitor } from './services/device-telemetry'
 import { EvidenceMonitor } from './services/evidence'
@@ -44,6 +45,7 @@ const app = createApp()
   .use(notificationRoutes({ db, notifications }))
   .use(deviceConnectionRoutes({ db, pinSecrets }))
   .use(deviceRoutes({ db, notifications, evidence, pinSecrets, trustedProxyIpHeader }))
+  .use(smartSafeRoutes({ db, evidence }))
   .listen({ hostname: host, port })
 
 console.log(`SmartSafe API listening at http://${app.server?.hostname}:${app.server?.port}`)

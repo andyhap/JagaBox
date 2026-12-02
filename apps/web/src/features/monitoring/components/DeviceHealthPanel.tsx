@@ -1,11 +1,25 @@
+import type { DeviceComponent, Overview } from '../../../lib/api/endpoints'
 import { useT } from '../../../lib/i18n'
-import type { DemoDeviceHealth } from '../demoData'
+import type { MessageKey } from '../../../lib/i18n'
+import {
+  componentKinds,
+  deviceStatusLabels,
+  formatDeviceTimeWithAgo,
+} from '../../settings/device-connection/deviceConnectionStatus'
 
-type DeviceHealthPanelProps = {
-  devices: DemoDeviceHealth[]
+const names: Record<DeviceComponent['kind'], MessageKey> = {
+  esp32: 'component.esp32Controller',
+  esp32_cam: 'component.esp32Cam',
 }
+const details: Record<DeviceComponent['kind'], MessageKey> = {
+  esp32: 'monitoring.health.esp32Detail',
+  esp32_cam: 'monitoring.health.camDetail',
+}
+const dotTone = { online: 'online', offline: 'offline', not_connected: 'neutral' } as const
 
-export function DeviceHealthPanel({ devices }: DeviceHealthPanelProps) {
+type DeviceHealthPanelProps = { overview: Overview | null; now: number }
+
+export function DeviceHealthPanel({ overview, now }: DeviceHealthPanelProps) {
   const t = useT()
   return (
     <section className="panel health" aria-labelledby="health-title">
@@ -19,26 +33,27 @@ export function DeviceHealthPanel({ devices }: DeviceHealthPanelProps) {
       </header>
 
       <ul className="health__list">
-        {devices.map((device) => (
-          <li key={device.id} className="health-row">
-            <span className="health-row__dot" aria-hidden="true" />
-            <div className="health-row__text">
-              <h3 className="health-row__name">{t(device.name)}</h3>
-              <p className="health-row__detail">{t(device.detail)}</p>
-              <p className="health-row__seen">
-                {t('monitoring.health.lastSeen')} <span aria-hidden="true">—</span>
-                <span className="visually-hidden">{t('monitoring.health.noHeartbeat')}</span>
-              </p>
-            </div>
-            <span className="soft-badge">{t('state.unknown')}</span>
-          </li>
-        ))}
+        {componentKinds.map((kind) => {
+          const component = overview?.components.find((item) => item.kind === kind)
+          const status = component?.status ?? 'not_connected'
+          return (
+            <li key={kind} className="health-row">
+              <span className={`health-row__dot state-dot--${dotTone[status]}`} aria-hidden="true" />
+              <div className="health-row__text">
+                <h3 className="health-row__name">{t(names[kind])}</h3>
+                <p className="health-row__detail">{t(details[kind])}</p>
+                <p className="health-row__seen">
+                  {t('monitoring.health.lastSeen')}{' '}
+                  {component?.last_seen_at
+                    ? formatDeviceTimeWithAgo(component.last_seen_at, now, t)
+                    : t('monitoring.health.never')}
+                </p>
+              </div>
+              <span className="soft-badge">{overview ? t(deviceStatusLabels[status].label) : t('state.unknown')}</span>
+            </li>
+          )
+        })}
       </ul>
-
-      <div className="health__notice">
-        <p className="health__notice-title">{t('monitoring.health.noticeTitle')}</p>
-        <p className="health__notice-text">{t('monitoring.health.noticeText')}</p>
-      </div>
     </section>
   )
 }

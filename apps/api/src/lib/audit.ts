@@ -1,4 +1,4 @@
-import type { DeviceComponentKind, Prisma } from '../generated/prisma/client'
+import type { AlarmReason, DeviceComponentKind, Prisma } from '../generated/prisma/client'
 import type { NotificationCategory } from './notification-catalogue'
 
 // Account audit trail (docs/system-design/database.md, section 2.1.2). Each entry is
@@ -22,6 +22,8 @@ export type AuditAction =
   | 'device.key_rotated'
   | 'device.key_revoked'
   | 'device.safe_pin_set'
+  // Camera & Evidence (JB-018): the target is the acting Master.
+  | 'evidence.deleted'
 
 // Closed on purpose: only these keys can reach the database, so a password, token,
 // code, or email cannot be added by accident.
@@ -39,6 +41,9 @@ export type AuditMetadata = {
   component?: DeviceComponentKind
   // The Safe PIN config version a save produced. Never the PIN, its salt, or its hash.
   config_version?: number
+  // The deleted photo's row id and alarm reason. Never its storage key.
+  evidence_id?: string
+  reason?: AlarmReason
 }
 
 export type AuditEntry = {
