@@ -1,7 +1,5 @@
-import { PlaceholderScreen } from "@/components/placeholder-screen";
-import { useT } from "@/lib/i18n";
+import { CameraScreen } from "@/features/camera/camera-screen";
 
 export default function CameraEvidence() {
-  const t = useT();
-  return <PlaceholderScreen title={t("screen.cameraEvidence")} />;
+  return <CameraScreen />;
 }

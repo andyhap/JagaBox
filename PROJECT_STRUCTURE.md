@@ -51,7 +51,7 @@ JagaBox/
 │   │       ├── services/              # Account, session, recovery, cleanup, notification (settings, history, send queue), device registry, device telemetry (heartbeat, telemetry, Offline sweep, temperature and humidity checks), device events (device and server events), evidence (photo storage, alarm linking, upload-failure check), and safe PIN (save, device config) logic
 │   │       └── generated/             # Prisma client from `bun run db:generate` (not committed)
 │   │
-│   ├── mobile/                        # Expo (React Native) app; auth and Settings use the API, dashboard is demo data
+│   ├── mobile/                        # Expo (React Native) app; auth and Settings use the API, dashboard and Monitoring are demo data
 │   │   ├── package.json               # Mobile dependencies and scripts
 │   │   ├── .env.example               # EXPO_PUBLIC_API_URL, the public API address
 │   │   ├── AGENTS.md                  # Expo-specific rules for coding agents
