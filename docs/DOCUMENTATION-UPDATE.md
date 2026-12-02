@@ -352,3 +352,9 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - JB-009 is done (JB-018 to JB-022).
 - Checks: mobile lint pass; mobile typecheck pass except one error already on `main` (stale local route types). Not run on a phone.
 - Updated: README, `apps/mobile/README.md`, `PROJECT_STRUCTURE.md`, `architecture.md`, `CHECKLIST.md`, the tickets index, JB-009, JB-022, and this manifest.
+
+## Notifications copy and security review on 3 Dec 2026
+
+- `settings-notifications`: the design revision is closed without a Figma change (dated note in the handoff). The trigger-rule texts on web and mobile now name the server rules: temperature and humidity, heartbeat, and the photo check.
+- Security review: `docs/system-design/security-review.md` (new). The web container adds HSTS and `Permissions-Policy`, and `deploy/README.md` section 5 notes the headers. Open items: dependency advisories (need a lockfile update), a CSP after Inter is self-hosted, and the Cloudflare checks.
+- Updated: the settings-notifications handoff, both web and mobile dictionaries, the nginx template, `deploy/README.md`, `CHECKLIST.md`, and this manifest.

@@ -140,6 +140,7 @@ These rules apply to any reverse proxy:
 - **Limit request bodies to 1 MB.** Evidence photos are at most 300 KB. The web container also enforces 1 MB.
 - **Overwrite `X-Real-IP` with the client address** on every request, and set `X-Forwarded-Proto`. Never pass a client-supplied `X-Real-IP` through.
 - **Do not add authentication, challenges, or caching on `/api/`.** The boards and the mobile app cannot solve them.
+- **Security headers come from the web container:** HSTS (one year, this host only), `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, and `Permissions-Policy`. A CDN may add its own HSTS; keep `includeSubDomains` off unless every subdomain is on HTTPS.
 
 ### Example: Traefik with the File Provider
 
