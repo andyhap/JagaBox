@@ -5,6 +5,22 @@
  * Reference frames: Desktop 1440, Tablet 768, Mobile 390.
  */
 
+/*
+ * Inter, self-hosted: the Latin subset of the variable font Google Fonts serves (v20),
+ * covering weights 400 to 700. Licence: public/fonts/Inter-OFL.txt (SIL OFL 1.1).
+ * index.html preloads the same file. It is cached for a year (vercel.json), so a new
+ * version needs a new file name.
+ */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/inter-latin-v20.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   --color-canvas: #f7f5f8;
   --color-surface: #ffffff;
@@ -29,7 +45,6 @@
   --color-focus-line: rgba(136, 123, 166, 0.4);
   --color-focus-glow: rgba(136, 123, 166, 0.22);
   --color-outline: rgba(136, 123, 166, 0.14);
-  --color-navbar: rgba(255, 255, 255, 0.92);
   --color-shimmer: rgba(255, 255, 255, 0.85);
   --color-placeholder: linear-gradient(135deg, rgba(241, 237, 245, 0.9), rgba(255, 255, 255, 0.6));
   --color-primary-fill: #887ba6;
@@ -80,7 +95,6 @@
   --color-focus-line: rgba(165, 151, 196, 0.45);
   --color-focus-glow: rgba(165, 151, 196, 0.2);
   --color-outline: rgba(165, 151, 196, 0.16);
-  --color-navbar: rgba(33, 30, 39, 0.9);
   --color-shimmer: rgba(255, 255, 255, 0.08);
   --color-placeholder: linear-gradient(135deg, rgba(44, 40, 52, 0.9), rgba(33, 30, 39, 0.6));
   --color-primary-fill: #6c5f86;
@@ -432,6 +446,8 @@ a {
 
 .navbar {
   position: relative;
+  /* Keeps the pill's surface (z-index -1) inside the navbar, under its controls. */
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -439,26 +455,83 @@ a {
   min-height: 3.25rem;
   margin-inline: auto;
   padding: 0.5rem 0.75rem 0.5rem 1rem;
-  border-radius: var(--radius-pill);
-  background: var(--color-navbar);
-  box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(10px);
+  /* The design's compact width per breakpoint; src/sections/Navbar.tsx reads it and never
+     goes narrower than the controls need. Use rem or px. */
+  --navbar-compact-width: 18rem;
   /* Springy, like a dynamic island: the overshoot gives the small bounce. */
   --navbar-spring: cubic-bezier(0.34, 1.45, 0.5, 1);
-  transition:
-    width 0.6s var(--navbar-spring),
-    min-height 0.6s var(--navbar-spring),
-    padding 0.6s var(--navbar-spring),
-    gap 0.6s var(--navbar-spring),
-    box-shadow 0.4s ease;
+  --navbar-move: transform 0.6s var(--navbar-spring);
 }
 
-/* Scrolled: a narrower, slimmer pill. Each width fits all its controls in EN and ID. */
-.navbar.is-compact {
-  width: min(18rem, 100% - 2 * var(--gutter));
-  min-height: 2.875rem;
-  padding-block: 0.25rem;
+/*
+ * The pill's surface. Two opaque halves, each wider than half, overlap in the middle and
+ * slide inward when compact, so the rounded ends keep their shape; the shadow underneath
+ * is one blurred pill, scaled to the same width. All of it moves with transforms only.
+ */
+.navbar__pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.navbar__pill-shadow,
+.navbar__pill-half {
+  position: absolute;
+  inset-block: 0;
+  border-radius: var(--radius-pill);
+  will-change: transform;
+  transition: var(--navbar-move);
+}
+
+.navbar__pill-shadow {
+  inset-inline: 0;
+  box-shadow: var(--shadow-soft);
+}
+
+/* The stronger shadow of the compact pill fades in on top of the soft one. */
+.navbar__pill-shadow::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   box-shadow: var(--shadow-panel);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  content: '';
+}
+
+/* The overlap (2rem past the middle) also covers the spring's overshoot on the way out. */
+.navbar__pill-half {
+  width: calc(50% + 2rem);
+  background: var(--color-surface);
+}
+
+.navbar__pill-half--start {
+  left: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.navbar__pill-half--end {
+  right: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.navbar.is-compact .navbar__pill-half--start {
+  transform: translateX(var(--navbar-shift, 0px));
+}
+
+.navbar.is-compact .navbar__pill-half--end {
+  transform: translateX(calc(-1 * var(--navbar-shift, 0px)));
+}
+
+.navbar.is-compact .navbar__pill-shadow {
+  transform: scaleX(var(--navbar-scale, 1));
+}
+
+.navbar.is-compact .navbar__pill-shadow::after {
+  opacity: 1;
 }
 
 .brand {
@@ -467,11 +540,16 @@ a {
   align-items: center;
   gap: 0.625rem;
   text-decoration: none;
-  transition: gap 0.6s var(--navbar-spring);
+  transition: var(--navbar-move);
 }
 
 .navbar.is-compact .brand {
-  gap: 0;
+  transform: translateX(var(--navbar-shift, 0px));
+}
+
+.brand__mark {
+  display: flex;
+  flex: none;
 }
 
 .brand__logo {
@@ -481,21 +559,15 @@ a {
 }
 
 .brand__name {
-  display: inline-block;
-  max-width: 6rem;
-  overflow: hidden;
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   white-space: nowrap;
-  transition:
-    max-width 0.6s var(--navbar-spring),
-    opacity 0.3s ease;
+  transition: opacity 0.3s ease;
 }
 
-/* Folded away but still read out, so the home link keeps its name. */
+/* Faded out but still read out, so the home link keeps its name. */
 .navbar.is-compact .brand__name {
-  max-width: 0;
   opacity: 0;
 }
 
@@ -524,6 +596,11 @@ a {
   align-items: center;
   gap: 0.5rem;
   margin-left: auto;
+  transition: var(--navbar-move);
+}
+
+.navbar.is-compact .navbar__actions {
+  transform: translateX(calc(-1 * var(--navbar-shift, 0px)));
 }
 
 /* Theme button: the sun turns into the moon (and back), as on the dashboard. */
@@ -763,8 +840,8 @@ a {
 }
 
 @media (min-width: 640px) {
-  .navbar.is-compact {
-    width: min(25.5rem, 100% - 2 * var(--gutter));
+  .navbar {
+    --navbar-compact-width: 25.5rem;
   }
 }
 
@@ -772,12 +849,7 @@ a {
   .navbar {
     min-height: 3.625rem;
     padding: 0.5rem 1.25rem;
-  }
-
-  .navbar.is-compact {
-    width: min(51rem, 100% - 2 * var(--gutter));
-    min-height: 3rem;
-    padding-block: 0.25rem;
+    --navbar-compact-width: 51rem;
   }
 
   .navbar__links {
@@ -785,11 +857,11 @@ a {
     flex: 1;
     justify-content: center;
     gap: 2.5rem;
-    transition: gap 0.6s var(--navbar-spring);
+    transition: var(--navbar-move);
   }
 
   .navbar.is-compact .navbar__links {
-    gap: 1.75rem;
+    transform: translateX(var(--navbar-links-shift, 0px));
   }
 
   .navbar__actions {
@@ -840,10 +912,13 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .navbar,
+  .navbar__pill-shadow,
+  .navbar__pill-shadow::after,
+  .navbar__pill-half,
   .brand,
   .brand__name,
   .navbar__links,
+  .navbar__actions,
   .navbar__menu,
   .navbar__menu.is-open,
   .navbar__menu-list li,
