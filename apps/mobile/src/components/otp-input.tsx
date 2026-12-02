@@ -65,8 +65,8 @@ export function OtpInput({
           accessibilityLabel={label}
           accessibilityHint={error ?? t("forgot.digits", { n: length })}
           value={value}
+          // No maxLength: it would cut a pasted "123 456" before the caller drops the space.
           onChangeText={onChangeText}
-          maxLength={length}
           keyboardType="number-pad"
           // The platform fills these from a text message or the clipboard.
           textContentType="oneTimeCode"

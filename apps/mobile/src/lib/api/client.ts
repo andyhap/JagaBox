@@ -85,43 +85,48 @@ export async function apiRequest<T>(
   body?: unknown,
 ): Promise<T> {
   const url = `${apiBase()}${path}`;
+  const token = authToken;
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (authToken) headers.Authorization = `Bearer ${authToken}`;
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   // fetch has no timeout of its own, and a stalled request would keep the form busy.
+  // The timer also covers reading the body, which arrives after fetch resolves.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  let response: Response;
   try {
-    response = await fetch(url, {
-      method,
-      headers,
-      // Mobile authenticates with the Bearer header only. Never send or keep a cookie,
-      // so a cookie can never stand in for the token.
-      credentials: "omit",
-      signal: controller.signal,
-      ...(body !== undefined && { body: JSON.stringify(body) }),
-    });
-  } catch {
-    throw new ApiRequestError(0, "network_error", translate("error.network"));
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method,
+        headers,
+        // Mobile authenticates with the Bearer header only. Never send or keep a cookie,
+        // so a cookie can never stand in for the token.
+        credentials: "omit",
+        signal: controller.signal,
+        ...(body !== undefined && { body: JSON.stringify(body) }),
+      });
+    } catch {
+      throw new ApiRequestError(0, "network_error", translate("error.network"));
+    }
+
+    if (!response.ok) {
+      const error = await toRequestError(response);
+      // A late answer to a replaced token says nothing about the session in use now.
+      if (error.code === "unauthenticated" && token && token === authToken) onUnauthenticated();
+      throw error;
+    }
+
+    if (response.status === 204) return undefined as T;
+
+    try {
+      return (await response.json()) as T;
+    } catch {
+      throw unexpectedResponse(response.status);
+    }
   } finally {
     clearTimeout(timer);
-  }
-
-  if (!response.ok) {
-    const error = await toRequestError(response);
-    if (error.code === "unauthenticated") onUnauthenticated();
-    throw error;
-  }
-
-  if (response.status === 204) return undefined as T;
-
-  try {
-    return (await response.json()) as T;
-  } catch {
-    throw unexpectedResponse(response.status);
   }
 }
 

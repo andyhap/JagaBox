@@ -1,5 +1,5 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { StyleSheet, View } from "react-native";
+import { PixelRatio, Platform, StyleSheet, View } from "react-native";
 
 import { useColors } from "@/lib/colors";
 
@@ -35,6 +35,7 @@ const icons = {
   map: { ios: "map.fill", android: "map", web: "map" },
   movement: { ios: "waveform.path", android: "vibration", web: "vibration" },
   offline: { ios: "wifi.slash", android: "wifi_off", web: "wifi_off" },
+  online: { ios: "wifi", android: "wifi", web: "wifi" },
   rfid: { ios: "wave.3.right", android: "contactless", web: "contactless" },
   switch: { ios: "switch.2", android: "toggle_on", web: "toggle_on" },
   temperature: { ios: "thermometer.medium", android: "device_thermostat", web: "device_thermostat" },
@@ -42,6 +43,18 @@ const icons = {
 } satisfies Record<string, SymbolViewProps["name"]>;
 
 export type IconName = keyof typeof icons;
+
+/**
+ * Android draws a symbol as text at the left of a fixed box, so the phone's font size moves
+ * it off center. This undoes the font scale and centers what is left of it.
+ */
+export function symbolSize(size: number) {
+  if (Platform.OS === "ios") return { size };
+  return {
+    size: size / PixelRatio.getFontScale(),
+    style: { width: size, height: size, alignItems: "center", justifyContent: "center" },
+  } as const;
+}
 
 export function Icon({
   name,
@@ -58,7 +71,7 @@ export function Icon({
     <SymbolView
       aria-hidden
       name={icons[name]}
-      size={size}
+      {...symbolSize(size)}
       tintColor={color}
       weight={weight}
       type="hierarchical"

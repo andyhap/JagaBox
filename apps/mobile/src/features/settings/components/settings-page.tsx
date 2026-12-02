@@ -31,6 +31,7 @@ export function SettingsPage({
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.scroll}
       keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       refreshControl={
         onRefresh ? (
           <RefreshControl refreshing={refreshing ?? false} onRefresh={onRefresh} />

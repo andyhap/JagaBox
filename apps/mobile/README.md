@@ -1,6 +1,6 @@
 # SmartSafe Mobile
 
-Expo (React Native) app for SmartSafe, using Expo Router. Sign-in, first-login temporary-password change, password recovery, sign-out, Settings, account management, an optional biometric lock, and the read-only Telegram delivery history (Settings > Notifications) use the real API. Telegram setup and routing stay on the web. The dashboard still shows demo data, Monitoring, Alerts & Events, and Camera & Evidence are placeholder screens, and the app does not open the safe.
+Expo (React Native) app for SmartSafe, using Expo Router. Sign-in, first-login temporary-password change, password recovery, sign-out, Settings, account management, an optional biometric lock, Telegram setup, routing, and delivery history (Settings > Notifications), and device registration, Device Keys, and the safe PIN (Settings > Device connection) use the real API. Setup is for the Master only. Dashboard, Monitoring, and Camera & Evidence show the real device status; sensor values, events, and evidence are still sample data (JB-009), and the app does not open the safe.
 
 This folder is a Bun workspace. Run `bun install --frozen-lockfile` from the repository root, not here, because the whole repository shares the root `bun.lock`.
 

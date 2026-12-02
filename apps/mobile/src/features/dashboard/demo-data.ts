@@ -43,13 +43,6 @@ export type DemoInventoryItem = {
   status: string;
 };
 
-export const demoDevice = {
-  name: "SmartSafe 01",
-  kind: "demo.device.kind",
-  status: "demo.device.offline",
-  ownerInitial: "H",
-};
-
 export const demoMetrics: DemoMetric[] = [
   { id: "door", icon: "door", label: "demo.metric.door", value: "demo.metric.closed", caption: "demo.metric.doorCaption" },
   { id: "temperature", icon: "temperature", label: "demo.metric.temperature", value: "27.4", unit: "°C", caption: "demo.metric.temperatureCaption" },
@@ -86,7 +79,7 @@ export const demoCameraSensor: DemoSensor = {
   id: "cam",
   label: "ESP32-CAM",
   description: "demo.sensor.photoEvidence",
-  status: "demo.sensor.notConnected",
+  status: "demo.sensor.demoStatus",
 };
 
 export const demoSideSensors: DemoSensor[] = [
