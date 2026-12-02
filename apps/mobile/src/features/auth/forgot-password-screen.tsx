@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { Icon } from "@/components/icon";
 import { OtpInput } from "@/components/otp-input";
 import { TextField } from "@/components/text-field";
 import { MIN_PASSWORD_LENGTH } from "@/features/settings/forms";
@@ -13,6 +14,8 @@ import { CODE_LENGTH } from "./forgot-password-form";
 import { useForgotPassword, useNewPassword } from "./use-forgot-password";
 
 type Recovery = ReturnType<typeof useForgotPassword>;
+
+const STEP_COUNT = 3;
 
 // Recovery has no route of its own: it replaces the sign-in screen while the user is
 // signed out, so this screen reports back through its two callbacks. It shows one of
@@ -40,22 +43,93 @@ export function ForgotPasswordScreen({
     return () => subscription.remove();
   }, [view, goToDetails, leaveNewPasswordStep, onBack]);
 
+  if (recovery.recoveryGrant) {
+    return (
+      <NewPasswordStep
+        recoveryGrant={recovery.recoveryGrant}
+        onBack={leaveNewPasswordStep}
+        onDone={() => onDone(recovery.email)}
+      />
+    );
+  }
+  return recovery.step === "code" ? (
+    <CodeStep recovery={recovery} />
+  ) : (
+    <DetailsStep recovery={recovery} onBack={onBack} />
+  );
+}
+
+// The frame every page shares. The back button at the top does what the phone's back
+// button does, so each page offers the same way out in the same place.
+function RecoveryFrame({
+  step,
+  backLabel,
+  onBack,
+  backDisabled = false,
+  title,
+  subtitle,
+  children,
+}: {
+  step: number;
+  backLabel: string;
+  onBack: () => void;
+  backDisabled?: boolean;
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+}) {
+  const colors = useColors();
+
   return (
-    <AuthLayout>
+    <AuthLayout
+      header={
+        <BackButton label={backLabel} disabled={backDisabled} onPress={onBack} />
+      }
+    >
       <AuthBrand />
 
-      {recovery.recoveryGrant ? (
-        <NewPasswordStep
-          recoveryGrant={recovery.recoveryGrant}
-          onCancel={leaveNewPasswordStep}
-          onDone={() => onDone(recovery.email)}
-        />
-      ) : recovery.step === "code" ? (
-        <CodeStep recovery={recovery} />
-      ) : (
-        <DetailsStep recovery={recovery} onBack={onBack} />
-      )}
+      <View style={styles.section}>
+        <View style={styles.heading}>
+          <StepProgress step={step} />
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: colors.text }]}
+          >
+            {title}
+          </Text>
+          <Text style={[styles.subtitle, { color: colors.authMuted }]}>
+            {subtitle}
+          </Text>
+        </View>
+
+        {children}
+      </View>
     </AuthLayout>
+  );
+}
+
+// The label carries the step for screen readers; the bar repeats it for the eye.
+function StepProgress({ step }: { step: number }) {
+  const colors = useColors();
+  const t = useT();
+
+  return (
+    <View style={styles.progress}>
+      <Text style={[styles.progressLabel, { color: colors.authMuted }]}>
+        {t("forgot.step", { n: step, total: STEP_COUNT })}
+      </Text>
+      <View aria-hidden style={styles.progressTrack}>
+        {Array.from({ length: STEP_COUNT }, (_, index) => (
+          <View
+            key={index}
+            style={[
+              styles.progressSegment,
+              { backgroundColor: index < step ? colors.brand : colors.surface },
+            ]}
+          />
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -71,22 +145,13 @@ function DetailsStep({
   const t = useT();
 
   return (
-    <View style={styles.section}>
-      <View style={styles.heading}>
-        <Text style={[styles.eyebrow, { color: colors.authMuted }]}>
-          {t("forgot.eyebrow")}
-        </Text>
-        <Text
-          accessibilityRole="header"
-          style={[styles.title, { color: colors.text }]}
-        >
-          {t("auth.forgot")}
-        </Text>
-        <Text style={[styles.subtitle, { color: colors.authMuted }]}>
-          {t("forgot.subtitle", { n: CODE_LENGTH })}
-        </Text>
-      </View>
-
+    <RecoveryFrame
+      step={1}
+      backLabel={t("forgot.backToSignIn")}
+      onBack={onBack}
+      title={t("auth.forgot")}
+      subtitle={t("forgot.subtitle", { n: CODE_LENGTH })}
+    >
       <View style={styles.fields}>
         <TextField
           label={t("forgot.fullName")}
@@ -124,19 +189,19 @@ function DetailsStep({
         </Text>
       ) : null}
 
-      <View style={styles.actions}>
-        <Button
-          label={t("forgot.send")}
-          loading={recovery.isSending}
-          onPress={() => void recovery.sendCode()}
-        />
-        <Button variant="secondary" label={t("forgot.backToSignIn")} onPress={onBack} />
-      </View>
+      <Button
+        label={t("forgot.send")}
+        loading={recovery.isSending}
+        onPress={() => void recovery.sendCode()}
+      />
 
-      <Text style={[styles.note, { color: colors.authMuted }]}>
-        {t("forgot.tempNote")}
-      </Text>
-    </View>
+      <View style={styles.note}>
+        <Icon name="info" color={colors.authMuted} size={16} />
+        <Text style={[styles.noteText, { color: colors.authMuted }]}>
+          {t("forgot.tempNote")}
+        </Text>
+      </View>
+    </RecoveryFrame>
   );
 }
 
@@ -148,22 +213,16 @@ function CodeStep({ recovery }: { recovery: Recovery }) {
   const waiting = recovery.cooldown > 0;
 
   return (
-    <View style={styles.section}>
-      <View style={styles.heading}>
-        <Text style={[styles.eyebrow, { color: colors.authMuted }]}>
-          {t("forgot.eyebrow")}
-        </Text>
-        <Text
-          accessibilityRole="header"
-          style={[styles.title, { color: colors.text }]}
-        >
-          {t("forgot.codeTitle")}
-        </Text>
-        <Text style={[styles.subtitle, { color: colors.authMuted }]}>
-          {t("forgot.codeSubtitle", { email: recovery.email.trim(), n: CODE_LENGTH })}
-        </Text>
-      </View>
-
+    <RecoveryFrame
+      step={2}
+      backLabel={t("common.back")}
+      onBack={recovery.goToDetails}
+      title={t("forgot.codeTitle")}
+      subtitle={t("forgot.codeSubtitle", {
+        email: recovery.email.trim(),
+        n: CODE_LENGTH,
+      })}
+    >
       <OtpInput
         label={t("forgot.codeLabel")}
         value={recovery.code}
@@ -183,13 +242,11 @@ function CodeStep({ recovery }: { recovery: Recovery }) {
         </Text>
       ) : null}
 
-      <View style={styles.actions}>
-        <Button
-          label={t("forgot.verify")}
-          loading={recovery.isVerifying}
-          onPress={() => void recovery.verify()}
-        />
-      </View>
+      <Button
+        label={t("forgot.verify")}
+        loading={recovery.isVerifying}
+        onPress={() => void recovery.verify()}
+      />
 
       <View style={styles.links}>
         <TextButton
@@ -206,18 +263,18 @@ function CodeStep({ recovery }: { recovery: Recovery }) {
           onPress={recovery.goToDetails}
         />
       </View>
-    </View>
+    </RecoveryFrame>
   );
 }
 
 // Page 3: the recovery grant from the verified code allows one password reset.
 function NewPasswordStep({
   recoveryGrant,
-  onCancel,
+  onBack,
   onDone,
 }: {
   recoveryGrant: string;
-  onCancel: () => void;
+  onBack: () => void;
   onDone: () => void;
 }) {
   const colors = useColors();
@@ -225,19 +282,14 @@ function NewPasswordStep({
   const form = useNewPassword(recoveryGrant, onDone);
 
   return (
-    <View style={styles.section}>
-      <View style={styles.heading}>
-        <Text
-          accessibilityRole="header"
-          style={[styles.title, { color: colors.text }]}
-        >
-          {t("auth.passwordChangeTitle")}
-        </Text>
-        <Text style={[styles.subtitle, { color: colors.authMuted }]}>
-          {t("forgot.newPasswordSubtitle")}
-        </Text>
-      </View>
-
+    <RecoveryFrame
+      step={3}
+      backLabel={t("common.back")}
+      onBack={onBack}
+      backDisabled={form.isSaving}
+      title={t("auth.passwordChangeTitle")}
+      subtitle={t("forgot.newPasswordSubtitle")}
+    >
       <View style={styles.fields}>
         <TextField
           label={t("forgot.newPassword")}
@@ -278,20 +330,50 @@ function NewPasswordStep({
         </Text>
       ) : null}
 
-      <View style={styles.actions}>
-        <Button
-          label={t("forgot.save")}
-          loading={form.isSaving}
-          onPress={() => void form.submit()}
-        />
-        <Button
-          variant="secondary"
-          label={t("common.cancel")}
-          disabled={form.isSaving}
-          onPress={onCancel}
-        />
+      <Button
+        label={t("forgot.save")}
+        loading={form.isSaving}
+        onPress={() => void form.submit()}
+      />
+    </RecoveryFrame>
+  );
+}
+
+// A chevron in a white tile, like the fields below it, with the destination spelled out.
+function BackButton({
+  label,
+  onPress,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled: boolean;
+}) {
+  const colors = useColors();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      hitSlop={6}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.back,
+        { opacity: disabled ? 0.4 : pressed ? 0.6 : 1 },
+      ]}
+    >
+      <View
+        style={[
+          styles.backTile,
+          { backgroundColor: colors.surface, boxShadow: colors.shadowSoft },
+        ]}
+      >
+        <Icon name="chevronLeft" color={colors.brandDeep} size={16} weight="semibold" />
       </View>
-    </View>
+      <Text style={[styles.backLabel, { color: colors.brandDeep }]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -331,17 +413,49 @@ function TextButton({
 }
 
 const styles = StyleSheet.create({
+  back: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 10,
+    minHeight: 44,
+    paddingRight: 8,
+  },
+  backTile: {
+    alignItems: "center",
+    justifyContent: "center",
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    borderCurve: "continuous",
+  },
+  backLabel: {
+    fontSize: 15,
+    fontWeight: "600",
+  },
   section: {
     gap: 18,
   },
   heading: {
     gap: 6,
   },
-  eyebrow: {
-    fontSize: 12,
+  progress: {
+    gap: 8,
+    marginBottom: 6,
+  },
+  progressLabel: {
+    fontSize: 13,
     fontWeight: "600",
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
+    fontVariant: ["tabular-nums"],
+  },
+  progressTrack: {
+    flexDirection: "row",
+    gap: 6,
+  },
+  progressSegment: {
+    flex: 1,
+    height: 4,
+    borderRadius: 2,
   },
   title: {
     fontSize: 28,
@@ -354,9 +468,6 @@ const styles = StyleSheet.create({
   },
   fields: {
     gap: 16,
-  },
-  actions: {
-    gap: 12,
   },
   links: {
     flexDirection: "row",
@@ -378,8 +489,13 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   note: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+  },
+  noteText: {
+    flex: 1,
     fontSize: 13,
     lineHeight: 18,
-    textAlign: "center",
   },
 });

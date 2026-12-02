@@ -15,7 +15,15 @@ import { useT } from "@/lib/i18n";
 // The frame shared by the signed-out screens: a soft lavender backdrop like the web
 // login, with the content straight on it and scrolling, so the keyboard never hides a
 // field. There is no card: the white fields are what stand out from the backdrop.
-export function AuthLayout({ children }: { children: ReactNode }) {
+// `header` stays pinned to the top, above the centred content, for controls such as a
+// back button.
+export function AuthLayout({
+  children,
+  header,
+}: {
+  children: ReactNode;
+  header?: ReactNode;
+}) {
   const colors = useColors();
   const { top, bottom } = useSafeAreaInsets();
 
@@ -38,10 +46,13 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.scroll,
-          { paddingTop: top + 28, paddingBottom: bottom + 28 },
+          { paddingTop: top + (header ? 8 : 28), paddingBottom: bottom + 28 },
         ]}
       >
-        <View style={styles.inner}>{children}</View>
+        {header ? <View style={styles.header}>{header}</View> : null}
+        <View style={styles.body}>
+          <View style={styles.inner}>{children}</View>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -92,8 +103,17 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexGrow: 1,
-    justifyContent: "center",
     paddingHorizontal: 20,
+  },
+  header: {
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+    marginBottom: 20,
+  },
+  body: {
+    flexGrow: 1,
+    justifyContent: "center",
   },
   inner: {
     width: "100%",
