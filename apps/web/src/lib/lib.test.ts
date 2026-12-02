@@ -1,37 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { dateRanges, isWithinRange } from './dateRanges'
-import { demoMetrics } from './demoMetrics'
+import type { DeviceEventItem, Overview } from './api/endpoints'
+import { eventDetail, eventTitle, liveState, parseRef, rangeOptions } from './deviceData'
 import { formatNumber } from './formatNumber'
 import { formatWibDateTime, formatWibShortDateTime } from './formatTime'
 import { translators } from './i18n/translate'
-import { paginate } from './paginate'
-
-describe('isWithinRange', () => {
-  const now = Date.parse('2026-10-27T12:00:00+07:00')
-
-  test('includes timestamps inside the range and excludes older or future ones', () => {
-    expect(isWithinRange('2026-10-26T13:00:00+07:00', 'last-24h', now)).toBe(true)
-    expect(isWithinRange('2026-10-26T11:00:00+07:00', 'last-24h', now)).toBe(false)
-    expect(isWithinRange('2026-10-01T00:00:00+07:00', 'last-30d', now)).toBe(true)
-    expect(isWithinRange('2026-10-28T00:00:00+07:00', 'all', now)).toBe(false)
-    expect(isWithinRange('2020-01-01T00:00:00+07:00', 'all', now)).toBe(true)
-  })
-})
-
-describe('paginate', () => {
-  const items = Array.from({ length: 20 }, (_, index) => index + 1)
-
-  test('slices pages and reports the page count', () => {
-    expect(paginate(items, 1, 9)).toEqual({ items: [1, 2, 3, 4, 5, 6, 7, 8, 9], page: 1, pageCount: 3 })
-    expect(paginate(items, 3, 9)).toEqual({ items: [19, 20], page: 3, pageCount: 3 })
-  })
-
-  test('clamps out-of-range pages and keeps one page for empty lists', () => {
-    expect(paginate(items, 9, 9).page).toBe(3)
-    expect(paginate(items, 0, 9).page).toBe(1)
-    expect(paginate([], 2, 9)).toEqual({ items: [], page: 1, pageCount: 1 })
-  })
-})
 
 describe('formatWibDateTime', () => {
   test('formats in WIB regardless of the input offset', () => {
@@ -66,20 +38,82 @@ describe('formatNumber', () => {
   })
 })
 
-describe('sample labels', () => {
-  test('date ranges and key readings read in both languages', () => {
-    expect(dateRanges.map((range) => translators.en(range.label))).toEqual([
+describe('live data labels', () => {
+  test('range presets read in both languages', () => {
+    expect(rangeOptions.map((range) => translators.en(range.label))).toEqual([
       'Last 24 hours',
       'Last 7 days',
       'Last 30 days',
-      'All time',
+      'Last 90 days',
     ])
-    expect(translators.id(dateRanges[0].label)).toBe('24 jam terakhir')
-    expect(demoMetrics.map((metric) => translators.id(metric.label))).toEqual([
-      'Status pintu',
-      'Suhu',
-      'Kelembapan',
-      'Gerakan',
-    ])
+    expect(translators.id(rangeOptions[0].label)).toBe('24 jam terakhir')
+  })
+
+  test('a reference search accepts 4 to 8 hex characters with or without the prefix', () => {
+    expect(parseRef('')).toBe('')
+    expect(parseRef('  EVT-3F9A1C2B ')).toBe('3f9a1c2b')
+    expect(parseRef('ev-3f9a')).toBe('3f9a')
+    expect(parseRef('3f9')).toBeUndefined()
+    expect(parseRef('door')).toBeUndefined()
+    expect(parseRef('3f9a1c2b0')).toBeUndefined()
   })
 })
+
+describe('live device data', () => {
+  const event = (patch: Partial<DeviceEventItem>): DeviceEventItem => ({
+    id: '3f9a1c2b-0000-4000-8000-000000000000',
+    ref: '3f9a1c2b',
+    code: 'access.denied',
+    severity: 'warning',
+    source: 'esp32',
+    payload: { method: 'pin' },
+    occurred_at: null,
+    received_at: '2026-12-03T01:00:00Z',
+    evidence: [],
+    ...patch,
+  })
+
+  test('event titles and detail lines read in both languages', () => {
+    expect(eventTitle('alarm.door_forced', translators.en)).toBe('Alarm: door forced open')
+    expect(eventTitle('alarm.door_forced', translators.id)).toBe('Alarm: pintu dibuka paksa')
+    expect(eventTitle('door.jammed', translators.en)).toBe('Event door.jammed')
+    expect(eventDetail(event({}), translators.en)).toBe('ESP32 controller · PIN')
+    expect(eventDetail(event({ code: 'alarm.shock', payload: { peak_g: 3.5 } }), translators.id)).toBe(
+      'Pengendali ESP32 · Puncak 3,5 g',
+    )
+    expect(eventDetail(event({ source: 'server', payload: null }), translators.en)).toBe('Server')
+  })
+
+  test('the live state follows the ESP32 Controller and the reading age', () => {
+    const base: Overview = {
+      smart_safe: {
+        device_id: 'JB-SAFE-0001',
+        name: 'SmartSafe',
+        registration_status: 'active',
+        registered_at: '2026-12-01T00:00:00Z',
+        last_sync_at: null,
+      },
+      components: [{ kind: 'esp32', status: 'online', last_seen_at: null, firmware_version: null, rssi_dbm: null }],
+      telemetry: {
+        received_at: '2026-12-03T01:00:00Z',
+        occurred_at: null,
+        temperature_c: 25,
+        humidity_pct: 50,
+        door: 'closed',
+        lock: 'locked',
+        stale: false,
+      },
+      recent_events: [],
+      last_24h: { events: { info: 0, warning: 0, critical: 0 }, photos: 0, upload_failures: 0 },
+      latest_evidence: null,
+    }
+    expect(liveState(null)).toBe('loading')
+    expect(liveState({ ...base, smart_safe: null })).toBe('not_registered')
+    expect(liveState(base)).toBe('online')
+    expect(liveState({ ...base, telemetry: { ...base.telemetry!, stale: true } })).toBe('stale')
+    expect(liveState({ ...base, telemetry: null })).toBe('stale')
+    expect(liveState({ ...base, components: [{ ...base.components[0]!, status: 'offline' }] })).toBe('offline')
+    expect(liveState({ ...base, components: [] })).toBe('not_connected')
+  })
+})
+

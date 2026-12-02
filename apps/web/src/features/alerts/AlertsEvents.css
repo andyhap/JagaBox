@@ -263,3 +263,17 @@
     align-items: center;
   }
 }
+
+/* Live data (JB-020) */
+
+.evidence-ref--link {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.evidence-ref--link:hover,
+.evidence-ref--link:focus-visible {
+  text-decoration: underline;
+}
+
+

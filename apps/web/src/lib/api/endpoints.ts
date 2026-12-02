@@ -164,3 +164,100 @@ export const revokeDeviceKey = (kind: DeviceKind, currentPassword: string) =>
   apiRequest<void>('POST', `${keyPath(kind)}/revoke`, { current_password: currentPassword })
 export const saveSafePin = (body: { pin: string; confirm_pin: string; current_password: string }) =>
   apiRequest<{ safe_pin: SafePinStatus }>('PUT', `${DEVICE_CONNECTION_PATH}/safe-pin`, body)
+
+// Dashboard read routes (docs/system-design/api-contracts.md, section 3; ticket JB-018).
+
+export type EventSeverity = 'info' | 'warning' | 'critical'
+export type EventSource = 'esp32' | 'esp32_cam' | 'server'
+export type AlarmReason = 'door_forced' | 'shock' | 'access_failed'
+export type RangeKey = '24h' | '7d' | '30d' | '90d'
+
+export type Telemetry = {
+  received_at: string
+  occurred_at: string | null
+  temperature_c: number | null
+  humidity_pct: number | null
+  door: 'open' | 'closed'
+  lock: 'locked' | 'unlocked'
+  stale: boolean
+}
+
+export type DeviceEventItem = {
+  id: string
+  ref: string
+  code: string
+  severity: EventSeverity
+  source: EventSource
+  payload: { method?: 'rfid' | 'pin'; peak_g?: number } | null
+  occurred_at: string | null
+  received_at: string
+  evidence: { id: string; ref: string }[]
+}
+
+export type EvidenceItem = {
+  id: string
+  ref: string
+  reason: AlarmReason
+  event: { id: string; ref: string; code: string; severity: EventSeverity } | null
+  captured_at: string | null
+  received_at: string
+  width: number
+  height: number
+  byte_size: number
+  file_url: string
+}
+
+export type Overview = {
+  smart_safe: SmartSafe | null
+  components: DeviceComponent[]
+  telemetry: Telemetry | null
+  recent_events: DeviceEventItem[]
+  last_24h: { events: Record<EventSeverity, number>; photos: number; upload_failures: number }
+  latest_evidence: EvidenceItem | null
+}
+
+export type TrendStats = { avg: number | null; min: number | null; max: number | null }
+export type TelemetryTrend = {
+  since: string
+  until: string
+  bucket_s: number
+  points: { at: string; samples: number; temperature_c: TrendStats; humidity_pct: TrendStats }[]
+}
+
+export type EventPage = { since: string; events: DeviceEventItem[]; next_cursor: string | null }
+export type EvidencePage = {
+  since: string
+  summary: { photos: number; linked: number; upload_failures_24h: number }
+  evidence: EvidenceItem[]
+  next_cursor: string | null
+}
+
+export type EventQuery = {
+  range: RangeKey
+  severity?: EventSeverity
+  code?: string
+  source?: EventSource
+  ref?: string
+  limit: number
+  cursor?: string
+}
+
+export type EvidenceQuery = { range: RangeKey; reason?: AlarmReason; ref?: string; limit: number; cursor?: string }
+
+const SMARTSAFE_PATH = '/smartsafe'
+
+function queryString(query: Record<string, string | number | undefined>) {
+  const entries = Object.entries(query).filter((entry): entry is [string, string | number] => entry[1] !== undefined)
+  return new URLSearchParams(entries.map(([key, value]) => [key, String(value)])).toString()
+}
+
+export const fetchOverview = () => apiRequest<Overview>('GET', `${SMARTSAFE_PATH}/overview`)
+export const fetchTelemetryTrend = () => apiRequest<TelemetryTrend>('GET', `${SMARTSAFE_PATH}/telemetry/trend`)
+export const fetchEvents = (query: EventQuery) =>
+  apiRequest<EventPage>('GET', `${SMARTSAFE_PATH}/events?${queryString(query)}`)
+export const fetchEvidence = (query: EvidenceQuery) =>
+  apiRequest<EvidencePage>('GET', `${SMARTSAFE_PATH}/evidence?${queryString(query)}`)
+export const deleteEvidence = (id: string) =>
+  apiRequest<void>('DELETE', `${SMARTSAFE_PATH}/evidence/${encodeURIComponent(id)}`)
+/** The file route already carries the /api/v1 prefix; the browser sends the session cookie. */
+export const evidenceFileUrl = (item: EvidenceItem) => item.file_url

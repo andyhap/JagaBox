@@ -263,7 +263,8 @@ Semua item di bagian ini sudah diverifikasi sendiri oleh pemilik proyek di brows
   - Ganti kalimat terakhir catatan di landing (`about.buildText` di `apps/landing/src/content.ts`, EN dan ID) menjadi ajakan ke panduan itu, beserta link-nya, lalu perbarui handoff landing bagian 7.
 - [x] Halaman 404: path tak dikenal menampilkan "Page not found" di dalam app shell; pengunjung yang belum login tetap diarahkan ke `/login`. Belum ada frame Figma, jadi memakai gaya header, panel, dan tombol yang sudah ada (5 Nov 2026).
 - [x] Route API baca untuk dashboard (tiket JB-018, 3 Des 2026): overview, telemetri terbaru (Stale setelah 3 menit), tren 24 jam per 5 menit, event (filter rentang 24 jam/7/30/90 hari, severity, kode, sumber, ID referensi 8 karakter; halaman cursor), foto (ringkasan, filter alasan dan ID referensi), file foto lewat route proxy dengan ETag, dan hapus foto khusus Master dengan audit. Tanpa migrasi. Dicek agent: lint, typecheck, build lulus; `bun run test` API dengan database tes lokal 498 lulus, 0 gagal.
-- [ ] Mengganti data demo dengan data API di Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence. Tiket JB-019 (web Dashboard + Monitoring), JB-020 (web Alerts & Events), JB-021 (web Camera & Evidence), JB-022 (mobile), semuanya `ready`.
+- [x] Web: data demo diganti data API di Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence (tiket JB-019, JB-020, JB-021, 3 Des 2026). Dicek agent: lint, typecheck, 140 tes web, build lulus; smoke test Chromium headless dengan data uji di database tes lokal (1440 dan 390 px, EN/ID, Online dan Offline). Mobile masih data contoh: tiket JB-022 `ready`.
+- [ ] Pemilik proyek mengecek halaman web dengan data asli di browser (JB-019 s/d JB-021): Dashboard, Monitoring (Stale/Offline), Alerts & Events (filter, cari ID referensi, halaman), Camera & Evidence (foto, detail, hapus foto sebagai Master, Member tanpa tombol hapus).
 
 ### 2.5 Catatan desain yang sudah dikonfirmasi
 

@@ -1,12 +1,28 @@
+import type { Telemetry } from '../../../lib/api/endpoints'
 import { useT } from '../../../lib/i18n'
-import type { DemoActuator } from '../demoData'
+import type { MessageKey } from '../../../lib/i18n'
 
-type ActuatorStatusPanelProps = {
-  actuators: DemoActuator[]
-}
+type Actuator = { id: string; initial: string; name: MessageKey; detail: MessageKey; status: string }
 
-export function ActuatorStatusPanel({ actuators }: ActuatorStatusPanelProps) {
+type ActuatorStatusPanelProps = { telemetry: Telemetry | null }
+
+// Only the software lock state is reported (telemetry); the buzzer, LED, and display are not.
+export function ActuatorStatusPanel({ telemetry }: ActuatorStatusPanelProps) {
   const t = useT()
+  const notReported = t('dashboard.inventory.notReported')
+  const actuators: Actuator[] = [
+    {
+      id: 'solenoid',
+      initial: 'L',
+      name: 'component.solenoidLock',
+      detail: 'monitoring.actuators.lockDetail',
+      status: telemetry ? t(telemetry.lock === 'locked' ? 'metric.locked' : 'metric.unlocked') : t('state.noData'),
+    },
+    { id: 'buzzer', initial: 'B', name: 'component.buzzer', detail: 'monitoring.actuators.buzzerDetail', status: notReported },
+    { id: 'led', initial: 'R', name: 'component.ledRgb', detail: 'monitoring.actuators.ledDetail', status: notReported },
+    { id: 'tft', initial: 'T', name: 'component.tftDisplay', detail: 'monitoring.actuators.tftDetail', status: notReported },
+  ]
+
   return (
     <section className="panel actuators" aria-labelledby="actuators-title">
       <header className="panel__header">
@@ -28,10 +44,7 @@ export function ActuatorStatusPanel({ actuators }: ActuatorStatusPanelProps) {
               <h3 className="actuator-row__name">{t(actuator.name)}</h3>
               <p className="actuator-row__detail">{t(actuator.detail)}</p>
             </div>
-            <span className="actuator-row__status">
-              <span className="visually-hidden">{t('monitoring.actuators.sampleStatus')}</span>
-              {t(actuator.status)}
-            </span>
+            <span className="actuator-row__status">{actuator.status}</span>
           </li>
         ))}
       </ul>

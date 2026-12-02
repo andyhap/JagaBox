@@ -55,9 +55,9 @@ Project rules that apply to every ticket:
 | [JB-016](./JB-016-web-english-indonesian.md) | English and Indonesian in the web app | Agent | done | — |
 | [JB-017](./JB-017-landing-theme-screenshots.md) | Landing: hero comparison slider and theme-matched screenshots | Agent | done | — |
 | [JB-018](./JB-018-dashboard-read-api.md) | Dashboard read API: overview, telemetry, events, evidence | Agent | done | JB-009 decisions |
-| [JB-019](./JB-019-web-dashboard-monitoring-real-data.md) | Web: Dashboard and Monitoring with real data | Agent | ready | JB-018 (done) |
-| [JB-020](./JB-020-web-alerts-events-real-data.md) | Web: Alerts & Events with real data | Agent | ready | JB-018 (done) |
-| [JB-021](./JB-021-web-camera-evidence-real-data.md) | Web: Camera & Evidence with real data | Agent | ready | JB-018 (done) |
+| [JB-019](./JB-019-web-dashboard-monitoring-real-data.md) | Web: Dashboard and Monitoring with real data | Agent | done | JB-018 (done) |
+| [JB-020](./JB-020-web-alerts-events-real-data.md) | Web: Alerts & Events with real data | Agent | done | JB-018 (done) |
+| [JB-021](./JB-021-web-camera-evidence-real-data.md) | Web: Camera & Evidence with real data | Agent | done | JB-018 (done) |
 | [JB-022](./JB-022-mobile-real-data.md) | Mobile: the four tabs with real data | Agent | ready | JB-018 (done) |
 
 Work for people outside this list (designer revisions, landing screenshots, Vercel, EAS Build) stays in `CHECKLIST.md`.

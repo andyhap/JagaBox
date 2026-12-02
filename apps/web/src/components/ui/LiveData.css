@@ -1,0 +1,99 @@
+/* Live data states shared by Dashboard and Monitoring (JB-019). Stale and Offline values are
+   dimmed and carry a text label, so the state never depends on colour alone. */
+
+.status-pill__dot--online {
+  background: var(--color-success);
+}
+
+.status-pill__dot--stale {
+  background: var(--color-warning);
+}
+
+.status-pill__dot--offline {
+  background: var(--color-critical);
+}
+
+.preview-banner__icon--online {
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
+}
+
+.preview-banner__icon--stale {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.preview-banner__icon--offline {
+  background: var(--color-critical-soft);
+  color: var(--color-critical);
+}
+
+.metric-card.is-old .metric-card__value {
+  opacity: 0.45;
+}
+
+.metric-card__caption--stale {
+  color: var(--color-warning);
+}
+
+.state-dot--online,
+.state-dot--fresh {
+  background: var(--color-success);
+}
+
+.state-dot--stale {
+  background: var(--color-warning);
+}
+
+.state-dot--offline {
+  background: var(--color-critical);
+}
+
+.state-badge--fresh {
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
+}
+
+.state-badge--stale {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.live-error {
+  margin-top: 0.75rem;
+  font-size: 0.6875rem;
+  color: var(--color-critical);
+}
+
+.health-row__dot.state-dot--online {
+  background: var(--color-success);
+}
+
+.health-row__dot.state-dot--offline {
+  background: var(--color-critical);
+}
+
+.ref-search__hint {
+  margin-top: 0.5rem;
+  font-size: 0.6875rem;
+  color: var(--color-warning);
+}
+
+/* Reading states on Monitoring: these follow the page's own .state-* rules. */
+.state-badge.state-badge--fresh {
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
+}
+
+.state-badge.state-badge--stale {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.state-dot.state-dot--fresh {
+  background: var(--color-success);
+}
+
+.state-dot.state-dot--stale {
+  background: var(--color-warning);
+}

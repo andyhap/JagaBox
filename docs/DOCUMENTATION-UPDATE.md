@@ -339,3 +339,9 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - JB-018 done: `/api/v1/smartsafe/*` read routes, the photo file route, and the Master-only delete (`api-contracts.md` section 3 rewritten from the proposal). No migration.
 - Checks: root lint pass; API typecheck and build pass; API tests with the local test database 498 pass, 0 fail.
 - Updated: `api-contracts.md`, `authorization.md`, `database.md`, `data-flow.md`, `CHECKLIST.md`, the tickets index, JB-009, JB-018 to JB-022, and this manifest.
+
+## Tickets JB-019 to JB-021 on 3 Dec 2026
+
+- The web Dashboard, Monitoring, Alerts & Events, and Camera & Evidence pages use the JB-018 routes instead of sample data. Decisions as in JB-009.
+- Checks: root lint pass; web typecheck, 140 tests, and build pass; headless Chromium smoke test against the local test database. Not yet checked by the owner.
+- Updated: the four screen handoffs (dated note), `CHECKLIST.md`, the tickets index, JB-009, JB-019 to JB-021, and this manifest.

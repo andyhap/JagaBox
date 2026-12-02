@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react'
+import type { EvidenceItem } from '../../../lib/api/endpoints'
+import { eventRef, eventTitle, evidenceRef, reasonLabels } from '../../../lib/deviceData'
+import { formatNumber } from '../../../lib/formatNumber'
 import { formatWibDateTime } from '../../../lib/formatTime'
 import { useT } from '../../../lib/i18n'
 import { navigate } from '../../../lib/router'
-import { demoLogEvents } from '../../alerts/demoData'
-import { triggerLabels, uploadStatusLabels } from '../demoData'
-import type { DemoEvidence } from '../demoData'
-import { SampleFrame } from './SampleFrame'
+import { EvidencePhoto } from './EvidencePhoto'
 
 type CopyResult = { id: string; ok: boolean }
 
 type EvidenceDetailProps = {
-  item: DemoEvidence | null
+  item: EvidenceItem | null
+  canDelete: boolean
+  onDelete: (item: EvidenceItem) => void
 }
 
-export function EvidenceDetail({ item }: EvidenceDetailProps) {
+export function EvidenceDetail({ item, canDelete, onDelete }: EvidenceDetailProps) {
   const t = useT()
   const [copyResult, setCopyResult] = useState<CopyResult | null>(null)
 
@@ -35,12 +37,10 @@ export function EvidenceDetail({ item }: EvidenceDetailProps) {
     )
   }
 
-  // "View event log" only links when the sample event log really contains the event.
-  const logEvent = demoLogEvents.find((event) => event.id === item.relatedEvent?.logEventId)
-
+  const reference = evidenceRef(item.ref)
   const copyReference = async () => {
     try {
-      await navigator.clipboard.writeText(item.id)
+      await navigator.clipboard.writeText(reference)
       setCopyResult({ id: item.id, ok: true })
     } catch {
       setCopyResult({ id: item.id, ok: false })
@@ -50,20 +50,25 @@ export function EvidenceDetail({ item }: EvidenceDetailProps) {
   const copyState = copyResult?.id === item.id ? (copyResult.ok ? 'copied' : 'failed') : 'idle'
 
   const rows: { id: string; label: string; value: string }[] = [
-    { id: 'captured', label: t('evidence.capturedAt'), value: formatWibDateTime(item.capturedAt, ', ', t.language) },
-    { id: 'trigger', label: t('evidence.trigger'), value: t(triggerLabels[item.trigger]) },
-    { id: 'device', label: t('evidence.sourceDevice'), value: item.device },
+    { id: 'reference', label: t('evidence.reference'), value: reference },
     {
-      id: 'status',
-      label: t('evidence.uploadStatus'),
-      value: t('evidence.statusSample', { status: t(uploadStatusLabels[item.status]) }),
+      id: 'captured',
+      label: t('evidence.capturedAt'),
+      value: item.captured_at ? formatWibDateTime(item.captured_at, ', ', t.language) : t('evidence.clockNotSynced'),
     },
+    { id: 'received', label: t('evidence.receivedAt'), value: formatWibDateTime(item.received_at, ', ', t.language) },
+    { id: 'trigger', label: t('evidence.trigger'), value: t(reasonLabels[item.reason]) },
+    { id: 'device', label: t('evidence.sourceDevice'), value: 'ESP32-CAM' },
     {
       id: 'related',
       label: t('evidence.relatedEvent'),
-      value: item.relatedEvent ? t(item.relatedEvent.label) : t('evidence.noneLinked'),
+      value: item.event ? `${eventTitle(item.event.code, t)} · ${eventRef(item.event.ref)}` : t('evidence.noneLinked'),
     },
-    { id: 'storage', label: t('evidence.storageKey'), value: item.storageKey ?? t('evidence.notStored') },
+    {
+      id: 'size',
+      label: t('evidence.size'),
+      value: t('evidence.sizeValue', { w: item.width, h: item.height, kb: formatNumber(item.byte_size / 1024, 0, t) }),
+    },
   ]
 
   return (
@@ -72,11 +77,13 @@ export function EvidenceDetail({ item }: EvidenceDetailProps) {
       <div className="evidence-detail__content" key={item.id}>
         <p className="evidence-detail__eyebrow">{t('evidence.selected')}</p>
         <h2 className="evidence-detail__title" id="evidence-detail-title">
-          {t(item.title)}
+          {t(reasonLabels[item.reason])}
         </h2>
-        <p className="evidence-detail__reference">{t('evidence.sampleItem', { id: item.id })}</p>
+        <p className="evidence-detail__reference">{reference}</p>
 
-        <SampleFrame scene={item.scene} caption={t('evidence.sampleFrameLarge')} large />
+        <a className="evidence-detail__photo-link" href={item.file_url} target="_blank" rel="noreferrer">
+          <EvidencePhoto item={item} large />
+        </a>
 
         <dl className="evidence-detail__meta">
           {rows.map((row) => (
@@ -87,16 +94,12 @@ export function EvidenceDetail({ item }: EvidenceDetailProps) {
           ))}
         </dl>
 
-        <p className="evidence-detail__note">{t('evidence.storageNote')}</p>
-
         <div className="evidence-detail__actions">
           <button
             type="button"
             className="button button--primary"
-            disabled={!logEvent}
-            title={logEvent ? undefined : t('evidence.notInLog')}
-            // The log searches the texts in the chosen language, so the link carries the title in it.
-            onClick={() => logEvent && navigate(`/alerts-events?q=${encodeURIComponent(t(logEvent.title))}`)}
+            disabled={!item.event}
+            onClick={() => item.event && navigate(`/alerts-events?ref=${item.event.ref}&range=90d`)}
           >
             {t('evidence.viewEventLog')}
           </button>
@@ -107,10 +110,15 @@ export function EvidenceDetail({ item }: EvidenceDetailProps) {
                 ? t('evidence.copyFailed')
                 : t('evidence.copyReference')}
           </button>
+          {canDelete && (
+            <button type="button" className="button button--danger" onClick={() => onDelete(item)}>
+              {t('evidence.delete')}
+            </button>
+          )}
         </div>
         <p className="visually-hidden" aria-live="polite">
           {copyState === 'copied'
-            ? t('evidence.referenceCopied', { id: item.id })
+            ? t('evidence.referenceCopied', { id: reference })
             : copyState === 'failed'
               ? t('evidence.copyFailed')
               : ''}
