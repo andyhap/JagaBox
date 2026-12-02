@@ -352,3 +352,14 @@ Desain di dokumen ini **tidak diubah**. Keputusan perangkat 25 Nov 2026 (`docs/s
 - **Label baru:** `RFID access denied` (bagian 7.1 dan contoh delivery history) diganti menjadi `Access denied (3 failed attempts)` (mobile Indonesia: `Akses ditolak (3x gagal)`), karena hanya akses gagal ke-3 yang memberi notifikasi. Sudah diubah di kode (tiket JB-001); desain Figma masih perlu direvisi.
 - **Pemetaan event ke kategori** sudah diputuskan (`device-communication.md` bagian 3.1). Kalimat "Pemetaan event perangkat ke kategori menunggu tabel aturan alarm resmi" di butir 9 bagian sebelumnya sudah usang.
 - **`Fixed SHT31 threshold`:** sekarang pengecekan di server atas telemetri (suhu > 45 °C, kelembapan > 80 % RH; `device-communication.md` bagian 9), bukan alarm lokal. Bagi pengguna dashboard tetap fixed dan tidak bisa diubah.
+
+## Catatan 3 Des 2026 — revisi desain diselesaikan tanpa Figma
+
+Pemilik proyek, yang juga desainernya, memutuskan Figma **tidak direvisi**. Catatan 25 Nov 2026 di atas dianggap selesai, dan kode mengikuti catatan itu:
+
+- Baris `Safe forced open` / `Brankas dibuka paksa` ada di paling atas daftar routing (sejak JB-001).
+- Label `Access denied (3 failed attempts)` / `Akses ditolak (3x gagal)` dipakai di web dan mobile (sejak JB-001).
+- Teks trigger rule di web dan mobile menyebut aturan yang berlaku di server:
+  - suhu dan kelembapan: `Server check: above 45 °C, or above 80 % RH for 60 min` / `Cek server: di atas 45 °C, atau di atas 80 % RH selama 60 menit`;
+  - konektivitas: `No heartbeat for 90 seconds` / `Tanpa heartbeat selama 90 detik`;
+  - foto: `No photo within 60 s of an alarm` / `Tidak ada foto dalam 60 detik setelah alarm`.
