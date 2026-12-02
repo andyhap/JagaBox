@@ -150,7 +150,7 @@ bun run build:landing   # type-check and build to apps/landing/dist/
 bun run test:landing    # check the EN/ID copy and the repository links
 ```
 
-The GitHub buttons stay disabled until `REPOSITORY_URL` in `apps/landing/src/config.ts` holds the public repository URL. Screenshots go in `apps/landing/public/screens/` and are listed in `apps/landing/src/screens.ts`. On Vercel, set the project's Root Directory to `apps/landing`; `apps/landing/vercel.json` sets the install and build commands, the `dist` output, a few security headers, and skips builds when nothing in `apps/landing` changed.
+The GitHub buttons stay disabled until `REPOSITORY_URL` in `apps/landing/src/config.ts` holds the public repository URL. Screenshots go in `apps/landing/public/screens/` and are listed in `apps/landing/src/screens.ts`. On Vercel, set the project's Root Directory to `apps/landing`; `apps/landing/vercel.json` sets the install and build commands, the `dist` output, a few security headers, and skips a build when nothing in `apps/landing` changed since the last successful deployment (the first deployment always builds).
 
 ## Deployment
 
