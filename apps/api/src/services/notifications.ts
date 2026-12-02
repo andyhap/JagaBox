@@ -1,6 +1,6 @@
-import type { NotificationDestination, PrismaClient } from '../generated/prisma/client'
+import type { NotificationDestination, Prisma, PrismaClient } from '../generated/prisma/client'
 import { recordAudit } from '../lib/audit'
-import { ApiError, validationError } from '../lib/errors'
+import { ApiError, describeError, validationError } from '../lib/errors'
 import {
   defaultTelegramRoute,
   isNotificationCategory,
@@ -8,7 +8,8 @@ import {
   TEST_CATEGORY,
 } from '../lib/notification-catalogue'
 import type { NotificationCategory } from '../lib/notification-catalogue'
-import { cleanDetail, eventMessage, testMessage } from '../lib/notification-messages'
+import type { EvidenceStore } from '../lib/evidence-store'
+import { cleanDetail, eventMessage, photoCaption, testMessage } from '../lib/notification-messages'
 import type { SecretBox } from '../lib/secret-box'
 import type { TelegramClient, TelegramErrorCode, TelegramResult } from '../lib/telegram'
 
@@ -33,11 +34,16 @@ export type DeliveryErrorCode =
   | 'telegram_disabled'
   | 'not_configured'
   | 'token_unreadable'
+  // The photo row or its file is gone, for example deleted by the cleanup: not retried.
+  // Also the code while a disk read error is retried like a retryable Telegram error.
+  | 'photo_unavailable'
 
 export type NotificationServiceOptions = {
   db: PrismaClient
   secrets: SecretBox
   telegram: TelegramClient
+  /** Where alarm photos are read from. Without it, a photo row fails as photo_unavailable. */
+  evidence?: EvidenceStore
   now?: () => number
   sleep?: (ms: number) => Promise<void>
   minGapMs?: number
@@ -62,6 +68,14 @@ export type DeliveryView = {
 
 export type TelegramInput = { botToken?: string; chatId: string; enabled: boolean }
 
+/** A failed attempt: a Telegram failure, or a photo that could not be read from disk. */
+export type AttemptFailure = {
+  ok: false
+  code: DeliveryErrorCode
+  retryable: boolean
+  retryAfterSeconds?: number
+}
+
 export type NextStep =
   | { kind: 'delivered' }
   | { kind: 'retry'; delayMs: number; errorCode: DeliveryErrorCode }
@@ -71,7 +85,7 @@ const DELIVERY_FIELDS = { id: true, category: true, status: true, errorCode: tru
 
 /** What happens after an attempt. `attemptCount` includes the attempt just made. */
 export function nextStep(
-  result: TelegramResult<unknown>,
+  result: TelegramResult<unknown> | AttemptFailure,
   attemptCount: number,
   retryDelaysMs: readonly number[] = RETRY_DELAYS_MS,
 ): NextStep {
@@ -103,6 +117,7 @@ export class NotificationService {
   private readonly db: PrismaClient
   private readonly secrets: SecretBox
   private readonly telegram: TelegramClient
+  private readonly evidence: EvidenceStore | undefined
   private readonly now: () => number
   private readonly sleep: (ms: number) => Promise<void>
   private readonly minGapMs: number
@@ -113,10 +128,11 @@ export class NotificationService {
   private lastSentAt = Number.NEGATIVE_INFINITY
   private processing = false
 
-  constructor({ db, secrets, telegram, now, sleep, minGapMs, retryDelaysMs }: NotificationServiceOptions) {
+  constructor({ db, secrets, telegram, evidence, now, sleep, minGapMs, retryDelaysMs }: NotificationServiceOptions) {
     this.db = db
     this.secrets = secrets
     this.telegram = telegram
+    this.evidence = evidence
     this.now = now ?? Date.now
     this.sleep = sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
     this.minGapMs = minGapMs ?? MIN_GAP_MS
@@ -265,7 +281,8 @@ export class NotificationService {
       throw new ApiError(409, 'telegram_token_unreadable', 'Enter the bot token again, then send the test.')
     }
 
-    const result = await this.send(token, destination.chatId, testMessage())
+    const chatId = destination.chatId
+    const result = await this.send(() => this.telegram.sendMessage(token, chatId, testMessage()))
     const at = new Date(this.now())
     const status = result.ok ? 'delivered' : 'failed'
 
@@ -295,28 +312,41 @@ export class NotificationService {
 
   /**
    * Queues a message for a device event when Telegram is on and the category is routed
-   * there. Returns the delivery id, or null when nothing is sent. Device events are not
-   * ingested yet; event ingestion will call this.
+   * there. Returns the delivery id, or null when nothing is sent. Pass `tx` so the message
+   * commits together with the state change that caused it. With `evidenceId` it queues that
+   * alarm photo instead of a text message, under the same switches.
    */
-  async enqueueEvent({
-    category,
-    detail,
-    occurredAt,
-  }: {
-    category: NotificationCategory
-    detail?: string | null
-    occurredAt: Date
-  }): Promise<string | null> {
-    const [destination, route] = await Promise.all([
-      this.destination(),
-      this.db.notificationRoute.findUnique({ where: { category } }),
-    ])
+  async enqueueEvent(
+    {
+      category,
+      detail,
+      occurredAt,
+      evidenceId,
+    }: {
+      category: NotificationCategory
+      detail?: string | null
+      occurredAt: Date
+      evidenceId?: string
+    },
+    tx?: Prisma.TransactionClient,
+  ): Promise<string | null> {
+    const client = tx ?? this.db
+    // One after the other: a transaction client runs a single query at a time.
+    const destination = await this.destination(client)
+    const route = await client.notificationRoute.findUnique({ where: { category } })
     if (!destination?.enabled) return null
     if (!(route?.telegramEnabled ?? defaultTelegramRoute(category))) return null
 
     const at = new Date(this.now())
-    const row = await this.db.notificationDelivery.create({
-      data: { category, detail: cleanDetail(detail), occurredAt, createdAt: at, nextAttemptAt: at },
+    const row = await client.notificationDelivery.create({
+      data: {
+        category,
+        detail: cleanDetail(detail),
+        occurredAt,
+        createdAt: at,
+        nextAttemptAt: at,
+        ...(evidenceId !== undefined && { kind: 'photo' as const, evidenceId }),
+      },
       select: { id: true },
     })
     return row.id
@@ -354,15 +384,38 @@ export class NotificationService {
 
   // Internals
 
-  private async attempt(row: { id: string; category: string; detail: string | null; occurredAt: Date; attemptCount: number }) {
+  private async attempt(row: {
+    id: string
+    kind: 'message' | 'photo'
+    evidenceId: string | null
+    category: string
+    detail: string | null
+    occurredAt: Date
+    attemptCount: number
+  }) {
     const destination = await this.destination()
     if (!destination) return this.finish(row.id, row.attemptCount, 'failed', 'not_configured')
     if (!destination.enabled) return this.finish(row.id, row.attemptCount, 'failed', 'telegram_disabled')
     const token = this.readToken(destination)
     if (token === undefined) return this.finish(row.id, row.attemptCount, 'failed', 'token_unreadable')
+    const chatId = destination.chatId
 
-    const text = eventMessage({ category: row.category, detail: row.detail, occurredAt: row.occurredAt })
-    const result = await this.send(token, destination.chatId, text)
+    let result: TelegramResult<unknown> | AttemptFailure
+    if (row.kind === 'photo') {
+      const photo = await this.readPhoto(row.evidenceId)
+      if (photo === 'missing') return this.finish(row.id, row.attemptCount, 'failed', 'photo_unavailable')
+      if (photo === 'unreadable') {
+        // Counted as an attempt, so a disk that stays unreadable ends the row as failed.
+        result = { ok: false, code: 'photo_unavailable', retryable: true }
+      } else {
+        const caption = photoCaption({ category: row.category, sequence: photo.sequence, occurredAt: row.occurredAt })
+        const blob = new Blob([photo.bytes], { type: 'image/jpeg' })
+        result = await this.send(() => this.telegram.sendPhoto(token, chatId, blob, caption))
+      }
+    } else {
+      const text = eventMessage({ category: row.category, detail: row.detail, occurredAt: row.occurredAt })
+      result = await this.send(() => this.telegram.sendMessage(token, chatId, text))
+    }
     const attemptCount = row.attemptCount + 1
     const step = nextStep(result, attemptCount, this.retryDelaysMs)
 
@@ -384,12 +437,33 @@ export class NotificationService {
     })
   }
 
-  private send(token: string, chatId: string, text: string) {
+  /** The photo of a photo row; `missing` when its row or file is gone, `unreadable` when the disk read fails. */
+  private async readPhoto(
+    evidenceId: string | null,
+  ): Promise<{ sequence: number; bytes: Uint8Array } | 'missing' | 'unreadable'> {
+    if (evidenceId === null || !this.evidence) return 'missing'
+    const photo = await this.db.evidencePhoto.findUnique({
+      where: { id: evidenceId },
+      select: { sequence: true, storageKey: true },
+    })
+    if (!photo) return 'missing'
+    let bytes: Uint8Array | undefined
+    try {
+      bytes = await this.evidence.read(photo.storageKey)
+    } catch (error) {
+      // The name and code only: a message from the file system carries the file's path.
+      console.error(`Evidence photo read failed: ${describeError(error)}`)
+      return 'unreadable'
+    }
+    return bytes ? { sequence: photo.sequence, bytes } : 'missing'
+  }
+
+  private send<T>(request: () => Promise<TelegramResult<T>>): Promise<TelegramResult<T>> {
     const run = this.sendChain.then(async () => {
       const wait = this.lastSentAt + this.minGapMs - this.now()
       if (wait > 0) await this.sleep(wait)
       try {
-        return await this.telegram.sendMessage(token, chatId, text)
+        return await request()
       } finally {
         this.lastSentAt = this.now()
       }
@@ -398,8 +472,8 @@ export class NotificationService {
     return run
   }
 
-  private destination() {
-    return this.db.notificationDestination.findUnique({ where: { id: DESTINATION_ID } })
+  private destination(client: Prisma.TransactionClient = this.db) {
+    return client.notificationDestination.findUnique({ where: { id: DESTINATION_ID } })
   }
 
   private readToken(destination: NotificationDestination): string | undefined {

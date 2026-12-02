@@ -103,3 +103,64 @@ export const createAccount = (body: { name: string; email: string }) =>
   apiRequest<{ account: Account; temporary_password: string }>('POST', '/accounts', body)
 export const removeAccount = (accountId: string) =>
   apiRequest<void>('DELETE', `/accounts/${encodeURIComponent(accountId)}`)
+
+// Device Connection (docs/system-design/api-contracts.md, section 8).
+
+export type DeviceKind = 'esp32' | 'esp32_cam'
+export type DeviceStatus = 'online' | 'offline' | 'not_connected'
+export type SafePinSyncStatus = 'not_set' | 'pending' | 'applied'
+
+export type SmartSafe = {
+  device_id: string
+  name: string
+  registration_status: 'active' | 'inactive'
+  registered_at: string
+  last_sync_at: string | null
+}
+
+export type DeviceComponent = {
+  kind: DeviceKind
+  status: DeviceStatus
+  last_seen_at: string | null
+  firmware_version: string | null
+  rssi_dbm: number | null
+}
+
+export type DeviceProvisioning = { kind: DeviceKind; key_configured: boolean; key_created_at: string | null }
+
+export type DeviceDiagnostics = {
+  last_telemetry_at: string | null
+  sensors_reporting: boolean | null
+  device_clock_synced: boolean | null
+  last_photo_at: string | null
+  last_photo_failed_at: string | null
+  pin_in_sync: boolean | null
+}
+
+export type SafePinStatus = { status: SafePinSyncStatus; set_at: string | null; applied_at: string | null }
+
+export type DeviceConnection = {
+  smart_safe: SmartSafe | null
+  components: DeviceComponent[]
+  diagnostics: DeviceDiagnostics
+  // Master only: a Member's response leaves both out.
+  provisioning?: DeviceProvisioning[]
+  safe_pin?: SafePinStatus
+}
+
+// Returned once by Create and Rotate; no other response carries the raw key.
+export type IssuedDeviceKey = { kind: DeviceKind; device_key: string; created_at: string }
+
+const DEVICE_CONNECTION_PATH = '/settings/device-connection'
+const keyPath = (kind: DeviceKind) => `${DEVICE_CONNECTION_PATH}/components/${kind}/key`
+
+export const fetchDeviceConnection = () => apiRequest<DeviceConnection>('GET', DEVICE_CONNECTION_PATH)
+export const registerSmartSafe = () => apiRequest<DeviceConnection>('POST', `${DEVICE_CONNECTION_PATH}/smart-safe`)
+export const createDeviceKey = (kind: DeviceKind, currentPassword: string) =>
+  apiRequest<{ key: IssuedDeviceKey }>('POST', keyPath(kind), { current_password: currentPassword })
+export const rotateDeviceKey = (kind: DeviceKind, currentPassword: string) =>
+  apiRequest<{ key: IssuedDeviceKey }>('POST', `${keyPath(kind)}/rotate`, { current_password: currentPassword })
+export const revokeDeviceKey = (kind: DeviceKind, currentPassword: string) =>
+  apiRequest<void>('POST', `${keyPath(kind)}/revoke`, { current_password: currentPassword })
+export const saveSafePin = (body: { pin: string; confirm_pin: string; current_password: string }) =>
+  apiRequest<{ safe_pin: SafePinStatus }>('PUT', `${DEVICE_CONNECTION_PATH}/safe-pin`, body)

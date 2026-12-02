@@ -199,7 +199,7 @@ Keputusan pemilik proyek (8 Nov 2026): monogram teks di frame (`MC`, `CAM`, `RF`
 |---|---|---|
 | ESP32 | Main controller | Pengendali utama |
 | ESP32-CAM | Evidence photos | Foto bukti |
-| RFID + button | Access to open the safe | Akses untuk membuka brankas |
+| RFID + PIN buttons | Access to open the safe | Akses untuk membuka brankas |
 | Reed switch | Door open or closed | Pintu terbuka atau tertutup |
 | MPU6050 | Movement and shock | Gerakan dan guncangan |
 | SHT31 | Temperature and humidity | Suhu dan kelembapan |
@@ -339,7 +339,7 @@ Gunakan pola accordion: pertanyaan selalu terlihat dan jawaban dibuka saat dipil
 
 | Pertanyaan EN | Jawaban EN | Pertanyaan ID | Jawaban ID |
 |---|---|---|---|
-| `Can I open the safe from the dashboard?` | `No. It only opens at the safe, with a valid RFID card or the button. This is on purpose.` | `Bisakah membuka brankas dari dashboard?` | `Tidak. Brankas hanya bisa dibuka di tempat, dengan kartu RFID yang sah atau tombol. Ini disengaja.` |
+| `Can I open the safe from the dashboard?` | `No. It only opens at the safe, with a valid RFID card followed by a PIN on the buttons. This is on purpose.` | `Bisakah membuka brankas dari dashboard?` | `Tidak. Brankas hanya bisa dibuka di tempat, dengan kartu RFID yang valid lalu PIN lewat tombol. Ini disengaja.` |
 | `Does the alarm work without the internet?` | `Yes. The alarm rules run on the device itself.` | `Apakah alarm tetap jalan tanpa internet?` | `Ya. Aturan alarm berjalan di perangkat itu sendiri.` |
 | `Who can change the settings?` | `The Master account. Member accounts can only view.` | `Siapa yang bisa mengubah pengaturan?` | `Akun Master. Akun Member hanya bisa melihat.` |
 | `Where do the alerts go?` | `To one Telegram group chosen by the Master.` | `Ke mana notifikasinya dikirim?` | `Ke satu grup Telegram yang dipilih Master.` |

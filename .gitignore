@@ -45,3 +45,12 @@ deploy/staging/*.local.*
 *.njsproj
 *.sln
 *.sw?
+
+# direnv cache for the nix-shell environment
+.direnv/
+
+# Agent skills each developer installs locally (npx skills add)
+.agents/
+**/.claude/skills/
+.windsurf/
+skills-lock.json

@@ -13,13 +13,13 @@ Halaman ini mencakup tiga area:
 **Di luar cakupan dokumen ini:**
 
 - Tab Settings / Profile (Account); lihat `settings-account-design-handoff.md`.
-- Tab Settings / Device Connection; desainnya masih direvisi.
+- Tab Settings / Device Connection; lihat `settings-device-connection-design-handoff.md`.
 - Integrasi Discord atau platform notifikasi lain.
 - Pengelolaan banyak grup/channel Telegram.
 - Pengubahan alarm threshold, trigger rule, aksi solenoid, buzzer, atau aturan fisik perangkat.
 - Desain halaman terpisah untuk seluruh riwayat pengiriman; frame tersebut belum tersedia.
 
-Dokumen ini mendeskripsikan kebutuhan UI dan batas perilakunya. Penyebutan operasi API atau penyimpanan tidak berarti fitur backend sudah diimplementasikan.
+Dokumen ini mendeskripsikan kebutuhan UI dan batas perilakunya. Fitur backend untuk halaman ini sudah diimplementasikan dan web sudah terhubung ke API (7 Nov 2026); kontraknya ada di `docs/system-design/api-contracts.md` bagian 7.
 
 ## 2. Referensi desain
 
@@ -172,7 +172,7 @@ Angka `24`, `24`, `0`, keempat waktu, judul event, dan status pada screenshot ad
 - `Refresh` meminta data terbaru dari backend dan memperbarui ringkasan serta row setelah response berhasil.
 - Loading, empty, dan error state harus ditangani. Referensi Figma hanya menunjukkan state berisi data contoh; desain khusus untuk state kosong/loading/error belum tersedia.
 - Baris riwayat menampilkan waktu, kategori/event, dan status hasil pengiriman yang berasal dari backend.
-- `View full history` ditampilkan sebagai text link, bukan tombol besar. Keputusan pemilik proyek (7 Nov 2026): link membuka modal di halaman yang sama (gaya modal Settings yang sudah ada) berisi tabel Time, Event, Status, dengan alasan singkat yang aman untuk baris gagal. Tidak ada screen atau route baru. Filter dan pagination masih terbuka.
+- `View full history` ditampilkan sebagai text link, bukan tombol besar. Keputusan pemilik proyek (7 Nov 2026): link membuka modal di halaman yang sama (gaya modal Settings yang sudah ada) berisi tabel Time, Event, Status, dengan alasan singkat yang aman untuk baris gagal. Tidak ada screen atau route baru. Modal memuat 20 baris per halaman dengan *Load more*, tanpa filter (sesuai implementasi, `api-contracts.md` bagian 7.3). Filter riwayat masih pertanyaan terbuka.
 - Akses (keputusan pemilik proyek, 7 Nov 2026): Master melihat seluruh halaman. Member hanya melihat Delivery history (termasuk modal riwayat), tanpa kartu Telegram dan Notification routing; lihat `docs/system-design/authorization.md`.
 - Jangan menampilkan `Delivered` hanya karena Telegram terkonfigurasi atau request pengiriman baru dimulai. Status harus mengikuti hasil yang benar-benar dapat diverifikasi oleh backend.
 - Definisi status sudah diputuskan (7 Nov 2026, `database.md` bagian 2.10): Delivered berarti Telegram menjawab `ok: true` (masuk grup, bukan dibaca); Failed berarti semua percobaan gagal; Sent menghitung semua pesan yang diantrekan; selama retry tampil Sending.
@@ -255,7 +255,7 @@ Kebutuhan UI yang perlu dipetakan ke backend:
 | Delivery history summary | Return summary Sent/Delivered/Failed untuk periode yang diminta |
 | Recent delivery rows | Return record terbaru dengan waktu, event, dan status aman |
 | Refresh | Baca ulang history/summary dari backend |
-| View full history | Modal di halaman yang sama (7 Nov 2026); pagination/filter belum ditetapkan |
+| View full history | Modal di halaman yang sama (7 Nov 2026); 20 baris per halaman dengan Load more; filter belum ditetapkan |
 
 Web tetap menggunakan mekanisme autentikasi session yang telah ditetapkan proyek. Endpoint konfigurasi dan history harus mengikuti authentication/authorization boundary yang berlaku.
 
@@ -341,3 +341,14 @@ Sebelum implementasi:
 8. Cocokkan endpoint dengan API contract dan implementasi aktual di `apps/api/src/routes/notifications.ts`.
 9. Jangan mengubah alarm threshold atau trigger rules.
 10. Jalankan check yang relevan dan laporkan hasil aktualnya.
+
+---
+
+## Catatan 25 Nov 2026 — perlu revisi desain
+
+Desain di dokumen ini **tidak diubah**. Keputusan perangkat 25 Nov 2026 (`docs/system-design/device-communication.md`) bertentangan dengan beberapa bagian di atas. Desainer perlu merevisinya; agen jangan mengimplementasikan versi lama untuk poin-poin ini:
+
+- **Kategori ke-7:** baris `Safe forced open` (default On) belum ada di Figma. Pemilik proyek memutuskan (25 Nov 2026): baris ini paling atas di daftar routing, teks trigger rule di web `Fixed alarm rule`, label mobile Indonesia `Brankas dibuka paksa`. Sudah ada di kode (tiket JB-001); desain Figma masih perlu direvisi.
+- **Label baru:** `RFID access denied` (bagian 7.1 dan contoh delivery history) diganti menjadi `Access denied (3 failed attempts)` (mobile Indonesia: `Akses ditolak (3x gagal)`), karena hanya akses gagal ke-3 yang memberi notifikasi. Sudah diubah di kode (tiket JB-001); desain Figma masih perlu direvisi.
+- **Pemetaan event ke kategori** sudah diputuskan (`device-communication.md` bagian 3.1). Kalimat "Pemetaan event perangkat ke kategori menunggu tabel aturan alarm resmi" di butir 9 bagian sebelumnya sudah usang.
+- **`Fixed SHT31 threshold`:** sekarang pengecekan di server atas telemetri (suhu > 45 °C, kelembapan > 80 % RH; `device-communication.md` bagian 9), bukan alarm lokal. Bagi pengguna dashboard tetap fixed dan tidak bisa diubah.

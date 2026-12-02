@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { BellIcon, ChipIcon, UserIcon } from '../../../components/ui/icons'
 import { followLink } from '../../../lib/router'
 
-type SettingsTab = 'profile' | 'notifications'
+type SettingsTab = 'profile' | 'notifications' | 'device-connection'
 
 type SettingsTabsProps = {
   active: SettingsTab
@@ -21,15 +21,6 @@ function TabLink({ path, isActive, children }: { path: string; isActive: boolean
   )
 }
 
-function UnavailableTab({ reason, children }: { reason: string; children: ReactNode }) {
-  return (
-    <span className="settings-tab" aria-disabled="true">
-      {children}
-      <span className="visually-hidden"> ({reason})</span>
-    </span>
-  )
-}
-
 export function SettingsTabs({ active }: SettingsTabsProps) {
   return (
     <nav className="settings-tabs" aria-label="Settings sections">
@@ -42,11 +33,11 @@ export function SettingsTabs({ active }: SettingsTabsProps) {
         <BellIcon className="settings-tab__icon" />
         Notifications
       </TabLink>
-      {/* Still being redesigned, so it stays visible but unavailable. */}
-      <UnavailableTab reason="not available in this preview">
+      {/* Everyone can open it; a Member sees the status sections only. */}
+      <TabLink path="/settings/device-connection" isActive={active === 'device-connection'}>
         <ChipIcon className="settings-tab__icon" />
         Device connection
-      </UnavailableTab>
+      </TabLink>
     </nav>
   )
 }

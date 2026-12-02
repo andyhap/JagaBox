@@ -1,5 +1,7 @@
 const TELEGRAM_API = 'https://api.telegram.org'
 const REQUEST_TIMEOUT_MS = 10_000
+// A photo of up to 300 KB goes up over the server's link, which takes longer than a message.
+const PHOTO_TIMEOUT_MS = 30_000
 const MAX_RETRY_AFTER_SECONDS = 3600
 
 // The short codes in docs/system-design/api-contracts.md, section 7.3.
@@ -25,6 +27,8 @@ export type TelegramResult<T> = { ok: true; value: T } | TelegramFailure
 export type TelegramClient = {
   getMe(botToken: string): Promise<TelegramResult<{ username: string | null }>>
   sendMessage(botToken: string, chatId: string, text: string): Promise<TelegramResult<{ messageId: number }>>
+  /** Sends a JPEG with a plain-text caption of at most 1024 characters. */
+  sendPhoto(botToken: string, chatId: string, photo: Blob, caption: string): Promise<TelegramResult<{ messageId: number }>>
 }
 
 const RETRYABLE = new Set<TelegramErrorCode>(['timeout', 'network_error', 'rate_limited', 'provider_error'])
@@ -65,20 +69,33 @@ export function classifyTelegramError(status: number, payload: TelegramPayload |
   return failure(payload === undefined ? 'provider_error' : 'bad_request')
 }
 
+function messageIdOf(result: TelegramResult<unknown>): TelegramResult<{ messageId: number }> {
+  if (!result.ok) return result
+  const messageId = (result.value as { message_id?: unknown } | null)?.message_id
+  return { ok: true, value: { messageId: typeof messageId === 'number' ? messageId : 0 } }
+}
+
 /**
  * The Telegram Bot API. The token is part of every request URL, so a fetch error is
  * reduced to its kind before it leaves this module: the error itself can carry the URL.
  */
 export function createTelegramClient(send: typeof fetch = fetch): TelegramClient {
-  async function call(botToken: string, method: string, body: Record<string, unknown>): Promise<TelegramResult<unknown>> {
+  async function call(
+    botToken: string,
+    method: string,
+    body: Record<string, unknown> | FormData,
+    timeoutMs = REQUEST_TIMEOUT_MS,
+  ): Promise<TelegramResult<unknown>> {
     let response: Response
     let payload: TelegramPayload | undefined
     try {
+      // A FormData body sets its own multipart Content-Type with the boundary.
       response = await send(`${TELEGRAM_API}/bot${botToken}/${method}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        ...(body instanceof FormData
+          ? { body }
+          : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+        signal: AbortSignal.timeout(timeoutMs),
       })
       payload = await response.json().then(
         (value: unknown) => (value !== null && typeof value === 'object' ? (value as TelegramPayload) : undefined),
@@ -111,9 +128,15 @@ export function createTelegramClient(send: typeof fetch = fetch): TelegramClient
         text,
         link_preview_options: { is_disabled: true },
       })
-      if (!result.ok) return result
-      const messageId = (result.value as { message_id?: unknown } | null)?.message_id
-      return { ok: true, value: { messageId: typeof messageId === 'number' ? messageId : 0 } }
+      return messageIdOf(result)
+    },
+
+    async sendPhoto(botToken, chatId, photo, caption) {
+      const form = new FormData()
+      form.append('chat_id', chatId)
+      form.append('caption', caption)
+      form.append('photo', photo, 'photo.jpg')
+      return messageIdOf(await call(botToken, 'sendPhoto', form, PHOTO_TIMEOUT_MS))
     },
   }
 }

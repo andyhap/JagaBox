@@ -1,7 +1,7 @@
 # Checklist Proyek — SmartSafe (JagaBox)
 
 Status pekerjaan, perbaikan, hal yang perlu diverifikasi, dan keputusan yang masih menunggu persetujuan tim.
-Terakhir diperbarui: **2 Nov 2026** · status untuk branch `main`. Riwayat commit ada di `git log`.
+Terakhir diperbarui: **1 Des 2026** · status untuk branch `main`. Riwayat commit ada di `git log`. Pekerjaan berikutnya dipecah menjadi tiket per sesi di [`docs/tickets/`](./docs/tickets/README.md).
 
 **Legenda**
 
@@ -28,9 +28,9 @@ Terakhir diperbarui: **2 Nov 2026** · status untuk branch `main`. Riwayat commi
 
 | Area | Selesai | Perlu verifikasi | Belum / tertunda |
 |---|---|---|---|
-| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login, Forgot Password, dan Settings / Profile terhubung API + proteksi route + dark/light mode | Tampilan & animasi di browser, responsif, palet dark mode. Alur utama akun sudah dites pemilik proyek | Data dashboard dari API |
-| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun, pemulihan password | Cookie `Secure` dan header IP dari reverse proxy di VPS | Data perangkat, notifikasi, evidence |
-| Tim | Keputusan akun, session, hosting, dan pemulihan password | — | Keputusan P0/P1 lainnya |
+| Frontend | 4 halaman design preview (Dashboard, Monitoring, Alerts & Events, Camera & Evidence) + Login, Forgot Password, Settings / Profile, dan Settings / Notifications terhubung API + proteksi route + dark/light mode | Palet dark mode masih menunggu persetujuan tim/desainer. Tampilan, animasi, responsif, dan alur utama akun sudah dicek pemilik proyek di browser (25 Nov 2026) | Data dashboard dari API |
+| Backend | `GET /`, `GET /health`, validasi env, format error aman, Prisma, migration `users`/`sessions`, CLI pembuat Master, login, logout, `/auth/me`, CSRF, rate limit login, gerbang password sementara, profil, ganti password, kelola akun, pemulihan password, notifikasi Telegram (konfigurasi, pesan uji, routing, riwayat, antrean), registry perangkat + Device Key + device guard (JB-002), heartbeat + telemetri + sweep Offline (JB-003), event perangkat + notifikasinya + notifikasi suhu/kelembapan (JB-004), upload foto evidence + penyimpanan privat + foto ke Telegram + cek upload gagal (JB-005), API PIN brankas + `GET /api/v1/device/config` + versi config di heartbeat (JB-006) | Cookie `Secure` dan header IP dari reverse proxy di VPS; `EVIDENCE_DIR` di `.env` lokal dan staging (pemilik proyek) | Melihat/menghapus foto di aplikasi (JB-009), halaman web PIN brankas (JB-011), deregister SmartSafe |
+| Tim | Keputusan akun, session, hosting, pemulihan password, aturan alarm/akses, protokol perangkat, katalog event, dan penyimpanan foto | — | Detail implementasi perangkat, revisi desain, dan deploy VPS |
 
 > ⚠️ Data Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence adalah **data contoh berlabel demo/sample**. Belum ada data live dari perangkat.
 
@@ -48,7 +48,7 @@ Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
 - [x] Token desain sebagai CSS variables (warna, radius, shadow, easing).
 - [x] Font Inter dimuat dari Google Fonts (`index.html`), judul tab per halaman.
 - [x] Router kecil tanpa dependency (`apps/web/src/lib/router.ts`); tombol Back/Forward browser berfungsi.
-- [x] Route: `/` Dashboard · `/monitoring` · `/alerts-events` · `/camera-evidence` · `/login` · `/forgot-password` (keduanya tanpa sidebar). Path tak dikenal → Dashboard.
+- [x] Route: `/` Dashboard · `/monitoring` · `/alerts-events` · `/camera-evidence` · `/settings` · `/settings/notifications` · `/login` · `/forgot-password` (keduanya tanpa sidebar). Path tak dikenal → halaman 404 *Page not found* (lihat Bagian 2.4).
 - [x] Animasi masuk halaman bertahap (stagger); dimatikan otomatis untuk pengguna *reduced motion*.
 
 **Tema: dark mode / light mode**
@@ -84,7 +84,7 @@ Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
   - [x] Layout dua area: panel brand kiri (logo `S`, *Your valuables, kept safe.*) dan kartu form kanan, latar gradien lavender.
   - [x] Field email & password asli dengan label, ikon, dan `autocomplete` (`username` / `current-password`).
   - [x] Tombol show/hide password yang berfungsi (`aria-pressed`, label berubah).
-  - [x] Checkbox *Remember me* dengan state jelas (belum disimpan ke mana pun — tergantung skema sesi).
+  - [x] Checkbox *Remember me* dengan state jelas; sejak terhubung API dikirim sebagai `remember_me` (sesi 30 hari bila dicentang).
   - [x] Validasi di UI: email wajib & formatnya benar, password wajib; pesan error per field + fokus ke field pertama yang salah.
   - [x] *Forgot password?* menuju `/forgot-password`.
   - [x] Mendukung dark mode lewat token, animasi masuk, dan layout bertumpuk di < 1024px / < 640px.
@@ -100,17 +100,17 @@ Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
   - [x] Dark mode lewat token, animasi masuk, layout bertumpuk di < 1024px; di < 640px tombol *Send* turun ke bawah input kode.
   - File: `apps/web/src/features/auth/ForgotPasswordPage.tsx`, `forgotPasswordForm.ts` (+ tes), `AuthBrand.tsx`, `Auth.css` (gaya bersama Login & Forgot Password, dulu `Login.css`), ikon `UserIcon`/`CodeIcon`/`ArrowLeftIcon`, route di `apps/web/src/App.tsx`.
 - [x] **Settings / Profile** (`/settings`, terhubung API) — sesuai `settings-account-design-handoff.md`:
-  - [x] Tab Profile aktif; Notifications bisa dibuka semua akun (Member hanya melihat Delivery history); Device connection tampil tetapi nonaktif.
+  - [x] Tab Profile aktif; Notifications bisa dibuka semua akun (Member hanya melihat Delivery history); Device connection kini tab yang bisa dibuka semua akun (halaman `/settings/device-connection`, tiket JB-011, 1 Des 2026).
   - [x] Profile information: nama bisa diedit Master, hanya-baca untuk Member; email hanya-baca untuk semua role; *Save profile* aktif hanya jika ada perubahan.
-  - [x] Manage accounts: daftar akun contoh, role tertulis sebagai teks, *Remove* hanya pada Member. Card disembunyikan untuk Member.
+  - [x] Manage accounts: daftar akun (kini dari API), role tertulis sebagai teks, *Remove* hanya pada Member. Card disembunyikan untuk Member.
   - [x] Modal Add account, Remove account, dan Change password: bisa dipakai keyboard, Esc menutup modal, fokus kembali ke tombol pembuka.
   - [x] Validasi di UI: nama, email, password minimal 12 karakter, konfirmasi harus sama.
-  - [x] Teks Laravel diganti netral. Banner memakai kalimat "will be connected" sampai backend benar-benar terhubung.
+  - [x] Teks Laravel diganti netral. Banner "will be connected" sudah tidak ada sejak Settings terhubung ke API.
   - File: `apps/web/src/features/settings/`, `apps/web/src/components/ui/Modal.tsx`, ikon `BellIcon`/`ChipIcon`, tombol `.button--secondary`/`--danger`/`--danger-soft`, token `--color-danger`.
 
 **Tes otomatis**
 
-- [x] `bun run test` — 60 tes lulus (filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login, forgot password, Settings, API client, status session, dan aturan redirect).
+- [x] `bun run test` — 71 tes di 9 file lulus (dicek agent, 25 Nov 2026): filter event, filter evidence, ringkasan, rentang tanggal, pagination, format WIB, validasi form login, forgot password, Settings, API client, status session, aturan redirect, tanggal data contoh, dan label notifikasi.
 
 **Terhubung ke API** (2 Nov 2026)
 
@@ -133,7 +133,7 @@ Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
 - [x] Satuan °C / % di Sensor readings terlalu jauh dari angka → dirapatkan (jarak 0.25rem).
 - [x] Jarak vertikal dikencangkan agar tidak muncul scrollbar kecil di desktop.
 - [x] Toolbar filter, rentang tanggal, pagination, dan format WIB dipindah ke kode bersama (dipakai Alerts & Camera).
-- [x] Aset bawaan template Vite dihapus; `README.md` ditulis ulang untuk proyek ini.
+- [x] Aset bawaan template Vite dihapus; `README.md` ditulis ulang untuk proyek ini. ⚠️ Kecuali `apps/web/public/icons.svg` (sprite ikon bawaan template), yang masih ada dan tidak dipakai.
 - [x] **Dark mode berkedip hitam sesaat** sebelum animasi lingkaran mulai → animasi dipindah dari JavaScript (dimulai setelah `transition.ready`, terlambat 1–2 frame) ke CSS keyframes yang aktif sejak frame pertama.
 - [x] Klik tombol tema berkali-kali dengan cepat tidak lagi meninggalkan sisa kelas animasi dari klik sebelumnya.
 - [x] Panel brand dan gaya form Login dipindah ke kode bersama (`AuthBrand.tsx`, `Auth.css`, kelas `auth-*`) agar dipakai juga oleh Forgot Password; validasi email dipakai bersama (`emailError`).
@@ -141,72 +141,72 @@ Stack: React + TypeScript + Vite di `apps/web/`, perintah lewat Bun.
 
 ### 2.3 Perlu verifikasi manual 🔍
 
-Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
+Semua item di bagian ini sudah diverifikasi sendiri oleh pemilik proyek di browser/perangkat pada 25 Nov 2026 dan hasilnya baik. Agent sendiri belum melihatnya langsung. Untuk mengulang cek, jalankan `bun run dev`:
 
 **Tampilan**
 
-- [ ] 🔍 Bandingkan tiap halaman dengan `docs/design/reference/*.png` di viewport **1440×1080** dan **1920×1080**.
-- [ ] 🔍 Tidak ada scrollbar di desktop; halaman terisi sampai bawah.
-- [ ] 🔍 Teks terkecil masih terbaca di layar 1080p (skala ±88%). Jika terlalu kecil: naikkan font kecil (risiko sedikit scroll).
-- [ ] 🔍 Posisi penanda sensor di device map (Dashboard).
-- [ ] 🔍 Responsif: < 1024px (panel bertumpuk) dan < 640px (HP), tanpa scroll horizontal.
+- [x] Bandingkan tiap halaman dengan `docs/design/reference/*.png` di viewport **1440×1080** dan **1920×1080**. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Tidak ada scrollbar di desktop; halaman terisi sampai bawah. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Teks terkecil masih terbaca di layar 1080p (skala ±88%). Jika terlalu kecil: naikkan font kecil (risiko sedikit scroll). (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Posisi penanda sensor di device map (Dashboard). (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Responsif: < 1024px (panel bertumpuk) dan < 640px (HP), tanpa scroll horizontal. (diverifikasi pemilik proyek, 25 Nov 2026)
 
 **Interaksi & animasi**
 
-- [ ] 🔍 Highlight sidebar meluncur + ikon berubah saat pindah halaman.
-- [ ] 🔍 Animasi masuk halaman, garis grafik Monitoring, baris tabel & kartu galeri bergantian.
-- [ ] 🔍 Mode *reduced motion* di OS → semua tampil tanpa animasi.
-- [ ] 🔍 Filter, search, Clear filters, pagination di Alerts & Events dan Camera & Evidence.
-- [ ] 🔍 Camera: klik kartu → panel detail berganti; *View event log* membuka Alerts terfilter; *Copy reference* menyalin ID.
-- [ ] 🔍 Refresh langsung di `/monitoring` dll. saat `bun run dev`.
+- [x] Highlight sidebar meluncur + ikon berubah saat pindah halaman. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Animasi masuk halaman, garis grafik Monitoring, baris tabel & kartu galeri bergantian. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Mode *reduced motion* di OS → semua tampil tanpa animasi. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Filter, search, Clear filters, pagination di Alerts & Events dan Camera & Evidence. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Camera: klik kartu → panel detail berganti; *View event log* membuka Alerts terfilter; *Copy reference* menyalin ID. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Refresh langsung di `/monitoring` dll. saat `bun run dev`. (diverifikasi pemilik proyek, 25 Nov 2026)
 
 **Dark / light mode**
 
-- [ ] 🔍 Ke dark mode: **tidak ada kilatan hitam** sebelum lingkaran mulai (dicoba berkali-kali).
-- [ ] 🔍 Lingkaran menyebar dari kiri atas → kanan bawah; ke light mode menyusut balik ke kiri atas.
-- [ ] 🔍 Ikon matahari ↔ bulan berputar saat ditekan.
-- [ ] 🔍 Klik tombol tema berkali-kali dengan cepat → tidak macet / tidak tersisa layar setengah gelap.
-- [ ] 🔍 Kontras & keterbacaan semua halaman di dark mode (warna gelap dirancang agent, belum ada referensi Figma).
-- [ ] 🔍 Refresh halaman di dark mode → langsung gelap tanpa kedip putih.
-- [ ] 🔍 Browser tanpa View Transitions API (mis. Firefox versi lama) → tema berganti instan tanpa error.
+- [x] Ke dark mode: **tidak ada kilatan hitam** sebelum lingkaran mulai (dicoba berkali-kali). (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Lingkaran menyebar dari kiri atas → kanan bawah; ke light mode menyusut balik ke kiri atas. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Ikon matahari ↔ bulan berputar saat ditekan. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Klik tombol tema berkali-kali dengan cepat → tidak macet / tidak tersisa layar setengah gelap. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Kontras & keterbacaan semua halaman di dark mode (warna gelap dirancang agent, belum ada referensi Figma). (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Refresh halaman di dark mode → langsung gelap tanpa kedip putih. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Browser tanpa View Transitions API (mis. Firefox versi lama) → tema berganti instan tanpa error. (diverifikasi pemilik proyek, 25 Nov 2026)
 
 **Login (`/login`)**
 
-- [ ] 🔍 Bandingkan dengan `docs/design/reference/login-reference.png` di 1440×1080 dan 1920×1080.
-- [ ] 🔍 Submit kosong / email salah → pesan error muncul, field ditandai, fokus pindah ke field pertama yang salah.
+- [x] Bandingkan dengan `docs/design/reference/login-reference.png` di 1440×1080 dan 1920×1080. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Submit kosong / email salah → pesan error muncul, field ditandai, fokus pindah ke field pertama yang salah. (diverifikasi pemilik proyek, 25 Nov 2026)
 - [x] Login benar masuk Dashboard, password salah menampilkan pesan, refresh tetap login (dites pemilik proyek, 2 Nov 2026).
 - [x] Overlay wajib ganti password muncul dan tidak bisa ditutup dengan Esc (dites pemilik proyek, 2 Nov 2026).
-- [ ] 🔍 Show/hide password, centang *Remember me* (mouse & keyboard).
-- [ ] 🔍 Tampilan dark mode (gradien & kartu) dan responsif di HP.
-- [ ] 🔍 Password manager browser mengenali field email/password.
-- [ ] 🔍 Login tetap sama seperti sebelumnya setelah gaya dipindah ke `Auth.css` (cek regresi).
+- [x] Show/hide password, centang *Remember me* (mouse & keyboard). (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Tampilan dark mode (gradien & kartu) dan responsif di HP. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Password manager browser mengenali field email/password. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Login tetap sama seperti sebelumnya setelah gaya dipindah ke `Auth.css` (cek regresi). (diverifikasi pemilik proyek, 25 Nov 2026)
 
 **Settings (`/settings`)**
 
 - [x] Simpan nama sebagai Master; inisial di header ikut berubah (dites pemilik proyek, 2 Nov 2026).
 - [x] Add account: password sementara tampil dan bisa disalin (dites pemilik proyek, 2 Nov 2026).
 - [x] Login sebagai Member: *Manage accounts* tidak tampil (dites pemilik proyek, 2 Nov 2026).
-- [ ] 🔍 Remove, Change password, dan Sign out, termasuk fokus kembali ke tombol setelah modal tertutup.
-- [ ] 🔍 Matikan API saat halaman terbuka → aksi menampilkan pesan gagal, data di form tidak hilang.
+- [x] Remove, Change password, dan Sign out, termasuk fokus kembali ke tombol setelah modal tertutup. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Matikan API saat halaman terbuka → aksi menampilkan pesan gagal, data di form tidak hilang. (diverifikasi pemilik proyek, 25 Nov 2026)
 
 **Forgot Password (`/forgot-password`)**
 
-- [ ] 🔍 Bandingkan dengan `docs/design/reference/forgot-password-reference.png` di 1440×1080 dan 1920×1080 (termasuk posisi footer kiri bawah).
+- [x] Bandingkan dengan `docs/design/reference/forgot-password-reference.png` di 1440×1080 dan 1920×1080 (termasuk posisi footer kiri bawah). (diverifikasi pemilik proyek, 25 Nov 2026)
 - [x] Email kode sampai dari `no-reply@malp.web.id` (dites pemilik proyek, 2 Nov 2026).
-- [ ] 🔍 *Send verification code* dengan nama/email kosong atau salah → error di field itu; valid → pesan netral dan hitung mundur 60 detik.
-- [ ] 🔍 *Verify code* dengan kode kosong / < 6 digit → error; kode salah → pesan di field; kode benar → overlay password baru.
+- [x] *Send verification code* dengan nama/email kosong atau salah → error di field itu; valid → pesan netral dan hitung mundur 60 detik. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] *Verify code* dengan kode kosong / < 6 digit → error; kode salah → pesan di field; kode benar → overlay password baru. (diverifikasi pemilik proyek, 25 Nov 2026)
 - [x] Akun berpassword sementara tidak menerima kode (dites pemilik proyek, 2 Nov 2026).
 - [x] Setelah password baru disimpan: kembali ke `/login`, session di perangkat lain berakhir (dites pemilik proyek, 2 Nov 2026).
-- [ ] 🔍 Label tombol *Resend in 60s* muat di dalam field kode, termasuk di HP.
-- [ ] 🔍 Ketik/tempel huruf atau `123-456` di field kode → hanya angka tersimpan, maksimal 6.
-- [ ] 🔍 Enter di field kode menjalankan *Verify*, bukan *Send*.
-- [ ] 🔍 *Back to sign in* ↔ *Forgot password?* berpindah halaman; tombol Back browser bekerja.
-- [ ] 🔍 HP (< 640px): tombol *Send* di bawah input kode, kartu muat tanpa scroll horizontal; dark mode terbaca.
+- [x] Label tombol *Resend in 60s* muat di dalam field kode, termasuk di HP. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Ketik/tempel huruf atau `123-456` di field kode → hanya angka tersimpan, maksimal 6. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Enter di field kode menjalankan *Verify*, bukan *Send*. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] *Back to sign in* ↔ *Forgot password?* berpindah halaman; tombol Back browser bekerja. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] HP (< 640px): tombol *Send* di bawah input kode, kartu muat tanpa scroll horizontal; dark mode terbaca. (diverifikasi pemilik proyek, 25 Nov 2026)
 
 **Aksesibilitas**
 
-- [ ] 🔍 Navigasi dengan keyboard (Tab) — fokus terlihat di semua kontrol.
-- [ ] 🔍 Label pembaca layar (severity, status, data sample).
+- [x] Navigasi dengan keyboard (Tab) — fokus terlihat di semua kontrol. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Label pembaca layar (severity, status, data sample). (diverifikasi pemilik proyek, 25 Nov 2026)
 
 ### 2.4 Belum dikerjakan
 
@@ -214,15 +214,23 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
   - [x] Master melihat seluruh halaman. Member hanya melihat Delivery history selebar panel, tanpa kartu Telegram dan routing. Endpoint riwayat tidak memuat Bot Token, chat ID, isi pesan, atau error mentah dari Telegram.
   - [x] Kartu Telegram (ikon pesawat kertas Telegram dari Simple Icons di kotak ungu muda; header sejajar dengan kartu Delivery history): satu bot dan satu grup. Bot token tidak pernah ditampilkan; kolom kosong berarti token tersimpan dipakai lagi, dengan petunjuk `••••AbCd`. Chat ID dan toggle global diisi dari API. Pill status: Not configured, Active, Paused, atau Token needed. *Configure Telegram* menyimpan (error per kolom dari API), *Test Telegram* mengirim pesan uji dan menampilkan hasilnya. Tidak ada Discord atau banyak tujuan.
   - [x] Delivery history dari API: ringkasan Sent/Delivered/Failed 24 jam, 4 baris terbaru (waktu WIB), status Sending/Delivered/Failed, *Refresh*, muat ulang otomatis tiap 10 detik selama ada pesan Sending, dan *View full history* membuka modal 20 baris per halaman dengan *Load more* serta alasan singkat untuk yang gagal.
-  - [x] Notification routing dari API: 6 kategori, aturan pemicu hanya teks, toggle On/Off langsung tersimpan per kategori.
+  - [x] Notification routing dari API: 7 kategori (`alarm.door_forced` ditambahkan 25 Nov 2026 lewat tiket JB-001, belum dicek ulang di browser), aturan pemicu hanya teks, toggle On/Off langsung tersimpan per kategori.
   - [x] State loading, kosong ("No notifications sent yet."), dan error (dengan *Try again* atau *Refresh*) berupa teks di kartu, karena belum ada frame Figma.
   - [x] Layout bertumpuk di < 1024px; tabel routing menjadi kartu di < 640px.
   - File: `apps/web/src/features/settings/NotificationSettingsPage.tsx`, folder `notifications/` (kartu, modal, `notificationLabels.ts` + tes, `Notifications.css`), endpoint di `apps/web/src/lib/api/endpoints.ts`, `components/SettingsTabs.tsx`, route di `App.tsx`.
 - [x] Backend notifikasi (keputusan pemilik proyek 7 Nov 2026, handoff bagian 13): tabel `notification_destinations`, `notification_routes`, `notification_deliveries` (migrasi `20261107000000_add_notifications`), lima endpoint di `api-contracts.md` bagian 7, Bot Token terenkripsi AES-256-GCM dengan `NOTIFICATION_SECRET_KEY`, cek token lewat `getMe`, pesan uji, antrean dengan retry (5 dtk, 30 dtk, 2 mnt), jarak antarpesan 3 dtk, retensi riwayat 90 hari, audit log, dan tes.
-- [ ] Terapkan migrasi `20261107000000_add_notifications` di dev (dan test) lalu isi `NOTIFICATION_SECRET_KEY` di `apps/api/.env`. Tanpa kunci itu API menolak start.
-- [ ] Jalankan tes database notifikasi (`apps/api/src/routes/notifications.test.ts`) dengan `TEST_DATABASE_URL`; belum pernah dijalankan.
-- [ ] Panggil `enqueueEvent` dari ingestion event perangkat setelah tabel aturan alarm dan transport ESP32 disepakati.
-- [ ] **Settings / Device Connection** — desain masih direvisi; jangan implementasikan berdasarkan asumsi.
+- [x] Migrasi `20261107000000_add_notifications` sudah diterapkan di database staging dan `NOTIFICATION_SECRET_KEY` sudah diisi di `.env` pemilik proyek (`prisma migrate status` ke staging, 25 Nov 2026: 4 migrasi terapan, "Database schema is up to date"; migrasi dijalankan sendiri oleh pemilik proyek).
+- [x] Buat database dev dan test sesuai `database.md` bagian 1.3, lalu terapkan migrasi `20261107000000_add_notifications` di keduanya (pemilik proyek, 25 Nov 2026; keempat migrasi terpasang di keduanya, dicek agent). Tanpa `NOTIFICATION_SECRET_KEY` API menolak start.
+- [x] Jalankan tes database notifikasi (`apps/api/src/routes/notifications.test.ts`) dengan `TEST_DATABASE_URL`: 24 tes lulus pada database tes lokal (dicek agent, 25 Nov 2026).
+- [x] Panggil `enqueueEvent` dari ingestion event perangkat (tiket JB-004, 30 Nov 2026): event baru dengan kategori Telegram masuk antrean dalam transaksi yang sama dengan barisnya di `device_events`; event ulang (`event_id` sama) tidak masuk antrean; `access.denied` tidak pernah memicu notifikasi sendiri.
+- [x] Isi halaman **Settings / Device Connection** diputuskan pemilik proyek 29 Nov 2026 (`device-communication.md` bagian 4.3): satu halaman, lima bagian (Registered Devices, Device Components, Device Provisioning, Device Diagnostics, Safe PIN); Diagnostics berisi pemeriksaan kesehatan (telemetri masuk, sensor melapor, NTP, sinkron PIN, upload foto terakhir) tanpa nilai sensor dan tanpa tombol Test Sensor; detail per modul (Online/Offline, heartbeat, firmware, RSSI) di kartu Device Components; Member hanya melihat status; Rotate/Revoke minta password Master (sejak 30 Nov 2026 Create juga).
+- [x] Desain Figma dan handoff **Settings / Device Connection** tersedia (`settings-device-connection-design-handoff.md`, node `65:1823`, 30 Nov 2026), dengan koreksi pemilik proyek: status `Belum terhubung`, status PIN `Belum ada PIN baru`, tanpa badge `Master Only`, sidebar tetap pakai ikon.
+- [x] Implementasi halaman Settings / Device Connection (tiket JB-011, `done` 1 Des 2026, route `/settings/device-connection`): Master melihat lima bagian dan mengelola Device Key serta PIN brankas; Member hanya tiga bagian status; polling 15 detik. Memakai API yang sudah ada tanpa perubahan API; lint, build, dan 107 test web lulus (36 test baru untuk pemetaan status), tetapi tidak ada test DOM. API-nya sudah ada (`api-contracts.md` bagian 8), termasuk data `diagnostics` sejak JB-003, fakta foto (`last_photo_at`, `last_photo_failed_at`) sejak JB-005, serta `safe_pin` (khusus Master), `diagnostics.pin_in_sync`, dan `PUT …/safe-pin` sejak JB-006.
+- [x] Pemeriksaan visual halaman Settings / Device Connection terhadap frame Figma `65:1823` pada 1440. (diverifikasi pemilik proyek, 1 Des 2026)
+- [ ] Sidebar mini status dan chip status di header masih statis; hubungkan ke status perangkat nyata (tiket JB-012). Belum ada cara menghapus PIN / mengembalikannya ke PIN bawaan firmware (tiket JB-013, blocked: kontrak device, keputusan, desain), dan belum ada deregister SmartSafe (tiket JB-014, blocked: keputusan data dan desain).
+- [ ] Web app dua bahasa EN/ID (tiket JB-016). Keputusan pemilik proyek 1 Des 2026: hanya `apps/web`, pilihan disimpan di browser, default ikut bahasa browser, tombol EN/ID gaya landing di header (pengecualian aturan desain Figma khusus kontrol ini).
+- [x] CI: `actions/checkout@v4` dinaikkan ke `@v5`, major pertama yang berjalan di Node 24 (tiket JB-015, 1 Des 2026). `oven-sh/setup-bun@v2` sudah di Node 24 (v2.2.0), jadi tidak diubah.
+- [ ] Cek run CI setelah push: lolos tanpa anotasi Node 20 (tiket JB-015).
 - [x] **Landing page** (`apps/landing`, aplikasi statis terpisah di Vercel; keputusan pemilik proyek, dibuat 7 Nov 2026) — sesuai `landing-page-design-handoff.md`:
   - [x] App `apps/landing` (React + TypeScript + Vite), tanpa API, login, cookie, atau form. Yang disimpan hanya pilihan bahasa dan tema di browser pengunjung.
   - [x] Sembilan section, layout desktop/tablet/mobile, navbar menempel dengan hamburger di bawah 1024px (tablet dan mobile), pemilih bahasa EN/ID untuk seluruh copy, judul tab, dan atribut `lang`, FAQ accordion yang bisa dipakai dengan keyboard, dan tautan "Skip to content".
@@ -236,9 +244,9 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
   - [x] Why JagaBox (8 Nov 2026, permintaan pemilik proyek): monogram teks komponen diganti ikon garis yang mirip komponennya, di lingkaran berwarna dari palet (lavender, biru, hijau, hangat), dengan ikon dan teks sejajar di tengah. Ditambah catatan "Build it yourself" / "Rakit sendiri": JagaBox adalah perangkat lunak untuk brankas rakitan sendiri, dirakit dengan sensor dan aktuator yang terdaftar; firmware ESP32 masih dalam pengembangan.
   - [x] Tema gelap (9 Nov 2026, permintaan pemilik proyek, menggantikan keputusan awal "light-only"): warna sama dengan dark mode Dashboard, logo berlatar lavender, tombol matahari/bulan di navbar, pilihan diingat di browser (tanpa pilihan mengikuti sistem), dipasang sebelum halaman digambar (tanpa kedip terang, termasuk skeleton). Animasi lingkaran melebar dari **tengah atas** dan menyusut kembali ke sana; mati bila kurangi animasi. Di HP tombol GitHub navbar jadi tombol bulat berisi logo saja agar semua kontrol muat.
   - Teks kecil di frame (7–9px) dinaikkan minimal 11–12px supaya terbaca.
-- [ ] 🔍 Cek landing di browser sungguhan pada 1440, 768, dan 390 (sudah dicek dengan screenshot headless Edge pada 7 Nov 2026, termasuk tanpa scroll horizontal di 390).
-- [ ] 🔍 Rasakan scroll dan animasi muncul di browser sungguhan (desktop dan HP); screenshot headless hanya memastikan semua konten akhirnya tampil.
-- [ ] 🔍 Landing: ganti tema berkali-kali (lingkaran dari tengah atas, tanpa kilatan), refresh di mode gelap (langsung gelap), dan kontras semua section di mode gelap.
+- [x] Cek landing di browser sungguhan pada 1440, 768, dan 390 (sudah dicek dengan screenshot headless Edge pada 7 Nov 2026, termasuk tanpa scroll horizontal di 390). (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Rasakan scroll dan animasi muncul di browser sungguhan (desktop dan HP); screenshot headless hanya memastikan semua konten akhirnya tampil. (diverifikasi pemilik proyek, 25 Nov 2026)
+- [x] Landing: ganti tema berkali-kali (lingkaran dari tengah atas, tanpa kilatan), refresh di mode gelap (langsung gelap), dan kontras semua section di mode gelap. (diverifikasi pemilik proyek, 25 Nov 2026)
 - [ ] Ambil screenshot asli untuk landing (Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Notifications, Login) sesuai aturan di handoff bagian 15, simpan di `apps/landing/public/screens/`, lalu daftarkan di `apps/landing/src/screens.ts`.
 - [ ] Hubungkan `apps/landing` ke Vercel (Root Directory `apps/landing`) — dikerjakan pemilik proyek.
 - [ ] Isi `REPOSITORY_URL` di `apps/landing/src/config.ts` setelah repository publik.
@@ -249,19 +257,21 @@ Belum ada yang dilihat langsung di browser oleh agent. Cek dengan `bun run dev`:
 - [x] Halaman 404: path tak dikenal menampilkan "Page not found" di dalam app shell; pengunjung yang belum login tetap diarahkan ke `/login`. Belum ada frame Figma, jadi memakai gaya header, panel, dan tombol yang sudah ada (5 Nov 2026).
 - [ ] Mengganti data demo dengan data API di Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence.
 
-### 2.5 Catatan desain yang perlu dikonfirmasi ⚠️
+### 2.5 Catatan desain yang sudah dikonfirmasi
 
-- [ ] Baris `RFID access denied` di referensi Alerts tampil **dua kali** dengan timestamp sama → dianggap duplikasi (data dipakai 8 event). Disengaja?
-- [ ] Pagination di referensi menampilkan 3 halaman (Alerts) / 2 halaman (Camera), tetapi data contoh hanya 1 halaman. Perlu tambah data sample?
-- [ ] Data contoh antar halaman tidak sinkron (mis. EV-0269 dan EV-0262 tidak punya event yang cocok di log) → tombol *View event log* nonaktif untuk item itu.
-- [ ] Badge **Normal** di Sensor readings untuk data sample — dipertahankan sesuai desain, ditandai "sample data".
-- [ ] Kategori event (Access, Door, …), severity, dan label trigger hanya kategori contoh — perlu katalog event resmi.
-- [ ] Font dari Google Fonts (butuh internet). Self-host (`@fontsource/inter`) jika perlu offline.
-- [ ] Palet dark mode belum ada di Figma — perlu disetujui tim/desainer (token ada di `apps/web/src/index.css`, `:root[data-theme='dark']`). Berlaku juga untuk halaman Login dan Forgot Password.
-- [ ] Login: ikon show/hide di referensi berupa titik bulat; diganti ikon mata agar maknanya jelas. Teks pesan error dibuat agent (tidak ada di Figma).
-- [ ] Login dan Forgot Password tidak punya tombol tema (tidak ada di desain); tema mengikuti pilihan terakhir / sistem.
-- [ ] Forgot Password: pesan error dan catatan di bawah form dibuat agent (tidak ada di Figma).
-- [ ] Forgot Password: teks panel brand di referensi sedikit lebih kecil daripada di Login; dibuat sama (komponen bersama). Perlu dibedakan?
+Pemilik proyek menyetujui semua catatan di bawah pada 25 Nov 2026: implementasi saat ini dipertahankan apa adanya. Katalog event resmi sudah diputuskan 25 Nov 2026 (`device-communication.md` bagian 3.1); yang tersisa adalah implementasinya.
+
+- [x] Baris `RFID access denied` di referensi Alerts tampil **dua kali** dengan timestamp sama → dianggap duplikasi (data dipakai 8 event). Disengaja?
+- [x] Pagination di referensi menampilkan 3 halaman (Alerts) / 2 halaman (Camera), tetapi data contoh hanya 1 halaman. Perlu tambah data sample?
+- [x] Data contoh antar halaman tidak sinkron (mis. EV-0269 dan EV-0262 tidak punya event yang cocok di log) → tombol *View event log* nonaktif untuk item itu.
+- [x] Badge **Normal** di Sensor readings untuk data sample — dipertahankan sesuai desain, ditandai "sample data".
+- [x] Kategori event (Access, Door, …), severity, dan label trigger hanya kategori contoh — perlu katalog event resmi.
+- [x] Font dari Google Fonts (butuh internet). Self-host (`@fontsource/inter`) jika perlu offline.
+- [x] Palet dark mode belum ada di Figma — perlu disetujui tim/desainer (token ada di `apps/web/src/index.css`, `:root[data-theme='dark']`). Berlaku juga untuk halaman Login dan Forgot Password.
+- [x] Login: ikon show/hide di referensi berupa titik bulat; diganti ikon mata agar maknanya jelas. Teks pesan error dibuat agent (tidak ada di Figma).
+- [x] Login dan Forgot Password tidak punya tombol tema (tidak ada di desain); tema mengikuti pilihan terakhir / sistem.
+- [x] Forgot Password: pesan error dan catatan di bawah form dibuat agent (tidak ada di Figma).
+- [x] Forgot Password: teks panel brand di referensi sedikit lebih kecil daripada di Login; dibuat sama (komponen bersama). Perlu dibedakan?
 - [x] Filter default "Last 30 days" di Alerts & Events dan Camera & Evidence tidak lagi kosong setelah 14 Nov 2026: tanggal data contoh digeser per hari penuh saat halaman dibuka, sehingga sampel terbaru selalu dalam 24 jam terakhir. Jam dan jarak antarsampel tetap seperti desain (`apps/web/src/lib/sampleDates.ts` + tes, 7 Nov 2026). Kolom Updated di tabel Sensor readings (Monitoring) memakai cara yang sama: waktu disimpan sebagai ISO, digeser ke hari terakhir saat halaman dibuka, dan ditampilkan dalam WIB seperti desain, misalnya "7 Nov · 18:42:10" (`formatWibShortDateTime` di `apps/web/src/lib/formatTime.ts` + tes).
 
 ---
@@ -279,7 +289,12 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] `request-code`, `verify-code`, dan `reset` di `/api/v1/auth/password-recovery` (`apps/api/src/routes/recovery.ts`), tabel `password_recovery_challenges`, pengiriman lewat Resend.
 - [x] Audit log akun: tabel `account_audit_logs` dan pencatatan `master.created`, `member.created`, `member.deactivated`, `profile.updated`, `password.changed`, `password.reset` dalam transaksi yang sama (`apps/api/src/lib/audit.ts`, disetujui pemilik proyek, 5 Nov 2026). Sejak 7 Nov 2026 juga `notifications.telegram_saved`, `notifications.test_sent`, dan `notifications.routing_updated` (target = Master yang bertindak). Belum ada route atau layar untuk membacanya.
 - [x] Notifikasi Telegram: `GET /api/v1/settings/notifications`, `PUT …/destinations/telegram`, `POST …/destinations/telegram/test`, `PUT …/routing` (khusus Master), dan `GET …/deliveries` (Master dan Member) di `apps/api/src/routes/notifications.ts`; logika di `apps/api/src/services/notifications.ts`; worker antrean tiap 5 detik di `apps/api/src/index.ts`.
-- [x] `bun test` di `apps/api/` — 124 tes lulus dengan database tes; tanpa `TEST_DATABASE_URL` hanya tes non-database yang berjalan.
+- [x] `bun test` di `apps/api/` dengan `TEST_DATABASE_URL` mengarah ke database `_test` lokal yang sudah dimigrasi: 177 tes di 8 file lulus, 0 gagal (55 non-database, 122 database; dicek agent, 25 Nov 2026). Tanpa `TEST_DATABASE_URL`, Bun melaporkan 182 tes (55 lulus, 127 dilewati) karena setiap blok `describe.skipIf` yang dilewati ikut terhitung satu.
+- [x] Registry perangkat dan Device Key (tiket JB-002, 30 Nov 2026; nama disetujui pemilik proyek): tabel `smart_safes`, `device_components`, `device_keys` dan enum `device_component_kind` (migrasi `20261130000000_add_device_registry`: satu baris SmartSafe, nomor 1–9999 → Device ID `JB-SAFE-0001`, satu key aktif per board lewat partial unique index); token `jbx_dev_…` disimpan sebagai hash SHA-256; device guard untuk `/api/v1/device/*` (401 yang sama untuk semua kegagalan, 30 gagal per IP per 15 menit dicek sebelum lookup, 120 request per board per menit, opsi 403 untuk board yang salah) dan `GET /api/v1/device/whoami`; route `/api/v1/settings/device-connection` (`GET /`, `POST /smart-safe`, `POST /components/{kind}/key`, `/key/rotate`, `/key/revoke`) dengan password Master untuk key (5 percobaan per 15 menit), Member tanpa data provisioning, dan audit `device.registered`, `device.key_created`, `device.key_rotated`, `device.key_revoked`. File: `apps/api/src/lib/device-token.ts`, `lib/device-guard.ts`, `services/device-registry.ts`, `routes/device.ts`, `routes/device-connection.ts`, tes `lib/device.test.ts` dan `routes/device-connection.test.ts`. Dicek agent 30 Nov 2026: lint, typecheck, dan build API lulus; `bun test` API tanpa database 68 lulus, 159 dilewati, 0 gagal; tes web 71 lulus. Setelah migrasi diterapkan pemilik proyek di database dev dan test (30 Nov 2026): `bun run test` API dengan `TEST_DATABASE_URL` ke `jagabox_test` 221 lulus, 0 gagal, termasuk 27 tes database device. Last Sync mengikuti heartbeat ESP32 Controller.
+- [x] Heartbeat, telemetri, dan Offline (tiket JB-003, kode ditulis 30 Nov 2026; keputusan pemilik proyek 30 Nov 2026): `POST /api/v1/device/heartbeat` untuk kedua board (`firmware_version`, `rssi_dbm`, opsional `uptime_s` yang tidak disimpan dan `applied_config_version` untuk JB-006; jawaban `{ "config_version": 0 }` sampai JB-006, sejak JB-006 berisi versi PIN untuk ESP32 Controller dan tetap 0 untuk ESP32-CAM) dan `POST /api/v1/device/telemetry` khusus ESP32 Controller (kamera 403; `occurred_at` opsional, `temperature_c`/`humidity_pct` boleh `null` bila SHT31 tidak valid, `door` `open`/`closed`, `lock` `locked`/`unlocked`; jawaban 204). Body maksimal 2 KB (`413 payload_too_large`), field tak dikenal diabaikan, angka harus angka JSON, `occurred_at` lebih dari 5 menit di depan server atau sebelum 2026-01-01 → 422; pemeriksaan body (415/413/400/422) jalan sebelum cek Device Key dan tidak dihitung limit gagal key. Migrasi `20261201000000_add_heartbeat_and_telemetry`: enum `device_connectivity`, `door_state`, `lock_state`, kolom `device_components.connectivity` (`not_connected`/`online`/`offline`; Revoke mereset ke `not_connected`, Rotate tidak), tabel `telemetry_readings` (90 hari, dihapus cleanup yang sudah ada), check rentang suhu, kelembapan, RSSI, dan panjang firmware. Sweep Offline tiap 15 detik (jeda 90 detik setelah API start): tiap board memicu `device.connectivity` sendiri, offline dan kembali online masing-masing tepat sekali (klaim + antrean dalam satu transaksi), board `Belum terhubung` tidak memicu "back online". Tanpa riwayat heartbeat. `GET /api/v1/settings/device-connection` kini memuat `diagnostics: { last_telemetry_at, sensors_reporting, device_clock_synced }` untuk Master dan Member. File: `services/device-telemetry.ts` (baru), `routes/device.ts`, `lib/request.ts`, `lib/errors.ts`, `services/device-registry.ts`, `services/notifications.ts`, `services/cleanup.ts`, `index.ts`, tes `routes/device.test.ts` (baru, tanpa database), `services/device-telemetry.test.ts` (15 tes database baru), `lib/device.test.ts`, `routes/device-connection.test.ts`. Dicek agent 30 Nov 2026: lint root lulus; typecheck dan build API lulus; `bun run test` API tanpa `TEST_DATABASE_URL` 113 lulus, 176 dilewati, 0 gagal. Setelah migrasi diterapkan pemilik proyek di dev dan test (30 Nov 2026): `bun run test` API dengan `TEST_DATABASE_URL` ke `jagabox_test` 282 lulus, 0 gagal. Tiket JB-003 `done`.
+- [x] Event perangkat dan notifikasinya (tiket JB-004, 30 Nov 2026; keputusan pemilik proyek 30 Nov 2026): `POST /api/v1/device/events` khusus ESP32 Controller (kamera 403), satu event per request, jawaban 204 untuk event baru maupun ulang. Body `{ event_id, code, occurred_at?, payload? }`: `event_id` 1–64 karakter `[0-9A-Za-z._:-]`, unik per board (firmware sebaiknya pakai ULID); `code` salah satu dari 8 kode perangkat; payload per kode: `access.denied` wajib `method` `rfid`/`pin`, `alarm.access_failed` dan `alarm.cleared` opsional `method`, `alarm.shock` opsional `peak_g` 0–16; field lain dibuang dan tidak pernah disimpan, payload kosong disimpan `null`. `occurred_at` yang tidak masuk akal (> 5 menit di depan server atau sebelum 2026-01-01) disimpan `NULL`, bukan 422 (beda dengan telemetri); format rusak tetap 422; payload yang bukan objek dapat 422 setelah cek key (batasan Elysia). Migrasi `20261202000000_add_device_events`: enum `event_severity`, tabel `device_events` (`UNIQUE(component_id, device_event_id)`, index `(received_at DESC, id DESC)`, check panjang `device_event_id`), kolom `device_components.temperature_alerted_at` dan `humidity_alerted_at`. Event disimpan 365 hari (cleanup yang sudah ada). Event server juga disimpan sebagai baris (`device_event_id` dan payload `null`): `device.offline` dan `device.online` (dari transisi sweep/heartbeat JB-003, dalam transaksi yang sama), `environment.temperature_high`, `environment.humidity_high`. Cek suhu/kelembapan di server pada setiap telemetri: > 45 °C dua pembacaan valid berturut-turut (normal lagi < 40), > 80 % selama ≥ 60 menit (normal lagi < 75); perbandingan ketat, pembacaan `null` dilewati, jeda > 3 menit antar pembacaan valid memutus rangkaian, memakai jam server (`received_at`); tetap diklaim walau routing/Telegram mati. Baris detail pesan di `lib/event-catalogue.ts`, tanpa UID RFID atau digit PIN. File: `lib/event-catalogue.ts` (baru), `services/device-events.ts` (baru), `services/device-telemetry.ts`, `routes/device.ts`, `services/cleanup.ts`, `prisma/schema.prisma`, tes `services/device-events.test.ts` (baru, 23 tes database), `routes/device.test.ts`, `services/device-telemetry.test.ts`, `routes/device-connection.test.ts`. Dicek agent 30 Nov 2026: lint root lulus; typecheck dan build API lulus; `bun run test` API tanpa `TEST_DATABASE_URL` 160 lulus, 200 dilewati, 0 gagal; dengan `TEST_DATABASE_URL` ke `jagabox_test` 352 lulus, 0 gagal. Tiket JB-004 `done`.
+- [x] Foto evidence (tiket JB-005, selesai 1 Des 2026; keputusan pemilik proyek 30 Nov 2026): `POST /api/v1/device/evidence` khusus ESP32-CAM (ESP32 Controller 403), satu foto per request, body JPEG mentah `image/jpeg`, header `X-Alarm-Reason` `PINTU`/`GUNCANG`/`AKSES`, `X-Capture-Id` (1–64 karakter `[0-9A-Za-z._:-]`, satu per alarm), `X-Photo-Sequence` 1–3, `X-Captured-At` opsional (tidak masuk akal → `null`). Urutan cek: skema header 422 → key 401/429/403 → 415 → 413 (> 300 KB lewat `Content-Length` atau saat dibaca) → 400 body kosong → 422 `fields.photo` (bukan JPEG utuh: marker awal/akhir dan ukuran dari header SOF, maks 4096 px) → 429 kuota 60 foto/jam per kamera → 503 `storage_unavailable` (ruang kosong < 1 GB). Body baru dibaca setelah cek key (beda dengan route JSON). Jawaban 204 untuk foto baru maupun ulang (board + `capture_id` + `sequence`). Penyimpanan: `EVIDENCE_DIR` wajib, absolut, tanpa default, hanya dibaca server API; saat start dibuat dengan mode 0700, dicek bisa ditulis, sisa `.incoming/*.part` dihapus; file 0600 dengan key `<yyyy>/<mm>/<uuid>.jpg` (bulan UTC `received_at`, uuid = id baris), tidak pernah dari klien. Migrasi `20261203000000_add_evidence_photos`: enum `alarm_reason` dan `notification_kind`, tabel `evidence_photos` (check panjang `capture_id`, `sequence` 1–3, ukuran ≤ 307200 byte, SHA-256, dimensi, pola `storage_key`), kolom `device_events.evidence_due_at` (+ partial index), `notification_deliveries.kind` dan `evidence_id` (`ON DELETE SET NULL`); `event_id` foto `ON DELETE SET NULL`. Tautan dua arah memakai jam server: foto ke alarm terbaru yang cocok dari brankas yang sama dalam 60 detik sebelumnya (maks 3 foto per event), alarm yang datang belakangan menautkan foto yang menunggu. Foto tetap dikirim ke Telegram walau tidak tertaut, dengan kategori menurut alasan (`door_forced` → `alarm.door_forced`, `shock` → `motion.unexpected`, `access_failed` → `access.denied`) dan mengikuti routing. Telegram `sendPhoto` (multipart, token hanya di URL), caption `📷 SmartSafe · <label> · photo <n>` + waktu WIB; baris foto atau file hilang → `failed` dengan kode baru `photo_unavailable` (tidak diulang). Upload gagal dideteksi server: alarm foto mengisi `evidence_due_at` = `received_at` + 60 detik; cek tiap 15 detik (di samping sweep Offline) mengklaim alarm yang lewat waktu, mencari foto dari 60 detik sebelum sampai 60 detik sesudah alarm, lalu hanya jika ESP32-CAM punya key aktif mencatat event server `camera.upload_failed` (Warning, di ESP32-CAM) dan mengantrekan kategori `camera.upload_failed` ("No photo arrived from the ESP32-CAM within 60 s of the alarm."). Retensi 90 hari menurut `received_at`: file lalu baris, folder bulan yang lebih tua dari retensi + 1 bulan dihapus (yatim). Diagnostics `GET /api/v1/settings/device-connection` kini memuat `last_photo_at` dan `last_photo_failed_at`. File: `lib/evidence-store.ts`, `lib/jpeg.ts`, `services/evidence.ts` (baru), `routes/device.ts`, `lib/request.ts`, `lib/env.ts`, `.env.example`, `lib/telegram.ts`, `lib/notification-messages.ts`, `lib/event-catalogue.ts`, `services/notifications.ts`, `services/device-events.ts`, `services/device-registry.ts`, `services/cleanup.ts`, `index.ts`, `prisma/schema.prisma`; tes `lib/evidence-store.test.ts`, `lib/jpeg.test.ts`, `services/evidence.test.ts` (baru), `routes/device.test.ts`, `lib/notifications.test.ts`, dan tes lain yang disesuaikan. Sesi sempat terputus (laptop mati) lalu dilanjutkan dari working tree; review lanjutan memperbaiki bug skema header yang membuang header `Authorization` (setiap upload akan mendapat 401). Dicek agent 1 Des 2026: lint root lulus; typecheck API lulus; build API lulus (411 modul); `bun run test` API tanpa `TEST_DATABASE_URL` 220 lulus, 223 dilewati, 0 gagal; dengan `TEST_DATABASE_URL` ke `jagabox_test` 434 lulus, 0 gagal. Tiket JB-005 `done`.
+- [x] Sinkron PIN brankas, sisi API (tiket JB-006, selesai 1 Des 2026; keputusan pemilik proyek 1 Des 2026): `PUT /api/v1/settings/device-connection/safe-pin` khusus Master dengan body `{ pin, confirm_pin, current_password }`; `pin` dan `confirm_pin` harus tepat 6 digit, tiap digit 1–4. Urutan cek: skema 422 (sebelum cek session) → session/CSRF/role (Member 403) → `confirm_pin` beda 422 `fields.confirm_pin` (password tidak dicek, tidak dihitung limit) → limit password 429 (dipakai bersama route Device Key: 5 salah per 15 menit, refund bila benar) → password salah 422 → belum ada SmartSafe 409 `not_registered`. Jawaban 200 `{ safe_pin: { status, set_at, applied_at } }`, PIN tidak pernah dikembalikan. Server hanya menyimpan verifier: salt acak 16 byte baru setiap simpan + SHA-256(byte salt ‖ 6 digit ASCII), disegel secret box (AES-256-GCM, `NOTIFICATION_SECRET_KEY`, purpose `safe-pin-verifier`); vektor uji salt `000102…0f` + `123412` → `b7907980…6aa54d56d`. Versi config mulai 1 dan naik setiap simpan (simpan paralel dapat versi masing-masing); audit `device.safe_pin_set` hanya berisi `config_version`. `GET /api/v1/device/config` khusus ESP32 Controller (kamera 403): `{ config_version, safe_pin: { algorithm, salt, hash } | null }`; 503 `config_unavailable` bila verifier tidak bisa dibuka dengan key sekarang (Master harus menyimpan PIN lagi; ESP32 tetap memakai PIN terakhirnya). Heartbeat menjawab versi PIN untuk ESP32 Controller (0 bila belum ada PIN) dan selalu 0 untuk ESP32-CAM; `applied_config_version` ESP32 Controller disimpan, `config_applied_at` hanya berubah bila nilainya berubah; laporan kamera diabaikan. Status `GET /api/v1/settings/device-connection`: `safe_pin` khusus Master (`not_set`/`pending`/`applied`, `set_at`, `applied_at`) dan `diagnostics.pin_in_sync` untuk kedua role (`null` bila belum ada PIN). Revoke key ESP32 Controller menghapus versi terapan; Rotate tidak. Catatan jujur: 4.096 kombinasi, jadi pemegang verifier (flash ESP32, dump database + key, atau Device Key ESP32) bisa menebak PIN dengan cepat; kontrol sebenarnya: tidak ada PIN polos di server, pengiriman hanya ke key ESP32 lewat TLS, kartu RFID dulu, alarm setelah 3x gagal. Migrasi `20261204000000_add_safe_pin`: enum `safe_pin_algorithm`, tabel `safe_pins` (check versi 1–2147483647 dan pola `verifier_key_id`), kolom `device_components.applied_config_version` (check 0–2147483647) dan `config_applied_at`. File: `lib/safe-pin.ts`, `services/safe-pin.ts` (baru), `routes/device-connection.ts`, `routes/device.ts`, `services/device-registry.ts`, `services/device-telemetry.ts` (konstanta `CONFIG_VERSION` dihapus), `lib/audit.ts`, `index.ts`, `prisma/schema.prisma`; tes `lib/safe-pin.test.ts` (baru), `routes/device-connection.test.ts`, `routes/device.test.ts`, `services/device-telemetry.test.ts`, dan tes lain yang disesuaikan. Dicek agent 1 Des 2026: lint root lulus; typecheck API lulus; build API lulus (413 modul); `bun run test` API tanpa `TEST_DATABASE_URL` 244 lulus, 250 dilewati, 0 gagal; dengan `TEST_DATABASE_URL` ke `jagabox_test` 485 lulus, 0 gagal. Tiket JB-006 `done`.
 
 ### 3.2 Perlu verifikasi 🔍
 
@@ -288,21 +303,39 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] `master:create` dijalankan pemilik proyek di database dev (dilaporkan pemilik proyek, 2 Nov 2026).
 - [x] Login, cookie, CSRF, logout, dan rate limit lewat HTTP sungguhan (agent, database sementara, 2 Nov 2026).
 - [x] Pengiriman email sungguhan lewat Resend (dites pemilik proyek, 2 Nov 2026).
-- [ ] 🔍 Jalankan `bun run db:migrate:deploy` untuk migration `20261105000000_add_account_audit_log` di database dev dan staging.
+- [x] Migration `20261105000000_add_account_audit_log` sudah terapan di database staging (`prisma migrate status` ke staging, 25 Nov 2026: 4 migrasi terapan, termasuk `20261107000000_add_notifications`; dijalankan sendiri oleh pemilik proyek).
+- [x] Jalankan `bun run db:migrate:deploy` untuk migration `20261105000000_add_account_audit_log` di database dev dan test (pemilik proyek, 25 Nov 2026).
 - [ ] 🔍 Atribut `Secure` lewat HTTPS dan `TRUSTED_PROXY_IP_HEADER` di balik reverse proxy VPS.
+- [x] Terapkan migrasi `20261130000000_add_device_registry` (JB-002) di database dev dan test (pemilik proyek, 30 Nov 2026).
+- [x] Terapkan migrasi `20261130000000_add_device_registry` di staging (pemilik proyek, 30 Nov 2026).
+- [x] Jalankan tes API dengan `TEST_DATABASE_URL` ke `jagabox_test` yang sudah dimigrasi: 221 lulus, 0 gagal, termasuk 27 tes database device (30 Nov 2026). Tiket JB-002 `done`.
+- [x] Terapkan migrasi `20261201000000_add_heartbeat_and_telemetry` (JB-003) di database dev dan test (pemilik proyek, 30 Nov 2026).
+- [x] Jalankan tes API dengan `TEST_DATABASE_URL` ke `jagabox_test` yang sudah dimigrasi: 282 lulus, 0 gagal, termasuk 15 tes di `services/device-telemetry.test.ts` (30 Nov 2026). Tiket JB-003 `done`.
+- [x] Terapkan migrasi `20261201000000_add_heartbeat_and_telemetry` di staging (pemilik proyek, 1 Des 2026).
+- [x] Terapkan migrasi `20261202000000_add_device_events` (JB-004) di database dev dan test lokal: diterapkan agent dengan `db:migrate:deploy` atas izin eksplisit pemilik proyek, khusus untuk database lokal (`prisma migrate status`: 7 migrasi, up to date di `jagabox_dev` dan `jagabox_test`; 30 Nov 2026).
+- [x] Jalankan tes API dengan `TEST_DATABASE_URL` ke `jagabox_test` yang sudah dimigrasi: 352 lulus, 0 gagal, termasuk 23 tes di `services/device-events.test.ts` (30 Nov 2026). Tiket JB-004 `done`.
+- [x] Terapkan migrasi `20261202000000_add_device_events` di staging (pemilik proyek, 1 Des 2026).
+- [x] Terapkan migrasi `20261203000000_add_evidence_photos` (JB-005) di database dev dan test lokal: diterapkan agent dengan `db:migrate:deploy` atas izin eksplisit pemilik proyek untuk tiket ini, khusus database lokal (`prisma migrate status`: 8 migrasi, up to date di `jagabox_dev` dan `jagabox_test`; dicatat 1 Des 2026)..
+- [x] Jalankan tes API dengan `TEST_DATABASE_URL` ke `jagabox_test` yang sudah dimigrasi: 434 lulus, 0 gagal (1 Des 2026). Tiket JB-005 `done`.
+- [x] Terapkan migrasi `20261203000000_add_evidence_photos` di staging (pemilik proyek, 1 Des 2026).
+- [x] Terapkan migrasi `20261204000000_add_safe_pin` (JB-006) di database dev dan test lokal: diterapkan agent dengan `db:migrate:deploy` atas izin eksplisit pemilik proyek untuk tiket ini, khusus database lokal (`prisma migrate status`: 9 migrasi, up to date di `jagabox_dev` dan `jagabox_test`; 1 Des 2026).
+- [x] Jalankan tes API dengan `TEST_DATABASE_URL` ke `jagabox_test` yang sudah dimigrasi: 485 lulus, 0 gagal (1 Des 2026). Tiket JB-006 `done`.
+- [x] Terapkan migrasi `20261204000000_add_safe_pin` di staging (pemilik proyek, 1 Des 2026).
+- [ ] Tambahkan `EVIDENCE_DIR` ke `apps/api/.env` lokal sebelum `bun run dev:api` (pemilik proyek): path absolut di luar repo dan di luar folder yang disajikan web server, mis. di bawah `~/.local/share/jagabox/evidence`. Tanpa itu API menolak start.
+- [ ] Tambahkan `EVIDENCE_DIR` ke env staging, dan saat deploy container: named volume `/var/lib/jagabox/evidence` yang hanya di-mount ke container API, tidak pernah disajikan reverse proxy, dan ikut backup bersama dump database (`deployment.md` bagian 5).
 
 ### 3.3 Belum dikerjakan — persiapan teknis
 
 - [x] Pasang PostgreSQL 18 lokal di laptop.
 - [x] Buat database dev dan `apps/api/.env` (dikerjakan pemilik proyek).
 - [x] Pola tiga role (owner, migrate, app) untuk `jagabox_dev` didokumentasikan di `database.md` bagian 1.3. Diuji agent di cluster PostgreSQL 18 sementara (4 Nov 2026): migrasi sebagai role migrate, tabel dimiliki owner, role app tanpa `CREATE`, `migrate dev` lewat `SHADOW_DATABASE_URL`, dan 120 tes API lolos sebagai role app.
-- [ ] 🔍 Arahkan `apps/api/.env` lokal ke `jagabox_dev` dengan role baru (pemilik proyek), lalu jalankan migrasi.
+- [x] Arahkan `apps/api/.env` lokal ke `jagabox_dev` dengan role baru, lalu jalankan migrasi (pemilik proyek, 25 Nov 2026).
 - [x] `tsconfig` untuk `apps/api/` dan setup `bun test`.
-- [x] Konfigurasi env dengan validasi (server menolak jalan jika `DATABASE_URL`, `RESEND_API_KEY`, atau `NOTIFICATION_SECRET_KEY` tidak ada atau tidak valid) + `.env.example` berisi placeholder.
+- [x] Konfigurasi env dengan validasi (server menolak jalan jika `DATABASE_URL`, `RESEND_API_KEY`, `NOTIFICATION_SECRET_KEY`, atau sejak JB-005 `EVIDENCE_DIR` tidak ada atau tidak valid) + `.env.example` berisi placeholder.
 - [x] Bentuk error yang aman dan konsisten, tanpa mengulang nilai input.
 - [x] Proxy `/api` di Vite dev server agar web dan API tetap satu origin.
 - [x] Batas ukuran request (1 MB). Ditolak langsung oleh Bun, tanpa format error JSON; samakan batasnya di reverse proxy VPS.
-- [x] Pembersihan berkala saat API menyala dan tiap 6 jam: session 30 hari setelah kedaluwarsa atau dicabut, kode recovery 1 hari setelah dibuat. Akun tidak pernah ikut dihapus.
+- [x] Pembersihan berkala saat API menyala dan tiap 6 jam: session 30 hari setelah kedaluwarsa atau dicabut, kode recovery 1 hari setelah dibuat, pengiriman notifikasi yang selesai 90 hari setelah dibuat, telemetri 90 hari setelah diterima (JB-003), event perangkat 365 hari setelah diterima (JB-004), dan foto evidence 90 hari setelah diterima, file lalu barisnya (JB-005). Akun tidak pernah ikut dihapus.
 - [x] Rate limit: login 5 percobaan per 15 menit per email + IP dan 20 per IP; ganti password 5 per 15 menit per pengguna; recovery 5 permintaan per jam per email dan per IP, jeda kirim ulang 60 detik, verifikasi 20 per 15 menit per IP.
 - [x] Ganti password biasa membatalkan kode atau grant recovery yang masih berlaku.
 
@@ -314,7 +347,7 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 - [x] Samakan batas web dengan backend: nama maksimal 100 karakter, password maksimal 128 karakter.
 - [x] Hybrid login: HttpOnly Cookie for Web; Bearer opaque token for Expo (React Native).
 - [x] Store only token hashes on the server.
-- [ ] Mobile token uses Android Keystore/iOS Keychain-backed secure storage (saat aplikasi mobile dibuat).
+- [x] Mobile token uses Android Keystore/iOS Keychain-backed secure storage (`expo-secure-store`, `apps/mobile/src/lib/token-storage.ts`; kode diperiksa 25 Nov 2026, belum diverifikasi di HP asli).
 - [x] Server-side session validation, expiry/revocation, logout, and CSRF protection for cookie-authenticated state-changing requests.
 - [x] First-login gate: sesi dengan `must_change_password` hanya bisa memakai `/auth/me`, `change-password`, dan logout.
 - [x] Master-only account listing and Member creation.
@@ -328,10 +361,8 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 
 | Fitur | Endpoint usulan (PROPOSAL) | Terblokir oleh |
 |---|---|---|
-| Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Database, katalog event |
-| Ingest perangkat | `/api/v1/device/telemetry`, `events`, `evidence` | Protokol & autentikasi perangkat |
-| Notifikasi | `/api/v1/settings/notifications/...` | Katalog event, penyimpanan secret |
-| Evidence storage | (belum ada) | Penyedia storage, retensi, akses privat |
+| Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Tiket JB-009 (menunggu revisi desain); tabel telemetri, event, dan foto sudah ada sejak JB-003, JB-004, dan JB-005 |
+| Akses foto di aplikasi | `/api/v1/smartsafe/evidence` + akses file | Tiket JB-009: cara API menyajikan foto (signed URL atau route proxy terotorisasi) dan hapus khusus Master. Upload, penyimpanan, dan foto Telegram sudah ada sejak JB-005 |
 
 ---
 
@@ -365,20 +396,43 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 
 **P0 — keamanan & perilaku fisik**
 
-- [ ] ⏸️ Tabel alarm resmi (sensor, kondisi, nilai, severity, aksi lokal, event notifikasi).
-- [ ] ⏸️ Perilaku tombol fisik.
-- [ ] ⏸️ Arti catatan `SHT31 125°C`.
-- [ ] ⏸️ Apakah solenoid punya sensor posisi kunci.
-- [ ] ⏸️ Kebijakan pemicu kamera & akses evidence.
+- [x] Tabel alarm resmi: pintu dipaksa saat terkunci, guncangan MPU6050 > 0,35 g (nilai awal), atau 3x akses salah (kartu + PIN digabung). Tidak ada alarm suhu/kelembapan (tim hardware, 25 Nov 2026; `architecture.md` bagian 6.1).
+- [x] Tombol fisik: keypad PIN (B1–B4) setelah kartu valid; firmware sekarang 4 digit, menjadi 6 digit diatur Master. Pintu ditutup = langsung terkunci; tidak ada tombol kunci.
+- [x] `SHT31 125°C` = batas rentang operasi sensor, bukan aturan alarm.
+- [x] Solenoid tanpa sensor posisi; status kunci hanya variabel software (keterbatasan, mikroswitch sebagai pengembangan).
+- [x] Pemicu kamera: hanya saat alarm, 2–3 foto VGA, perintah UART `CAPTURE:...`. Foto di-upload ke API, server yang mengirim ke Telegram (pemilik proyek, 25 Nov 2026).
+- [x] Alarm berbunyi terus sampai kartu atau PIN benar; hitungan akses salah di-reset saat akses benar; guncangan hanya memicu alarm saat terkunci; LED: merah terkunci, hijau terbuka, merah kedip alarm, kedip merah-hijau offline (25 Nov 2026).
+- [x] PIN brankas: 6 digit (tombol 1–4), diatur Master dari web, disinkron ke ESP lewat heartbeat, dicek **di ESP** (tetap bisa dibuka saat offline; server tidak pernah mengirim "buka"). Diputuskan pemilik proyek 25 Nov 2026 (`architecture.md` bagian 6.1).
+- [x] Implementasi PIN brankas sisi API: format data PIN, penyimpanan di server, route perangkat, dan migrasi (tiket JB-006, 1 Des 2026; Bagian 3.1). Migrasi di staging masih menunggu pemilik proyek (Bagian 3.2).
+- [x] Layar web PIN brankas: bagian Safe PIN di Settings / Device Connection (tiket JB-011, 1 Des 2026; form Atur PIN dengan password Master, PIN tidak pernah ditampilkan lagi).
+- [ ] Firmware ESP32 PIN (JB-008): ganti ke 6 digit, baca `config_version` dari jawaban heartbeat, ambil `GET /api/v1/device/config` bila berbeda dari versi yang disimpan, simpan salt + hash + versi di NVS. Bangun byte persis: salt hex didekode jadi 16 byte, lalu SHA-256 (mbedtls) atas 16 byte itu diikuti 6 digit ASCII; vektor uji salt `000102030405060708090a0b0c0d0e0f` + `123412` → `b7907980b8f62cf2abb80ed550638782d5fe34c3bf002042cb1031f6aa54d56d`. Bandingkan hash secara constant-time (semua 32 byte, bukan `memcmp`/`strcmp`). Selalu kirim `applied_config_version` (0 bila belum punya data PIN) dengan versi dari jawaban config, bukan dari jawaban heartbeat. Jangan pernah kembali ke PIN bawaan firmware karena `safe_pin: null` atau 503; tetap pakai PIN terakhir. Jangan pernah mencetak digit PIN lewat Serial. Disarankan flash encryption/NVS encryption (`api-contracts.md` bagian 4.2.3).
+- [x] Notifikasi suhu/kelembapan dicek server dari telemetri: > 45 °C selama 2 pembacaan (normal lagi < 40 °C), > 80 % RH selama 1 jam (normal lagi < 75 %). Nilai awal, disesuaikan di brankas asli (25 Nov 2026). Diimplementasikan di tiket JB-004 (30 Nov 2026).
+- [ ] ⏸️ Tombol keypad masih sering tidak terbaca (sedang dibenahi tim hardware; cek `INPUT_PULLUP` dan debounce).
+- [ ] ⏸️ Firmware kamera masih mengirim foto langsung ke Telegram; harus diubah ke upload API supaya Bot Token tidak tertanam di kamera.
+- [ ] Firmware ESP32-CAM (JB-008): upload satu foto per request ke `POST /api/v1/device/evidence` dengan key ESP32-CAM, body JPEG mentah `Content-Type: image/jpeg` (≤ 300 KB), header `X-Alarm-Reason` (`PINTU`/`GUNCANG`/`AKSES`, sama dengan perintah UART), `X-Capture-Id` satu per alarm (ULID, tetap unik setelah reboot dan flash ulang, karena foto dengan `capture_id` + urutan yang sama diabaikan), `X-Photo-Sequence` 1–3, dan `X-Captured-At` opsional setelah NTP. Aturan retry: 204 lanjut ke foto berikutnya; 400/413/415/422 buang; 401/429/5xx (termasuk 503)/jaringan simpan dan coba lagi dengan jeda bertambah serta `capture_id` dan urutan yang sama; 403 berarti key board salah. Foto yang tiba lebih dari 60 detik setelah alarm tetap disimpan dan dikirim, tetapi tidak tertaut dan server mungkin sudah mencatat `camera.upload_failed` (`api-contracts.md` bagian 4.2.2).
+- [ ] Firmware ESP32 (JB-008): `event_id` harus ULID (atau ID lain yang unik per board) dan tetap unik setelah reboot dan flash ulang, karena event dengan `event_id` yang sudah ada diabaikan server. Aturan retry buffer event: 2xx hapus dari buffer; 400/413/415/422 buang; 401/429/5xx/jaringan simpan dan coba lagi dengan jeda bertambah; 403 berarti key board salah (`api-contracts.md` bagian 4.2.1).
 - [x] Buka brankas dari aplikasi mobile **dihapus** oleh pemilik proyek (5 Nov 2026): kode keypad dan remote unlock tidak lagi masuk scope. Brankas hanya dibuka di tempat (RFID dan tombol).
 
 **P1 — implementasi menyeluruh**
 
-- [ ] ⏸️ Protokol & autentikasi ESP32 → API dan ESP32 → ESP32-CAM.
-- [ ] ⏸️ Polling / SSE / WebSocket, interval heartbeat, batas stale/offline.
-- [ ] ⏸️ Deploy VPS: domain, HTTPS, software reverse proxy, process manager API, env, backup PostgreSQL, migrasi Prisma produksi, **fallback SPA** (agar refresh `/monitoring` tidak 404).
-- [ ] ⏸️ Kredensial Telegram/Discord, katalog routing, format pesan, retry.
-- [ ] ⏸️ Penyedia storage gambar, format key, batas ukuran, retensi, signed URL.
+- [x] Transport ESP32/ESP32-CAM → API: HTTPS `POST` lewat Wi-Fi biasa, token per papan ditulis di `secrets.h` lalu di-flash (firmware Arduino). Diputuskan pemilik proyek 25 Nov 2026 (`docs/system-design/device-communication.md`).
+- [x] Heartbeat 30 detik (Offline setelah 90 detik), telemetri 60 detik, NTP, antrean ±50 event saat offline, UART ke ESP32-CAM (25 Nov 2026).
+- [x] Katalog event + severity, pemetaan ke notifikasi, format token `jbx_dev_…`, penghubung foto ke event (60 dtk), batas upload 300 KB × 3, polling 15 dtk, Stale 3 menit (pemilik proyek, 25 Nov 2026; `device-communication.md`).
+- [x] Tambah kategori notifikasi ke-7 `alarm.door_forced` ("Safe forced open", default On) di kode, UI web, mobile, dan tes. Sekalian ganti label kategori `access.denied` dari "RFID access denied" menjadi "Access denied (3 failed attempts)" di kode, web, mobile, dan tes (karena hanya akses gagal ke-3 yang memberi notifikasi). Keduanya diputuskan 25 Nov 2026; dikerjakan 25 Nov 2026 (tiket JB-001): kategori ini paling atas di daftar routing, trigger rule web "Fixed alarm rule", label mobile Indonesia "Brankas dibuka paksa" dan "Akses ditolak (3x gagal)".
+- [ ] ⏸️ Handoff desain perlu direvisi desainer (catatan "perlu revisi desain" 25 Nov 2026 sudah ditambahkan di tiap file; desain tidak diubah): `settings-notifications` (baris ke-7 "Safe forced open" belum ada di Figma, label baru, `Fixed SHT31 threshold` jadi cek server), `camera-evidence` (foto hanya saat alarm, filter trigger, `Pending uploads`, tombol hapus Master, storage VPS), `alerts-events` (katalog dan severity Info/Warning/Critical, contoh event bukan katalog), `dashboard` dan `monitoring` (kartu/baris MPU6050 tanpa sumber data, status kunci software, state Stale tanpa desain).
+- [x] Layar PIN brankas: bagian Safe PIN di halaman Settings / Device Connection (bukan tab ke-4); desain dan handoff tersedia 30 Nov 2026.
+- [x] Field payload heartbeat dan telemetri serta bentuk route heartbeat (route sendiri `POST /api/v1/device/heartbeat`): diputuskan pemilik proyek 30 Nov 2026 (tiket JB-003, `api-contracts.md` bagian 4.1 dan 4.2).
+- [x] Field payload event, skema tabel `device_events`, dan retensi event 365 hari: diputuskan pemilik proyek 30 Nov 2026 (tiket JB-004, `api-contracts.md` bagian 4.2.1, `database.md` bagian 2.5).
+- [x] Field upload evidence, deteksi upload gagal oleh server, layout key file, dan `EVIDENCE_DIR`: diputuskan pemilik proyek 30 Nov 2026 (tiket JB-005, `api-contracts.md` bagian 4.2.2 dan 9, `database.md` bagian 2.7).
+- [x] Detail PIN brankas: route `GET /api/v1/device/config`, format verifier (salt 16 byte + SHA-256), penyimpanan tersegel di server, dan password Master saat mengubah PIN: diputuskan pemilik proyek 1 Des 2026 (tiket JB-006, `device-communication.md` bagian 4.2 dan 10).
+- [ ] ⏸️ Deregister SmartSafe: pemilik proyek memutuskan 30 Nov 2026 bahwa SmartSafe nanti bisa di-deregister lalu di-Register lagi dengan nomor berikutnya (mis. `JB-SAFE-0002`). Belum dibangun di JB-002; perlu desain dan keputusan data (tiket JB-014).
+- [x] Titik terbuka JB-003 diputuskan pemilik proyek 30 Nov 2026: kedua board memicu `device.connectivity` sendiri-sendiri (baris detail menyebut nama board); status disimpan di `device_components.connectivity`, jadi board `Belum terhubung` (tanpa key, belum pernah heartbeat, atau di-Revoke) tidak memicu "back online" (`device-communication.md` bagian 5).
+- [ ] ⏸️ Deploy VPS: domain, HTTPS, software reverse proxy, process manager API, env, backup PostgreSQL, migrasi Prisma produksi, **fallback SPA** (agar refresh `/monitoring` tidak 404). Rancangan image GHCR yang di-pull manual di VPS: `docs/system-design/deployment.md` (draft, belum dikerjakan).
+- [x] Notifikasi Telegram: penyimpanan kredensial, katalog routing, format pesan, retry, dan arti status diputuskan pemilik proyek pada 7 Nov 2026 dan sudah diimplementasikan (Bagian 3.1). Discord di luar scope.
+- [ ] ⏸️ Notifikasi yang masih terbuka: rotasi Bot Token (hanya penggantian manual lewat Configure Telegram). Pemetaan event ke kategori sudah diputuskan (`device-communication.md` bagian 3.1) dan ada di kode sejak JB-004.
+- [x] Storage foto: disk/volume privat di VPS, ikut backup, 90 hari; Master dan Member bisa lihat, hanya Master menghapus (25 Nov 2026).
+- [ ] ⏸️ Cara API menyajikan foto ke web/mobile (tiket JB-009). Format key file sudah diputuskan dan diimplementasikan: `<yyyy>/<mm>/<uuid>.jpg` di `EVIDENCE_DIR` (JB-005).
+- [x] Celah JB-005 ditutup (1 Des 2026): error disk saat membaca file foto selain file hilang (mis. `EACCES`, `EIO`) kini dihitung sebagai satu percobaan gagal dan diulang dengan jadwal dan batas yang sama seperti error Telegram yang bisa diulang (5 dtk, 30 dtk, 2 mnt), dengan `error_code` `photo_unavailable` selama menunggu; setelah percobaan terakhir menjadi `failed` dengan `photo_unavailable`. File hilang tetap langsung `failed` tanpa retry. Log hanya nama dan kode error, tanpa path (`services/notifications.ts`, `api-contracts.md` bagian 7.3–7.4). Tes baru: `lib/notifications.test.ts` (jadwal retry `photo_unavailable`) dan `services/evidence.test.ts` (gagal sekali lalu terkirim dengan `attempt_count` 2; gagal terus sampai `failed` setelah 4 percobaan dan tidak diklaim lagi). Dicek agent 1 Des 2026: lint root lulus; typecheck API lulus; `bun run test` API tanpa `TEST_DATABASE_URL` 221 lulus, 225 dilewati, 0 gagal; dengan `TEST_DATABASE_URL` ke `jagabox_test` 437 lulus, 0 gagal.
 
 ---
 
@@ -390,13 +444,13 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [x] Struktur monorepo: `apps/web`, `apps/api`, `apps/mobile`, satu `bun.lock` di root. Dokumen desain pindah ke `docs/design/` (2 Nov 2026).
 - [x] Web dan API dites di browser setelah pindah ke `apps/` (dites pemilik proyek, 2 Nov 2026).
 - [x] Lisensi MIT dengan pemegang hak cipta `JagaBoxDev`. `apps/mobile/LICENSE` tetap ada karena wajib untuk template Expo.
-- [ ] 🔍 `bun run dev:api` dari root gagal di terminal pemilik proyek, tetapi berhasil saat diuji agent lewat Bash. Menunggu pesan error.
+- [x] Log kegagalan di `apps/api/src/index.ts` (cleanup dan notification worker) kini mencatat `error.code` di samping `error.name`, mis. `PrismaClientKnownRequestError (P2010)`. Hanya nama dan kode pendek yang dicatat (kode yang bukan token pendek diabaikan); pesan, stack, dan meta tidak pernah dicatat. Helper `describeError` ada di `apps/api/src/lib/errors.ts`.
+- [x] Repo punya `shell.nix` + `.envrc` (direnv) yang mengunci Bun 1.4.3 dan menyediakan engine Prisma dari nixpkgs. Cara pakainya ada di `AGENTS.md` bagian 5; Nix opsional, Bun versi yang sama boleh dipasang sendiri.
 - [x] Persetujuan anggota tim atas lisensi MIT sebelum repo dibuka.
 - [x] Proxy Vite bisa diarahkan ke API staging lewat `API_PROXY_TARGET` di `apps/web/.env.local`.
 - [x] Workflow CI (lint, tes, build, migrasi) lolos di GitHub Actions pada branch `staging` (4 Nov 2026).
 - [x] Koneksi database dipisah: API memakai `DATABASE_URL` (role aplikasi), Prisma CLI memakai `MIGRATION_DATABASE_URL` (role migrasi). Migrasi ke database staging dan tes di browser lolos dari laptop (dites pemilik proyek, 4 Nov 2026).
-- [ ] Staging API di VPS: rootless Podman, Traefik entrypoint `staging` khusus Tailscale, path `/jagabox`. File deploy dibuat ulang mengikuti fieldbook VPS (10 Nov 2026): `apps/api/Containerfile`, template Quadlet dan router Traefik, serta `deploy/staging/deploy-api.ps1` yang build di VPS tanpa clone repo. Nilai server (IP, user, port) hanya ada di file `deploy/staging/*.local.*` yang di-gitignore. Belum dijalankan: setup awal VPS, migrasi `add_account_audit_log` dan `add_notifications` ke staging, deploy pertama, dan test NET-01/02/04/06/10/12. Lihat `deploy/staging/README.md`.
-- [ ] 🔍 Build image API belum pernah dites (laptop tanpa Podman). Install `--production` dan import semua modul API tanpa dev dependency sudah dites di laptop (agent, 10 Nov 2026).
+- [ ] File deploy staging (`apps/api/Containerfile`, `.containerignore`, `deploy/staging/`) dihapus dari `main` pada 25 Nov 2026 dan disimpan sebagai cadangan di branch lokal `staging`; ditinjau lagi di pekerjaan berikutnya. Migrasi ke database staging (termasuk `add_account_audit_log` dan `add_notifications`) sudah terapan per 25 Nov 2026.
 - [ ] Jika dokumen akan ditarik saat rilis, tentukan dulu sebelum repo dibuka: dokumen yang sudah publik tetap ada di riwayat Git.
 - [x] `apps/mobile/` masuk Bun workspace; lockfile terpisah miliknya dihapus. Bundle Android lewat `expo export` dan `tsc` lolos di repo asli (agent, 2 Nov 2026).
 - [x] Mobile: sidik jari/wajah hanya membuka sesi yang masih login; setelah logout wajib kata sandi. Kata sandi tidak lagi disimpan di HP, dan PIN HP tidak diterima (keputusan pemilik proyek, 5 Nov 2026). Perlu dites di HP asli.
@@ -407,17 +461,17 @@ Item bertanda **⏸️ menunggu persetujuan anggota tim**. Setelah disepakati, c
 - [x] Mobile: izin notifikasi tidak lagi diminta saat aplikasi dibuka (sebelum login). Izin diminta hanya saat pengguna menekan *Test notification*; kalau ditolak, pesan mengarahkan ke pengaturan ponsel. Notifikasi push dari server nanti meminta izin setelah login, dengan penjelasan dulu (7 Nov 2026). Perlu dicek di HP asli.
 - [x] Lint mobile jalan lagi (7 Nov 2026): `apps/mobile/eslint.config.js` memakai `eslint-config-expo/flat` (dipasang dengan `expo install`, SDK 58). Versi React ditulis eksplisit karena deteksi otomatis `eslint-plugin-react` memakai API yang dihapus ESLint 10, dan aturan `import/namespace`/`named`/`default` dimatikan untuk TypeScript (sudah dicek `tsc`). Tujuh temuan lama diperbaiki: import ganda, import tak terpakai, dan setState di effect pada tab bar, Profile, dan Accounts. Script root `lint:mobile`, dan CI menjalankannya. Perilaku layar tidak berubah; perlu dicek di HP asli.
 - [ ] 🔍 Mobile: tab Pemantauan (Monitoring) dibuat dari data contoh `monitoring-design-handoff.md` (15 Nov 2026), menggantikan layar placeholder. Isinya: baris "Belum ada perangkat terhubung" di paling atas, kartu tren suhu/kelembapan 24 jam (pilih seri, sentuh dan geser grafik untuk membaca sampel dengan getar halus, *Tampilkan terbaru*, dan pembaca layar bisa berpindah sampel lewat aksi naik/turun), pembacaan sensor, kondisi ESP32 dan ESP32-CAM (Tidak diketahui sampai ada heartbeat), dan aktuator. Grafik memakai `react-native-svg` 15.16.0 (dipasang dengan `expo install`, ada di Expo Go). Kedua seri memakai satu warna brand karena tampil di grafik terpisah; pasangan ungu dan hijau di web gagal cek palet dataviz. Teks badge memakai warna teks utama karena teks sekunder di atas latar badge hanya 4,04:1. Waktu pembaruan tidak ditampilkan karena belum ada sensor yang melapor. File: `apps/mobile/src/features/monitoring/`, route `src/app/monitoring.tsx`, ikon `speaker`/`lightbulb`. `tsc` dan `lint:mobile` lolos. Perlu dicek di HP asli, termasuk geser grafik di dalam halaman yang di-scroll.
+- [ ] 🔍 Mobile: Settings > Notifikasi membuka riwayat pengiriman Telegram dari `GET /api/v1/settings/notifications/deliveries`, untuk Master dan Member (14 Nov 2026). Isinya ringkasan 24 jam (Dikirim/Sampai/Gagal), daftar pesan terbaru dengan waktu WIB, status, dan alasan gagal, *Muat lagi* per 20 baris, tarik untuk memuat ulang, dan muat ulang otomatis tiap 10 detik selama ada pesan *Mengirim*. Pengaturan bot dan routing tetap di web. File: `apps/mobile/src/features/settings/notifications-screen.tsx`, `notifications-service.ts`, `notification-labels.ts`, route `src/app/settings/notifications.tsx`. `bun run lint:mobile` lolos, dan `bunx tsc --noEmit` lolos selama `.expo/types/router.d.ts` tidak usang (dicek agent, 25 Nov 2026). File itu dibuat ulang oleh `expo start`; salinan lama dari sebelum route ini ada membuat `tsc` menolak `/settings/notifications`. Perlu dicek di HP asli.
 - [x] `.gitignore` mengabaikan `.env` dan `.env.*` (kecuali `.env.example`), database lokal (`*.db`, `*.sqlite`, `*.sqlite3`), `.vercel`, dan `coverage`.
 - [x] `README.md` berisi ringkasan proyek, daftar halaman, dan perintah menjalankan.
 - [x] `PROJECT_STRUCTURE.md` mengikuti struktur terbaru.
 - [x] Dokumen arahan disinkronkan dengan kondisi kode dan keputusan Account terbaru per 1 Nov 2026; status implementasi tetap dibedakan dari keputusan desain.
 - [x] Handoff desain: path `frontend/` → root, `npm` → Bun (diperbaiki oleh pemilik proyek).
-- [x] Script root: `dev`, `build`, `lint`, `test`, `preview`, plus `dev:landing`, `build:landing`, `test:landing`, dan `lint:mobile`; file `*.test.ts` dikecualikan dari build.
+- [x] Script root: `dev`, `build`, `lint`, `test`, `preview`, plus `dev:api`, `dev:mobile`, `dev:landing`, `build:landing`, `test:api`, `test:landing`, dan `lint:mobile`; file `*.test.ts` dikecualikan dari build.
 - [x] Pemindaian sebelum repo publik: tidak ada secret atau file `.env` di file maupun riwayat commit.
 
 ### Catatan
 
-- [ ] ⚠️ `main` lokal belum punya upstream. Atur sekali dengan `git push -u origin main`.
 - [x] Email di metadata commit: diterima apa adanya oleh pemilik proyek (7 Nov 2026), tidak perlu ditindaklanjuti.
 - [ ] ⚠️ Sebelum repo publik: akses file Figma harus dibatasi ke orang yang diundang.
 - [ ] ⚠️ Teks Figma yang masih menyebut Laravel harus diganti netral ("backend") saat halaman berikutnya diimplementasikan. Kode saat ini sudah bersih dari kata Laravel.
@@ -438,7 +492,7 @@ cd apps/api
 bun run db:generate        # buat Prisma client setelah clone atau ganti schema
 bun run db:migrate:deploy  # terapkan migration
 bun run typecheck          # type-check API
-bun run test               # unit test API; test auth butuh TEST_DATABASE_URL (lihat README)
+bun run test               # unit test API; tes database (auth, akun, recovery, cleanup, notifikasi, perangkat, evidence) butuh TEST_DATABASE_URL (lihat README)
 bun run dev                # API di http://localhost:3000
 
 # Landing dan mobile (dari root repo)

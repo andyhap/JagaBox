@@ -1,3 +1,5 @@
+import { isAbsolute, resolve } from 'node:path'
+
 export type Env = {
   databaseUrl: string
   host: string
@@ -29,6 +31,22 @@ export function readNotificationSecretKey(source: Record<string, string | undefi
     throw new Error('NOTIFICATION_SECRET_KEY must be 32 random bytes in base64. See apps/api/.env.example.')
   }
   return key
+}
+
+const EVIDENCE_DIR_PLACEHOLDER = '/absolute/path/to/private/evidence'
+
+/**
+ * The private directory for alarm photos (ticket JB-005). Required and absolute, with no
+ * default, so photos never land in the working directory by accident. Read separately so
+ * the CLI and scripts, which store no photos, do not need it.
+ */
+export function readEvidenceDir(source: Record<string, string | undefined> = process.env): string {
+  const value = source.EVIDENCE_DIR?.trim()
+  if (!value || value === EVIDENCE_DIR_PLACEHOLDER) {
+    throw new Error('EVIDENCE_DIR is required. See apps/api/.env.example.')
+  }
+  if (!isAbsolute(value)) throw new Error('EVIDENCE_DIR must be an absolute path. See apps/api/.env.example.')
+  return resolve(value)
 }
 
 // Messages never include the values, because the database URL holds a password.

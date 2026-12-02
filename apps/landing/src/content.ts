@@ -93,7 +93,7 @@ const en = {
     components: [
       { name: 'ESP32', role: 'Main controller' },
       { name: 'ESP32-CAM', role: 'Evidence photos' },
-      { name: 'RFID + button', role: 'Access to open the safe' },
+      { name: 'RFID + PIN buttons', role: 'Access to open the safe' },
       { name: 'Reed switch', role: 'Door open or closed' },
       { name: 'MPU6050', role: 'Movement and shock' },
       { name: 'SHT31', role: 'Temperature and humidity' },
@@ -174,7 +174,7 @@ const en = {
     items: [
       {
         question: 'Can I open the safe from the dashboard?',
-        answer: 'No. It only opens at the safe, with a valid RFID card or the button. This is on purpose.',
+        answer: 'No. It only opens at the safe, with a valid RFID card followed by a PIN on the buttons. This is on purpose.',
       },
       { question: 'Does the alarm work without the internet?', answer: 'Yes. The alarm rules run on the device itself.' },
       { question: 'Who can change the settings?', answer: 'The Master account. Member accounts can only view.' },
@@ -270,7 +270,7 @@ const id: Copy = {
     components: [
       { name: 'ESP32', role: 'Pengendali utama' },
       { name: 'ESP32-CAM', role: 'Foto bukti' },
-      { name: 'RFID + button', role: 'Akses untuk membuka brankas' },
+      { name: 'RFID + PIN buttons', role: 'Akses untuk membuka brankas' },
       { name: 'Reed switch', role: 'Pintu terbuka atau tertutup' },
       { name: 'MPU6050', role: 'Gerakan dan guncangan' },
       { name: 'SHT31', role: 'Suhu dan kelembapan' },
@@ -351,7 +351,7 @@ const id: Copy = {
     items: [
       {
         question: 'Bisakah membuka brankas dari dashboard?',
-        answer: 'Tidak. Brankas hanya bisa dibuka di tempat, dengan kartu RFID yang sah atau tombol. Ini disengaja.',
+        answer: 'Tidak. Brankas hanya bisa dibuka di tempat, dengan kartu RFID yang valid lalu PIN lewat tombol. Ini disengaja.',
       },
       { question: 'Apakah alarm tetap jalan tanpa internet?', answer: 'Ya. Aturan alarm berjalan di perangkat itu sendiri.' },
       { question: 'Siapa yang bisa mengubah pengaturan?', answer: 'Akun Master. Akun Member hanya bisa melihat.' },

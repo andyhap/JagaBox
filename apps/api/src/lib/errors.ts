@@ -37,6 +37,10 @@ function validationFields(error: unknown): Record<string, string> {
 }
 
 export function toErrorResponse(code: string | number, error: unknown): { status: number; body: ErrorBody } {
+  // Elysia wraps anything thrown by a route's own parse hook in a ParseError.
+  const cause = code === 'PARSE' ? (error as { cause?: unknown }).cause : undefined
+  if (cause instanceof ApiError) return toErrorResponse(cause.code, cause)
+
   if (error instanceof ApiError) {
     const { status, code: errorCode, message, fields } = error
     return { status, body: { error: { code: errorCode, message, ...(fields && { fields }) } } }
@@ -63,4 +67,13 @@ export function toErrorResponse(code: string | number, error: unknown): { status
       console.error(`Unhandled API error: ${error instanceof Error ? error.name : typeof error}`)
       return { status: 500, body: { error: { code: 'internal_error', message: 'Something went wrong.' } } }
   }
+}
+
+// Safe to log: the error name plus a short code such as a Prisma "P2010".
+// Messages, stacks and meta are left out because they can carry connection
+// strings or user data; a code that is not a short token is dropped too.
+export function describeError(error: unknown): string {
+  if (!(error instanceof Error)) return typeof error
+  const code = (error as { code?: unknown }).code
+  return typeof code === 'string' && /^[A-Za-z0-9]{1,10}$/.test(code) ? `${error.name} (${code})` : error.name
 }

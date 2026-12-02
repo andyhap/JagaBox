@@ -48,6 +48,7 @@ model User {
   auditEntries AccountAuditLog[] @relation("AuditTarget")
   notificationDestinations NotificationDestination[]
   notificationRoutes       NotificationRoute[]
+  safePinsSet              SafePin[]
 
   @@index([createdByUserId])
   @@map("users")
@@ -165,8 +166,230 @@ model NotificationDelivery {
   occurredAt    DateTime                   @map("occurred_at") @db.Timestamptz(6)
   createdAt     DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
   finishedAt    DateTime?                  @map("finished_at") @db.Timestamptz(6)
+  kind          NotificationKind           @default(message)
+  // The photo a `photo` row sends; null once the photo is deleted.
+  evidenceId    String?                    @map("evidence_id") @db.Uuid
+
+  evidence EvidencePhoto? @relation(fields: [evidenceId], references: [id], onDelete: SetNull)
 
   @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([evidenceId])
   @@index([status, nextAttemptAt])
   @@map("notification_deliveries")
+}
+
+enum DeviceComponentKind {
+  esp32
+  esp32_cam
+
+  @@map("device_component_kind")
+}
+
+// The one SmartSafe (docs/system-design/database.md, section 2.3). One row only, enforced
+// by a unique index on a constant in the migration SQL. The Device ID shown on screen is
+// `JB-SAFE-` + `number` padded to 4 digits, formatted by the API.
+model SmartSafe {
+  id        String   @id @default(uuid()) @db.Uuid
+  number    Int      @unique @default(autoincrement())
+  name      String   @default("SmartSafe")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  components DeviceComponent[]
+  safePin    SafePin?
+
+  @@map("smart_safes")
+}
+
+// One permanent row per board, created with the SmartSafe. Heartbeat data (JB-003)
+// survives key changes.
+model DeviceComponent {
+  id              String              @id @default(uuid()) @db.Uuid
+  smartSafeId     String              @map("smart_safe_id") @db.Uuid
+  kind            DeviceComponentKind
+  lastSeenAt      DateTime?           @map("last_seen_at") @db.Timestamptz(6)
+  firmwareVersion String?             @map("firmware_version")
+  rssiDbm         Int?                @map("rssi_dbm")
+  // Last transition recorded by the server (JB-003). The status read still applies the
+  // 90 s rule to last_seen_at; this column drives the device.connectivity notifications.
+  connectivity    DeviceConnectivity  @default(not_connected)
+  // Server-side environment checks (JB-004): set when a notification fired, cleared on re-arm.
+  temperatureAlertedAt DateTime?      @map("temperature_alerted_at") @db.Timestamptz(6)
+  humidityAlertedAt    DateTime?      @map("humidity_alerted_at") @db.Timestamptz(6)
+  // Safe PIN sync (JB-006), ESP32 Controller only: the config version its last heartbeat
+  // reported, and the server time that value was first reported.
+  appliedConfigVersion Int?           @map("applied_config_version")
+  configAppliedAt      DateTime?      @map("config_applied_at") @db.Timestamptz(6)
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  smartSafe SmartSafe          @relation(fields: [smartSafeId], references: [id], onDelete: Restrict)
+  keys      DeviceKey[]
+  telemetry TelemetryReading[]
+  events    DeviceEvent[]
+  evidence  EvidencePhoto[]
+
+  @@unique([smartSafeId, kind])
+  @@map("device_components")
+}
+
+// Device Key history. Only the SHA-256 digest of `jbx_dev_…` is stored. At most one
+// row per component has revoked_at null (partial unique index in the migration SQL).
+model DeviceKey {
+  id          String    @id @default(uuid()) @db.Uuid
+  componentId String    @map("component_id") @db.Uuid
+  tokenHash   String    @unique @map("token_hash")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  component DeviceComponent @relation(fields: [componentId], references: [id], onDelete: Restrict)
+
+  @@index([componentId])
+  @@map("device_keys")
+}
+
+enum DeviceConnectivity {
+  not_connected
+  online
+  offline
+
+  @@map("device_connectivity")
+}
+
+enum DoorState {
+  open
+  closed
+
+  @@map("door_state")
+}
+
+enum LockState {
+  locked
+  unlocked
+
+  @@map("lock_state")
+}
+
+// One row per 60 s telemetry message from the ESP32 Controller (JB-003). Kept 90 days.
+model TelemetryReading {
+  id           String    @id @default(uuid()) @db.Uuid
+  componentId  String    @map("component_id") @db.Uuid
+  // Device time after NTP sync; null when the board's clock was not synced.
+  occurredAt   DateTime? @map("occurred_at") @db.Timestamptz(6)
+  receivedAt   DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+  // Null when the SHT31 gave no valid reading.
+  temperatureC Float?    @map("temperature_c")
+  humidityPct  Float?    @map("humidity_pct")
+  doorState    DoorState @map("door_state")
+  lockState    LockState @map("lock_state")
+
+  component DeviceComponent @relation(fields: [componentId], references: [id], onDelete: Restrict)
+
+  @@index([componentId, receivedAt(sort: Desc)])
+  @@index([receivedAt])
+  @@map("telemetry_readings")
+}
+
+enum EventSeverity {
+  info
+  warning
+  critical
+
+  @@map("event_severity")
+}
+
+// Device events and the server's own events (JB-004). The code and payload are checked by
+// the API against src/lib/event-catalogue.ts. Kept 365 days.
+model DeviceEvent {
+  id            String        @id @default(uuid()) @db.Uuid
+  componentId   String        @map("component_id") @db.Uuid
+  // The board's event_id, the idempotency key; null for server events. 1 to 64 characters
+  // (check in the migration SQL).
+  deviceEventId String?       @map("device_event_id")
+  code          String
+  severity      EventSeverity
+  // Only the fields the catalogue allows for the code; never an RFID identifier or PIN.
+  payload       Json?
+  // Device time when plausible; null otherwise and for unsynced clocks.
+  occurredAt    DateTime?     @map("occurred_at") @db.Timestamptz(6)
+  receivedAt    DateTime      @default(now()) @map("received_at") @db.Timestamptz(6)
+  // Alarm events that take photos (JB-005): when the photo check is due; cleared when a photo
+  // links or when the sweep raises camera.upload_failed.
+  evidenceDueAt DateTime?     @map("evidence_due_at") @db.Timestamptz(6)
+
+  component DeviceComponent @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  evidence  EvidencePhoto[]
+
+  @@unique([componentId, deviceEventId])
+  @@index([receivedAt(sort: Desc), id(sort: Desc)])
+  @@map("device_events")
+}
+
+enum AlarmReason {
+  door_forced
+  shock
+  access_failed
+
+  @@map("alarm_reason")
+}
+
+enum NotificationKind {
+  message
+  photo
+
+  @@map("notification_kind")
+}
+
+// Alarm photos from the ESP32-CAM (JB-005). The file lives under EVIDENCE_DIR at storage_key;
+// the name is made by the server, never by the board. Kept 90 days.
+model EvidencePhoto {
+  id          String      @id @default(uuid()) @db.Uuid
+  componentId String      @map("component_id") @db.Uuid
+  eventId     String?     @map("event_id") @db.Uuid
+  reason      AlarmReason
+  captureId   String      @map("capture_id")
+  sequence    Int         @db.SmallInt
+  storageKey  String      @unique @map("storage_key")
+  byteSize    Int         @map("byte_size")
+  sha256      String
+  width       Int         @db.SmallInt
+  height      Int         @db.SmallInt
+  capturedAt  DateTime?   @map("captured_at") @db.Timestamptz(6)
+  receivedAt  DateTime    @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  component  DeviceComponent        @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  event      DeviceEvent?           @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  deliveries NotificationDelivery[]
+
+  @@unique([componentId, captureId, sequence])
+  @@index([receivedAt(sort: Desc), id(sort: Desc)])
+  @@index([eventId])
+  @@map("evidence_photos")
+}
+
+enum SafePinAlgorithm {
+  sha256
+
+  @@map("safe_pin_algorithm")
+}
+
+// The safe PIN set by the Master (JB-006). One row per SmartSafe, replaced on every change;
+// the history is in account_audit_logs. The PIN itself is never stored: only the verifier the
+// ESP32 checks entries against (a new random salt + SHA-256 of salt and PIN).
+model SafePin {
+  smartSafeId        String           @id @map("smart_safe_id") @db.Uuid
+  // 1 for the first PIN, +1 on every change (check in the migration SQL).
+  configVersion      Int              @map("config_version")
+  algorithm          SafePinAlgorithm @default(sha256)
+  // Salt and hash, AES-256-GCM sealed with NOTIFICATION_SECRET_KEY for the purpose
+  // `safe-pin-verifier`. Returned only to the ESP32 Controller.
+  verifierCiphertext String           @map("verifier_ciphertext")
+  verifierKeyId      String           @map("verifier_key_id")
+  setByUserId        String           @map("set_by_user_id") @db.Uuid
+  setAt              DateTime         @map("set_at") @db.Timestamptz(6)
+
+  smartSafe SmartSafe @relation(fields: [smartSafeId], references: [id], onDelete: Restrict)
+  setBy     User      @relation(fields: [setByUserId], references: [id], onDelete: Restrict)
+
+  @@index([setByUserId])
+  @@map("safe_pins")
 }

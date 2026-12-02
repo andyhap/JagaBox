@@ -25,6 +25,7 @@ describe.skipIf(!usableDatabase)('deleteExpiredRecords', () => {
 
   const clearTables = async () => {
     await db.passwordRecoveryChallenge.deleteMany()
+    await db.safePin.deleteMany()
     await db.accountAuditLog.deleteMany()
     await db.session.deleteMany()
     await db.user.updateMany({ data: { createdByUserId: null } })

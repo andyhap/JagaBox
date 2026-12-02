@@ -84,3 +84,24 @@ Belum ditetapkan protokol upload, storage provider, ukuran/tipe file, retention,
 ## 9. Validasi
 
 Implementasikan pola gallery card, search/filter controls, metadata panel, serta action buttons sesuai frame ini; tidak diperlukan ekspor component-library terpisah. Jalankan build/lint dari root dan bandingkan layout dengan screenshot Figma yang diekspor manual.
+
+---
+
+## Catatan 25 Nov 2026 — perlu revisi desain
+
+Desain di dokumen ini **tidak diubah**. Sebagian besar hal yang di bagian 8 disebut "belum ditetapkan" sudah diputuskan pada 25 Nov 2026 (`docs/system-design/device-communication.md` bagian 6). Desainer perlu merevisi bagian berikut; agen jangan mengimplementasikan versi lama:
+
+- **Foto hanya saat alarm.** Contoh `Door opened`, `Door closed`, dan `Movement evidence` bertentangan: pintu dibuka/ditutup biasa tidak mengambil foto. Nilai filter Trigger harus: pintu dipaksa (`PINTU`), guncangan (`GUNCANG`), dan akses gagal (`AKSES`).
+- **`Pending uploads` / status `PENDING`** belum bisa diverifikasi: cara kamera melaporkan upload gagal belum diputuskan (`device-communication.md` bagian 10). Jangan tampilkan angka atau status itu sebelum ada sumber datanya.
+- **Tidak ada kontrol hapus** untuk Master di desain. Diputuskan: Master dan Member boleh melihat foto, hanya Master yang menghapus.
+- **Penyimpanan** adalah direktori/volume privat di VPS (disimpan 90 hari, ikut backup), bukan object storage. Teks `Storage key` / `object-storage metadata` di panel detail perlu disesuaikan. Cara API menyajikan file ke web/mobile (signed URL atau route proxy terotorisasi) masih terbuka.
+
+## Catatan 1 Des 2026 — tiket JB-005 (upload foto di API)
+
+Desain dan teks dari Figma di atas **tidak diubah**. Upload, penyimpanan, dan pengiriman foto ke Telegram kini ada di API (`docs/system-design/api-contracts.md` bagian 4.2.2 dan 9, `database.md` bagian 2.7); route baca untuk halaman ini belum ada (tiket JB-009). Bagian berikut bertentangan dengan implementasi:
+
+- **`Pending uploads`, filter `Upload status`, dan status `PENDING`/`FAILED`/`Uploaded` per foto tidak punya sumber data.** Foto hanya punya baris bila sudah tersimpan; tidak ada status upload per foto. Upload gagal dideteksi server per alarm: alarm foto yang tidak mendapat foto dalam 60 detik dicatat sebagai event `camera.upload_failed` (bukan item evidence). Catatan 25 Nov 2026 di atas ("cara kamera melaporkan upload gagal belum diputuskan") sudah terjawab; kesimpulannya tetap: jangan tampilkan angka atau status itu. Penggantinya diputuskan bersama desainer saat revisi.
+- **`Storage key`** di server berbentuk `<yyyy>/<mm>/<uuid>.jpg` di direktori privat `EVIDENCE_DIR`, dibuat server, dan tidak dikembalikan API. Contoh `smartsafe-01/…/EV-0268.jpg` bukan formatnya; apakah key ditampilkan sama sekali diputuskan di JB-009.
+- **Trigger** hanya tiga nilai dari kamera: `PINTU` (pintu dipaksa), `GUNCANG` (guncangan), `AKSES` (3x akses gagal). Foto bisa tidak tertaut ke event (tidak ada alarm yang cocok dalam 60 detik); `Related event` harus punya keadaan kosong.
+- **`Captured at`** bisa kosong bila jam kamera belum sinkron; waktu terima server selalu ada.
+

@@ -12,7 +12,6 @@ JagaBox/
 ├── package.json                       # Workspace declaration, shared scripts, ESLint tooling
 ├── bun.lock                           # The only lockfile, shared by every workspace
 ├── eslint.config.js                   # ESLint config for web, API, and landing (mobile has its own)
-├── .containerignore                   # Keeps secrets and local files out of container build contexts
 ├── .github/workflows/ci.yml           # Lint, tests, builds, and migrations on GitHub Actions
 │
 ├── apps/
@@ -21,7 +20,7 @@ JagaBox/
 │   │   ├── index.html                 # Vite HTML entry; applies the saved theme before first paint
 │   │   ├── vite.config.ts             # Vite configuration, including the /api dev proxy
 │   │   ├── tsconfig*.json             # TypeScript configs
-│   │   ├── public/                    # Public assets: favicon.svg, logo.svg (light theme), logo-with-bg.svg (dark theme)
+│   │   ├── public/                    # Public assets: favicon.svg, logo.svg (light theme), logo-with-bg.svg (dark theme), icons.svg (unused)
 │   │   └── src/
 │   │       ├── App.tsx                # Routes; app shell with sidebar, or standalone auth pages
 │   │       ├── App.css                # App shell layout
@@ -41,16 +40,15 @@ JagaBox/
 │   ├── api/                           # Backend: Bun + Elysia
 │   │   ├── package.json               # API dependencies and scripts
 │   │   ├── .env.example               # Placeholder environment values
-│   │   ├── Containerfile              # API image; built from the repository root
 │   │   ├── prisma.config.ts           # Prisma CLI config; connects with MIGRATION_DATABASE_URL
-│   │   ├── prisma/                    # schema.prisma and migrations (users, sessions, recovery, audit log)
+│   │   ├── prisma/                    # schema.prisma and migrations (users, sessions, recovery, audit log, notifications, device registry, heartbeat and telemetry, device events, evidence photos, safe PIN)
 │   │   ├── scripts/create-master.ts   # One-time CLI that creates the first Master
 │   │   └── src/
-│   │       ├── index.ts               # Validates env and starts the server
+│   │       ├── index.ts               # Validates env, opens EVIDENCE_DIR, starts the server, the send queue worker, the cleanup, the Offline sweep, and the photo check
 │   │       ├── app.ts                 # Elysia app, safe error handler, GET / and GET /health
-│   │       ├── lib/                   # Env, database, errors, passwords, tokens, rate limit, guard, mailer, secret box, Telegram client, notification catalogue and messages
-│   │       ├── routes/                # HTTP routes: auth, recovery, profile, accounts, notifications
-│   │       ├── services/              # Account, session, recovery, cleanup, and notification logic (settings, history, send queue)
+│   │       ├── lib/                   # Env, database, errors, request helpers (JSON and raw body size limits), audit log, passwords, session and device tokens, rate limit, session and device guards, mailer, secret box, Telegram client, notification catalogue and messages, event catalogue (codes, severities, categories, payload fields, detail lines, environment limits), evidence store (private photo files), JPEG structure check, safe PIN (format, verifier, sealing, sync status)
+│   │       ├── routes/                # HTTP routes: auth, recovery, profile, accounts, notifications, device-connection (settings), device (board routes: whoami, heartbeat, telemetry, events, evidence, config)
+│   │       ├── services/              # Account, session, recovery, cleanup, notification (settings, history, send queue), device registry, device telemetry (heartbeat, telemetry, Offline sweep, temperature and humidity checks), device events (device and server events), evidence (photo storage, alarm linking, upload-failure check), and safe PIN (save, device config) logic
 │   │       └── generated/             # Prisma client from `bun run db:generate` (not committed)
 │   │
 │   ├── mobile/                        # Expo (React Native) app; auth and Settings use the API, dashboard and Monitoring are demo data
@@ -61,9 +59,9 @@ JagaBox/
 │   │   ├── app.json                   # Expo configuration
 │   │   ├── eslint.config.js           # ESLint via eslint-config-expo, run with `bun run lint:mobile`
 │   │   └── src/
-│   │       ├── app/                   # Expo Router screens
+│   │       ├── app/                   # Expo Router screens: tabs, and settings/ (profile, accounts, security, notifications, language)
 │   │       ├── components/            # Shared UI
-│   │       ├── features/              # auth, dashboard, monitoring, settings
+│   │       ├── features/              # auth, dashboard, settings (incl. the read-only Telegram delivery history)
 │   │       └── lib/                   # API client, session, secure storage, biometrics, i18n
 │   │
 │   └── landing/                       # Public landing page: static React + TypeScript + Vite site on Vercel, no API or login
@@ -80,16 +78,11 @@ JagaBox/
 │           ├── motion.ts              # Eased section scrolling and reveal on scroll
 │           ├── components/            # Preview frame, GitHub link, status pill, section header, icons
 │           ├── sections/              # Navbar, Hero, About, HowItWorks, Features, Demo, TechStack, Faq, Footer
-│           └── styles.css             # Dashboard light tokens and the three breakpoints
+│           └── styles.css             # Dashboard light and dark tokens and the three breakpoints
 │
-├── deploy/
-│   └── staging/                       # Staging API on the VPS: README.md, Quadlet and Traefik templates, env and
-│                                      # config templates, deploy-api.ps1 (laptop), remote-deploy-api.sh (VPS).
-│                                      # Real server values stay in ignored *.local.* files
-│
-├── firmware/                          # Planned: not created yet
-│   ├── esp32-controller/              # Planned: main ESP32 firmware
-│   └── esp32-cam/                     # Planned: separate camera firmware
+├── firmware/                          # Arduino firmware exists outside this repository; will move here
+│   ├── esp32/                         # Main ESP32 firmware (to be moved here)
+│   └── esp32-cam/                     # Camera firmware (to be moved here)
 │
 └── docs/
     ├── frontend.md                    # General frontend guidelines
@@ -102,7 +95,10 @@ JagaBox/
     │   ├── database.md                # Implemented tables and conceptual entities
     │   ├── authentication.md          # Hybrid authentication, session, and password policies
     │   ├── authorization.md           # Master/Member roles and account lifecycle
-    │   └── api-contracts.md           # Implemented and proposed API contracts
+    │   ├── api-contracts.md           # Implemented and proposed API contracts
+    │   ├── device-communication.md    # ESP32/ESP32-CAM to API communication (decided)
+    │   └── deployment.md              # DRAFT: GHCR image deploy plan
+    ├── tickets/                       # One work ticket per session (README explains the workflow)
     └── design/                        # Figma design handoff for each screen
         ├── README.md                  # How to use the design references
         ├── reference/                 # Visual targets, one *-reference.png per screen (three for the landing page)
@@ -121,6 +117,6 @@ One root `bun.lock` covers every workspace, so do not add a lockfile inside an a
 
 ## Current versus planned
 
-**Current:** Bun workspaces for web, API, mobile, and the landing page, system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence as static previews with labeled demo data, Login, Forgot Password, Settings / Profile, and Settings / Notifications connected to the API, session-based route protection, light/dark themes, and the static landing page in `apps/landing` with screenshot placeholders and disabled GitHub links.
+**Current:** Bun workspaces for web, API, mobile, and the landing page, system-design documents, screen handoffs and reference screenshots, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence as static previews with labeled demo data, Login, Forgot Password, Settings / Profile, and Settings / Notifications connected to the API, session-based route protection, the device registry API (SmartSafe registration, Device Keys, the device guard, and `GET /api/v1/device/whoami`; its migration `20261130000000_add_device_registry` is applied to the dev, test, and staging databases), the heartbeat and telemetry routes with the Offline sweep (ticket JB-003; migration `20261201000000_add_heartbeat_and_telemetry` applied to the dev, test, and staging databases), the device events route with Telegram notifications for mapped events and the server's temperature and humidity notifications (ticket JB-004; migration `20261202000000_add_device_events` applied to the local dev and test databases and to staging (1 Dec 2026)), the evidence route with private photo storage, Telegram photos, and the `camera.upload_failed` check (ticket JB-005; migration `20261203000000_add_evidence_photos` applied to the local dev and test databases and to staging (1 Dec 2026)), the Safe PIN API (ticket JB-006; migration `20261204000000_add_safe_pin` applied to the local dev and test databases, not yet to staging), light/dark themes, the Expo mobile app with sign-in, password recovery, Settings, account management, the biometric lock, and the read-only Telegram delivery history against the API, and the static landing page in `apps/landing` with screenshot placeholders and disabled GitHub links.
 
-**Planned, not yet implemented:** real screenshots and the public GitHub link on the landing page, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile login and data screens, production SPA route fallback, notifications triggered by device events, evidence storage, firmware code, automated deployment, and verified VPS deployment. The Settings / Device Connection design remains under revision. Empty planned folders need not be created until work begins.
+**Planned, not yet implemented:** real screenshots and the public GitHub link on the landing page, Dashboard, Monitoring, Alerts & Events, and Camera & Evidence connected to real API data, mobile Monitoring, Alerts & Events, and Camera & Evidence screens and live dashboard data, production SPA route fallback, showing and deleting evidence photos in the apps (ticket JB-009), moving the firmware into the repository, automated deployment, and verified VPS deployment. Empty planned folders need not be created until work begins.

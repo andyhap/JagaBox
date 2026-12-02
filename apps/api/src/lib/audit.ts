@@ -1,4 +1,4 @@
-import type { Prisma } from '../generated/prisma/client'
+import type { DeviceComponentKind, Prisma } from '../generated/prisma/client'
 import type { NotificationCategory } from './notification-catalogue'
 
 // Account audit trail (docs/system-design/database.md, section 2.1.2). Each entry is
@@ -16,6 +16,12 @@ export type AuditAction =
   | 'notifications.telegram_saved'
   | 'notifications.test_sent'
   | 'notifications.routing_updated'
+  // Device Connection settings: the target is also the acting Master.
+  | 'device.registered'
+  | 'device.key_created'
+  | 'device.key_rotated'
+  | 'device.key_revoked'
+  | 'device.safe_pin_set'
 
 // Closed on purpose: only these keys can reach the database, so a password, token,
 // code, or email cannot be added by accident.
@@ -27,6 +33,12 @@ export type AuditMetadata = {
   notification_fields?: ('bot_token' | 'chat_id' | 'enabled')[]
   delivery_status?: 'delivered' | 'failed'
   categories?: NotificationCategory[]
+  // The SmartSafe Device ID, such as JB-SAFE-0001, and the board whose key changed.
+  // Never the Device Key or its hash.
+  device_id?: string
+  component?: DeviceComponentKind
+  // The Safe PIN config version a save produced. Never the PIN, its salt, or its hash.
+  config_version?: number
 }
 
 export type AuditEntry = {

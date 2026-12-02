@@ -1,6 +1,6 @@
 # SmartSafe Dashboard — Screen Handoff
 
-Folder ini berisi dokumentasi Markdown dan screenshot acuan untuk frame web SmartSafe serta landing page publik JagaBox. Handoff tersedia untuk enam frame utama, Settings / Profile (Account), Settings / Notifications, dan satu landing page dengan tiga breakpoint. Settings / Device Connection masih direvisi dan sengaja belum dibuatkan handoff. Kehadiran handoff mendokumentasikan desain dan batas implementasi; tidak otomatis berarti integrasi backend sudah tersedia.
+Folder ini berisi dokumentasi Markdown dan screenshot acuan untuk frame web SmartSafe serta landing page publik JagaBox. Handoff tersedia untuk enam frame utama, tiga tab Settings (Profile, Notifications, dan Device Connection), dan satu landing page dengan tiga breakpoint. Handoff Device Connection ditambahkan pada 30 Nov 2026 berdasarkan keputusan pemilik proyek di `docs/system-design/device-communication.md` bagian 4.3 dan frame Figma terbaru. Kehadiran handoff mendokumentasikan desain dan batas implementasi; tidak otomatis berarti integrasi backend atau firmware sudah tersedia.
 
 ## Struktur
 
@@ -28,6 +28,7 @@ docs/design/
     ├── forgot-password-design-handoff.md
     ├── settings-account-design-handoff.md
     ├── settings-notifications-design-handoff.md
+    ├── settings-device-connection-design-handoff.md
     └── landing-page-design-handoff.md
 ```
 
@@ -42,6 +43,8 @@ docs/design/
 | `login-design-handoff.md` | Login / Desktop — 1440 | `109:535` |
 | `forgot-password-design-handoff.md` | Forgot Password / Desktop — 1440 | `109:610` |
 | `settings-notifications-design-handoff.md` | Settings / Notifications / Desktop - 1440 | `65:1464` |
+| `settings-account-design-handoff.md` | Settings / Profile / Desktop - 1440 | belum dicantumkan |
+| `settings-device-connection-design-handoff.md` | Settings / Device Connection / Desktop - 1440 | `65:1823` |
 | `landing-page-design-handoff.md` | JagaBox Landing / Desktop 1440, Tablet 768, Mobile 390 | `214:3`, `214:620`, `214:1233` |
 
 Sumber Figma: [SmartSafe Dashboard — Desktop](https://www.figma.com/design/dY7HjncxRnpJky5C4LCD3X/SmartSafe-Dashboard--Desktop).
@@ -61,8 +64,9 @@ Screenshot frame yang memiliki referensi ada di `reference/`. Referensi layar da
 
 - `settings-account-design-handoff.md` mendokumentasikan hanya tab Settings / Profile (Account) berdasarkan `reference/settings-profile-reference.png`.
 - `settings-notifications-design-handoff.md` mendokumentasikan tab Settings / Notifications berdasarkan `reference/settings-notification-reference.png`: satu Telegram bot untuk satu grup, Delivery History, dan routing Telegram.
-- Tab Device Connection masih direvisi dan belum memiliki handoff.
-- Setiap handoff menetapkan kebutuhan UI dan batas perilaku; endpoint yang disebut tetap harus dicocokkan dengan API contract dan implementasi aktual.
+- `settings-device-connection-design-handoff.md` mendokumentasikan tab Settings / Device Connection pada frame Figma `65:1823`: satu SmartSafe logis, dua kartu komponen dengan Device Status, provisioning Device Key, lima pemeriksaan diagnostics dalam grid 2–2–1, dan Safe PIN. Frame menggunakan sidebar fixed dan area kanan yang dapat di-scroll.
+- Screenshot referensi Device Connection: `reference/settings-device-connection-reference.png` (seluruh halaman, 1440 × 1199). Data contohnya ilustratif; bila bertentangan, aturan di handoff yang berlaku.
+- Desain Figma dan handoff tersedia. Sejak 30 Nov 2026 (tiket JB-002) API untuk registrasi, status, dan Device Key sudah ada (`docs/system-design/api-contracts.md` bagian 8); heartbeat, telemetri, dan data `diagnostics` sudah ada sejak JB-003; fakta foto sejak JB-005; API Safe PIN (`PUT …/safe-pin`, status `safe_pin`, `diagnostics.pin_in_sync`) sejak JB-006 (1 Des 2026). Halaman web sudah diimplementasikan (JB-011, 1 Des 2026; pemeriksaan visual pada 1440 sudah dilakukan pemilik proyek); integrasi firmware belum. Setiap handoff menetapkan kebutuhan UI dan batas perilaku; endpoint yang disebut tetap harus dicocokkan dengan API contract dan implementasi aktual.
 
 ## Batasan dokumentasi
 

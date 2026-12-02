@@ -20,6 +20,11 @@ describe('notification labels', () => {
       label: 'Unexpected movement',
       triggerRule: 'Fixed MPU6050 alarm rule',
     })
+    expect(categoryText('alarm.door_forced')).toEqual({ label: 'Safe forced open', triggerRule: 'Fixed alarm rule' })
+    expect(categoryText('access.denied')).toEqual({
+      label: 'Access denied (3 failed attempts)',
+      triggerRule: 'Fixed access policy',
+    })
     expect(categoryText('test').label).toBe('Test message')
     expect(categoryText('something.new').label).toBe('something.new')
   })

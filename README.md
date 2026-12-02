@@ -20,9 +20,9 @@
 
 # SmartSafe (JagaBox)
 
-SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button access, door, movement, and temperature/humidity sensing, local alarm outputs, and a separate ESP32-CAM for photo evidence. This repository holds the web dashboard, the backend API, and the project's design documentation.
+SmartSafe is an IoT safe project: an ESP32 main controller with RFID card plus PIN-on-buttons access, door, movement, and temperature/humidity sensing, local alarm outputs, and a separate ESP32-CAM for photo evidence. This repository holds the web dashboard, the backend API, and the project's design documentation.
 
-> **Status:** in development. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Login, and Forgot Password screens exist, with dark and light themes. Sign-in, the first-login password change, password recovery, Settings / Profile, account management, and Settings / Notifications (Telegram setup, test messages, routing, and delivery history) work against the real API, and every app page requires a session. Device Connection remains under design revision. Device communication and evidence storage are not implemented, so no device event triggers a Telegram message yet. Sensor values, events, and evidence shown in the UI are illustrative placeholders, not live data.
+> **Status:** in development. Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings / Profile (Account), Settings / Notifications, Login, and Forgot Password screens exist, with dark and light themes. Sign-in, the first-login password change, password recovery, Settings / Profile, account management, and Settings / Notifications (Telegram setup, test messages, routing, and delivery history) work against the real API, and every app page requires a session. Settings / Device Connection (ticket JB-011) lets the Master register the SmartSafe, create, rotate, and revoke each board's Device Key, and set the safe PIN, and shows a Member the status sections; the sidebar mini status and header chip stay static. Heartbeat and telemetry routes, with a Telegram message when a board goes offline or comes back, are implemented (ticket JB-003); their migration is applied to the dev, test, and staging databases. The device events route (ticket JB-004) stores events from the ESP32 Controller and sends the mapped alarm and door events, plus the server's temperature and humidity notifications, to Telegram according to the routing switches; its migration is also applied to the dev, test, and staging databases. The evidence route (ticket JB-005) accepts alarm photos from the ESP32-CAM one per request, stores them privately in `EVIDENCE_DIR` for 90 days, links them to their alarm, sends them to Telegram, and raises `camera.upload_failed` when an alarm gets no photo within 60 s; its migration is applied to the local dev and test databases and to staging (1 Dec 2026). The Safe PIN API (ticket JB-006) lets the Master save the 6-digit safe PIN with the password, stores only a salted hash of it, and delivers it to the ESP32 Controller through the heartbeat's config version and `GET /api/v1/device/config`; its migration is applied to the local dev and test databases, not yet to staging. No firmware sends to the API yet, and the apps cannot show photos yet (ticket JB-009). Sensor values, events, and evidence shown in the UI are illustrative placeholders, not live data.
 
 ## Stack
 
@@ -32,13 +32,13 @@ SmartSafe is an IoT safe project: an ESP32 main controller with RFID/button acce
 | Backend/API | Bun + Elysia | `apps/api/` (Bun workspace) |
 | Mobile | Expo (React Native) with Expo Router | `apps/mobile/` (Bun workspace) |
 | Landing page | Static React + TypeScript + Vite site on Vercel | `apps/landing/` (Bun workspace) |
-| Firmware | ESP32 / ESP32-CAM | planned, not created yet |
+| Firmware | ESP32 / ESP32-CAM | Arduino firmware exists outside this repository; it will move into `firmware/` |
 
-Database: PostgreSQL with Prisma (`users`, `sessions`, `password_recovery_challenges`, and `account_audit_logs` tables). Web authentication: HttpOnly Cookie; Expo (React Native) mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Device transport is not decided yet. See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
+Database: PostgreSQL with Prisma (`users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, `notification_destinations`, `notification_routes`, `notification_deliveries`, `smart_safes`, `device_components`, and `device_keys` tables, `telemetry_readings`, `device_events`, `evidence_photos`, and `safe_pins`; the photo files themselves live in `EVIDENCE_DIR`). Web authentication: HttpOnly Cookie; Expo (React Native) mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Devices send to the API over HTTPS with a per-board token, which the API already checks; the heartbeat, telemetry, event, evidence, and config routes exist ([`device-communication.md`](./docs/system-design/device-communication.md)). See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
 
 ## Requirements
 
-- [Bun](https://bun.com/) (used for installs, scripts, and the API runtime)
+- [Bun](https://bun.com/) 1.4.3 (used for installs, scripts, and the API runtime). The pinned version is set in `shell.nix` and in `bun-version` of `.github/workflows/ci.yml`. Install that version yourself, or use [Nix](https://nixos.org/) with [direnv](https://direnv.net/): `direnv allow` loads `shell.nix`, which pins Bun and supplies the Prisma engines from nixpkgs for systems where Prisma has no prebuilt engines. Without direnv, prefix commands with `direnv exec .` or run them through `nix-shell --run '...'`. Nix is optional.
 - PostgreSQL (the project uses version 18 locally)
 - A [Resend](https://resend.com/) API key for a verified sending domain
 
@@ -47,8 +47,10 @@ Database: PostgreSQL with Prisma (`users`, `sessions`, `password_recovery_challe
 Install dependencies for every workspace from the repository root. They share one `bun.lock` there:
 
 ```sh
-bun install
+bun install --frozen-lockfile
 ```
+
+Do not run a plain `bun install` or change `bun.lock` unless you are changing dependencies on purpose.
 
 ### Frontend
 
@@ -71,6 +73,7 @@ To develop the web against a shared API instead of a local one, copy `apps/web/.
 | `/alerts-events` | Alerts & Events |
 | `/camera-evidence` | Camera & Evidence |
 | `/settings` | Settings / Profile (connected to the API) |
+| `/settings/notifications` | Settings / Notifications (connected to the API; a Member sees the delivery history only) |
 | `/login` | Login (connected to the API), with the required first-login password change |
 | `/forgot-password` | Forgot Password (connected to the API; codes are sent through Resend) |
 | any other path | Page not found, inside the app shell (signed-out visitors go to Login first) |
@@ -79,7 +82,7 @@ Client-side routes need a production fallback to `index.html`. This is not confi
 
 ### API
 
-From the root, `bun run dev:api` starts the API and `bun run test:api` runs its tests. The API needs PostgreSQL and `apps/api/.env`; copy `apps/api/.env.example` and replace its placeholders, including `RESEND_API_KEY` and `NOTIFICATION_SECRET_KEY`, which the API requires to start (the example file shows how to generate the second one). The running API connects with `DATABASE_URL` as a restricted application role, and Prisma CLI commands such as migrations connect with `MIGRATION_DATABASE_URL` as a separate migration role. Section 1.3 of [`docs/system-design/database.md`](./docs/system-design/database.md#13-local-development-setup) creates the local database and both roles. Percent-encode special characters in a password, such as `@` as `%40` and `$` as `%24`; Bun cuts a raw `$` out of `.env` values. Run from `apps/api/`:
+From the root, `bun run dev:api` starts the API and `bun run test:api` runs its tests. The API needs PostgreSQL and `apps/api/.env`; copy `apps/api/.env.example` and replace its placeholders, including `RESEND_API_KEY`, `NOTIFICATION_SECRET_KEY`, and `EVIDENCE_DIR`, which the API requires to start (the example file shows how to generate `NOTIFICATION_SECRET_KEY`). `EVIDENCE_DIR` is the private folder for alarm photos: an absolute path outside the repository and outside any folder a web server serves, for example under `~/.local/share/jagabox/evidence`; the API creates it if it is missing. The running API connects with `DATABASE_URL` as a restricted application role, and Prisma CLI commands such as migrations connect with `MIGRATION_DATABASE_URL` as a separate migration role. Section 1.3 of [`docs/system-design/database.md`](./docs/system-design/database.md#13-local-development-setup) creates the local database and both roles. Percent-encode special characters in a password, such as `@` as `%40` and `$` as `%24`; Bun cuts a raw `$` out of `.env` values. Run from `apps/api/`:
 
 ```sh
 cd apps/api
@@ -94,7 +97,11 @@ bun run typecheck          # type-check the API
 bun run test               # run API unit tests
 ```
 
-The auth, recovery, profile, and account tests need a real database and are skipped without one. Point `TEST_DATABASE_URL` at a migrated database whose name ends in `_test`. **Its rows are deleted on every run**, so never use the dev or production database:
+If the API logs Prisma errors on start, check that PostgreSQL is running and reachable at `DATABASE_URL`.
+
+The auth, recovery, profile, account, cleanup, notification, device connection (including the Safe PIN), device telemetry, device event, and evidence tests need a real database and are skipped without one. Point `TEST_DATABASE_URL` at a migrated database whose name ends in `_test`. **Its rows are deleted on every run**, so never use the dev, staging, or production database:
+
+PowerShell (Windows):
 
 ```powershell
 # Once: create jagabox_test with the same roles as jagabox_dev (database.md, section 1.3).
@@ -106,11 +113,23 @@ bun run test
 Remove-Item Env:MIGRATION_DATABASE_URL, Env:TEST_DATABASE_URL
 ```
 
+Bash or another POSIX shell:
+
+```sh
+# Once: create jagabox_test with the same roles as jagabox_dev (database.md, section 1.3).
+# From apps/api/, with your own percent-encoded passwords. Single quotes keep the shell from reading $.
+export MIGRATION_DATABASE_URL='postgresql://jagabox_dev_migrate:change-me@localhost:5432/jagabox_test'
+export TEST_DATABASE_URL='postgresql://jagabox_dev_app:change-me@localhost:5432/jagabox_test'
+bun run db:migrate:deploy
+bun run test
+unset MIGRATION_DATABASE_URL TEST_DATABASE_URL
+```
+
 Implemented routes are listed in section 2.1 of [`docs/system-design/api-contracts.md`](./docs/system-design/api-contracts.md). Other routes there are proposals until implemented.
 
 ### Mobile
 
-The Expo app lives in `apps/mobile/`. Sign-in, password recovery, Settings, and account management use the real API; the dashboard and Monitoring still use demo data. The app does not open the safe. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and set `EXPO_PUBLIC_API_URL` to the API's LAN address. From the root, `bun run dev:mobile` starts the dev server. Run the other commands from `apps/mobile/`:
+The Expo app lives in `apps/mobile/`. Sign-in, password recovery, Settings, account management, and the Telegram delivery history use the real API; the dashboard and Monitoring still use demo data. The app does not open the safe. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and set `EXPO_PUBLIC_API_URL` to the API's LAN address. From the root, `bun run dev:mobile` starts the dev server. Run the other commands from `apps/mobile/`:
 
 ```sh
 cd apps/mobile
@@ -148,8 +167,6 @@ bun run start                  # connects with DATABASE_URL; keep it running wit
 
 The reverse proxy serves `apps/web/dist/` with a fallback to `index.html` and forwards `/api` to the API process. Production is not set up yet.
 
-Staging runs the API only, as a rootless Podman container behind Traefik, reachable only through Tailscale under the `/jagabox` path. The VPS keeps no clone of the repository: `.\deploy\staging\deploy-api.ps1` sends the committed code from a laptop, builds the image on the VPS, restarts the service, and rolls back if `/health` fails. Migrations still run from the laptop with `MIGRATION_DATABASE_URL`. How it works and the client settings are in [`deploy/staging/README.md`](./deploy/staging/README.md); server addresses, users, and ports stay in ignored `deploy/staging/*.local.*` files.
-
 CI runs lint, tests, builds, and migrations against a throwaway PostgreSQL on every push to `main` or `staging` and on pull requests.
 
 The landing page is not deployed to the VPS either; Vercel builds it from `apps/landing/`.
@@ -158,7 +175,7 @@ The mobile app is not deployed to the VPS. It is built with EAS as an Android or
 
 ## Configuration and secrets
 
-Never commit real credentials (Telegram bot tokens, Discord webhooks, device secrets, database credentials, the Resend API key). `.env` files are ignored by Git. `apps/api/.env.example` lists every setting with clearly fake placeholder values. In production, leave out `NODE_ENV=development` so the session cookie stays `Secure`, and set `TRUSTED_PROXY_IP_HEADER` behind the reverse proxy.
+Never commit real credentials (Telegram bot tokens, device secrets, database credentials, the Resend API key). `.env` files are ignored by Git. `apps/api/.env.example` lists every setting with clearly fake placeholder values. In production, leave out `NODE_ENV=development` so the session cookie stays `Secure`, and set `TRUSTED_PROXY_IP_HEADER` behind the reverse proxy.
 
 ## Documentation
 
@@ -166,7 +183,8 @@ Never commit real credentials (Telegram bot tokens, Discord webhooks, device sec
 - [`PROJECT_STRUCTURE.md`](./PROJECT_STRUCTURE.md) — repository map, current versus planned.
 - [`CHECKLIST.md`](./CHECKLIST.md) — progress for frontend and backend: done, fixes, items to verify, and decisions waiting for team approval.
 - [`docs/frontend.md`](./docs/frontend.md) and [`docs/backend.md`](./docs/backend.md) — general engineering and security guidelines.
-- [`docs/system-design/`](./docs/system-design/) — architecture, data flow, PostgreSQL conceptual schema, hybrid authentication, authorization, and API contracts.
+- [`docs/system-design/`](./docs/system-design/) — architecture, data flow, PostgreSQL conceptual schema, hybrid authentication, authorization, API contracts, the device communication decisions, and the deployment draft.
+- [`docs/tickets/`](./docs/tickets/) — one work ticket per session, with the workflow in its README.
 - [`docs/design/`](./docs/design/) — design handoffs and reference screenshots for each screen (`reference/*.png` are the visual targets).
 
 ## License

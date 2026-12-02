@@ -286,3 +286,123 @@ export function CrossIcon({ className }: IconProps) {
     </svg>
   )
 }
+
+// Device Connection icons: 16 × 16 outlines in the current text colour.
+
+export function CubeIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <g {...strokeProps}>
+        <path d="M8 1.75 13.75 5v6L8 14.25 2.25 11V5L8 1.75Z" />
+        <path d="M2.25 5 8 8.25 13.75 5M8 8.25v6" />
+      </g>
+    </svg>
+  )
+}
+
+export function KeyIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <g {...strokeProps}>
+        <circle cx="5" cy="11" r="2.75" />
+        <path d="m7 9 6.25-6.25M11 5l1.75 1.75M9.5 6.5l1.25 1.25" />
+      </g>
+    </svg>
+  )
+}
+
+export function CopyIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <g {...strokeProps}>
+        <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+        <path d="M10.5 3.75v-.5c0-.69-.56-1.25-1.25-1.25h-6c-.69 0-1.25.56-1.25 1.25v6c0 .69.56 1.25 1.25 1.25h.5" />
+      </g>
+    </svg>
+  )
+}
+
+export function TrashIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <g {...strokeProps}>
+        <path d="M2.75 4.25h10.5M6.25 4.25V2.75h3.5v1.5M4 4.25l.6 8.6c.05.66.6 1.15 1.25 1.15h4.3c.65 0 1.2-.49 1.25-1.15l.6-8.6" />
+        <path d="M6.75 7v4.25M9.25 7v4.25" />
+      </g>
+    </svg>
+  )
+}
+
+export function PlusIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <path d="M8 3v10M3 8h10" {...strokeProps} />
+    </svg>
+  )
+}
+
+export function PencilIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <g {...strokeProps}>
+        <path d="M10.5 2.75a1.77 1.77 0 0 1 2.5 2.5l-7.5 7.5-3.25.75.75-3.25 7.5-7.5Z" />
+        <path d="m9.5 3.75 2.75 2.75" />
+      </g>
+    </svg>
+  )
+}
+
+export function InfoIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <g {...strokeProps}>
+        <circle cx="8" cy="8" r="6" />
+        <path d="M8 7.25v3.5M8 5.25v.05" />
+      </g>
+    </svg>
+  )
+}
+
+export function CheckCircleIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <g {...strokeProps}>
+        <circle cx="8" cy="8" r="6" />
+        <path d="m5.5 8.1 1.75 1.75L10.6 6.4" />
+      </g>
+    </svg>
+  )
+}
+
+export function MinusCircleIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <g {...strokeProps}>
+        <circle cx="8" cy="8" r="6" />
+        <path d="M5.5 8h5" />
+      </g>
+    </svg>
+  )
+}
+
+export function LayersIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <g {...strokeProps}>
+        <path d="M8 2 14 5.25 8 8.5 2 5.25 8 2Z" />
+        <path d="m2 8 6 3.25L14 8M2 10.75 8 14l6-3.25" />
+      </g>
+    </svg>
+  )
+}
+
+export function WifiIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <g {...strokeProps}>
+        <path d="M1.75 6.25a9 9 0 0 1 12.5 0M3.9 8.6a6 6 0 0 1 8.2 0M6 10.9a3 3 0 0 1 4 0" />
+        <path d="M8 13.1v.05" />
+      </g>
+    </svg>
+  )
+}
