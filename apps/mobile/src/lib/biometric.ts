@@ -1,5 +1,7 @@
 import * as LocalAuthentication from "expo-local-authentication";
 
+import { translate } from "./i18n";
+
 // Why a prompt did not unlock. The screens show a message for each, never the raw code.
 export type BiometricFailure =
   | "cancelled"
@@ -62,7 +64,7 @@ export async function authenticate(promptMessage: string): Promise<BiometricResu
   try {
     const result = await LocalAuthentication.authenticateAsync({
       promptMessage,
-      cancelLabel: "Cancel",
+      cancelLabel: translate("common.cancel"),
       disableDeviceFallback: true,
       // Hides the iPhone "Enter Passcode" button that appears after failed attempts.
       fallbackLabel: "",

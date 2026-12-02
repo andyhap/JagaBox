@@ -10,6 +10,7 @@ import { ListGroup, ListRow } from "@/components/list-group";
 import { SearchBar } from "@/components/search-bar";
 import { useColors } from "@/lib/colors";
 import { moveSamplesToRecentDays } from "@/lib/dates";
+import { deviceStatus, useDeviceConnection } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";
 
 import { EvidenceCard } from "./components/evidence-card";
@@ -31,6 +32,7 @@ export function CameraScreen() {
   const colors = useColors();
   const t = useT();
   const { top } = useSafeAreaInsets();
+  const camera = deviceStatus(useDeviceConnection(), "esp32_cam", t);
   const [filters, setFilters] = useState<EvidenceFilters>(defaultEvidenceFilters);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState<DemoEvidence | null>(null);
@@ -89,7 +91,7 @@ export function CameraScreen() {
                 first
                 showChevron={false}
                 leading={<IconTile name="camera" tone="neutral" />}
-                title={t("camera.sampleTitle")}
+                title={`ESP32-CAM · ${camera.label}`}
                 subtitle={t("camera.sampleSub")}
               />
             </ListGroup>

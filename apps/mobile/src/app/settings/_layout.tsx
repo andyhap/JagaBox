@@ -28,6 +28,7 @@ export default function SettingsLayout() {
         name="notifications"
         options={{ title: t("settings.notifications") }}
       />
+      <Stack.Screen name="device" options={{ title: t("settings.device") }} />
       <Stack.Screen name="language" options={{ title: t("language.title") }} />
     </Stack>
   );

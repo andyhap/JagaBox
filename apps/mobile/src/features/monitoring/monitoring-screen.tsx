@@ -5,23 +5,30 @@ import { IconTile } from "@/components/icon";
 import { ListGroup, ListRow } from "@/components/list-group";
 import { Section } from "@/components/section";
 import { useColors } from "@/lib/colors";
+import { deviceStatus, useDeviceConnection } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";
 
 import { StateBadge } from "./components/state-badge";
 import { TrendCard } from "./components/trend-card";
 import {
   demoActuators,
-  demoBoards,
   demoReadings,
   demoTrends,
 } from "./demo-data";
 
-// Everything here is sample data from the design reference. It leads with that fact,
-// so no value on the page can be read as a live device reading.
+const boards = [
+  { kind: "esp32", icon: "components", name: "mon.board.controller" },
+  { kind: "esp32_cam", icon: "camera", name: "ESP32-CAM" },
+] as const;
+
+// Only the device status is live. The rest is sample data from the design reference, and
+// the page leads with that fact, so no value can be read as a live device reading.
 export function MonitoringScreen() {
   const colors = useColors();
   const t = useT();
   const { top } = useSafeAreaInsets();
+  const connection = useDeviceConnection();
+  const controller = deviceStatus(connection, "esp32", t);
 
   return (
     // The tab bar sits below the screen, so only the top inset is applied here.
@@ -43,9 +50,9 @@ export function MonitoringScreen() {
               <ListRow
                 first
                 showChevron={false}
-                leading={<IconTile name="offline" tone="neutral" />}
-                title={t("mon.noDevice")}
-                subtitle={t("mon.noDeviceSub")}
+                leading={<IconTile name={controller.icon} tone="neutral" />}
+                title={`SmartSafe · ${controller.label}`}
+                subtitle={t("mon.deviceSub", { time: controller.lastSeen })}
               />
             </ListGroup>
           </View>
@@ -86,17 +93,20 @@ export function MonitoringScreen() {
           <Section title={t("mon.health")}>
             <View style={styles.inset}>
               <ListGroup>
-                {demoBoards.map((board, i) => (
-                  <ListRow
-                    key={board.id}
-                    first={i === 0}
-                    showChevron={false}
-                    leading={<IconTile name={board.icon} tone="info" />}
-                    title={t.text(board.name)}
-                    subtitle={t.text(board.detail)}
-                    trailing={<StateBadge state={board.state} />}
-                  />
-                ))}
+                {boards.map(({ kind, icon, name }, i) => {
+                  const { state, lastSeen } = deviceStatus(connection, kind, t);
+                  return (
+                    <ListRow
+                      key={kind}
+                      first={i === 0}
+                      showChevron={false}
+                      leading={<IconTile name={icon} tone="info" />}
+                      title={t.text(name)}
+                      subtitle={t("mon.lastSeen", { time: lastSeen })}
+                      trailing={<StateBadge state={state} />}
+                    />
+                  );
+                })}
                 <GroupNote text={t("mon.healthNote")} />
               </ListGroup>
             </View>

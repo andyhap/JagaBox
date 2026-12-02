@@ -258,3 +258,11 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Checks: `direnv exec . bun run test` 162 pass, 0 fail (14 files; 15 new tests for the shell texts in both languages and the store behaviour); `direnv exec . bun run lint` pass; `direnv exec . bun run build` pass. Not verified: the browser check (light and dark, both languages, Master and Member, the Offline transition within about 15 s, one request every 15 s, none on Login), which stays open for the owner in `CHECKLIST.md`.
 - Tickets: JB-012 is `done`.
 - Updated: `architecture.md`, `device-communication.md`, `README.md`, `PROJECT_STRUCTURE.md`, `CHECKLIST.md`, the Dashboard, Monitoring, Alerts & Events, Camera & Evidence, and Settings / Device Connection handoffs (dated notes; Figma-derived text unchanged), ticket JB-012, and `docs/tickets/README.md`. `docs/frontend.md` is generic and was not changed.
+
+## Mobile on 2 Dec 2026
+
+- The mobile app (`apps/mobile`) shows the real device status from `GET /api/v1/settings/device-connection` on Dashboard, Monitoring, and Camera & Evidence, polled every 15 s on the open tab only. A failed request shows Unknown; the web keeps the last value instead.
+- New for the Master, with the web's rules and texts and without a mobile Figma frame (requested by the mobile developer): Settings > Device connection (register the SmartSafe, create, rotate, and revoke Device Keys, set the safe PIN) and, in Settings > Notifications, Telegram setup, test messages, and routing. This replaces the 25 Nov note that these stay on the web. A Member sees the device status and the delivery history only.
+- Unchanged: the API, the web, and `bun.lock`. Sensor values, events, and evidence stay sample data until JB-009, and the app does not open the safe.
+- Open: the check on a real phone as Master and Member (`CHECKLIST.md`).
+- Updated: `architecture.md`, `README.md`, `PROJECT_STRUCTURE.md`, `apps/mobile/README.md`, and `CHECKLIST.md`, which now also lists the mobile Alerts & Events, Camera & Evidence, splash, and password recovery screens of 1 Dec 2026.

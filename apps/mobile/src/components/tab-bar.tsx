@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 
+import { symbolSize } from "@/components/icon";
 import { useColors } from "@/lib/colors";
 
 type TabIcon = { ios: [off: string, on: string]; android: string };
@@ -171,7 +172,7 @@ export function TabBar({
                   <SymbolView
                     aria-hidden
                     name={symbolName(icon, focused)}
-                    size={22}
+                    {...symbolSize(22)}
                     tintColor={color}
                     weight={focused ? "semibold" : "regular"}
                     type="hierarchical"

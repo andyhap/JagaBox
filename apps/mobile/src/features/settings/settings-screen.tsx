@@ -132,10 +132,10 @@ export function SettingsScreen() {
                   onPress={() => router.push("/settings/notifications")}
                 />
                 <ListRow
-                  showChevron={false}
-                  leading={<IconTile name="components" tone="neutral" />}
+                  leading={<IconTile name="components" tone="brand" />}
                   title={t("settings.device")}
-                  value={t("common.notAvailableYet")}
+                  subtitle={t(isMaster ? "settings.deviceSub" : "device.status")}
+                  onPress={() => router.push("/settings/device")}
                 />
               </ListGroup>
             </View>

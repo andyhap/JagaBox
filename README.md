@@ -129,7 +129,7 @@ Implemented routes are listed in section 2.1 of [`docs/system-design/api-contrac
 
 ### Mobile
 
-The Expo app lives in `apps/mobile/`. Sign-in, password recovery, Settings, account management, and the Telegram delivery history use the real API; the dashboard and Monitoring still use demo data. The app does not open the safe. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and set `EXPO_PUBLIC_API_URL` to the API's LAN address. From the root, `bun run dev:mobile` starts the dev server. Run the other commands from `apps/mobile/`:
+The Expo app lives in `apps/mobile/`. Sign-in, password recovery, Settings, account management, Telegram (setup, test messages, routing, and delivery history), and Device connection (SmartSafe registration, Device Keys, and the safe PIN) use the real API; setup is for the Master only. The Dashboard, Monitoring, and Camera & Evidence show the real device status; sensor values, events, and evidence are still demo data. The app does not open the safe. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and set `EXPO_PUBLIC_API_URL` to the API's LAN address. From the root, `bun run dev:mobile` starts the dev server. Run the other commands from `apps/mobile/`:
 
 ```sh
 cd apps/mobile
@@ -171,7 +171,7 @@ CI runs lint, tests, builds, and migrations against a throwaway PostgreSQL on ev
 
 The landing page is not deployed to the VPS either; Vercel builds it from `apps/landing/`.
 
-The mobile app is not deployed to the VPS. It is built with EAS as an Android or iOS app, then installed on the phone, and it calls the API at `https://<domain>/api/v1`.
+The mobile app is not deployed to the VPS. It will be built with EAS (not set up yet) as an Android or iOS app, then installed on the phone, and it calls the API at `https://<domain>/api/v1`.
 
 ## Configuration and secrets
 

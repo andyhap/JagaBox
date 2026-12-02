@@ -79,6 +79,7 @@ export function useForgotPassword() {
 
   /** From the first page: asks for a code and opens the code page. */
   async function sendCode() {
+    if (isSending) return;
     setNotice("");
     const found = validateCodeRequest({ name, email });
     setErrors(found);
@@ -101,6 +102,7 @@ export function useForgotPassword() {
   }
 
   async function verify() {
+    if (isVerifying) return;
     setNotice("");
     const found = validateVerification({ email, code });
     setErrors(found);

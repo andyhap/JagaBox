@@ -9,6 +9,7 @@ import { useColors } from "@/lib/colors";
 import { useLanguage, useT } from "@/lib/i18n";
 import { useCurrentUser } from "@/lib/session";
 
+import { TelegramSettings } from "./components/telegram-settings";
 import { PageError, PageLoading, SettingsPage } from "./components/settings-page";
 import {
   categoryKey,
@@ -60,8 +61,8 @@ const STATUS_ICON = {
   failed: { name: "warning", tone: "critical" },
 } as const satisfies Record<DeliveryStatus, { name: string; tone: string }>;
 
-// Telegram delivery history for Master and Member alike (the API allows both). Setting
-// up the bot and the routing stays on the web dashboard for now.
+// Telegram delivery history for Master and Member alike (the API allows both). Setting up
+// the bot and the routing is for the Master only.
 export function NotificationsScreen() {
   const colors = useColors();
   const t = useT();
@@ -162,9 +163,13 @@ export function NotificationsScreen() {
     }
   }
 
+  // First on the same page in every state, so loading the history again keeps what was typed.
+  const setup = isMaster && <TelegramSettings onTested={() => void refresh()} />;
+
   if (load.status === "loading") {
     return (
-      <SettingsPage>
+      <SettingsPage refreshing={refreshing} onRefresh={refresh}>
+        {setup}
         <PageLoading label={t("notifications.loading")} />
       </SettingsPage>
     );
@@ -172,7 +177,8 @@ export function NotificationsScreen() {
 
   if (load.status === "error") {
     return (
-      <SettingsPage>
+      <SettingsPage refreshing={refreshing} onRefresh={refresh}>
+        {setup}
         <PageError message={load.message} onRetry={retry} />
       </SettingsPage>
     );
@@ -197,6 +203,7 @@ export function NotificationsScreen() {
 
   return (
     <SettingsPage refreshing={refreshing} onRefresh={refresh}>
+      {setup}
       <View style={styles.block}>
         <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>
           {t("notifications.summaryTitle")}
@@ -276,7 +283,6 @@ export function NotificationsScreen() {
 
       <Text style={[styles.note, { color: colors.textSecondary }]}>
         {t("notifications.footnote")}
-        {isMaster ? ` ${t("notifications.masterSetup")}` : ""}
       </Text>
     </SettingsPage>
   );
