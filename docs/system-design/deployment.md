@@ -1,6 +1,6 @@
-# Deployment Plan (DRAFT)
+# Deployment Plan
 
-**Status:** DRAFT, not implemented. Resumed on 2 Dec 2026 as ticket JB-010 (`ready`); the decisions are in section 3. Recorded on 25 Nov 2026 so that work can resume from any machine. Nothing here is deployed, and `main` has no container or deploy files yet. The confirmed hosting direction (one VPS for web, API, and PostgreSQL behind a reverse proxy) is in `architecture.md` section 5. Section 5 records the evidence photo volume decided on 30 Nov 2026 (ticket JB-005).
+**Status:** repository part implemented on 2 Dec 2026 (ticket JB-010); the production deploy on the VPS is the owner's part and is not done yet. The decisions are in section 3. Files: `apps/api/Containerfile`, `apps/web/Containerfile` (with `apps/web/deploy/`), `.dockerignore`, `.github/workflows/images.yml`, and `deploy/` (`compose.yaml`, `quadlet/`, `env.example`, `postgres/init-roles.sh`, and the runbook `README.md`). Both images were built locally with Podman and the compose stack passed a smoke test (section 3b). Recorded first on 25 Nov 2026. The confirmed hosting direction (one VPS for web, API, and PostgreSQL behind a reverse proxy) is in `architecture.md` section 5. Section 5 records the evidence photo volume decided on 30 Nov 2026 (ticket JB-005).
 
 ## 1. Background
 
@@ -34,6 +34,14 @@ Decided by the project owner on 25 Nov 2026:
 - Device traffic: the boards connect to the **public production** deploy. Staging stays private (Tailscale only); it is not used by the boards.
 - TLS through a CDN or tunnel: when a CDN such as Cloudflare terminates TLS in front of the reverse proxy, the boards see the CDN's certificate chain. The firmware trust store must cover the root CAs that the CDN may use, and the CDN needs a rule that skips WAF and bot challenges for `/api/v1/device/*` (`device-communication.md` section 2).
 - Backups: decided later, but before real users or real data (open item in `CHECKLIST.md`).
+
+## 3b. Implementation (2 Dec 2026)
+
+- API image: `oven/bun:1.4.3-slim`, multi-stage, user `bun`, OpenSSL for Prisma's schema engine, so the same image runs `bun run db:migrate:deploy` and `bun run master:create`. Caches go to `/tmp`; it runs with a read-only root filesystem and a tmpfs on `/tmp`. About 540 MB, because it carries the Prisma CLI for migrations.
+- Web image: `nginxinc/nginx-unprivileged:1.28-alpine` (non-root, port 8080). SPA fallback, `/api` and `/health` proxied to `API_UPSTREAM`, 1 MB body limit, no-cache `index.html`, long-lived `/assets/`, and `/healthz` for the container check.
+- Workflow: plain `docker buildx` commands, no third-party actions; `GITHUB_TOKEN` with `packages: write`.
+- Compose: `postgres:18` with a first-start script that creates the three roles; the API has no published port, the web port binds to loopback; `migrate` is a `tools` profile service.
+- Local check (Podman 5.8 and podman-compose 1.5): both images built; the migration applied every migration as the migration role on a read-only filesystem; `/health` through the web answered `ok`; `/monitoring` returned `index.html`; `master:create` and sign-in through the `/api` proxy worked with a `Secure` cookie; `GET /api/v1/device/whoami` without a key answered `401`; a 1.2 MB body answered `413`. Not checked: the GitHub workflow run, Docker Compose itself, and the Quadlet units on a real systemd user session.
 
 ## 3a. Still open (earlier list)
 

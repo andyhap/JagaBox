@@ -1,0 +1,71 @@
+# API image. Build from the repository root, because the lockfile lives there:
+#   podman build -f apps/api/Containerfile -t jagabox-api .
+# Published to GHCR by .github/workflows/images.yml (linux/amd64 only).
+# Secrets come from the environment at runtime, never from the image.
+#
+# One image, three uses (deploy/README.md):
+#   default command               the API on port 3000
+#   bun run db:migrate:deploy     one-off migration run with MIGRATION_DATABASE_URL
+#   bun run master:create ...     one-off creation of the first Master account
+
+# Keep in sync with bun-version in .github/workflows/ci.yml and shell.nix.
+ARG BUN_IMAGE=docker.io/oven/bun:1.4.3-slim
+
+# Every workspace manifest is needed to satisfy the frozen lockfile.
+FROM ${BUN_IMAGE} AS manifests
+WORKDIR /app
+COPY package.json bun.lock ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY apps/mobile/package.json apps/mobile/
+COPY apps/landing/package.json apps/landing/
+
+# OpenSSL lets Prisma pick the matching schema engine, which migrations need.
+FROM manifests AS base
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl \
+  && rm -rf /var/lib/apt/lists/*
+
+# Installs the API with the Prisma CLI (a devDependency) and its schema engine, then
+# generates the Prisma client. Nothing here reaches the runtime except the files copied below.
+FROM base AS build
+RUN bun install --frozen-lockfile --filter '@jagabox/api' \
+  && bun pm cache rm
+COPY apps/api apps/api
+WORKDIR /app/apps/api
+RUN bun run db:generate \
+  && CHECKPOINT_DISABLE=1 bunx --bun prisma --version
+
+FROM base AS runtime
+COPY --from=build /app/node_modules /app/node_modules
+COPY --from=build /app/apps/api/node_modules /app/apps/api/node_modules
+WORKDIR /app/apps/api
+COPY apps/api/package.json apps/api/tsconfig.json apps/api/prisma.config.ts ./
+COPY apps/api/prisma ./prisma
+COPY apps/api/scripts ./scripts
+COPY apps/api/src ./src
+COPY --from=build /app/apps/api/src/generated ./src/generated
+
+# The evidence volume is mounted here (EVIDENCE_DIR). Created and owned by the bun user, so
+# a new named volume starts with the right owner.
+RUN mkdir -p /var/lib/jagabox/evidence \
+  && chown bun:bun /var/lib/jagabox/evidence \
+  && chmod 0700 /var/lib/jagabox/evidence
+
+# Listens on every container interface; the host publishes the port on loopback only.
+# Caches go to /tmp so the container can run with a read-only root filesystem and a
+# tmpfs on /tmp. Prisma's update check is off: the container needs no outbound call for it.
+ENV HOST=0.0.0.0 \
+    PORT=3000 \
+    EVIDENCE_DIR=/var/lib/jagabox/evidence \
+    BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 \
+    HOME=/tmp \
+    XDG_CACHE_HOME=/tmp/.cache \
+    CHECKPOINT_DISABLE=1 \
+    PRISMA_HIDE_UPDATE_MESSAGE=1
+EXPOSE 3000
+
+USER bun
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["bun", "--eval", "const r = await fetch('http://127.0.0.1:3000/health'); process.exit(r.ok ? 0 : 1)"]
+CMD ["bun", "src/index.ts"]

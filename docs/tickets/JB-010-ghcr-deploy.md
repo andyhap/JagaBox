@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| ready | Agent (repo files) + owner (VPS) | — |
+| in-progress | Agent (repo files, done) + owner (VPS) | — |
 
 ## Goal
 
@@ -120,3 +120,11 @@ No questions left. Images are rebuilt by a manual workflow run whenever `main` c
   - generic, open-source-ready deploy files.
 
   From the owner's VPS notes, which are not in the repository: the public ingress is a CDN tunnel in front of Traefik (File Provider) with rootless Podman and Quadlet. TLS ends at the CDN edge, so the boards see the CDN's certificate chain, not one issued for the VPS. Status set to ready.
+- 2026-12-02: repository part done by the agent; the owner's VPS part is next, so the status is `in-progress`.
+  - Files: `apps/api/Containerfile`, `apps/web/Containerfile` with `apps/web/deploy/` (nginx config), `.dockerignore` (replaces the old `.containerignore`; Docker and Podman both read it), `.github/workflows/images.yml`, `deploy/compose.yaml`, `deploy/quadlet/` (network, evidence volume, API, web), `deploy/env.example`, `deploy/postgres/init-roles.sh`, and `deploy/README.md`. `deploy/*.env` is ignored by Git.
+  - Base images: `oven/bun:1.4.3-slim` for both builds, `nginxinc/nginx-unprivileged:1.28-alpine` for the web runtime (well known, non-root on port 8080, envsubst templates for `API_UPSTREAM`).
+  - The API image keeps the Prisma CLI and its schema engine (OpenSSL installed), so one image serves the API, the migration run, and `master:create`; about 540 MB.
+  - The workflow uses plain `docker buildx` instead of third-party actions, so no action needs a Node runtime update (JB-015).
+  - The API has no published port in Compose or Quadlet; all traffic goes through the web container. The Quadlet setup expects the owner's own PostgreSQL.
+  - Checks: Podman 5.8.9 (through `nix-shell`) built both images for `linux/amd64`. A podman-compose 1.5.0 smoke test with throwaway values: the init script created the roles; `run --rm migrate` applied all migrations on a read-only root filesystem; `/health` through the web answered `ok`; `/monitoring` returned `index.html` with `200`; `master:create` (in the running API container) and `POST /api/v1/auth/login` through the `/api` proxy worked, with a `Secure` session cookie; `GET /api/v1/device/whoami` without a key answered `401`; a 1.2 MB body answered `413`; the evidence directory belonged to `bun` with mode `0700`. The stack, volumes, and test values were removed afterwards. Lint, tests, and builds of the repository passed.
+  - Not verified: the GitHub workflow run (needs a push), Docker Compose (only podman-compose was used), the Quadlet units under a real systemd user session, and anything on the VPS, CDN, or tunnel.

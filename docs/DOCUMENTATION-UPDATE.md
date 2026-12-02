@@ -298,3 +298,10 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - TLS note: with a CDN or tunnel terminating TLS, the boards see the CDN's chain; the firmware must trust the CDN's possible root CAs, and device paths need a WAF/bot-challenge skip rule.
 - JB-010 changed from `postponed` to `ready` and its scope is filled in.
 - Updated: `deployment.md` (status, section 3), `device-communication.md` section 2, `CHECKLIST.md`, the tickets index, ticket JB-010, and this manifest.
+
+## Ticket JB-010 on 2 Dec 2026
+
+- Repository part done: API and web images (`apps/api/Containerfile`, `apps/web/Containerfile`), the GHCR workflow `.github/workflows/images.yml` (`v*` tags and manual runs, `linux/amd64`), and generic deploy files in `deploy/` (Compose with PostgreSQL, Quadlet units, `env.example`, the role init script, and the runbook with Traefik and CDN/tunnel sections). No owner hostname, IP, user, port, or token.
+- Checks: both images built with Podman; a local podman-compose smoke test passed (migration, health, SPA fallback, Master, sign-in with a `Secure` cookie, device route `401` without a key, `413` above 1 MB). Not verified: the GitHub workflow, Docker Compose, Quadlet under systemd, and the VPS.
+- Ticket JB-010 is `in-progress`: the owner runs the workflow and deploys production on the VPS.
+- Updated: `deployment.md`, `architecture.md`, `device-communication.md`, `README.md`, `PROJECT_STRUCTURE.md`, `CHECKLIST.md`, `docs/tickets/README.md`, the JB-010 ticket, and this manifest.

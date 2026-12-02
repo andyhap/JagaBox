@@ -1,0 +1,35 @@
+# Web image: the built SPA behind nginx (the unprivileged build, which runs as a non-root
+# user on port 8080). Build from the repository root, because the lockfile lives there:
+#   podman build -f apps/web/Containerfile -t jagabox-web .
+# Published to GHCR by .github/workflows/images.yml (linux/amd64 only).
+#
+# nginx serves the SPA with a route fallback and proxies /api to the API container, so the
+# browser sees one origin and the session cookie works. API_UPSTREAM names the API, for
+# example http://api:3000 in deploy/compose.yaml.
+
+ARG BUN_IMAGE=docker.io/oven/bun:1.4.3-slim
+ARG NGINX_IMAGE=docker.io/nginxinc/nginx-unprivileged:1.28-alpine
+
+FROM ${BUN_IMAGE} AS build
+WORKDIR /app
+COPY package.json bun.lock ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY apps/mobile/package.json apps/mobile/
+COPY apps/landing/package.json apps/landing/
+RUN bun install --frozen-lockfile --filter '@jagabox/web'
+COPY apps/web apps/web
+RUN bun run --cwd apps/web build
+
+FROM ${NGINX_IMAGE} AS runtime
+# The stock entrypoint renders /etc/nginx/templates/*.template with envsubst at start. The
+# output goes to /tmp, so the root filesystem can stay read-only (with a tmpfs on /tmp).
+ENV API_UPSTREAM=http://api:3000 \
+    NGINX_ENVSUBST_OUTPUT_DIR=/tmp \
+    NGINX_ENVSUBST_FILTER=^API_UPSTREAM$
+COPY apps/web/deploy/nginx.conf /etc/nginx/nginx.conf
+COPY apps/web/deploy/jagabox.conf.template /etc/nginx/templates/jagabox.conf.template
+COPY --from=build /app/apps/web/dist /usr/share/nginx/html
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
