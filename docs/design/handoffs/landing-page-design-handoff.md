@@ -108,7 +108,9 @@ Navbar menggunakan permukaan putih, pill radius, dan soft shadow. Navbar menempe
 
 Brand mark memakai **logo asli JagaBox** (versi tanpa latar, sama dengan `apps/web/public/logo.svg` di tema terang), bukan lingkaran berhuruf `J` dari frame. Salin file logo ke aset landing; jangan merujuk langsung ke folder `apps/web`. Logo yang sama dipakai di footer.
 
-Keputusan pemilik proyek 2 Des 2026: setelah halaman di-scroll lebih dari 24 px, pill navbar mengecil dengan animasi pegas (sedikit memantul, seperti dynamic island) dan membesar lagi saat kembali ke atas. Tulisan `JagaBox` terlipat sehingga hanya logo yang tampil (nama tetap dibacakan pembaca layar). Semua menu dan tombol tetap tampil. Lebar pill ringkas: sekitar `51rem` di desktop, `25.5rem` di tablet, `18rem` di ponsel. Saat menu ponsel terbuka, pill tetap ukuran penuh. Menu dropdown di tablet dan ponsel membuka dengan fade dan pegas dari pojok kanan atas, lalu link-nya muncul berurutan; saat ditutup ia memudar. Dengan kurangi animasi, semua perubahan ini terjadi tanpa transisi.
+Keputusan pemilik proyek 2 Des 2026, diubah 3 Des 2026: setelah halaman di-scroll lebih dari 24 px, pill navbar **memendek dari kedua sisi** dengan animasi pegas (sedikit memantul, seperti dynamic island) dan memanjang lagi saat kembali ke atas. **Tinggi pill tidak berubah**; yang berubah hanya panjang horizontalnya. Tulisan `JagaBox` memudar sehingga hanya logo yang tampil (nama tetap dibacakan pembaca layar). Semua menu dan tombol tetap tampil. Panjang pill ringkas: sekitar `51rem` di desktop, `25.5rem` di tablet, `18rem` di ponsel, tetapi tidak pernah lebih pendek dari yang dibutuhkan kontrolnya (bahasa ID bisa sedikit lebih panjang). Saat menu ponsel terbuka, pill tetap ukuran penuh, dan **scroll lebih dari beberapa piksel menutup menu** (3 Des 2026). Menu dropdown di tablet dan ponsel membuka dengan fade dan pegas dari pojok kanan atas, lalu link-nya muncul berurutan; saat ditutup ia memudar. Dengan kurangi animasi, semua perubahan ini terjadi tanpa transisi.
+
+Catatan performa (3 Des 2026, keluhan lag di HP): animasi pill hanya memakai `transform` dan `opacity`. Permukaan pill terdiri dari dua bagian yang bergeser ke tengah dan satu bayangan yang diskalakan, sehingga ujung bulatnya tidak berubah bentuk dan navbar tidak di-layout ulang selama animasi. Permukaannya putih/surface **solid tanpa `backdrop-filter: blur`**, karena blur di elemen sticky digambar ulang setiap frame saat scroll.
 
 ### Desktop — 1440
 
@@ -437,7 +439,7 @@ Keputusan pemilik proyek (7 Nov 2026):
 
 - Landing page adalah **aplikasi statis terpisah di `apps/landing/`**, satu repository dengan dashboard (workspace Bun yang sama). Bukan halaman di `apps/web`.
 - Landing di-deploy ke **Vercel** (Root Directory `apps/landing`, output `dist`), sehingga tetap bisa dibuka walaupun VPS dashboard/API mati. Konfigurasi akun dan domain Vercel diatur pemilik proyek.
-- Landing tidak bergantung pada `apps/web` maupun `apps/api` saat build atau saat dijalankan. Logo dan screenshot disalin ke `apps/landing/public/`. Font Inter dimuat dari Google Fonts seperti Dashboard. Token warna dan shadow ditulis ulang di CSS landing dengan nilai yang sama dengan Dashboard.
+- Landing tidak bergantung pada `apps/web` maupun `apps/api` saat build atau saat dijalankan. Logo dan screenshot disalin ke `apps/landing/public/`. Font Inter **di-host sendiri** (`apps/landing/public/fonts/`, subset Latin dari font variabel Google Fonts, bobot 400–700, lisensi SIL OFL di folder yang sama) dan di-preload dari `index.html` (3 Des 2026), jadi landing tidak memuat apa pun dari server lain. Dashboard tetap memakai Google Fonts. Token warna dan shadow ditulis ulang di CSS landing dengan nilai yang sama dengan Dashboard.
 
 Implementasi:
 

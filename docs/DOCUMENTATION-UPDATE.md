@@ -316,3 +316,12 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - New `firmware/TLS.md`: the hardware team's guide, with the connection pattern, the must-succeed and must-fail tests, and the measurements to report. Linked from `firmware/README.md`.
 - `JB-008` ticket: scope item 6 updated, items 11 to 13 added (OTA, partitions, TLS tests), acceptance criteria and Log. The status stays blocked.
 - `CHECKLIST.md`: the root CA item stays open, and two pending items were added (the CDN minimum TLS check, and the board tests and measurements).
+
+## Landing navbar performance on 3 Dec 2026
+
+- Owner requests: the navbar pill lagged on phones, both its shrink/grow and the dropdown menu; the pill must only get shorter and longer horizontally, its height must not change (confirmed by the owner on 3 Dec 2026); scrolling must close an open menu.
+- Causes found: the pill animated `width`, `min-height`, `padding`, and `gap`, and the brand name `max-width`, so the whole navbar was laid out again on every frame for 0.6 s; the sticky pill had `backdrop-filter: blur(10px)`, redrawn on every scroll frame; opening the menu on a scrolled page also ran that width animation at the same time. The font came from Google Fonts: a render-blocking stylesheet from a second server and the font file from a third.
+- Now: the compact pill uses transforms and opacity only (two sliding halves over one scaled shadow, geometry measured once per layout change in `apps/landing/src/navbar.ts`, never narrower than its controls in EN or ID), an opaque surface without blur, and a scroll of more than 8 px closes the menu, returning focus to the menu button if it was inside the menu. Inter is self-hosted (`apps/landing/public/fonts/`, OFL licence included) and preloaded; `vercel.json` caches `/assets/*` and the font for a year.
+- Checks: landing `bun run test` 30 pass; `bun run lint` pass; landing `bun run build` pass. Headless Chromium at 1440, 768, and 390, EN/ID and light/dark: height unchanged, no horizontal overflow, compact widths 816/408/288 px, the menu closes on scroll. Not checked on a real phone.
+- Not changed: `logo.svg` and `logo-with-bg.svg` are about 335 KB each (about 68 KB gzip) for a 34 px logo; a small raster or simplified version would save more, but needs an image tool or the owner's export.
+- Updated: landing handoff section 5 and the hosting note in section 17, `CHECKLIST.md`, `PROJECT_STRUCTURE.md`, and this manifest.
