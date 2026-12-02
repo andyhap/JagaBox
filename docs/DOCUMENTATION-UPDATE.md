@@ -291,3 +291,10 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Unchanged: the API, the web, and `bun.lock`. Sensor values, events, and evidence stay sample data until JB-009, and the app does not open the safe.
 - Open: the check on a real phone as Master and Member (`CHECKLIST.md`).
 - Updated: `architecture.md`, `README.md`, `PROJECT_STRUCTURE.md`, `apps/mobile/README.md`, and `CHECKLIST.md`, which now also lists the mobile Alerts & Events, Camera & Evidence, splash, and password recovery screens of 1 Dec 2026.
+
+## Deploy resumed on 2 Dec 2026 (JB-010)
+
+- Owner decisions: API and web images on GHCR, `linux/amd64` only; the boards connect to the public production deploy while staging stays Tailscale only; migrations as a one-off container run; generic deploy files under `deploy/`; backups decided later, before real data.
+- TLS note: with a CDN or tunnel terminating TLS, the boards see the CDN's chain; the firmware must trust the CDN's possible root CAs, and device paths need a WAF/bot-challenge skip rule.
+- JB-010 changed from `postponed` to `ready` and its scope is filled in.
+- Updated: `deployment.md` (status, section 3), `device-communication.md` section 2, `CHECKLIST.md`, the tickets index, ticket JB-010, and this manifest.

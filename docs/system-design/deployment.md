@@ -1,6 +1,6 @@
 # Deployment Plan (DRAFT)
 
-**Status:** DRAFT, not implemented, and the work is postponed. Recorded on 25 Nov 2026 so that work can resume from any machine. Nothing here is deployed, and `main` has no container or deploy files yet. The confirmed hosting direction (one VPS for web, API, and PostgreSQL behind a reverse proxy) is in `architecture.md` section 5. Section 5 records the evidence photo volume decided on 30 Nov 2026 (ticket JB-005).
+**Status:** DRAFT, not implemented. Resumed on 2 Dec 2026 as ticket JB-010 (`ready`); the decisions are in section 3. Recorded on 25 Nov 2026 so that work can resume from any machine. Nothing here is deployed, and `main` has no container or deploy files yet. The confirmed hosting direction (one VPS for web, API, and PostgreSQL behind a reverse proxy) is in `architecture.md` section 5. Section 5 records the evidence photo volume decided on 30 Nov 2026 (ticket JB-005).
 
 ## 1. Background
 
@@ -25,7 +25,20 @@ Decided by the project owner on 25 Nov 2026:
 - **Owner's VPS:** rootless Podman with the hardened Quadlet unit, changed from building locally to `Image=ghcr.io/...`. Updating is `podman pull` followed by a service restart.
 - **Self-hosting:** a `deploy/compose.yaml` (API, web, PostgreSQL; which services it holds depends on the open image question in section 3) for Docker Compose or Podman Compose, next to the Quadlet files.
 
-## 3. Still open
+## 3. Decided on 2 Dec 2026 (ticket JB-010 resumed)
+
+- Images: API and web (a small static server with the SPA route fallback and `/api` proxied to the API, one origin for the session cookie). The landing page stays on Vercel.
+- Platform: `linux/amd64` only.
+- Migrations: a one-off run of the API image with `MIGRATION_DATABASE_URL` (migration role), started by the owner. Never on API start.
+- Deploy files live on `main` under `deploy/`, generic and open-source-ready: no owner hostnames, IPs, Linux users, ports, or tokens.
+- Device traffic: the boards connect to the **public production** deploy. Staging stays private (Tailscale only); it is not used by the boards.
+- TLS through a CDN or tunnel: when a CDN such as Cloudflare terminates TLS in front of the reverse proxy, the boards see the CDN's certificate chain. The firmware trust store must cover the root CAs that the CDN may use, and the CDN needs a rule that skips WAF and bot challenges for `/api/v1/device/*` (`device-communication.md` section 2).
+- Backups: decided later, but before real users or real data (open item in `CHECKLIST.md`).
+
+## 3a. Still open (earlier list)
+
+The items above replace the first four points below, which are kept for history.
+
 
 - Which images to publish: API only, or API and web (a small static server with the SPA route fallback and `/api` proxied to the API, keeping one origin for the session cookie). Deferred by the owner. The landing page stays on Vercel either way.
 - How self-hosters run migrations (for example a one-off container run with `MIGRATION_DATABASE_URL`). Migrations never run automatically inside the API container.

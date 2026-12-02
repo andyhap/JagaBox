@@ -46,7 +46,7 @@ Project rules that apply to every ticket:
 | [JB-007](./JB-007-firmware-into-repo.md) | Move the firmware into the repository | Hardware team | in-progress | — |
 | [JB-008](./JB-008-firmware-server-connection.md) | Firmware changes for the server connection | Hardware team | blocked | JB-007; JB-003 to JB-006 for the server side (all done) |
 | [JB-009](./JB-009-dashboard-read-api.md) | Dashboard read API and real data in the apps | Agent | blocked | JB-003, JB-004, JB-005 (all done), design revisions |
-| [JB-010](./JB-010-ghcr-deploy.md) | Prebuilt images on GHCR and the VPS deploy | Agent + owner | postponed | — |
+| [JB-010](./JB-010-ghcr-deploy.md) | Prebuilt images on GHCR and the VPS deploy | Agent (repo files) + owner (VPS) | ready | — |
 | [JB-011](./JB-011-device-connection-page.md) | Settings / Device Connection web page | Agent | done | JB-002, JB-003, JB-006 |
 | [JB-012](./JB-012-live-device-status-in-shell.md) | Real device status in the sidebar card and header chip | Agent | done | JB-003, JB-011 |
 | [JB-013](./JB-013-safe-pin-remove-or-reset.md) | Remove the safe PIN or reset it to the firmware default | Agent + hardware team + owner | blocked | JB-006, JB-011; decisions and design |
