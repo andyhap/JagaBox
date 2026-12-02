@@ -19,6 +19,8 @@ apps/api/src/generated
 .env
 .env.*
 !.env.example
+# Firmware secrets: only secrets.example.h is committed
+secrets.h
 
 # Local databases (if SQLite/libSQL is used for development)
 *.db
@@ -54,3 +56,6 @@ deploy/staging/*.local.*
 **/.claude/skills/
 .windsurf/
 skills-lock.json
+
+# Arduino build output
+firmware/*/build/

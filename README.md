@@ -32,7 +32,7 @@ SmartSafe is an IoT safe project: an ESP32 main controller with RFID card plus P
 | Backend/API | Bun + Elysia | `apps/api/` (Bun workspace) |
 | Mobile | Expo (React Native) with Expo Router | `apps/mobile/` (Bun workspace) |
 | Landing page | Static React + TypeScript + Vite site on Vercel | `apps/landing/` (Bun workspace) |
-| Firmware | ESP32 / ESP32-CAM | Arduino firmware exists outside this repository; it will move into `firmware/` |
+| Firmware | ESP32 / ESP32-CAM | Arduino; the ESP32 Controller sketch is in [`firmware/`](./firmware/README.md), without a server connection yet. The ESP32-CAM sketch is still outside this repository |
 
 Database: PostgreSQL with Prisma (`users`, `sessions`, `password_recovery_challenges`, `account_audit_logs`, `notification_destinations`, `notification_routes`, `notification_deliveries`, `smart_safes`, `device_components`, and `device_keys` tables, `telemetry_readings`, `device_events`, `evidence_photos`, and `safe_pins`; the photo files themselves live in `EVIDENCE_DIR`). Web authentication: HttpOnly Cookie; Expo (React Native) mobile authentication: Bearer opaque token; both use server-side PostgreSQL sessions. The web, API, and PostgreSQL will be hosted on one VPS, which is not configured yet. Devices send to the API over HTTPS with a per-board token, which the API already checks; the heartbeat, telemetry, event, evidence, and config routes exist ([`device-communication.md`](./docs/system-design/device-communication.md)). See [`docs/system-design/architecture.md`](./docs/system-design/architecture.md).
 
