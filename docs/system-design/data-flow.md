@@ -132,7 +132,7 @@ Decided on 30 Nov 2026 and implemented in ticket JB-005 (`api-contracts.md` sect
 - The camera does not report failures; the server raises `camera.upload_failed` when a photo alarm has no photo 60 s after it was received and the camera has an active key.
 - Files are named by the server under `EVIDENCE_DIR` and deleted with their rows 90 days after they were received.
 
-Still open (JB-009): the read routes and how the API serves the files to the apps. The UI should display a clear empty state if no evidence exists. A photo has no upload status of its own: it is stored or it never arrived, and a missing photo is the `camera.upload_failed` event, which Device Diagnostics also reads. A thumbnail drawn in Figma is illustrative, not a real capture.
+Still to build (JB-009): the read routes. Decided on 3 Dec 2026: the API serves the files to the apps through an authorized proxy route. The UI should display a clear empty state if no evidence exists. A photo has no upload status of its own: it is stored or it never arrived, and a missing photo is the `camera.upload_failed` event, which Device Diagnostics also reads. A thumbnail drawn in Figma is illustrative, not a real capture.
 
 ## 6. Login and password recovery flow
 

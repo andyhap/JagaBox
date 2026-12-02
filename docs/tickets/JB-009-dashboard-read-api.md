@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| blocked | Agent | JB-003, JB-004, JB-005, and the design revisions noted in the handoffs |
+| ready | Agent | JB-003, JB-004, JB-005 (all done); design decisions settled on 3 Dec 2026 |
 
 ## Goal
 
@@ -15,10 +15,17 @@ Replace the sample data in Dashboard, Monitoring, Alerts & Events, and Camera & 
 - `docs/system-design/authorization.md` (Member read-only; only the Master deletes photos)
 - The handoffs for each screen and their notes dated 25 Nov 2026
 
-## Before starting
+## Decisions (3 Dec 2026, owner, who is also the designer)
 
-- The designer must revise the screens first: photos only on alarm, no Movement reading, the Stale state, the lock state, severities Info / Warning / Critical, and a delete control for the Master.
-- Decide how the API serves photo files to the apps (signed URL or an authorized proxy route).
+The Figma files are **not** revised. The code follows these decisions where they differ from the handoffs:
+
+- **Dashboard and Monitoring:** the `Movement: Stable` card (Dashboard) and the `Motion / shock` row (Monitoring) are replaced by the **software lock state** (`locked` / `unlocked`). Shocks appear only as `alarm.shock` events.
+- **Stale and Offline:** the agent designs these states with the existing tokens and patterns (a status badge, dimmed values, and "last reading: <time>"). The owner checks them in a browser.
+- **Alerts & Events:** follows the event catalog (`device-communication.md` section 3.1). Severities are only `Info`, `Warning`, `Critical` (no `Success`). The sample events `Solenoid unlock command sent` and `Camera evidence uploaded` are dropped.
+- **Alerts** are a filter of the event list, not a separate endpoint or resource.
+- **Camera & Evidence:** photos only on alarm. The Trigger filter has `PINTU`, `GUNCANG`, `AKSES`. No upload status per photo. The `Pending uploads` card becomes **Upload failures (24 h)**: the count of `camera.upload_failed` events in the last 24 hours, linking to Alerts & Events with that filter. `Related event` and `Captured at` have empty states (show the server receive time when the capture time is missing). The storage key is **not shown**.
+- **Photo files:** served through an **authorized proxy route** (for example `GET /api/v1/smartsafe/evidence/:id/file`) for a valid session, Master or Member. No signed URLs.
+- **Delete:** Master only, behind a confirmation dialog, permanent, and recorded in the audit log.
 
 ## Scope
 
@@ -34,3 +41,4 @@ Replace the sample data in Dashboard, Monitoring, Alerts & Events, and Camera & 
 - 2026-11-25: ticket created.
 - 2026-11-30: JB-003 and JB-004 are done (telemetry in `telemetry_readings`, events in `device_events`). The ticket stays blocked on JB-005 and the design revisions.
 - 2026-12-01: JB-005 is done: photos are stored in `evidence_photos` with their files under `EVIDENCE_DIR`, linked to `device_events` by `event_id` (`database.md` section 2.7, `api-contracts.md` sections 4.2.2 and 9). Every dependency ticket is done; the ticket stays blocked on the design revisions only. Still to decide here: how the API serves photo files to the apps. Note for the Camera & Evidence screen: there is no per-photo upload status; a missing photo is a `camera.upload_failed` event (dated note in `camera-evidence-design-handoff.md`).
+- 2026-12-03: unblocked. The owner, who is also the designer, settled the design questions without a Figma revision and chose the authorized proxy route for photo files (section Decisions). Next step: split into one ticket per screen, starting with the read routes.

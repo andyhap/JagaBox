@@ -139,3 +139,7 @@ Teks yang berasal dari Figma di atas tidak diubah; catatan ini yang berlaku bila
 - `Belum terhubung`: kartu `SmartSafe Belum terhubung` / `Last Sync: —`; chip `<Device ID>` / `Belum terhubung`, titik abu-abu.
 - Sebelum data pertama tiba: `SmartSafe` / `Memuat status…`. Polling yang gagal mempertahankan nilai terakhir. Baris `Design preview only` di kartu sidebar dihapus. Avatar di chip tetap.
 - Teks dalam dua bahasa lewat kamus i18n (kunci `shellDevice.*`).
+
+## Catatan 3 Des 2026 — keputusan pemilik proyek (JB-009)
+
+Pemilik proyek, yang juga desainernya, memutuskan Figma **tidak direvisi**. Catatan 25 Nov 2026 di atas dianggap selesai, dan kode JB-009 mengikuti keputusan di tiket `docs/tickets/JB-009-dashboard-read-api.md` (bagian Decisions), bukan desain lama.

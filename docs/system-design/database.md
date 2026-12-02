@@ -37,7 +37,7 @@ Use [`architecture.md`](./architecture.md) for system boundaries and [`data-flow
 - PostgreSQL version and backup schedule.
 - Event/alert separation (section 2.6). The event catalogue, severities, and the `device_events` table are decided (section 2.5).
 - Session token rotation.
-- How the API serves evidence files to the apps (JB-009). Storage, the file key layout, 90-day retention, and the size limits are decided and implemented (section 2.7).
+- ~~How the API serves evidence files to the apps~~: decided on 3 Dec 2026, an authorized proxy route (JB-009). Storage, the file key layout, 90-day retention, and the size limits are decided and implemented (section 2.7).
 
 Migrations for other non-account entities wait until their schema is agreed. The notification tables (sections 2.8 to 2.10) were agreed on 7 Nov 2026, the device registry tables (section 2.3) on 30 Nov 2026, the heartbeat columns and `telemetry_readings` (sections 2.3 and 2.4), and `device_events` with the alert columns on `device_components` (sections 2.3 and 2.5), also on 30 Nov 2026, and `evidence_photos` with the delivery and event columns (sections 2.5, 2.7, and 2.10) on 30 Nov 2026 as well. Retention decided on 30 Nov 2026: telemetry 90 days, events 365 days; heartbeats keep only the latest values. Evidence photos are kept 90 days (decided 25 Nov 2026).
 

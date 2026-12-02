@@ -325,3 +325,10 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Checks: landing `bun run test` 30 pass; `bun run lint` pass; landing `bun run build` pass. Headless Chromium at 1440, 768, and 390, EN/ID and light/dark: height unchanged, no horizontal overflow, compact widths 816/408/288 px, the menu closes on scroll. Not checked on a real phone.
 - Logo (same day, owner request): the landing now uses the owner's new logo, the JB mark without the `JagaBox` wordmark under it, in plum `#51475F` and dark grey `#332C2B`, prepared by the owner: `logo.svg` about 173 KB and `logo-with-bg.svg` about 74 KB, instead of about 330 KB each. The dark-theme version has a round lavender background (`#E6DFF0`). The `JagaBox` text next to the logo stays (owner's answer). `apps/web` keeps its logo.
 - Updated: landing handoff sections 3, 5, and 17, `CHECKLIST.md`, `PROJECT_STRUCTURE.md`, and this manifest.
+
+## JB-009 design decisions on 3 Dec 2026
+
+- The owner, who is also the designer, settled the JB-009 design questions without revising Figma: lock state replaces the Movement card and row, the agent designs Stale and Offline, Alerts & Events and Camera & Evidence follow the system rules, `Pending uploads` becomes Upload failures (24 h), the storage key is hidden, alerts are an event filter, and a Master delete has a confirmation and an audit log entry.
+- Photo files are served through an authorized proxy route (no signed URLs).
+- JB-009 is now `ready`. No code changed.
+- Updated: the JB-009 ticket, `docs/tickets/README.md`, the dashboard, monitoring, alerts-events, and camera-evidence handoffs (new dated note), `api-contracts.md`, `architecture.md`, `database.md`, `data-flow.md`, `CHECKLIST.md`, and this manifest.
