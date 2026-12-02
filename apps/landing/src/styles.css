@@ -443,6 +443,22 @@ a {
   background: var(--color-navbar);
   box-shadow: var(--shadow-soft);
   backdrop-filter: blur(10px);
+  /* Springy, like a dynamic island: the overshoot gives the small bounce. */
+  --navbar-spring: cubic-bezier(0.34, 1.45, 0.5, 1);
+  transition:
+    width 0.6s var(--navbar-spring),
+    min-height 0.6s var(--navbar-spring),
+    padding 0.6s var(--navbar-spring),
+    gap 0.6s var(--navbar-spring),
+    box-shadow 0.4s ease;
+}
+
+/* Scrolled: a narrower, slimmer pill. Each width fits all its controls in EN and ID. */
+.navbar.is-compact {
+  width: min(18rem, 100% - 2 * var(--gutter));
+  min-height: 2.875rem;
+  padding-block: 0.25rem;
+  box-shadow: var(--shadow-panel);
 }
 
 .brand {
@@ -451,6 +467,11 @@ a {
   align-items: center;
   gap: 0.625rem;
   text-decoration: none;
+  transition: gap 0.6s var(--navbar-spring);
+}
+
+.navbar.is-compact .brand {
+  gap: 0;
 }
 
 .brand__logo {
@@ -460,9 +481,22 @@ a {
 }
 
 .brand__name {
+  display: inline-block;
+  max-width: 6rem;
+  overflow: hidden;
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition:
+    max-width 0.6s var(--navbar-spring),
+    opacity 0.3s ease;
+}
+
+/* Folded away but still read out, so the home link keeps its name. */
+.navbar.is-compact .brand__name {
+  max-width: 0;
+  opacity: 0;
 }
 
 .navbar__links {
@@ -670,7 +704,49 @@ a {
   border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-panel);
+  /* Closed: faded, slightly raised and smaller; visibility waits for the fade to end. */
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-0.5rem) scale(0.96);
+  transform-origin: top right;
+  transition:
+    opacity 0.2s ease,
+    transform 0.3s ease,
+    visibility 0s linear 0.3s;
 }
+
+.navbar__menu.is-open {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.25s ease,
+    transform 0.5s var(--navbar-spring),
+    visibility 0s;
+}
+
+/* The links follow one after another as the menu opens. */
+.navbar__menu-list li {
+  opacity: 0;
+  transform: translateY(-0.25rem);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.navbar__menu.is-open .navbar__menu-list li {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.3s ease calc(var(--item, 0) * 35ms + 60ms),
+    transform 0.45s var(--navbar-spring) calc(var(--item, 0) * 35ms + 60ms);
+}
+
+.navbar__menu-list li:nth-child(2) { --item: 1; }
+.navbar__menu-list li:nth-child(3) { --item: 2; }
+.navbar__menu-list li:nth-child(4) { --item: 3; }
+.navbar__menu-list li:nth-child(5) { --item: 4; }
+.navbar__menu-list li:nth-child(6) { --item: 5; }
 
 .navbar__menu-list .navbar__link {
   display: block;
@@ -686,10 +762,22 @@ a {
   color: var(--color-brand-deep);
 }
 
+@media (min-width: 640px) {
+  .navbar.is-compact {
+    width: min(25.5rem, 100% - 2 * var(--gutter));
+  }
+}
+
 @media (min-width: 1024px) {
   .navbar {
     min-height: 3.625rem;
     padding: 0.5rem 1.25rem;
+  }
+
+  .navbar.is-compact {
+    width: min(51rem, 100% - 2 * var(--gutter));
+    min-height: 3rem;
+    padding-block: 0.25rem;
   }
 
   .navbar__links {
@@ -697,6 +785,11 @@ a {
     flex: 1;
     justify-content: center;
     gap: 2.5rem;
+    transition: gap 0.6s var(--navbar-spring);
+  }
+
+  .navbar.is-compact .navbar__links {
+    gap: 1.75rem;
   }
 
   .navbar__actions {
@@ -743,6 +836,19 @@ a {
 @media (max-width: 380px) {
   .brand__name {
     font-size: 0.9375rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar,
+  .brand,
+  .brand__name,
+  .navbar__links,
+  .navbar__menu,
+  .navbar__menu.is-open,
+  .navbar__menu-list li,
+  .navbar__menu.is-open .navbar__menu-list li {
+    transition: none;
   }
 }
 
@@ -985,6 +1091,91 @@ a {
 
 .preview--small .preview__soon {
   font-size: 0.6875rem;
+}
+
+/* Light/dark comparison slider in the hero */
+
+.compare__body {
+  overflow: hidden;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.compare__image {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.compare__label {
+  position: absolute;
+  bottom: 0.75rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-pill);
+  background: rgb(22 20 26 / 0.72);
+  color: #ffffff;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.compare__label--light {
+  left: 0.75rem;
+}
+
+.compare__label--dark {
+  right: 0.75rem;
+}
+
+.compare__divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgb(22 20 26 / 0.25);
+  pointer-events: none;
+}
+
+.compare__handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: var(--color-brand);
+  box-shadow: var(--shadow-panel);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: ew-resize;
+}
+
+.compare__handle::before,
+.compare__handle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  border: 0.3125rem solid transparent;
+  transform: translateY(-50%);
+}
+
+.compare__handle::before {
+  left: 0.25rem;
+  border-right-color: #ffffff;
+}
+
+.compare__handle::after {
+  right: 0.25rem;
+  border-left-color: #ffffff;
+}
+
+.compare__handle:focus-visible {
+  outline: 2px solid var(--color-brand-deep);
+  outline-offset: 3px;
 }
 
 /* About */

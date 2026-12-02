@@ -108,6 +108,8 @@ Navbar menggunakan permukaan putih, pill radius, dan soft shadow. Navbar menempe
 
 Brand mark memakai **logo asli JagaBox** (versi tanpa latar, sama dengan `apps/web/public/logo.svg` di tema terang), bukan lingkaran berhuruf `J` dari frame. Salin file logo ke aset landing; jangan merujuk langsung ke folder `apps/web`. Logo yang sama dipakai di footer.
 
+Keputusan pemilik proyek 2 Des 2026: setelah halaman di-scroll lebih dari 24 px, pill navbar mengecil dengan animasi pegas (sedikit memantul, seperti dynamic island) dan membesar lagi saat kembali ke atas. Tulisan `JagaBox` terlipat sehingga hanya logo yang tampil (nama tetap dibacakan pembaca layar). Semua menu dan tombol tetap tampil. Lebar pill ringkas: sekitar `51rem` di desktop, `25.5rem` di tablet, `18rem` di ponsel. Saat menu ponsel terbuka, pill tetap ukuran penuh. Menu dropdown di tablet dan ponsel membuka dengan fade dan pegas dari pojok kanan atas, lalu link-nya muncul berurutan; saat ditutup ia memudar. Dengan kurangi animasi, semua perubahan ini terjadi tanpa transisi.
+
 ### Desktop — 1440
 
 - Frame navbar sekitar `1080 × 58px`, posisi x=`180px`, y=`24px`.
@@ -176,7 +178,7 @@ Selama URL repository kosong, CTA tampil tidak aktif dengan keterangan `Reposito
 - Tablet: headline dan teks di kiri, preview di kanan. Preview sekitar `340 × 250px`; pertahankan jarak vertikal antara headline, deskripsi, CTA, dan status.
 - Mobile: susun teks terlebih dahulu, CTA dan status berikutnya, lalu preview di bawah. Preview sekitar `358 × 210px`; tidak boleh ada horizontal overflow.
 
-Preview hero menampilkan chip `SAMPLE DATA`. Saat implementasi, gunakan screenshot statis Dashboard versi terang yang diekspor dari frame Dashboard; jangan memakai video/GIF. Mockup browser yang terlihat sekarang di Figma adalah placeholder vektor editable, bukan screenshot final.
+Preview hero menampilkan chip `SAMPLE DATA`. Saat implementasi, gunakan screenshot statis Dashboard yang diekspor dari frame Dashboard; jangan memakai video/GIF. Keputusan pemilik proyek 2 Des 2026 (tiket JB-017): preview hero menjadi **image comparison slider** Dashboard versi terang dan versi gelap. Pembatasnya bisa digeser dengan mouse, sentuhan, dan keyboard, posisi awal 50%, dengan label tema di tiap sisi. Ukuran preview per breakpoint tetap seperti di atas. Slider ini tambahan yang disetujui pemilik proyek di luar frame Figma. Implementasi (JB-017): sisi kiri terang dan sisi kanan gelap, dengan label `Light` / `Dark` (`Terang` / `Gelap`). Pegangan di tengah pembatas adalah `role="slider"`; panah kiri/kanan menggeser 5%, Home/End ke 0% dan 100%. Namanya `Compare the light and dark themes` / `Bandingkan tema terang dan gelap`, dan nilainya dibacakan sebagai `Light theme 50%, dark theme 50%` / `Tema terang 50%, tema gelap 50%`. Klik atau ketuk di mana saja dalam frame untuk memindahkan pembatas; scroll vertikal di layar sentuh tetap jalan. Tidak ada animasi petunjuk. Selama Dashboard belum punya kedua file, atau jika salah satu gagal dimuat, hero menampilkan preview biasa. Mockup browser yang terlihat sekarang di Figma adalah placeholder vektor editable, bukan screenshot final.
 
 ## 7. About
 
@@ -389,8 +391,8 @@ Aset screenshot yang perlu diekspor/dipersiapkan:
 
 | Area | Screenshot |
 |---|---|
-| Hero | Dashboard versi terang |
-| Feature 01 | Dashboard versi terang |
+| Hero | Dashboard versi terang dan gelap (slider) |
+| Feature 01 | Dashboard |
 | Feature 02 | Monitoring |
 | Feature 03 | Alerts & Events |
 | Feature 04 | Camera & Evidence |
@@ -407,7 +409,7 @@ Saat mengambil screenshot:
 - Gunakan data dummy yang konsisten; jangan tampilkan nama, email, Bot Token, Chat ID, atau data pribadi/rahasia nyata.
 - Notifications harus menyamarkan Bot Token dan Chat ID. Gunakan akun/grup contoh.
 - Hilangkan DevTools, bookmark bar, tab lain, dan notifikasi sistem.
-- Gunakan screenshot dashboard versi terang. Screenshot yang sama dipakai di kedua tema landing; tidak perlu versi gelap.
+- Siapkan setiap screenshot dalam **versi terang dan gelap** (keputusan pemilik proyek 2 Des 2026, tiket JB-017; menggantikan aturan 7 Nov 2026 "satu screenshot terang untuk kedua tema"). Preview Features dan Demo mengikuti tema landing: tema terang menampilkan screenshot terang, tema gelap menampilkan screenshot gelap. Jika baru ada satu versi, versi itu dipakai di kedua tema. Nama file yang disarankan: `<layar>-light.webp` dan `<layar>-dark.webp` di `apps/landing/public/screens/`, lebar sekitar 2880 px, dengan data dummy dan framing yang sama di kedua versi supaya slider hero sejajar. Daftarkan di `apps/landing/src/screens.ts` sebagai `light` dan `dark`, misalnya `dashboard: { light: '/screens/dashboard-light.webp', dark: '/screens/dashboard-dark.webp', sampleData: true }`.
 - Jangan menganggap mockup Figma sebagai data live. Beri label `Sample data` pada preview yang berisi nilai contoh.
 
 ## 16. Perilaku dan batas implementasi
