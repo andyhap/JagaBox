@@ -309,3 +309,10 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 ## Production deploy checkpoint on 3 Dec 2026 (JB-010)
 
 - `JB-010-ghcr-deploy.md` Log, `tickets/README.md`, `deployment.md` status, `CHECKLIST.md`: production is online (Quadlet, 9 migrations, Master login and `/health` checked from outside). Open: device `whoami` through the CDN, the root CA for JB-008, backups, Docker Compose untested. Owner-specific values stay out of the repository.
+
+## TLS decisions for the boards on 3 Dec 2026 (JB-008)
+
+- `device-communication.md` section 2: the esp32 core 3.3.12 or later, `useBuiltinCACertBundle()` with the Mozilla FULL bundle, TLS 1.2 or later with hostname verification, no `setInsecure()` and no pinning, and OTA for updates. Partitions, the ESP32-CAM's RAM, and the CDN's minimum TLS version are still open.
+- New `firmware/TLS.md`: the hardware team's guide, with the connection pattern, the must-succeed and must-fail tests, and the measurements to report. Linked from `firmware/README.md`.
+- `JB-008` ticket: scope item 6 updated, items 11 to 13 added (OTA, partitions, TLS tests), acceptance criteria and Log. The status stays blocked.
+- `CHECKLIST.md`: the root CA item stays open, and two pending items were added (the CDN minimum TLS check, and the board tests and measurements).

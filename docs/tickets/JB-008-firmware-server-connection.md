@@ -11,7 +11,8 @@ Make both boards follow the decided device rules and talk to the API. Items 1–
 ## Read first
 
 - `docs/system-design/architecture.md` section 6.1
-- `docs/system-design/device-communication.md` (all)
+- `docs/system-design/device-communication.md` (all; section 2 for TLS)
+- `firmware/TLS.md` (TLS rules, connection pattern, tests, and measurements)
 
 ## Scope
 
@@ -25,17 +26,28 @@ No server needed:
 
 Needs the server (after the matching ticket is done):
 
-6. HTTPS with certificate verification and the device token (JB-002), without blocking the button, reed switch, and MPU6050 reading.
+6. HTTPS with certificate verification and the device token (JB-002), without blocking the button, reed switch, and MPU6050 reading. TLS as decided on 3 Dec 2026 (`firmware/TLS.md`):
+   - esp32 core 3.3.12 or later on both boards, with a compile-time check;
+   - `NetworkClientSecure` with `useBuiltinCACertBundle()` (Mozilla FULL bundle);
+   - TLS 1.2 or later, hostname verification on;
+   - never `setInsecure()`, and no certificate pinning.
 7. Heartbeat every 30 s and telemetry every 60 s (JB-003).
 8. Events with `event_id` and an offline buffer of about 50 events in flash (JB-004).
 9. Camera upload of 2–3 photos per alarm with the alarm reason (JB-005).
 10. Read the config version from the heartbeat answer and apply the PIN data (JB-006).
+11. OTA updates for both boards, which also update the CA bundle. Design the image source, signing, and trigger, and agree them with the owner before coding.
+12. Partitions, chosen after measuring:
+    - the ESP32 Controller's compiled size must fit an OTA slot of Minimal SPIFFS;
+    - the ESP32-CAM needs an OTA-capable scheme instead of the default `huge_app`, which has no OTA slot.
+13. TLS tests and measurements from `firmware/TLS.md` on both boards: must-succeed and must-fail tests, free internal heap (the ESP32-CAM while the camera and TLS run together), and handshake and upload times.
 
 ## Acceptance criteria
 
 - The safe keeps working with Wi-Fi off: access, alarm, buzzer, LED, and TFT.
 - No secret is committed.
-- Items 6–10 checked against a local or staging API.
+- Items 6–10 checked against a local or staging API, or against production through the CDN.
+- Every must-fail TLS test in `firmware/TLS.md` fails, and no build uses `setInsecure()`.
+- Both sketches fit their chosen OTA partition, with the measured sizes and heap values recorded in the Log.
 
 ## Docs to update
 
@@ -46,3 +58,19 @@ Needs the server (after the matching ticket is done):
 - 2026-11-25: ticket created.
 - 2026-12-01: the evidence route for item 9 exists (JB-005): one photo per request, raw JPEG with the headers and the retry rule in `api-contracts.md` section 4.2.2, and firmware notes in `CHECKLIST.md` section 4.2. The server detects a missing photo itself, so the camera reports nothing. JB-003, JB-004, and JB-005 are done; the server side of item 10 still waits on JB-006, and the ticket stays blocked on JB-007.
 - 2026-12-01: the server side of item 10 exists (JB-006): the heartbeat answer's `config_version` is the Safe PIN version, `GET /api/v1/device/config` returns the salt and SHA-256 verifier to the ESP32 Controller, and every heartbeat should report `applied_config_version`. The byte construction, test vector, and firmware rules (constant-time compare, report the version from the config response, never fall back to the firmware default PIN on `null` or `503`, no PIN digits over Serial, flash/NVS encryption) are in `api-contracts.md` section 4.2.3 and `CHECKLIST.md` section 4.2. JB-003 to JB-006 are all done, so the ticket is blocked only on JB-007.
+- 2026-12-03: TLS decided by the owner after an audit of the core (agent, 3 Dec 2026):
+  - the esp32 core 3.3.12 or later on both boards; `useBuiltinCACertBundle()` first appears in 3.3.12;
+  - the Mozilla FULL bundle (146 roots, about 66 KB);
+  - TLS 1.2 or later (TLS 1.3 is off in the core's mbedTLS build), with hostname verification on;
+  - no `setInsecure()` and no pinning;
+  - OTA as the update path for the firmware and the CA bundle.
+
+  Recorded in `device-communication.md` section 2. The hardware guide is `firmware/TLS.md`. Items 11–13 added.
+
+  Still pending, nothing measured on a board yet:
+  - the partition choice (the ESP32-CAM's `huge_app` is not final because it has no OTA slot);
+  - the ESP32 Controller's size against a Minimal SPIFFS OTA slot;
+  - the ESP32-CAM's internal RAM with the camera and TLS together;
+  - the CDN zone's minimum TLS version (must allow 1.2; not checked yet).
+
+  The ticket stays blocked on JB-007.
