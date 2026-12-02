@@ -54,7 +54,7 @@ Gunakan warna aksen tambahan terutama di mockup UI dan status; jangan mengubah k
 
 ### Tema gelap
 
-Keputusan pemilik proyek (9 Nov 2026). Tidak ada frame Figma untuk versi gelap, jadi warnanya **sama dengan dark mode Dashboard** (`apps/web/src/index.css`, `:root[data-theme='dark']`): canvas `#16141A`, surface `#211E27`, soft surface `#2C2834`, brand `#A597C4`, deep plum `#D8CFE8`, teks `#ECE8F1` / `#AAA3B5`, shadow hitam lembut. Tombol utama memakai isian `#6C5F86` agar teks putih tetap kontras. Logo memakai versi berlatar lavender (`logo-with-bg.svg`), seperti Dashboard.
+Keputusan pemilik proyek (9 Nov 2026). Tidak ada frame Figma untuk versi gelap, jadi warnanya **sama dengan dark mode Dashboard** (`apps/web/src/index.css`, `:root[data-theme='dark']`): canvas `#16141A`, surface `#211E27`, soft surface `#2C2834`, brand `#A597C4`, deep plum `#D8CFE8`, teks `#ECE8F1` / `#AAA3B5`, shadow hitam lembut. Tombol utama memakai isian `#6C5F86` agar teks putih tetap kontras. Logo memakai versi berlatar lavender (`logo-with-bg.svg`); di landing latarnya berupa lingkaran (3 Des 2026, lihat bagian 5).
 
 - Tombol tema (ikon matahari yang berubah jadi bulan) ada di navbar, di sebelah tombol bahasa.
 - Pilihan tema diingat di browser pengunjung. Tanpa pilihan tersimpan, tema mengikuti pengaturan sistem, dan dipasang sebelum halaman digambar sehingga tidak ada kedipan terang.
@@ -106,7 +106,9 @@ Label kecil di atas heading setiap section:
 
 Navbar menggunakan permukaan putih, pill radius, dan soft shadow. Navbar menempel di bagian atas saat halaman di-scroll.
 
-Brand mark memakai **logo asli JagaBox** (versi tanpa latar, sama dengan `apps/web/public/logo.svg` di tema terang), bukan lingkaran berhuruf `J` dari frame. Salin file logo ke aset landing; jangan merujuk langsung ke folder `apps/web`. Logo yang sama dipakai di footer.
+Brand mark memakai **logo asli JagaBox**, bukan lingkaran berhuruf `J` dari frame. Logo yang sama dipakai di footer, dan teks `JagaBox` tetap ditulis di sebelahnya. Jangan merujuk langsung ke folder `apps/web`.
+
+Keputusan pemilik proyek 3 Des 2026: **khusus landing**, logo diganti versi baru dari pemilik: ikon JB **tanpa tulisan** `JagaBox` di bawahnya, plum `#51475F` dan abu gelap `#332C2B`, sekitar 4 KB per file (sebelumnya ±330 KB). Tema gelap memakai versi berlatar **lingkaran** lavender `#E6DFF0` (`logo-with-bg.svg`). Dashboard (`apps/web`) tetap memakai logo lama. Kedua SVG adalah hasil trace PNG pemilik (`rev_logo.png`, `rev_logo_bg.png`); warna dan lingkarannya dipasang ulang dari PNG karena trace hanya menyimpan bentuk hitam.
 
 Keputusan pemilik proyek 2 Des 2026, diubah 3 Des 2026: setelah halaman di-scroll lebih dari 24 px, pill navbar **memendek dari kedua sisi** dengan animasi pegas (sedikit memantul, seperti dynamic island) dan memanjang lagi saat kembali ke atas. **Tinggi pill tidak berubah**; yang berubah hanya panjang horizontalnya. Tulisan `JagaBox` memudar sehingga hanya logo yang tampil (nama tetap dibacakan pembaca layar). Semua menu dan tombol tetap tampil. Panjang pill ringkas: sekitar `51rem` di desktop, `25.5rem` di tablet, `18rem` di ponsel, tetapi tidak pernah lebih pendek dari yang dibutuhkan kontrolnya (bahasa ID bisa sedikit lebih panjang). Saat menu ponsel terbuka, pill tetap ukuran penuh, dan **scroll lebih dari beberapa piksel menutup menu** (3 Des 2026). Menu dropdown di tablet dan ponsel membuka dengan fade dan pegas dari pojok kanan atas, lalu link-nya muncul berurutan; saat ditutup ia memudar. Dengan kurangi animasi, semua perubahan ini terjadi tanpa transisi.
 

@@ -73,7 +73,7 @@ JagaBox/
 │       ├── package.json               # Landing dependencies and scripts
 │       ├── vercel.json                # Vercel install/build commands, dist output, security headers, one-year cache for hashed assets and fonts, skip unchanged builds
 │       ├── index.html                 # HTML entry: theme and reveal set before first paint, boot skeleton, preload of the self-hosted Inter
-│       ├── public/                    # logo.svg, logo-with-bg.svg (dark), favicon.svg (copies); light/dark WebP screenshots in screens/; Inter (Latin, variable) and its OFL licence in fonts/
+│       ├── public/                    # logo.svg and logo-with-bg.svg (dark, round background): the landing-only logo without the wordmark; favicon.svg (copy); light/dark WebP screenshots in screens/; Inter (Latin, variable) and its OFL licence in fonts/
 │       └── src/
 │           ├── content.ts             # Every EN/ID string on the page
 │           ├── config.ts              # REPOSITORY_URL; empty keeps GitHub links disabled
