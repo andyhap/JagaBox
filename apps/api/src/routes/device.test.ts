@@ -46,10 +46,11 @@ const photoFiles = (dir: string) =>
   readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
 
 const pinSecrets = createSecretBox(new Uint8Array(32).fill(3), SAFE_PIN_PURPOSE)
-type StoredPin = { configVersion: number; algorithm: 'sha256'; verifierCiphertext: string; verifierKeyId: string }
+type StoredPin = { configVersion: number; algorithm: 'sha256'; mode: 'custom'; verifierCiphertext: string; verifierKeyId: string }
 const storedPin = (configVersion: number, box = pinSecrets): StoredPin => ({
   configVersion,
   algorithm: 'sha256',
+  mode: 'custom',
   verifierCiphertext: sealPinVerifier(box, createPinVerifier('123412', Buffer.alloc(16, 1))),
   verifierKeyId: box.keyId,
 })
@@ -259,7 +260,7 @@ describe('config route', () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
-    expect(await response.json()).toEqual({ config_version: 0, safe_pin: null })
+    expect(await response.json()).toEqual({ config_version: 0, pin_mode: 'firmware_default', safe_pin: null })
   })
 
   test('gives the ESP32 Controller the opened verifier', async () => {
@@ -270,6 +271,7 @@ describe('config route', () => {
     expect(response.status).toBe(200)
     expect(JSON.parse(text)).toEqual({
       config_version: 2,
+      pin_mode: 'custom',
       safe_pin: { algorithm: 'sha256', ...createPinVerifier('123412', Buffer.alloc(16, 1)) },
     })
     expect(text).not.toContain('123412')

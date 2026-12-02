@@ -7,9 +7,14 @@ server {
   # Same 1 MB limit as the API (photos are at most 300 KB).
   client_max_body_size 1m;
 
+  # nginx drops these when a location sets its own add_header, so /assets/ and / repeat them.
+  # HSTS: one year, this host only (no includeSubDomains, other subdomains are not ours to pin).
+  # Browsers ignore it over plain HTTP, so local runs on 127.0.0.1 are not affected.
+  add_header Strict-Transport-Security "max-age=31536000" always;
   add_header X-Content-Type-Options "nosniff" always;
   add_header Referrer-Policy "strict-origin-when-cross-origin" always;
   add_header X-Frame-Options "DENY" always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
 
   # For the container healthcheck only; does not touch the API.
   location = /healthz {
@@ -38,6 +43,7 @@ server {
   location /assets/ {
     expires 1y;
     add_header Cache-Control "public, immutable" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
     add_header X-Content-Type-Options "nosniff" always;
     try_files $uri =404;
   }
@@ -45,9 +51,11 @@ server {
   # SPA route fallback: /monitoring and other app routes load index.html, which is never cached.
   location / {
     add_header Cache-Control "no-cache" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header X-Frame-Options "DENY" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
     try_files $uri /index.html;
   }
 }

@@ -4,6 +4,7 @@ import type { SafePinStatus } from '../../../lib/api/endpoints'
 import { useT } from '../../../lib/i18n'
 import { safePinView } from './deviceConnectionStatus'
 import { SafePinModal } from './SafePinModal'
+import { SafePinResetModal } from './SafePinResetModal'
 import { Badge, SectionHeader } from './SectionParts'
 
 type SafePinSectionProps = {
@@ -18,12 +19,21 @@ type SafePinSectionProps = {
 export function SafePinSection({ safePin, isRegistered, now, onSaved, onStale }: SafePinSectionProps) {
   const t = useT()
   const [isEditing, setIsEditing] = useState(false)
+  const [isResetting, setIsResetting] = useState(false)
+  // Only a PIN set from the web can be taken back (JB-013 decisions).
+  const canReset = isRegistered && safePin.mode === 'custom'
   const [notice, setNotice] = useState('')
   const view = safePinView(safePin, now, t)
 
   function handleSaved(saved: SafePinStatus) {
     setIsEditing(false)
     setNotice(t('dc.pin.saved'))
+    onSaved(saved)
+  }
+
+  function handleReset(saved: SafePinStatus) {
+    setIsResetting(false)
+    setNotice(t('dc.pin.resetDone'))
     onSaved(saved)
   }
 
@@ -52,18 +62,32 @@ export function SafePinSection({ safePin, isRegistered, now, onSaved, onStale }:
             {view.syncDetail && <p className="dc-pin-row__detail">{view.syncDetail}</p>}
           </div>
         </div>
-        <button
-          type="button"
-          className="button button--primary dc-pin-row__action"
-          onClick={() => {
-            setNotice('')
-            setIsEditing(true)
-          }}
-          disabled={!isRegistered}
-        >
-          <PencilIcon className="dc-button__icon" />
-          {t('dc.pin.set')}
-        </button>
+        <div className="dc-pin-row__actions">
+          <button
+            type="button"
+            className="button button--primary dc-pin-row__action"
+            onClick={() => {
+              setNotice('')
+              setIsEditing(true)
+            }}
+            disabled={!isRegistered}
+          >
+            <PencilIcon className="dc-button__icon" />
+            {t('dc.pin.set')}
+          </button>
+          {canReset && (
+            <button
+              type="button"
+              className="button button--ghost dc-pin-row__action"
+              onClick={() => {
+                setNotice('')
+                setIsResetting(true)
+              }}
+            >
+              {t('dc.pin.reset')}
+            </button>
+          )}
+        </div>
       </div>
 
       {!isRegistered && <p className="dc-section__note">{t('dc.pin.registerFirst')}</p>}
@@ -73,6 +97,9 @@ export function SafePinSection({ safePin, isRegistered, now, onSaved, onStale }:
       </p>
 
       {isEditing && <SafePinModal onClose={() => setIsEditing(false)} onSaved={handleSaved} onStale={onStale} />}
+      {isResetting && (
+        <SafePinResetModal onClose={() => setIsResetting(false)} onReset={handleReset} onStale={onStale} />
+      )}
     </section>
   )
 }

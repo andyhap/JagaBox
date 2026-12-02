@@ -83,7 +83,7 @@ const SAFE_FIELDS = {
       keys: { where: { revokedAt: null }, select: { createdAt: true } },
     },
   },
-  safePin: { select: { configVersion: true, setAt: true } },
+  safePin: { select: { configVersion: true, setAt: true, mode: true } },
 } as const
 
 type SafeRecord = Prisma.SmartSafeGetPayload<{ select: typeof SAFE_FIELDS }>

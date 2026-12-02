@@ -60,6 +60,7 @@ All candidate routes below are PROPOSAL unless explicitly found in the actual `a
 | `POST` | `/api/v1/settings/device-connection/components/{kind}/key/rotate` | Replaces a board's Device Key | Implemented, see section 8.3 |
 | `POST` | `/api/v1/settings/device-connection/components/{kind}/key/revoke` | Revokes a board's Device Key | Implemented, see section 8.3 |
 | `PUT` | `/api/v1/settings/device-connection/safe-pin` | Saves a new safe PIN (as a verifier, never the digits) and bumps the config version | Implemented, see section 8.4 |
+| `POST` | `/api/v1/settings/device-connection/safe-pin/reset` | Sends the safe back to its firmware PIN: drops the verifier and bumps the config version | Implemented (JB-013), see section 8.4 |
 | `GET` | `/api/v1/device/whoami` | Names the board that owns the Device Key (device token only) | Implemented, see section 4 |
 | `POST` | `/api/v1/device/heartbeat` | Stores a board's heartbeat and answers with the config version (device token, both boards) | Implemented, see section 4.1 |
 | `GET` | `/api/v1/device/config` | Returns the Safe PIN verifier and its config version (device token, ESP32 Controller only) | Implemented, see section 4.2.3 |
@@ -345,6 +346,7 @@ It returns `200`:
 ```json
 {
   "config_version": 2,
+  "pin_mode": "custom",
   "safe_pin": {
     "algorithm": "sha256",
     "salt": "000102030405060708090a0b0c0d0e0f",
@@ -353,7 +355,11 @@ It returns `200`:
 }
 ```
 
-While the Master has never saved a PIN: `{ "config_version": 0, "safe_pin": null }`, and the safe keeps the PIN from its firmware.
+While the Master has never saved a PIN: `{ "config_version": 0, "pin_mode": "firmware_default", "safe_pin": null }`, and the safe keeps the PIN from its firmware.
+
+After the Master resets the PIN (JB-013, 3 Dec 2026, section 8.4): `{ "config_version": N, "pin_mode": "firmware_default", "safe_pin": null }` with a new, higher `config_version`. The verifier is deleted on the server, so it can never be sent again.
+
+- `pin_mode` (JB-013): `custom` means use `safe_pin`; `firmware_default` means use the firmware PIN. It is the **only** signal to go back to the firmware PIN.
 
 - `config_version`: the same number the heartbeat answer gives the ESP32 Controller (section 4.1).
 - `algorithm`: always `sha256` today (enum `safe_pin_algorithm`, `database.md` section 2.12).
@@ -370,9 +376,9 @@ While the Master has never saved a PIN: `{ "config_version": 0, "safe_pin": null
 
 The sync, end to end (`device-communication.md` section 4.2):
 
-1. The Master saves a PIN (section 8.4); the config version becomes N.
+1. The Master saves a PIN, or resets it to the firmware PIN (section 8.4); the config version becomes N.
 2. The ESP32 Controller's next heartbeat answer says `config_version` N. When N differs from the version it holds, it calls `GET /api/v1/device/config`.
-3. It stores `salt`, `hash`, and the `config_version` from that response in its flash (NVS).
+3. With `pin_mode` `custom` it stores `salt`, `hash`, and the `config_version` from that response in its flash (NVS). With `pin_mode` `firmware_default` it erases the stored PIN data, uses its firmware PIN, and stores only that `config_version`.
 4. Its later heartbeats send `applied_config_version` N, and the status shows the PIN as applied (section 8.1).
 
 **Firmware notes** (for JB-008, decided by the project owner on 1 Dec 2026):
@@ -381,7 +387,7 @@ The sync, end to end (`device-communication.md` section 4.2):
 - Compare the computed hash with the stored one in constant time: go through all 32 bytes (for example by OR-ing the XOR of each pair) instead of `memcmp` or `strcmp`, which stop at the first difference.
 - Send `applied_config_version` in every heartbeat: the version of the PIN data the board holds, `0` while it holds none (firmware default PIN).
 - Report the `config_version` that came in the config response, not the one from the heartbeat answer; a new save can happen between the two requests.
-- Never fall back to the firmware default PIN because of `safe_pin: null`, a `503`, another error, or a network failure: keep the PIN data the board holds and try again after a later heartbeat. Only a board that never stored PIN data uses the firmware default.
+- Go back to the firmware default PIN **only** when a `200` config response says `"pin_mode": "firmware_default"` (JB-013). Never because of a missing `pin_mode`, `safe_pin: null` alone, a `503`, another error, or a network failure: keep the PIN data the board holds and try again after a later heartbeat. A board that never stored PIN data uses the firmware default.
 - Never print PIN digits over Serial, not even while debugging.
 - Turn on flash encryption and NVS encryption on the ESP32 if possible, because the stored verifier is enough to find the PIN (below).
 
@@ -816,10 +822,25 @@ On success, in one transaction:
 It returns `200` with `Cache-Control: no-store` and the Safe PIN status (section 8.1), normally `pending`:
 
 ```json
-{ "safe_pin": { "status": "pending", "set_at": "2026-12-01T09:00:00.000Z", "applied_at": null } }
+{ "safe_pin": { "status": "pending", "mode": "custom", "set_at": "2026-12-01T09:00:00.000Z", "applied_at": null } }
 ```
 
-The PIN is never shown again: no response returns it, its salt, or its hash to a user. There is no route that removes the PIN or sends the safe back to its firmware PIN.
+`mode` (JB-013) is `custom` after a save, `firmware_default` after a reset, and `null` while no PIN was ever saved.
+
+The PIN is never shown again: no response returns it, its salt, or its hash to a user.
+
+**Reset to the firmware PIN (JB-013, decided 3 Dec 2026).** `POST /api/v1/settings/device-connection/safe-pin/reset`, Master only, body `{ "current_password": "…" }`:
+
+- The checks are the same as for a save, in the same order: schema, session and CSRF, the shared password limit, wrong password (`422`), and `409 not_registered`.
+- `409 safe_pin_not_set` when no PIN was set from the web, or when the last change was already a reset.
+- On success, in one transaction:
+  - the verifier is deleted;
+  - `mode` becomes `firmware_default`;
+  - the config version goes up by one;
+  - `device.safe_pin_reset` is audited with only `{ "config_version": N }`.
+- It returns `200` with the status, normally `pending` with `mode` `firmware_default`.
+- "Using the firmware default PIN" shows again only after the ESP32 Controller reports version N (`applied`).
+- A later save makes the PIN `custom` again, with the next version.
 
 Replacing `NOTIFICATION_SECRET_KEY` makes the stored PIN data unreadable: `GET /api/v1/device/config` answers `503 config_unavailable` until the Master saves the PIN again, and meanwhile the ESP32 keeps the last PIN it applied (section 4.2.3, `database.md` sections 2.8 and 2.12). The status page still reads `pending` or `applied` from the stored versions.
 

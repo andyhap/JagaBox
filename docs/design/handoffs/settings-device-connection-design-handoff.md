@@ -516,3 +516,13 @@ Sebelum implementasi:
 8. Jangan menambahkan Wi-Fi/API Endpoint settings, Test Sensor/Test Connection, atau flow untuk lebih dari satu SmartSafe.
 9. Jangan menaruh Device Key mentah di client state yang persisten, browser storage, URL, atau log.
 10. Jalankan test, lint, dan build yang relevan. Catat hasil sebenarnya dan hal yang belum bisa diverifikasi.
+
+## Catatan 3 Des 2026 — reset ke PIN bawaan firmware (JB-013)
+
+Tanpa revisi Figma, sesuai keputusan pemilik proyek (juga desainer):
+
+- Di bagian Safe PIN, tombol sekunder `Kembalikan ke PIN bawaan` / `Reset to firmware PIN` ada di bawah `Atur PIN`. Tombol ini hanya untuk Master dan hanya tampil saat PIN dari web sedang dipakai.
+- Dialog `Kembalikan ke PIN bawaan firmware?` meminta password Master, lalu tombol merah `Kembalikan PIN`.
+- Setelah reset:
+  - Status PIN: `Menunggu brankas kembali ke PIN bawaan firmware.`, dengan Sinkronisasi `Menunggu brankas` · `Dikembalikan <waktu> · belum diterapkan.`;
+  - setelah board melapor versi baru: badge `Menggunakan PIN bawaan firmware` dan teks `Brankas kembali memakai PIN bawaan firmware.`.

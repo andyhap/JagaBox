@@ -74,3 +74,4 @@ Needs the server (after the matching ticket is done):
   - the CDN zone's minimum TLS version (must allow 1.2; not checked yet).
 
   The ticket stays blocked on JB-007.
+- 2026-12-03: JB-013 adds `pin_mode` to `GET /api/v1/device/config`. Item 10 now also covers a reset: on a new `config_version` with `"pin_mode": "firmware_default"`, erase the stored PIN data, use the firmware PIN from `secrets.h`, and report that version. Fall back to the firmware PIN only on that explicit value, never on a missing `pin_mode`, `safe_pin: null` alone, a `503`, or an error (`api-contracts.md` section 4.2.3).
