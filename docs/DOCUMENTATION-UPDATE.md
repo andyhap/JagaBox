@@ -264,3 +264,9 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Owner decisions: the hero preview becomes an image comparison slider (Dashboard light against dark); Features and Demo previews follow the landing theme; every screenshot is prepared in a light and a dark version. This replaces the 7 Nov 2026 rule of one light screenshot for both themes. Code first; the owner adds the screenshots later.
 - New ticket JB-017 (`ready`).
 - Updated: landing handoff sections 6 and 15, `CHECKLIST.md`, `docs/tickets/README.md`, and this manifest.
+
+## Ticket JB-017 on 2 Dec 2026
+
+- Ticket JB-017 done (2 Dec 2026): landing previews pick the screenshot for the site theme (or the only one a screen has), and the hero shows a light/dark Dashboard comparison slider once both Dashboard files are registered in `apps/landing/src/screens.ts`. With no files registered the page looks as before.
+- Checks: landing `bun run test` 23 pass, 0 fail; `bun run lint` pass; landing `bun run build` pass. Not verified in a browser.
+- Updated: landing handoff sections 6 and 15, `CHECKLIST.md`, `PROJECT_STRUCTURE.md`, `docs/tickets/README.md`, the JB-017 ticket, and this manifest.

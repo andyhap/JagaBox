@@ -987,6 +987,91 @@ a {
   font-size: 0.6875rem;
 }
 
+/* Light/dark comparison slider in the hero */
+
+.compare__body {
+  overflow: hidden;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.compare__image {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.compare__label {
+  position: absolute;
+  bottom: 0.75rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-pill);
+  background: rgb(22 20 26 / 0.72);
+  color: #ffffff;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.compare__label--light {
+  left: 0.75rem;
+}
+
+.compare__label--dark {
+  right: 0.75rem;
+}
+
+.compare__divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgb(22 20 26 / 0.25);
+  pointer-events: none;
+}
+
+.compare__handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: var(--color-brand);
+  box-shadow: var(--shadow-panel);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: ew-resize;
+}
+
+.compare__handle::before,
+.compare__handle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  border: 0.3125rem solid transparent;
+  transform: translateY(-50%);
+}
+
+.compare__handle::before {
+  left: 0.25rem;
+  border-right-color: #ffffff;
+}
+
+.compare__handle::after {
+  right: 0.25rem;
+  border-left-color: #ffffff;
+}
+
+.compare__handle:focus-visible {
+  outline: 2px solid var(--color-brand-deep);
+  outline-offset: 3px;
+}
+
 /* About */
 
 .about__cards {

@@ -54,6 +54,10 @@ const en = {
   preview: {
     sampleData: 'Sample data',
     comingSoon: 'Screenshot coming soon',
+    compareLabel: 'Compare the light and dark themes',
+    compareValue: 'Light theme {light}%, dark theme {dark}%',
+    light: 'Light',
+    dark: 'Dark',
   },
   screens: {
     dashboard: 'Dashboard',
@@ -231,6 +235,10 @@ const id: Copy = {
   preview: {
     sampleData: 'Data contoh',
     comingSoon: 'Screenshot segera hadir',
+    compareLabel: 'Bandingkan tema terang dan gelap',
+    compareValue: 'Tema terang {light}%, tema gelap {dark}%',
+    light: 'Terang',
+    dark: 'Gelap',
   },
   screens: {
     dashboard: 'Dashboard',

@@ -72,7 +72,7 @@ JagaBox/
 │       └── src/
 │           ├── content.ts             # Every EN/ID string on the page
 │           ├── config.ts              # REPOSITORY_URL; empty keeps GitHub links disabled
-│           ├── screens.ts             # Screenshot per previewed screen (none yet: placeholders show)
+│           ├── screens.ts             # Light/dark screenshot per previewed screen (none yet: placeholders show)
 │           ├── language.ts            # Language choice, remembered in the visitor's browser
 │           ├── theme.ts               # Light/dark choice and the top-centre circle switch
 │           ├── motion.ts              # Eased section scrolling and reveal on scroll

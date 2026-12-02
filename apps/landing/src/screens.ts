@@ -1,17 +1,67 @@
 import type { ScreenId } from './content'
+import type { Theme } from './theme'
+
+export type ScreenSources = { light?: string; dark?: string; sampleData: boolean }
 
 /*
- * Screenshot per screen (handoff section 15). None exist yet, so every preview shows the
- * "Screenshot coming soon" placeholder. To add one, put the light-theme screenshot in
- * public/screens/ (WebP, about 2880 px wide) and set its path here, for example
- * dashboard: { src: '/screens/dashboard.webp', sampleData: true }.
+ * Screenshots per screen and theme (handoff section 15). None exist yet, so every preview
+ * shows the "Screenshot coming soon" placeholder. To add one, put WebP files about 2880 px
+ * wide in public/screens/ and set their paths here, for example
+ * dashboard: { light: '/screens/dashboard-light.webp', dark: '/screens/dashboard-dark.webp', sampleData: true }.
+ * Each preview shows the file for the site's theme, or the only file a screen has. The hero
+ * turns into a light/dark comparison slider once the dashboard has both files.
  * `sampleData` adds the "Sample data" chip, required while a screen shows sample values.
  */
-export const screenshots: Record<ScreenId, { src?: string; sampleData: boolean }> = {
+export const screenshots: Record<ScreenId, ScreenSources> = {
   dashboard: { sampleData: true },
   monitoring: { sampleData: true },
   alerts: { sampleData: true },
   evidence: { sampleData: true },
   notifications: { sampleData: true },
   login: { sampleData: false },
+}
+
+// The file for the theme, else the other theme's file, else none (placeholder).
+export function sourceFor(sources: ScreenSources, theme: Theme): string | undefined {
+  return theme === 'dark' ? (sources.dark ?? sources.light) : (sources.light ?? sources.dark)
+}
+
+// Both files, or none: the comparison slider needs a light and a dark screenshot.
+export function comparePair(sources: ScreenSources): { light: string; dark: string } | undefined {
+  return sources.light && sources.dark ? { light: sources.light, dark: sources.dark } : undefined
+}
+
+// Comparison slider: where the divider sits, as a percentage of the width from the left.
+export const COMPARE_START = 50
+const COMPARE_STEP = 5
+
+export function clampPosition(value: number): number {
+  return Math.min(100, Math.max(0, value))
+}
+
+export function positionFromPointer(clientX: number, left: number, width: number): number {
+  return width > 0 ? clampPosition(((clientX - left) / width) * 100) : COMPARE_START
+}
+
+// New position for a key, or undefined when the slider does not handle that key.
+export function positionForKey(key: string, position: number): number | undefined {
+  switch (key) {
+    case 'ArrowLeft':
+    case 'ArrowDown':
+      return clampPosition(position - COMPARE_STEP)
+    case 'ArrowRight':
+    case 'ArrowUp':
+      return clampPosition(position + COMPARE_STEP)
+    case 'Home':
+      return 0
+    case 'End':
+      return 100
+    default:
+      return undefined
+  }
+}
+
+// An image already in the cache can finish before React attaches onLoad.
+export function markIfLoaded(image: HTMLImageElement | null, onLoaded: () => void) {
+  if (image?.complete && image.naturalWidth > 0) onLoaded()
 }

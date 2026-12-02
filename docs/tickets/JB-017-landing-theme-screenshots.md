@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| ready | Agent | — |
+| done | Agent | — |
 
 ## Goal
 
@@ -81,3 +81,4 @@ None left to settle.
 ## Log
 
 - 2026-12-02: ticket created with the owner's decisions above.
+- 2026-12-02: done. `screens.ts` holds an optional `light` and `dark` file per screen with `sourceFor()` and `comparePair()`; `Preview` follows `useTheme()` and resets its load state per file; new `components/CompareSlider.tsx` in the hero (light left, dark right, keyboard step 5%). Tests in `screens.test.ts`. Checks: landing `bun run test` 23 pass, 0 fail; repo `bun run lint` pass; landing `bun run build` pass. Not verified: the slider and the per-theme swap in a browser (no screenshots yet, and no temporary test images were used); the owner checks at 1440, 768, and 390 once the Dashboard files exist.
