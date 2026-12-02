@@ -108,6 +108,8 @@ Navbar menggunakan permukaan putih, pill radius, dan soft shadow. Navbar menempe
 
 Brand mark memakai **logo asli JagaBox** (versi tanpa latar, sama dengan `apps/web/public/logo.svg` di tema terang), bukan lingkaran berhuruf `J` dari frame. Salin file logo ke aset landing; jangan merujuk langsung ke folder `apps/web`. Logo yang sama dipakai di footer.
 
+Keputusan pemilik proyek 2 Des 2026: setelah halaman di-scroll lebih dari 24 px, pill navbar mengecil dengan animasi pegas (sedikit memantul, seperti dynamic island) dan membesar lagi saat kembali ke atas. Tulisan `JagaBox` terlipat sehingga hanya logo yang tampil (nama tetap dibacakan pembaca layar). Semua menu dan tombol tetap tampil. Lebar pill ringkas: sekitar `51rem` di desktop, `25.5rem` di tablet, `18rem` di ponsel. Saat menu ponsel terbuka, pill tetap ukuran penuh. Dengan kurangi animasi, perubahan terjadi tanpa transisi.
+
 ### Desktop — 1440
 
 - Frame navbar sekitar `1080 × 58px`, posisi x=`180px`, y=`24px`.

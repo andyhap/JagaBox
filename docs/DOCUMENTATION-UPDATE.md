@@ -276,3 +276,9 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - The owner's 12 PNG screenshots (six screens, light and dark, about 1920 × 1080) were converted to WebP (`cwebp -q 85`) in `apps/landing/public/screens/` and registered in `apps/landing/src/screens.ts`. The PNG originals are kept outside the repository. The hero comparison slider is now active.
 - Checks: landing `bun run test` 23 pass, 0 fail; `bun run lint` pass; landing `bun run build` pass. Not verified in a browser.
 - Updated: `CHECKLIST.md`, `PROJECT_STRUCTURE.md`, and this manifest.
+
+## Landing navbar on 2 Dec 2026
+
+- Owner request: once the page scrolls, the navbar pill shrinks and grows back with a springy ease, the JagaBox name folds away behind the logo, and every link and button stays. It stays full size while the mobile menu is open; reduced motion turns the transition off.
+- Checks: landing `bun run test` 23 pass; `bun run lint` pass; landing `bun run build` pass. Not verified in a browser.
+- Updated: landing handoff section 5, `CHECKLIST.md`, and this manifest.

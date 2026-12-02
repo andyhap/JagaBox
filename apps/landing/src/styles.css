@@ -443,6 +443,22 @@ a {
   background: var(--color-navbar);
   box-shadow: var(--shadow-soft);
   backdrop-filter: blur(10px);
+  /* Springy, like a dynamic island: the overshoot gives the small bounce. */
+  --navbar-spring: cubic-bezier(0.34, 1.45, 0.5, 1);
+  transition:
+    width 0.6s var(--navbar-spring),
+    min-height 0.6s var(--navbar-spring),
+    padding 0.6s var(--navbar-spring),
+    gap 0.6s var(--navbar-spring),
+    box-shadow 0.4s ease;
+}
+
+/* Scrolled: a narrower, slimmer pill. Each width fits all its controls in EN and ID. */
+.navbar.is-compact {
+  width: min(18rem, 100% - 2 * var(--gutter));
+  min-height: 2.875rem;
+  padding-block: 0.25rem;
+  box-shadow: var(--shadow-panel);
 }
 
 .brand {
@@ -451,6 +467,11 @@ a {
   align-items: center;
   gap: 0.625rem;
   text-decoration: none;
+  transition: gap 0.6s var(--navbar-spring);
+}
+
+.navbar.is-compact .brand {
+  gap: 0;
 }
 
 .brand__logo {
@@ -460,9 +481,22 @@ a {
 }
 
 .brand__name {
+  display: inline-block;
+  max-width: 6rem;
+  overflow: hidden;
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition:
+    max-width 0.6s var(--navbar-spring),
+    opacity 0.3s ease;
+}
+
+/* Folded away but still read out, so the home link keeps its name. */
+.navbar.is-compact .brand__name {
+  max-width: 0;
+  opacity: 0;
 }
 
 .navbar__links {
@@ -686,10 +720,22 @@ a {
   color: var(--color-brand-deep);
 }
 
+@media (min-width: 640px) {
+  .navbar.is-compact {
+    width: min(25.5rem, 100% - 2 * var(--gutter));
+  }
+}
+
 @media (min-width: 1024px) {
   .navbar {
     min-height: 3.625rem;
     padding: 0.5rem 1.25rem;
+  }
+
+  .navbar.is-compact {
+    width: min(51rem, 100% - 2 * var(--gutter));
+    min-height: 3rem;
+    padding-block: 0.25rem;
   }
 
   .navbar__links {
@@ -697,6 +743,11 @@ a {
     flex: 1;
     justify-content: center;
     gap: 2.5rem;
+    transition: gap 0.6s var(--navbar-spring);
+  }
+
+  .navbar.is-compact .navbar__links {
+    gap: 1.75rem;
   }
 
   .navbar__actions {
@@ -743,6 +794,15 @@ a {
 @media (max-width: 380px) {
   .brand__name {
     font-size: 0.9375rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar,
+  .brand,
+  .brand__name,
+  .navbar__links {
+    transition: none;
   }
 }
 
