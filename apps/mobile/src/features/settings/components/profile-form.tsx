@@ -23,7 +23,9 @@ export function ProfileForm({
 }) {
   const colors = useColors();
   const t = useT();
-  const [name, setName] = useState(profile.name);
+  // Null until the user types, so a refreshed profile shows its new name.
+  const [draft, setDraft] = useState<string | null>(null);
+  const name = draft ?? profile.name;
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +34,7 @@ export function ProfileForm({
   const dirty = name.trim() !== profile.name;
 
   async function save() {
+    if (saving) return;
     const message = fullNameError(name);
     setNameError(message);
     if (message) {
@@ -42,7 +45,7 @@ export function ProfileForm({
     setSaved(false);
     try {
       const updated = await accountService.saveName(name);
-      setName(updated.name);
+      setDraft(null);
       onSaved(updated);
       setSaved(true);
     } catch (failure) {
@@ -66,7 +69,7 @@ export function ProfileForm({
         label={t("profile.fullName")}
         value={name}
         onChangeText={(value) => {
-          setName(value);
+          setDraft(value);
           setSaved(false);
           setNameError(undefined);
         }}

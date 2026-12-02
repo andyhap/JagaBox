@@ -2,25 +2,31 @@ import { router, type Href } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/icon";
+import { nameInitial } from "@/features/settings/forms";
 import { useColors } from "@/lib/colors";
+import { deviceStatus, type DeviceConnection } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";
-
-import { demoDevice } from "../demo-data";
+import { useCurrentUser } from "@/lib/session";
 
 // Leads with the connection state: no data must never read as safe or normal.
-export function Hero({ onOpenDevice }: { onOpenDevice: () => void }) {
+export function Hero({
+  connection,
+  onOpenDevice,
+}: {
+  connection: DeviceConnection | null;
+  onOpenDevice: () => void;
+}) {
   const colors = useColors();
   const t = useT();
+  const user = useCurrentUser();
+  const { name, label, lastSeen, icon } = deviceStatus(connection, "esp32", t);
 
   return (
     <View style={styles.hero}>
       <View style={styles.topRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("hero.deviceA11y", {
-            name: demoDevice.name,
-            kind: t.text(demoDevice.kind),
-          })}
+          accessibilityLabel={t("hero.deviceA11y", { name })}
           hitSlop={8}
           onPress={onOpenDevice}
           style={({ pressed }) => [
@@ -32,7 +38,7 @@ export function Hero({ onOpenDevice }: { onOpenDevice: () => void }) {
             accessibilityRole="header"
             style={[styles.deviceName, { color: colors.heroText }]}
           >
-            {demoDevice.name}
+            {name}
           </Text>
           <Icon name="chevronDown" color={colors.heroText} size={20} />
         </Pressable>
@@ -49,14 +55,14 @@ export function Hero({ onOpenDevice }: { onOpenDevice: () => void }) {
           ]}
         >
           <Text style={[styles.avatarText, { color: colors.heroText }]}>
-            {demoDevice.ownerInitial}
+            {nameInitial(user?.name ?? "")}
           </Text>
         </Pressable>
       </View>
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t("hero.statusA11y", { status: t.text(demoDevice.status) })}
+        accessibilityLabel={t("hero.statusA11y", { status: label, time: lastSeen })}
         onPress={onOpenDevice}
         style={({ pressed }) => [
           styles.status,
@@ -64,13 +70,13 @@ export function Hero({ onOpenDevice }: { onOpenDevice: () => void }) {
         ]}
       >
         <View style={[styles.ring, { backgroundColor: colors.heroSurface }]}>
-          <Icon name="offline" color={colors.heroText} size={38} />
+          <Icon name={icon} color={colors.heroText} size={38} />
         </View>
         <Text style={[styles.statusTitle, { color: colors.heroText }]}>
-          {t.text(demoDevice.status)}
+          {label}
         </Text>
         <Text style={[styles.statusMeta, { color: colors.heroMuted }]}>
-          {t("hero.lastSync")}
+          {t("hero.lastSync", { time: lastSeen })}
         </Text>
         <View style={[styles.pill, { backgroundColor: colors.heroSurface }]}>
           <Text style={[styles.pillText, { color: colors.heroText }]}>

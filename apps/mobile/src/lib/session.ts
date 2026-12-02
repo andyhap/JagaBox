@@ -223,7 +223,8 @@ export async function reauthenticate(password: string) {
 
   if (previous) {
     setAuthToken(previous);
-    await requestLogout().catch(() => {});
+    // The request keeps the old token, so the new one can take its place at once.
+    requestLogout().catch(() => {});
   }
   setAuthToken(fresh.token);
   // If this fails the new session still works until the app closes, then the user

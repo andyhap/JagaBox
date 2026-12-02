@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { IconTile } from "@/components/icon";
 import { useColors } from "@/lib/colors";
+import { useDeviceConnection } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";
 
 import { ActivityList } from "./components/activity-list";
@@ -32,6 +33,7 @@ export function DashboardScreen() {
   const { top } = useSafeAreaInsets();
   // Tabs render eagerly, so only claim the status bar while this tab is showing.
   const focused = useIsFocused();
+  const connection = useDeviceConnection();
   const [openSheet, setOpenSheet] = useState<DeviceSheetName | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<DemoEvent | null>(null);
 
@@ -53,7 +55,7 @@ export function DashboardScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.scroll}
       >
-        <Hero onOpenDevice={() => setOpenSheet("device")} />
+        <Hero connection={connection} onOpenDevice={() => setOpenSheet("device")} />
 
         <View style={[styles.content, { backgroundColor: colors.canvas }]}>
           <View style={styles.inner}>
@@ -112,7 +114,11 @@ export function DashboardScreen() {
         </View>
       </ScrollView>
 
-      <DeviceSheet visible={openSheet === "device"} onClose={closeSheet} />
+      <DeviceSheet
+        visible={openSheet === "device"}
+        connection={connection}
+        onClose={closeSheet}
+      />
       <DeviceMapSheet visible={openSheet === "map"} onClose={closeSheet} />
       <InventorySheet
         visible={openSheet === "inventory"}

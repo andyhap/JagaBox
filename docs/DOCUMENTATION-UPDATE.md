@@ -283,3 +283,11 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Checks: landing `bun run test` 23 pass; `bun run lint` pass; landing `bun run build` pass. Not verified in a browser.
 - The tablet and phone dropdown menu now opens with a fade and a springy scale from the top right, its links appearing one after another, and fades out when closed (same day).
 - Updated: landing handoff section 5, `CHECKLIST.md`, and this manifest.
+
+## Mobile on 2 Dec 2026
+
+- The mobile app (`apps/mobile`) shows the real device status from `GET /api/v1/settings/device-connection` on Dashboard, Monitoring, and Camera & Evidence, polled every 15 s on the open tab only. A failed request shows Unknown; the web keeps the last value instead.
+- New for the Master, with the web's rules and texts and without a mobile Figma frame (requested by the mobile developer): Settings > Device connection (register the SmartSafe, create, rotate, and revoke Device Keys, set the safe PIN) and, in Settings > Notifications, Telegram setup, test messages, and routing. This replaces the 25 Nov note that these stay on the web. A Member sees the device status and the delivery history only.
+- Unchanged: the API, the web, and `bun.lock`. Sensor values, events, and evidence stay sample data until JB-009, and the app does not open the safe.
+- Open: the check on a real phone as Master and Member (`CHECKLIST.md`).
+- Updated: `architecture.md`, `README.md`, `PROJECT_STRUCTURE.md`, `apps/mobile/README.md`, and `CHECKLIST.md`, which now also lists the mobile Alerts & Events, Camera & Evidence, splash, and password recovery screens of 1 Dec 2026.

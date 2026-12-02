@@ -34,8 +34,6 @@ export type DemoReading = DemoRow & {
   state: SensorState;
 };
 
-export type DemoBoard = DemoRow & { state: SensorState };
-
 export type DemoActuator = DemoRow & { status: string };
 
 export const demoTrends: DemoTrend[] = [
@@ -62,12 +60,6 @@ export const demoReadings: DemoReading[] = [
   { id: "sht31-humidity", icon: "humidity", name: "mon.reading.humidity", detail: "mon.reading.humidityDetail", value: "58", unit: "%", state: "normal" },
   { id: "reed", icon: "door", name: "demo.sensor.reedSwitch", detail: "mon.reading.doorDetail", value: "demo.metric.closed", state: "unknown" },
   { id: "mpu6050", icon: "movement", name: "MPU6050", detail: "demo.sensor.motion", value: "demo.metric.stable", state: "unknown" },
-];
-
-// Unknown until a valid heartbeat arrives; opening the page proves nothing.
-export const demoBoards: DemoBoard[] = [
-  { id: "esp32", icon: "components", name: "mon.board.controller", detail: "mon.board.controllerDetail", state: "unknown" },
-  { id: "esp32-cam", icon: "camera", name: "ESP32-CAM", detail: "mon.board.cameraDetail", state: "unknown" },
 ];
 
 // Reported command state only: no physical lock feedback exists.

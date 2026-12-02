@@ -27,6 +27,7 @@ export function BiometricPasswordSheet({
   const [submitting, setSubmitting] = useState(false);
 
   async function submit() {
+    if (submitting) return;
     if (!password) {
       setError(t("validation.password"));
       return;

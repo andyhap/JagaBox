@@ -14,6 +14,9 @@ const FIELD_TEXT: Record<string, MessageKey> = {
   "Enter a full name.": "validation.fullName",
   "Enter an email address.": "validation.email",
   "Enter a valid email address.": "validation.emailInvalid",
+  "Enter the bot token from @BotFather.": "field.botTokenRequired",
+  "Telegram did not accept this bot token.": "field.botTokenRejected",
+  "Enter the group chat ID, for example -1001234567890.": "field.chatIdInvalid",
   "Invalid value.": "field.invalidValue",
 };
 

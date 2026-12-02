@@ -41,6 +41,7 @@ export function AddAccountSheet({
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
 
   async function submit() {
+    if (submitting) return;
     const found = validateAddAccount({ fullName, email });
     setErrors(found);
     if (Object.keys(found).length > 0) {
