@@ -104,7 +104,7 @@ As information only, try one request without NTP and note what happens.
 
 ## Server side
 
-- The CDN zone must allow TLS 1.2 (its minimum TLS version must not be 1.3). The project owner checks this in the zone settings; it is not verified yet.
+- The CDN zone must allow TLS 1.2 (its minimum TLS version must not be 1.3). The project owner set it to 1.2 on 3 Dec 2026.
 - To compare from a computer outside the VPN:
 
   ```sh

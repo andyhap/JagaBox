@@ -137,3 +137,10 @@ No questions left. Images are rebuilt by a manual workflow run whenever `main` c
   - Checked from outside Tailscale: public HTTPS `/health` 200 with `status: ok`, the web app loads, Master login works.
   - Still open: register a SmartSafe on production and call `GET /api/v1/device/whoami` with its Device Key from outside Tailscale (expect 200, no challenge page; also check that no other custom rule blocks it); read the served chain with `openssl s_client -showcerts` and give the root CA names to the hardware team; Docker Compose stays untested (production uses Quadlet). Backups stay open in `CHECKLIST.md`.
   - The demo PIN and card UIDs in commit `fd89f32` are intentional demo values, not real credentials (owner, 3 Dec 2026).
+- 2026-12-03: owner checks on production:
+  - `GET /api/v1/device/whoami` with a Device Key from outside Tailscale answered `200`, with no challenge page;
+  - the session cookie is `Secure` over HTTPS;
+  - the audit log records the real client IP, so the trusted proxy header is right;
+  - the CDN zone's minimum TLS version is 1.2.
+
+  Every acceptance criterion is now met. The status stays `in-progress` until the owner confirms that the hardware team has the TLS guide (`firmware/TLS.md`) together with the host name and the Device Key, which are sent privately.
