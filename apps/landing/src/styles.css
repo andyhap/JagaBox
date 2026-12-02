@@ -704,7 +704,49 @@ a {
   border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-panel);
+  /* Closed: faded, slightly raised and smaller; visibility waits for the fade to end. */
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-0.5rem) scale(0.96);
+  transform-origin: top right;
+  transition:
+    opacity 0.2s ease,
+    transform 0.3s ease,
+    visibility 0s linear 0.3s;
 }
+
+.navbar__menu.is-open {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.25s ease,
+    transform 0.5s var(--navbar-spring),
+    visibility 0s;
+}
+
+/* The links follow one after another as the menu opens. */
+.navbar__menu-list li {
+  opacity: 0;
+  transform: translateY(-0.25rem);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.navbar__menu.is-open .navbar__menu-list li {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.3s ease calc(var(--item, 0) * 35ms + 60ms),
+    transform 0.45s var(--navbar-spring) calc(var(--item, 0) * 35ms + 60ms);
+}
+
+.navbar__menu-list li:nth-child(2) { --item: 1; }
+.navbar__menu-list li:nth-child(3) { --item: 2; }
+.navbar__menu-list li:nth-child(4) { --item: 3; }
+.navbar__menu-list li:nth-child(5) { --item: 4; }
+.navbar__menu-list li:nth-child(6) { --item: 5; }
 
 .navbar__menu-list .navbar__link {
   display: block;
@@ -801,7 +843,11 @@ a {
   .navbar,
   .brand,
   .brand__name,
-  .navbar__links {
+  .navbar__links,
+  .navbar__menu,
+  .navbar__menu.is-open,
+  .navbar__menu-list li,
+  .navbar__menu.is-open .navbar__menu-list li {
     transition: none;
   }
 }

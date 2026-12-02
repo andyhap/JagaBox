@@ -281,4 +281,5 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 
 - Owner request: once the page scrolls, the navbar pill shrinks and grows back with a springy ease, the JagaBox name folds away behind the logo, and every link and button stays. It stays full size while the mobile menu is open; reduced motion turns the transition off.
 - Checks: landing `bun run test` 23 pass; `bun run lint` pass; landing `bun run build` pass. Not verified in a browser.
+- The tablet and phone dropdown menu now opens with a fade and a springy scale from the top right, its links appearing one after another, and fades out when closed (same day).
 - Updated: landing handoff section 5, `CHECKLIST.md`, and this manifest.

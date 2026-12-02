@@ -137,7 +137,8 @@ export function Navbar({ copy, language, onLanguageChange }: NavbarProps) {
           </button>
         </div>
 
-        <div className="navbar__menu" id="site-menu" hidden={!isMenuOpen}>
+        {/* Always rendered so it can animate; closed, CSS hides it from focus and screen readers. */}
+        <div className={`navbar__menu${isMenuOpen ? ' is-open' : ''}`} id="site-menu">
           <ul className="navbar__menu-list">{links}</ul>
         </div>
       </nav>
