@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -8,64 +9,90 @@ import { FilterChipRow } from "@/components/filter-chip-row";
 import { IconTile } from "@/components/icon";
 import { ListGroup, ListRow } from "@/components/list-group";
 import { SearchBar } from "@/components/search-bar";
+import { errorMessage } from "@/lib/api/client";
 import { useColors } from "@/lib/colors";
-import { moveSamplesToRecentDays } from "@/lib/dates";
 import { deviceStatus, useDeviceConnection } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";
+import { useCurrentUser } from "@/lib/session";
+import {
+  fetchEvidence,
+  parseRef,
+  rangeKey,
+  reasonKey,
+  reasons,
+  usePagedList,
+  type AlarmReason,
+  type EvidenceItem,
+  type EvidencePage,
+  type RangeKey,
+} from "@/lib/smartsafe";
 
 import { EvidenceCard } from "./components/evidence-card";
 import { EvidenceFilterSheet } from "./components/evidence-filter-sheet";
 import { EvidenceSheet } from "./components/evidence-sheet";
-import { demoEvidence, uploadStatuses, type DemoEvidence } from "./demo-data";
-import {
-  defaultEvidenceFilters,
-  filterEvidence,
-  isDefaultEvidenceFilters,
-  sheetFilterCount,
-  type EvidenceFilters,
-} from "./evidence-filters";
 
-// A gallery of sample photo records, two to a row, newest first. Nothing here is
-// captured or streamed: the page says so before the gallery, and every picture is a
-// drawing labelled as one. The web page's pagination is left out; six items scroll.
+const PAGE_SIZE = 20;
+const DEFAULT_RANGE: RangeKey = "30d";
+
+// Alarm photos from the ESP32-CAM, two to a row, newest first (JB-022). Photos are taken only
+// on alarm; a missing photo is an "Alarm photo not received" event, counted at the top.
 export function CameraScreen() {
   const colors = useColors();
   const t = useT();
   const { top } = useSafeAreaInsets();
+  const user = useCurrentUser();
   const camera = deviceStatus(useDeviceConnection(), "esp32_cam", t);
-  const [filters, setFilters] = useState<EvidenceFilters>(defaultEvidenceFilters);
+  const params = useLocalSearchParams<{ ref?: string }>();
+  const [search, setSearch] = useState("");
+  const [range, setRange] = useState<RangeKey>(DEFAULT_RANGE);
+  const [reason, setReason] = useState<AlarmReason | "all">("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [selected, setSelected] = useState<DemoEvidence | null>(null);
-  // Date ranges are measured from when the page opened.
-  const [now] = useState(() => Date.now());
-  const items = useMemo(() => moveSamplesToRecentDays(demoEvidence, "capturedAt", now), [now]);
+  const [selected, setSelected] = useState<EvidenceItem | null>(null);
+  const [summary, setSummary] = useState<EvidencePage["summary"] | null>(null);
 
-  // Every filter but the status, so each chip can say what it would leave.
-  const beforeStatus = filterEvidence(items, filters, now, t.text, "status");
-  const matches =
-    filters.status === "all"
-      ? beforeStatus
-      : beforeStatus.filter((item) => item.status === filters.status);
-  const rows = pairs(matches);
-
-  const update = (patch: Partial<EvidenceFilters>) =>
-    setFilters((previous) => ({ ...previous, ...patch }));
-
-  // The sheet's filters in use, as tokens on the page that remove themselves.
-  const active: ActiveFilter[] = [];
-  if (filters.range !== defaultEvidenceFilters.range) {
-    active.push({
-      key: "range",
-      label: t(`date.range.${filters.range}`),
-      onRemove: () => update({ range: defaultEvidenceFilters.range }),
-    });
+  // A link from another tab (?ref=) searches for that photo once, then is cleared.
+  const [linked, setLinked] = useState<string | undefined>(undefined);
+  if (params.ref !== linked) {
+    setLinked(params.ref);
+    if (params.ref) {
+      setSearch(params.ref.slice(0, 20));
+      setRange("90d");
+      setReason("all");
+    }
   }
-  if (filters.trigger !== "all") {
-    active.push({
-      key: "trigger",
-      label: t(`camera.trigger.${filters.trigger}`),
-      onRemove: () => update({ trigger: "all" }),
-    });
+  useEffect(() => {
+    if (params.ref) router.setParams({ ref: undefined });
+  }, [params.ref]);
+
+  const parsed = parseRef(search);
+  const [ref, setRef] = useState("");
+  useEffect(() => {
+    if (parsed === undefined) return;
+    const timer = setTimeout(() => setRef(parsed), 300);
+    return () => clearTimeout(timer);
+  }, [parsed]);
+
+  const query = { range, ...(reason !== "all" && { reason }), ...(ref && { ref }) };
+  const key = JSON.stringify(query);
+  const list = usePagedList(async (cursor) => {
+    const page = await fetchEvidence({ ...query, limit: PAGE_SIZE, cursor });
+    setSummary(page.summary);
+    return { items: page.evidence, next: page.next_cursor };
+  }, key);
+  const items = list.items;
+  const rows = pairs(items ?? []);
+  const filtered = search !== "" || range !== DEFAULT_RANGE || reason !== "all";
+
+  const clear = () => {
+    setSearch("");
+    setRef("");
+    setRange(DEFAULT_RANGE);
+    setReason("all");
+  };
+
+  const active: ActiveFilter[] = [];
+  if (range !== DEFAULT_RANGE) {
+    active.push({ key: "range", label: t(rangeKey[range]), onRemove: () => setRange(DEFAULT_RANGE) });
   }
 
   return (
@@ -92,30 +119,37 @@ export function CameraScreen() {
                 showChevron={false}
                 leading={<IconTile name="camera" tone="neutral" />}
                 title={`ESP32-CAM · ${camera.label}`}
-                subtitle={t("camera.sampleSub")}
+                subtitle={
+                  summary
+                    ? t("camera.summary", { photos: summary.photos, linked: summary.linked })
+                    : t("camera.onAlarmOnly")
+                }
+              />
+              <ListRow
+                leading={<IconTile name="warning" tone="warning" />}
+                title={t("camera.uploadFailures")}
+                value={summary ? String(summary.upload_failures_24h) : "—"}
+                subtitle={t("camera.uploadFailuresSub")}
+                onPress={() =>
+                  router.navigate({ pathname: "/alerts-events", params: { code: "camera.upload_failed", range: "24h" } })
+                }
               />
             </ListGroup>
           </View>
 
           <View style={styles.controls}>
             <View style={styles.inset}>
-              <SearchBar
-                value={filters.query}
-                placeholder={t("camera.search")}
-                onChangeText={(query) => update({ query })}
-              />
+              <SearchBar value={search} placeholder={t("camera.search")} onChangeText={setSearch} />
+              {parsed === undefined ? (
+                <Text style={[styles.hint, { color: colors.textSecondary }]}>{t("search.refHint")}</Text>
+              ) : null}
             </View>
             <FilterChipRow
-              options={uploadStatuses.map((status) => ({
-                value: status,
-                label: t(`camera.status.${status}`),
-                count: beforeStatus.filter((item) => item.status === status).length,
-              }))}
-              selected={filters.status}
-              total={beforeStatus.length}
-              sheetFilters={sheetFilterCount(filters)}
+              options={reasons.map((value) => ({ value, label: t(reasonKey[value]) }))}
+              selected={reason}
+              sheetFilters={range !== DEFAULT_RANGE ? 1 : 0}
               countLabel={(label, n) => t("camera.chipA11y", { label, n })}
-              onSelect={(status) => update({ status })}
+              onSelect={setReason}
               onOpenFilters={() => setFiltersOpen(true)}
             />
             {active.length > 0 ? (
@@ -124,44 +158,36 @@ export function CameraScreen() {
               </View>
             ) : null}
             <View style={[styles.inset, styles.summary]}>
-              <Text
-                accessibilityLiveRegion="polite"
-                style={[styles.summaryText, { color: colors.textSecondary }]}
-              >
-                {t("camera.shown", { n: matches.length, total: items.length })}
+              <Text accessibilityLiveRegion="polite" style={[styles.summaryText, { color: colors.textSecondary }]}>
+                {items ? t("camera.shown", { n: items.length }) : t("common.loading")}
               </Text>
-              {!isDefaultEvidenceFilters(filters) ? (
+              {filtered ? (
                 <Pressable
                   accessibilityRole="button"
                   hitSlop={10}
-                  onPress={() => setFilters(defaultEvidenceFilters)}
+                  onPress={clear}
                   style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
                 >
-                  <Text style={[styles.clear, { color: colors.brandDeep }]}>
-                    {t("common.clearFilters")}
-                  </Text>
+                  <Text style={[styles.clear, { color: colors.brandDeep }]}>{t("common.clearFilters")}</Text>
                 </Pressable>
               ) : null}
             </View>
+            {list.error ? (
+              <Text style={[styles.inset, styles.hint, { color: colors.textSecondary }]}>{errorMessage(list.error)}</Text>
+            ) : null}
           </View>
 
           <View style={styles.inset}>
-            {rows.length === 0 ? (
+            {items && rows.length === 0 ? (
               <View style={[styles.empty, { backgroundColor: colors.surface }]}>
                 <IconTile name="camera" tone="neutral" size={44} />
-                <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                  {t("camera.emptyTitle")}
-                </Text>
-                <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-                  {t("camera.emptySub")}
-                </Text>
-                <View style={styles.emptyAction}>
-                  <Button
-                    variant="secondary"
-                    label={t("common.clearFilters")}
-                    onPress={() => setFilters(defaultEvidenceFilters)}
-                  />
-                </View>
+                <Text style={[styles.emptyTitle, { color: colors.text }]}>{t("camera.emptyTitle")}</Text>
+                <Text style={[styles.emptySub, { color: colors.textSecondary }]}>{t("camera.emptySub")}</Text>
+                {filtered ? (
+                  <View style={styles.emptyAction}>
+                    <Button variant="secondary" label={t("common.clearFilters")} onPress={clear} />
+                  </View>
+                ) : null}
               </View>
             ) : (
               <View style={styles.grid}>
@@ -178,18 +204,35 @@ export function CameraScreen() {
               </View>
             )}
           </View>
+
+          {list.hasMore ? (
+            <View style={styles.inset}>
+              <Button
+                variant="secondary"
+                label={t("notifications.loadMore")}
+                loading={list.loadingMore}
+                onPress={() => void list.loadMore()}
+              />
+            </View>
+          ) : null}
         </View>
       </ScrollView>
 
       <EvidenceFilterSheet
         visible={filtersOpen}
-        items={items}
-        now={now}
-        filters={filters}
-        onChange={update}
+        range={range}
+        onChange={setRange}
         onClose={() => setFiltersOpen(false)}
       />
-      <EvidenceSheet item={selected} onClose={() => setSelected(null)} />
+      <EvidenceSheet
+        item={selected}
+        canDelete={user?.role === "master"}
+        onDeleted={() => {
+          setSelected(null);
+          list.reload();
+        }}
+        onClose={() => setSelected(null)}
+      />
     </View>
   );
 }
@@ -234,6 +277,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
     minHeight: 24,
+  },
+  hint: {
+    marginTop: 6,
+    fontSize: 13,
   },
   summaryText: {
     flex: 1,

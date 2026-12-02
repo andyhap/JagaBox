@@ -7,19 +7,35 @@ import { useColors } from "@/lib/colors";
 import { deviceStatus, type DeviceConnection } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";
 import { useCurrentUser } from "@/lib/session";
+import { liveState, type Overview } from "@/lib/smartsafe";
+import { wibParts } from "@/lib/dates";
 
 // Leads with the connection state: no data must never read as safe or normal.
 export function Hero({
   connection,
+  overview,
   onOpenDevice,
 }: {
   connection: DeviceConnection | null;
+  overview: Overview | null;
   onOpenDevice: () => void;
 }) {
   const colors = useColors();
   const t = useT();
   const user = useCurrentUser();
   const { name, label, lastSeen, icon } = deviceStatus(connection, "esp32", t);
+  // What the readings below are worth: live, stale, or the last ones kept while Offline.
+  const state = liveState(overview);
+  const readingAt = overview?.telemetry ? wibParts(overview.telemetry.received_at).time : null;
+  const pill = !overview
+    ? t("hero.loading")
+    : !readingAt
+      ? t("hero.noReadings")
+      : state === "online"
+        ? t("hero.readings", { time: readingAt })
+        : state === "stale"
+          ? t("hero.stale", { time: readingAt })
+          : t("hero.offline", { time: readingAt });
 
   return (
     <View style={styles.hero}>
@@ -80,7 +96,7 @@ export function Hero({
         </Text>
         <View style={[styles.pill, { backgroundColor: colors.heroSurface }]}>
           <Text style={[styles.pillText, { color: colors.heroText }]}>
-            {t("hero.demoPill")}
+            {pill}
           </Text>
         </View>
       </Pressable>

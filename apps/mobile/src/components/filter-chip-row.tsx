@@ -16,9 +16,10 @@ export function FilterChipRow<T extends string>({
   onSelect,
   onOpenFilters,
 }: {
-  options: { value: T; label: string; count: number }[];
+  // Without counts (server filters, JB-022) the chips show the label only.
+  options: { value: T; label: string; count?: number }[];
   selected: T | "all";
-  total: number;
+  total?: number;
   // How many of the sheet's filters are not on their default.
   sheetFilters: number;
   // The chip's accessible name, such as "Critical, 1 event".
@@ -50,7 +51,7 @@ export function FilterChipRow<T extends string>({
       <Chip
         label={t("common.all")}
         count={total}
-        accessibilityLabel={countLabel(t("common.all"), total)}
+        accessibilityLabel={total === undefined ? t("common.all") : countLabel(t("common.all"), total)}
         active={selected === "all"}
         onPress={() => pick("all")}
       />
@@ -59,7 +60,7 @@ export function FilterChipRow<T extends string>({
           key={option.value}
           label={option.label}
           count={option.count}
-          accessibilityLabel={countLabel(option.label, option.count)}
+          accessibilityLabel={option.count === undefined ? option.label : countLabel(option.label, option.count)}
           active={selected === option.value}
           disabled={option.count === 0 && selected !== option.value}
           onPress={() => pick(option.value)}

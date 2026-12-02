@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| in-progress | Agent | JB-003, JB-004, JB-005 (all done); design decisions settled on 3 Dec 2026 |
+| done | Agent | JB-003, JB-004, JB-005 (all done); design decisions settled on 3 Dec 2026 |
 
 ## Goal
 
@@ -45,3 +45,4 @@ The Figma files are **not** revised. The code follows these decisions where they
 - 2026-12-03: split into JB-018 (API), JB-019 (web Dashboard and Monitoring), JB-020 (web Alerts & Events), JB-021 (web Camera & Evidence), and JB-022 (mobile). API details settled with the owner: 24-hour trend in 5-minute buckets, reference-ID search only (first 8 hex characters of the UUID), range presets 24 h / 7 d / 30 d / 90 d. JB-009 is done when all five are done.
 - 2026-12-03: JB-018 (API) done. JB-019 to JB-022 are ready.
 - 2026-12-03: JB-019, JB-020, and JB-021 (web) done. Only JB-022 (mobile) is left.
+- 2026-12-03: JB-022 (mobile) done. JB-009 is done: JB-018 to JB-022 are all done. Still to do outside the agent: the browser and phone checks in `CHECKLIST.md`.

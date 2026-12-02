@@ -45,7 +45,7 @@ Project rules that apply to every ticket:
 | [JB-006](./JB-006-safe-pin-sync-api.md) | Safe PIN sync (API side) | Agent + owner (migration) | done | JB-002, JB-003 |
 | [JB-007](./JB-007-firmware-into-repo.md) | Move the firmware into the repository | Hardware team | in-progress | — |
 | [JB-008](./JB-008-firmware-server-connection.md) | Firmware changes for the server connection | Hardware team | blocked | JB-007; JB-003 to JB-006 for the server side (all done) |
-| [JB-009](./JB-009-dashboard-read-api.md) | Dashboard read API and real data in the apps (split into JB-018 to JB-022) | Agent | in-progress | JB-003, JB-004, JB-005 (all done); design decisions settled 3 Dec 2026 |
+| [JB-009](./JB-009-dashboard-read-api.md) | Dashboard read API and real data in the apps (split into JB-018 to JB-022) | Agent | done | JB-003, JB-004, JB-005 (all done); design decisions settled 3 Dec 2026 |
 | [JB-010](./JB-010-ghcr-deploy.md) | Prebuilt images on GHCR and the VPS deploy | Agent (repo files) + owner (VPS: online, device check and root CA left) | in-progress | — |
 | [JB-011](./JB-011-device-connection-page.md) | Settings / Device Connection web page | Agent | done | JB-002, JB-003, JB-006 |
 | [JB-012](./JB-012-live-device-status-in-shell.md) | Real device status in the sidebar card and header chip | Agent | done | JB-003, JB-011 |
@@ -58,7 +58,7 @@ Project rules that apply to every ticket:
 | [JB-019](./JB-019-web-dashboard-monitoring-real-data.md) | Web: Dashboard and Monitoring with real data | Agent | done | JB-018 (done) |
 | [JB-020](./JB-020-web-alerts-events-real-data.md) | Web: Alerts & Events with real data | Agent | done | JB-018 (done) |
 | [JB-021](./JB-021-web-camera-evidence-real-data.md) | Web: Camera & Evidence with real data | Agent | done | JB-018 (done) |
-| [JB-022](./JB-022-mobile-real-data.md) | Mobile: the four tabs with real data | Agent | ready | JB-018 (done) |
+| [JB-022](./JB-022-mobile-real-data.md) | Mobile: the four tabs with real data | Agent | done | JB-018 (done) |
 
 Work for people outside this list (designer revisions, landing screenshots, Vercel, EAS Build) stays in `CHECKLIST.md`.
 

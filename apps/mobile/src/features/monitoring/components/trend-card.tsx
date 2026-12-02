@@ -4,12 +4,12 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 
-import { formatSample, sampleTime, type DemoTrend } from "../demo-data";
+import { formatSample, sampleTime, type Trend } from "../trend";
 import { TrendChart } from "./trend-chart";
 
 // One chart at a time, picked with the segmented control, so the line gets the full
 // width of the phone instead of two cramped charts side by side.
-export function TrendCard({ trends }: { trends: DemoTrend[] }) {
+export function TrendCard({ trends }: { trends: Trend[] }) {
   const colors = useColors();
   const t = useT();
   const [activeId, setActiveId] = useState(trends[0].id);
@@ -20,7 +20,7 @@ export function TrendCard({ trends }: { trends: DemoTrend[] }) {
   const count = trend.values.length;
   const index = picked ?? count - 1;
 
-  function showTrend(id: DemoTrend["id"]) {
+  function showTrend(id: Trend["id"]) {
     setActiveId(id);
     setPicked(null);
   }
@@ -54,13 +54,17 @@ export function TrendCard({ trends }: { trends: DemoTrend[] }) {
         })}
       </View>
 
+      {count === 0 ? (
+        <Text style={[styles.hint, { color: colors.textSecondary }]}>{t("mon.noTrend")}</Text>
+      ) : (
+      <>
       <View style={styles.header}>
         {/* Announced as the finger moves, so the value is heard as well as seen. */}
         <View accessibilityLiveRegion="polite" style={styles.reading}>
           <Text style={[styles.caption, { color: colors.textSecondary }]}>
             {picked === null
               ? t("mon.latest")
-              : t("mon.sampleAt", { time: sampleTime(index, count) })}
+              : t("mon.sampleAt", { time: sampleTime(trend, index) })}
           </Text>
           <Text style={[styles.value, { color: colors.text }]}>
             {formatSample(trend, trend.values[index])}
@@ -93,6 +97,8 @@ export function TrendCard({ trends }: { trends: DemoTrend[] }) {
       <Text style={[styles.hint, { color: colors.textSecondary }]}>
         {t("mon.chartHint")}
       </Text>
+      </>
+      )}
     </View>
   );
 }

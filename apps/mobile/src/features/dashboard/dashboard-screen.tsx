@@ -1,7 +1,7 @@
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { IconTile } from "@/components/icon";
@@ -18,12 +18,9 @@ import { InventorySheet } from "./components/inventory-sheet";
 import { ListGroup, ListRow } from "@/components/list-group";
 import { Section } from "@/components/section";
 import { SensorStrip } from "./components/sensor-strip";
-import {
-  demoEvents,
-  demoInventory,
-  demoMetrics,
-  type DemoEvent,
-} from "./demo-data";
+import { inventoryItems } from "./live-data";
+import { fetchOverview, useLivePoll, type DeviceEventItem } from "@/lib/smartsafe";
+import { errorMessage } from "@/lib/api/client";
 
 type DeviceSheetName = "device" | "map" | "inventory";
 
@@ -34,8 +31,11 @@ export function DashboardScreen() {
   // Tabs render eagerly, so only claim the status bar while this tab is showing.
   const focused = useIsFocused();
   const connection = useDeviceConnection();
+  const { data: overview, error } = useLivePoll(fetchOverview, "overview");
+  const inventory = inventoryItems(overview, t);
+  const events = overview?.recent_events ?? [];
   const [openSheet, setOpenSheet] = useState<DeviceSheetName | null>(null);
-  const [selectedEvent, setSelectedEvent] = useState<DemoEvent | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<DeviceEventItem | null>(null);
 
   function closeSheet() {
     setOpenSheet(null);
@@ -55,10 +55,15 @@ export function DashboardScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.scroll}
       >
-        <Hero connection={connection} onOpenDevice={() => setOpenSheet("device")} />
+        <Hero connection={connection} overview={overview} onOpenDevice={() => setOpenSheet("device")} />
 
         <View style={[styles.content, { backgroundColor: colors.canvas }]}>
           <View style={styles.inner}>
+            {error ? (
+              <Text style={[styles.error, { color: colors.textSecondary }]}>
+                {overview ? t("live.error") : errorMessage(error)}
+              </Text>
+            ) : null}
             <Section
               title={t("dash.sensors")}
               action={{
@@ -67,7 +72,7 @@ export function DashboardScreen() {
                 onPress: () => router.navigate("/monitoring"),
               }}
             >
-              <SensorStrip metrics={demoMetrics} />
+              <SensorStrip overview={overview} />
             </Section>
 
             <Section
@@ -79,7 +84,18 @@ export function DashboardScreen() {
               }}
             >
               <View style={styles.inset}>
-                <ActivityList events={demoEvents} onSelect={setSelectedEvent} />
+                {overview && events.length === 0 ? (
+                  <ListGroup>
+                    <ListRow
+                      first
+                      showChevron={false}
+                      leading={<IconTile name="info" tone="neutral" />}
+                      title={t("dash.noEvents")}
+                    />
+                  </ListGroup>
+                ) : (
+                  <ActivityList events={events} onSelect={setSelectedEvent} />
+                )}
               </View>
             </Section>
 
@@ -96,14 +112,14 @@ export function DashboardScreen() {
                   <ListRow
                     leading={<IconTile name="components" tone="brand" />}
                     title={t("dash.components")}
-                    value={String(demoInventory.length)}
-                    accessibilityLabel={t("dash.componentsA11y", { n: demoInventory.length })}
+                    value={String(inventory.length)}
+                    accessibilityLabel={t("dash.componentsA11y", { n: inventory.length })}
                     onPress={() => setOpenSheet("inventory")}
                   />
                   <ListRow
                     leading={<IconTile name="camera" tone="neutral" />}
                     title={t("dash.camera")}
-                    subtitle={t("dash.cameraSub")}
+                    subtitle={t("dash.cameraSub", { n: overview?.last_24h.photos ?? 0 })}
                     accessibilityLabel={t("dash.cameraA11y")}
                     onPress={() => router.navigate("/camera-evidence")}
                   />
@@ -119,10 +135,10 @@ export function DashboardScreen() {
         connection={connection}
         onClose={closeSheet}
       />
-      <DeviceMapSheet visible={openSheet === "map"} onClose={closeSheet} />
+      <DeviceMapSheet visible={openSheet === "map"} overview={overview} onClose={closeSheet} />
       <InventorySheet
         visible={openSheet === "inventory"}
-        items={demoInventory}
+        items={inventory}
         onClose={closeSheet}
       />
       <EventSheet
@@ -162,5 +178,9 @@ const styles = StyleSheet.create({
   },
   inset: {
     paddingHorizontal: 16,
+  },
+  error: {
+    paddingHorizontal: 16,
+    fontSize: 13,
   },
 });

@@ -13,12 +13,11 @@ import Svg, { Circle, Line, Path } from "react-native-svg";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 
-import { formatSample, sampleTime, type DemoTrend } from "../demo-data";
+import { formatSample, sampleTime, type Trend } from "../trend";
 
 const HEIGHT = 176;
 // The left gutter holds the highest and lowest sample beside their gridlines.
 const PAD = { top: 16, right: 10, bottom: 16, left: 46 };
-const AXIS_TIMES = ["00:00", "12:00", "24:00"];
 
 const accessibilityActions = [{ name: "increment" }, { name: "decrement" }];
 
@@ -28,7 +27,7 @@ function geometry(values: number[], width: number) {
   const span = max - min || 1;
   const plotWidth = width - PAD.left - PAD.right;
   const plotHeight = HEIGHT - PAD.top - PAD.bottom;
-  const step = plotWidth / (values.length - 1);
+  const step = plotWidth / Math.max(1, values.length - 1);
 
   const points = values.map((value, index) => ({
     x: PAD.left + index * step,
@@ -51,7 +50,7 @@ export function TrendChart({
   highlighted,
   onSelect,
 }: {
-  trend: DemoTrend;
+  trend: Trend;
   // The sample marked on the line: the picked one, or the latest.
   index: number;
   // True once the user picked a sample, which adds the crosshair.
@@ -108,7 +107,7 @@ export function TrendChart({
           min: `${formatSample(trend, Math.min(...trend.values))} ${trend.unit}`,
           max: `${formatSample(trend, Math.max(...trend.values))} ${trend.unit}`,
         })}
-        accessibilityValue={{ text: `${sampleTime(index, count)}, ${value}` }}
+        accessibilityValue={{ text: `${sampleTime(trend, index)}, ${value}` }}
         accessibilityActions={accessibilityActions}
         onAccessibilityAction={handleAccessibilityAction}
         style={styles.plot}
@@ -171,8 +170,8 @@ export function TrendChart({
       </View>
 
       <View aria-hidden style={styles.axis}>
-        {AXIS_TIMES.map((time) => (
-          <Text key={time} style={[styles.axisText, { color: colors.textSecondary }]}>
+        {trend.axis.map((time, position) => (
+          <Text key={position} style={[styles.axisText, { color: colors.textSecondary }]}>
             {time}
           </Text>
         ))}

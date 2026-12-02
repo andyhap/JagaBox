@@ -8,27 +8,54 @@ import { useColors } from "@/lib/colors";
 import { deviceStatus, useDeviceConnection } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";
 
+import type { IconName } from "@/components/icon";
+import { errorMessage } from "@/lib/api/client";
+import { wibParts } from "@/lib/dates";
+import { fetchOverview, fetchTrend, readingsAreOld, useLivePoll } from "@/lib/smartsafe";
+
 import { StateBadge } from "./components/state-badge";
 import { TrendCard } from "./components/trend-card";
-import {
-  demoActuators,
-  demoReadings,
-  demoTrends,
-} from "./demo-data";
+import { trendsFrom, type SensorState } from "./trend";
+
+// Telemetry arrives every 60 s, so the trend reloads once a minute.
+const TREND_POLL_MS = 60_000;
+
+type Row = { id: string; icon: IconName; name: string; detail: string };
 
 const boards = [
   { kind: "esp32", icon: "components", name: "mon.board.controller" },
   { kind: "esp32_cam", icon: "camera", name: "ESP32-CAM" },
 ] as const;
 
-// Only the device status is live. The rest is sample data from the design reference, and
-// the page leads with that fact, so no value can be read as a live device reading.
+// Live readings from the API (JB-022). The lock row replaces the MPU6050 row: shocks arrive
+// only as alarm events. Old values (Stale, Offline) say so in their state badge.
 export function MonitoringScreen() {
   const colors = useColors();
   const t = useT();
   const { top } = useSafeAreaInsets();
   const connection = useDeviceConnection();
   const controller = deviceStatus(connection, "esp32", t);
+  const { data: overview, error } = useLivePoll(fetchOverview, "overview");
+  const { data: trend } = useLivePoll(fetchTrend, "trend", TREND_POLL_MS);
+  const telemetry = overview?.telemetry ?? null;
+  const old = readingsAreOld(overview);
+  const readingState = (value: string | null): SensorState =>
+    !telemetry || value === null ? "unknown" : old ? "stale" : "normal";
+  const sht = (value: number | null | undefined, digits: number) =>
+    value === null || value === undefined ? null : value.toFixed(digits);
+  const readings: (Row & { value: string | null; unit?: string })[] = [
+    { id: "temperature", icon: "temperature", name: "mon.reading.temperature", detail: "mon.reading.temperatureDetail", value: sht(telemetry?.temperature_c, 1), unit: "°C" },
+    { id: "humidity", icon: "humidity", name: "mon.reading.humidity", detail: "mon.reading.humidityDetail", value: sht(telemetry?.humidity_pct, 0), unit: "%" },
+    { id: "door", icon: "door", name: "sensor.reedSwitch", detail: "mon.reading.doorDetail", value: telemetry ? t(telemetry.door === "open" ? "metric.open" : "metric.closed") : null },
+    { id: "lock", icon: "lock", name: "mon.reading.lock", detail: "mon.reading.lockDetail", value: telemetry ? t(telemetry.lock === "locked" ? "metric.locked" : "metric.unlocked") : null },
+  ];
+  const notReported = t("inv.notReported");
+  const actuators: (Row & { status: string })[] = [
+    { id: "solenoid", icon: "lock", name: "mon.actuator.solenoid", detail: "mon.actuator.solenoidDetail", status: telemetry ? t(telemetry.lock === "locked" ? "metric.locked" : "metric.unlocked") : t("state.noData") },
+    { id: "buzzer", icon: "speaker", name: "Buzzer", detail: "mon.actuator.buzzerDetail", status: notReported },
+    { id: "led", icon: "lightbulb", name: "mon.actuator.led", detail: "mon.actuator.ledDetail", status: notReported },
+    { id: "tft", icon: "display", name: "mon.actuator.tft", detail: "mon.actuator.tftDetail", status: notReported },
+  ];
 
   return (
     // The tab bar sits below the screen, so only the top inset is applied here.
@@ -52,21 +79,34 @@ export function MonitoringScreen() {
                 showChevron={false}
                 leading={<IconTile name={controller.icon} tone="neutral" />}
                 title={`SmartSafe · ${controller.label}`}
-                subtitle={t("mon.deviceSub", { time: controller.lastSeen })}
+                subtitle={
+                  telemetry
+                    ? t(old ? "mon.deviceSubOld" : "mon.deviceSub", {
+                        time: controller.lastSeen,
+                        reading: wibParts(telemetry.received_at).time,
+                      })
+                    : t("mon.deviceSubNone", { time: controller.lastSeen })
+                }
               />
             </ListGroup>
           </View>
 
           <Section title={t("mon.trends")}>
             <View style={styles.inset}>
-              <TrendCard trends={demoTrends} />
+              {trend ? (
+                <TrendCard trends={trendsFrom(trend)} />
+              ) : (
+                <Text style={[styles.loading, { color: colors.textSecondary }]}>
+                  {error ? errorMessage(error) : t("common.loading")}
+                </Text>
+              )}
             </View>
           </Section>
 
           <Section title={t("mon.readings")}>
             <View style={styles.inset}>
               <ListGroup>
-                {demoReadings.map((reading, i) => (
+                {readings.map((reading, i) => (
                   <ListRow
                     key={reading.id}
                     first={i === 0}
@@ -77,10 +117,10 @@ export function MonitoringScreen() {
                     trailing={
                       <View style={styles.trailing}>
                         <Text style={[styles.value, { color: colors.text }]}>
-                          {t.text(reading.value)}
-                          {reading.unit && ` ${reading.unit}`}
+                          {reading.value ?? "—"}
+                          {reading.value !== null && reading.unit ? ` ${reading.unit}` : ""}
                         </Text>
-                        <StateBadge state={reading.state} />
+                        <StateBadge state={readingState(reading.value)} />
                       </View>
                     }
                   />
@@ -115,7 +155,7 @@ export function MonitoringScreen() {
           <Section title={t("mon.actuators")}>
             <View style={styles.inset}>
               <ListGroup>
-                {demoActuators.map((actuator, i) => (
+                {actuators.map((actuator, i) => (
                   <ListRow
                     key={actuator.id}
                     first={i === 0}
@@ -123,7 +163,7 @@ export function MonitoringScreen() {
                     leading={<IconTile name={actuator.icon} tone="neutral" />}
                     title={t.text(actuator.name)}
                     subtitle={t.text(actuator.detail)}
-                    value={t.text(actuator.status)}
+                    value={actuator.status}
                   />
                 ))}
                 <GroupNote text={t("mon.actuatorsNote")} />
@@ -184,6 +224,10 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 15,
     fontWeight: "600",
+  },
+  loading: {
+    fontSize: 14,
+    paddingVertical: 12,
   },
   note: {
     marginHorizontal: 14,

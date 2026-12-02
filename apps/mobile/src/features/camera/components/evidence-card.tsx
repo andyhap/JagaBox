@@ -3,54 +3,37 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useColors } from "@/lib/colors";
 import { shortMonth, wibParts } from "@/lib/dates";
 import { useT } from "@/lib/i18n";
+import { eventTitle, evidenceRef, reasonKey, type EvidenceItem } from "@/lib/smartsafe";
 
-import type { DemoEvidence } from "../demo-data";
-import { SampleFrame } from "./sample-frame";
-import { StatusBadge } from "./status-badge";
+import { EvidencePhoto } from "./evidence-photo";
 
-export function EvidenceCard({
-  item,
-  onPress,
-}: {
-  item: DemoEvidence;
-  onPress: () => void;
-}) {
+export function EvidenceCard({ item, onPress }: { item: EvidenceItem; onPress: () => void }) {
   const colors = useColors();
   const t = useT();
-  const parts = wibParts(item.capturedAt);
+  const parts = wibParts(item.captured_at ?? item.received_at);
   const when = `${parts.day} ${shortMonth(t, parts.month)} · ${parts.time}`;
-  const title = t.text(item.title);
+  const title = t(reasonKey[item.reason]);
+  const id = evidenceRef(item.ref);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t("camera.cardA11y", {
-        title,
-        id: item.id,
-        status: t(`camera.status.${item.status}`),
-        time: when,
-      })}
+      accessibilityLabel={t("camera.cardA11y", { title, id, time: when })}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        { backgroundColor: colors.surface, opacity: pressed ? 0.75 : 1 },
-      ]}
+      style={({ pressed }) => [styles.card, { backgroundColor: colors.surface, opacity: pressed ? 0.75 : 1 }]}
     >
       <View>
-        <SampleFrame scene={item.scene} height={112} caption={t("camera.frameShort")} />
-        <View style={styles.badge}>
-          <StatusBadge status={item.status} />
-        </View>
+        <EvidencePhoto item={item} height={112} />
       </View>
       <View style={styles.text}>
         <Text numberOfLines={2} style={[styles.title, { color: colors.text }]}>
           {title}
         </Text>
         <Text numberOfLines={1} style={[styles.meta, { color: colors.textSecondary }]}>
-          {t.text(item.summary)}
+          {item.event ? eventTitle(item.event.code, t) : t("camera.noneLinked")}
         </Text>
         <Text style={[styles.meta, styles.time, { color: colors.textSecondary }]}>
-          {item.id} · {when}
+          {id} · {when}
         </Text>
       </View>
     </Pressable>
@@ -63,11 +46,6 @@ const styles = StyleSheet.create({
     padding: 8,
     borderRadius: 16,
     borderCurve: "continuous",
-  },
-  badge: {
-    position: "absolute",
-    top: 14,
-    right: 14,
   },
   text: {
     gap: 3,

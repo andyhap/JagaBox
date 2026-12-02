@@ -345,3 +345,10 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - The web Dashboard, Monitoring, Alerts & Events, and Camera & Evidence pages use the JB-018 routes instead of sample data. Decisions as in JB-009.
 - Checks: root lint pass; web typecheck, 140 tests, and build pass; headless Chromium smoke test against the local test database. Not yet checked by the owner.
 - Updated: the four screen handoffs (dated note), `CHECKLIST.md`, the tickets index, JB-009, JB-019 to JB-021, and this manifest.
+
+## Ticket JB-022 on 3 Dec 2026
+
+- The mobile Dashboard, Monitoring, Alerts & Events, and Camera & Evidence tabs use the JB-018 routes instead of sample data. Decisions as in JB-009, plus for mobile: no counts on chips and filter options, and a "Load more" button (20 per load).
+- JB-009 is done (JB-018 to JB-022).
+- Checks: mobile lint pass; mobile typecheck pass except one error already on `main` (stale local route types). Not run on a phone.
+- Updated: README, `apps/mobile/README.md`, `PROJECT_STRUCTURE.md`, `architecture.md`, `CHECKLIST.md`, the tickets index, JB-009, JB-022, and this manifest.

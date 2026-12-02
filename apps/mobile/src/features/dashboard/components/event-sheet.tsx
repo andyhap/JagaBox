@@ -1,59 +1,73 @@
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { useColors } from "@/lib/colors";
-import { useT } from "@/lib/i18n";
-
-import type { DemoEvent } from "../demo-data";
-import { toneKey } from "./activity-list";
 import { BottomSheet } from "@/components/bottom-sheet";
+import { Button } from "@/components/button";
 import { DetailRow } from "@/components/detail-row";
 import { ListGroup } from "@/components/list-group";
+import { formatWibDateTime } from "@/lib/dates";
+import { useT } from "@/lib/i18n";
+import {
+  eventDetail,
+  eventRef,
+  eventTime,
+  eventTitle,
+  evidenceRef,
+  severityKey,
+  type DeviceEventItem,
+} from "@/lib/smartsafe";
 
+// One event from the server, shared by Dashboard and Alerts & Events.
 export function EventSheet({
   event,
   onClose,
+  showOpenAlerts = true,
 }: {
-  event: DemoEvent | null;
+  event: DeviceEventItem | null;
   onClose: () => void;
+  showOpenAlerts?: boolean;
 }) {
-  const colors = useColors();
   const t = useT();
+  const photo = event?.evidence[0];
 
   return (
-    <BottomSheet
-      visible={event !== null}
-      title={event ? t.text(event.title) : ""}
-      onClose={onClose}
-    >
+    <BottomSheet visible={event !== null} title={event ? eventTitle(event.code, t) : ""} onClose={onClose}>
       {event && (
         <>
           <ListGroup>
-            <DetailRow first label={t("sheet.severity")} value={t(toneKey[event.tone])} />
-            <DetailRow label={t("sheet.source")} value={t.text(event.source)} />
-            <DetailRow label={t("sheet.time")} value={t.text(event.time)} />
+            <DetailRow first label={t("sheet.severity")} value={t(severityKey[event.severity])} />
+            <DetailRow label={t("sheet.source")} value={eventDetail(event, t)} />
+            <DetailRow label={t("sheet.time")} value={formatWibDateTime(t, eventTime(event))} />
+            {event.occurred_at === null ? (
+              <DetailRow label={t("sheet.clock")} value={t("sheet.clockNotSynced")} />
+            ) : null}
+            <DetailRow label={t("sheet.reference")} value={eventRef(event.ref)} />
+            <DetailRow
+              label={t("alerts.evidence")}
+              value={photo ? evidenceRef(photo.ref) : t("alerts.evidenceNone")}
+            />
           </ListGroup>
-          <Text style={[styles.note, { color: colors.textSecondary }]}>
-            {t("sheet.illustrativeEvent")}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              onClose();
-              router.navigate("/alerts-events");
-            }}
-            style={({ pressed }) => [
-              styles.button,
-              {
-                backgroundColor: colors.brandFill,
-                opacity: pressed ? 0.7 : 1,
-              },
-            ]}
-          >
-            <Text style={[styles.buttonLabel, { color: colors.onBrand }]}>
-              {t("sheet.openAlerts")}
-            </Text>
-          </Pressable>
+          <View style={styles.actions}>
+          {photo ? (
+            <Button
+              label={t("alerts.viewPhoto")}
+              onPress={() => {
+                onClose();
+                router.navigate({ pathname: "/camera-evidence", params: { ref: photo.ref } });
+              }}
+            />
+          ) : null}
+          {showOpenAlerts ? (
+            <Button
+              variant="secondary"
+              label={t("sheet.openAlerts")}
+              onPress={() => {
+                onClose();
+                router.navigate({ pathname: "/alerts-events", params: { ref: event.ref } });
+              }}
+            />
+          ) : null}
+          </View>
         </>
       )}
     </BottomSheet>
@@ -61,21 +75,8 @@ export function EventSheet({
 }
 
 const styles = StyleSheet.create({
-  note: {
-    marginTop: 10,
-    marginHorizontal: 14,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  button: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 50,
+  actions: {
+    gap: 10,
     marginTop: 16,
-    borderRadius: 14,
-  },
-  buttonLabel: {
-    fontSize: 16,
-    fontWeight: "600",
   },
 });
