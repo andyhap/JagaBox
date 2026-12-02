@@ -209,6 +209,7 @@ Actions written by the API (`apps/api/src/lib/audit.ts`):
 | `device.key_rotated` | `POST …/components/{kind}/key/rotate` | Master (also the target) | `component` |
 | `device.key_revoked` | `POST …/components/{kind}/key/revoke` | Master (also the target) | `component` |
 | `device.safe_pin_set` | `PUT /api/v1/settings/device-connection/safe-pin` (JB-006) | Master (also the target) | `config_version`, the version the save produced; never the PIN, its salt, or its hash |
+| `evidence.deleted` | `DELETE /api/v1/smartsafe/evidence/{id}` (JB-018) | Master (also the target) | `evidence_id` and `reason`; never the storage key |
 
 Rules:
 
@@ -305,7 +306,7 @@ Rules:
 - Units and status vocabulary must match the firmware: degrees Celsius, percent relative humidity, and the two enums above. API timestamps are ISO 8601 with timezone.
 - No random/mock production readings.
 - Each reading feeds the server's temperature and humidity checks in the same transaction (JB-004, `api-contracts.md` section 4): they read the board's latest non-null readings by `received_at` through the `(component_id, received_at DESC)` index.
-- Still open: the dashboard read routes and their queries (JB-009).
+- The dashboard read routes and their queries are implemented in JB-018 (`apps/api/src/services/dashboard.ts`, `api-contracts.md` section 3).
 
 ### 2.5 `DeviceEvent` / PostgreSQL `device_events`
 
@@ -373,7 +374,7 @@ Rules (`apps/api/src/services/evidence.ts`, `apps/api/src/lib/evidence-store.ts`
 - Linking, on `received_at`, both ways: a new photo links to the latest alarm of its reason's code from the same SmartSafe received in the 60 s before it that has fewer than 3 photos (the candidate alarm rows are locked first); a new alarm links up to 3 unlinked photos of its reason from the 60 s before it, newest first; the photo check links photos from 60 s before to 60 s after the alarm before it raises `camera.upload_failed`. An alarm never has more than 3 photos.
 - The photo's Telegram delivery (section 2.10) is queued in the same transaction, linked or not, when Telegram and the category's routing allow it.
 - Retention: the cleanup that runs when the API starts and every 6 hours deletes photos 90 days after `received_at` in batches of 100, each file first and then the rows; a file that is already gone does not stop its row. Then it removes month folders older than the month before the cutoff's month, with any file left in them without a row.
-- Access: Master and Member can view, only the Master can delete (decided 25 Nov 2026). The read and delete routes, and how the API serves files to the apps, are JB-009.
+- Access: Master and Member can view, only the Master can delete (decided 25 Nov 2026). The read and delete routes and the file route are implemented in JB-018 (`api-contracts.md` section 3). A delete removes the file first, then the row with its audit entry, the same order as the cleanup.
 
 ### 2.8 `NotificationDestination` / PostgreSQL `notification_destinations`
 

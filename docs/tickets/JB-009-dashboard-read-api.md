@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| ready | Agent | JB-003, JB-004, JB-005 (all done); design decisions settled on 3 Dec 2026 |
+| in-progress | Agent | JB-003, JB-004, JB-005 (all done); design decisions settled on 3 Dec 2026 |
 
 ## Goal
 
@@ -42,3 +42,5 @@ The Figma files are **not** revised. The code follows these decisions where they
 - 2026-11-30: JB-003 and JB-004 are done (telemetry in `telemetry_readings`, events in `device_events`). The ticket stays blocked on JB-005 and the design revisions.
 - 2026-12-01: JB-005 is done: photos are stored in `evidence_photos` with their files under `EVIDENCE_DIR`, linked to `device_events` by `event_id` (`database.md` section 2.7, `api-contracts.md` sections 4.2.2 and 9). Every dependency ticket is done; the ticket stays blocked on the design revisions only. Still to decide here: how the API serves photo files to the apps. Note for the Camera & Evidence screen: there is no per-photo upload status; a missing photo is a `camera.upload_failed` event (dated note in `camera-evidence-design-handoff.md`).
 - 2026-12-03: unblocked. The owner, who is also the designer, settled the design questions without a Figma revision and chose the authorized proxy route for photo files (section Decisions). Next step: split into one ticket per screen, starting with the read routes.
+- 2026-12-03: split into JB-018 (API), JB-019 (web Dashboard and Monitoring), JB-020 (web Alerts & Events), JB-021 (web Camera & Evidence), and JB-022 (mobile). API details settled with the owner: 24-hour trend in 5-minute buckets, reference-ID search only (first 8 hex characters of the UUID), range presets 24 h / 7 d / 30 d / 90 d. JB-009 is done when all five are done.
+- 2026-12-03: JB-018 (API) done. JB-019 to JB-022 are ready.

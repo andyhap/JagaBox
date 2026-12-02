@@ -71,17 +71,34 @@ Schema validation runs before the session check, so a request with an invalid bo
 
 `GET /` and `GET /health` are a connectivity smoke test, not the production API contract.
 
-## 3. Dashboard read endpoints (PROPOSAL)
+## 3. Dashboard read endpoints (implemented, JB-018)
 
-| Method | Candidate endpoint | Purpose | Key contract requirements |
+Implemented on 3 Dec 2026 in ticket JB-018 (`apps/api/src/routes/smartsafe.ts`, `apps/api/src/services/dashboard.ts`), with the decisions in JB-009. Every route needs a signed-in session (cookie or Bearer) without a pending temporary-password change. Master and Member read everything; only the Master deletes a photo. Answers carry `Cache-Control: no-store`, except the photo file. No route returns a storage key, a Device Key, an RFID identifier, or PIN data.
+
+| Method | Endpoint | Who | Answer |
 |---|---|---|---|
-| `GET` | `/api/v1/smartsafe/overview` | Overview for the one configured SmartSafe | Return state, last-seen/update timestamps, and safe summary data the caller is authorized to see. |
-| `GET` | `/api/v1/smartsafe/telemetry/latest` | Latest readings | Include sensor key, value, unit, measured time, received time if available, and quality/state. |
-| `GET` | `/api/v1/smartsafe/events` | Event history | Support pagination; optional filters by time range, category, severity, source; exact query names TBD. |
-| `GET` | `/api/v1/smartsafe/alerts` | Active/recent alerts if separated from event history | Whether this is a separate resource or a filtered event view is TBD. |
-| `GET` | `/api/v1/smartsafe/evidence` | Evidence metadata | Return metadata and authorized image reference; never expose private bucket credentials. |
+| `GET` | `/api/v1/smartsafe/overview` | Master, Member | `smart_safe` and `components` (the same shape as Settings / Device Connection, without provisioning or diagnostics), `telemetry` (latest reading or `null`), `recent_events` (5 newest), `last_24h` (`events` by severity, `photos`, `upload_failures`), `latest_evidence` (or `null`) |
+| `GET` | `/api/v1/smartsafe/telemetry/latest` | Master, Member | `{ telemetry, stale_after_s: 180 }` |
+| `GET` | `/api/v1/smartsafe/telemetry/trend` | Master, Member | The last 24 hours in 5-minute buckets: `{ since, until, bucket_s: 300, points: [{ at, samples, temperature_c: { avg, min, max }, humidity_pct: { avg, min, max } }] }`. Buckets without readings are left out; values are rounded to 0.1 and are `null` when every reading in the bucket was `null`. |
+| `GET` | `/api/v1/smartsafe/events` | Master, Member | `{ since, events, next_cursor }`, newest first |
+| `GET` | `/api/v1/smartsafe/evidence` | Master, Member | `{ since, summary: { photos, linked, upload_failures_24h }, evidence, next_cursor }`, newest first. The summary counts the whole range and ignores the reason and reference filters. |
+| `GET` | `/api/v1/smartsafe/evidence/{id}` | Master, Member | One photo, or `404 not_found` |
+| `GET` | `/api/v1/smartsafe/evidence/{id}/file` | Master, Member | The JPEG bytes (`Content-Type: image/jpeg`, `Cache-Control: private, no-cache`, `ETag` = the SHA-256 in quotes, `X-Content-Type-Options: nosniff`); `304` when `If-None-Match` matches; `404 not_found` when the row or the file is gone |
+| `DELETE` | `/api/v1/smartsafe/evidence/{id}` | Master | `204`. Permanent. Needs the CSRF header with a cookie session. Removes the file, then the row with an `evidence.deleted` audit entry. `404` when already gone. |
 
-Authorization rules, pagination format, filters, default limits, sort order, field naming, and status vocabulary must be finalized against the implemented Bun + Elysia API.
+**Telemetry view:** `{ received_at, occurred_at, temperature_c, humidity_pct, door: "open" | "closed", lock: "locked" | "unlocked", stale }`. `stale` is true when the reading is more than 3 minutes old (server time). Offline and Not connected come from `components[].status` (90 s rule, section 4).
+
+**Event view:** `{ id, ref, code, severity, source, payload, occurred_at, received_at, evidence: [{ id, ref }] }`. `ref` is the first 8 hex characters of the UUID; the apps show it as `EVT-<ref>`. `source` is `esp32`, `esp32_cam`, or `server` (server events have no board event id). `payload` is the stored, filtered payload (`method`, `peak_g`) or `null`. Alerts are not a separate resource: the apps filter this list.
+
+**Evidence view:** `{ id, ref, reason: "door_forced" | "shock" | "access_failed", event: { id, ref, code, severity } | null, captured_at, received_at, width, height, byte_size, file_url }`. The apps show `ref` as `EV-<ref>`. `captured_at` is `null` when the camera clock was not synced; show `received_at` then. `event` is `null` when no alarm matched within 60 s. There is no upload status per photo; a missing photo is a `camera.upload_failed` event.
+
+**Query parameters (lists):**
+
+- `range`: `24h`, `7d`, `30d` (default), `90d`, measured on `received_at`.
+- Events: `severity` (`info`, `warning`, `critical`), `code` (a catalog code, `422` otherwise), `source` (`esp32`, `esp32_cam`, `server`).
+- Evidence: `reason` (`door_forced`, `shock`, `access_failed`).
+- `ref`: 4 to 8 hex characters, any case; matches the start of the UUID. There is no free-text search, because event titles are made by the apps in each language.
+- `limit`: 1 to 50 (events default 20, evidence default 24); `cursor`: the `next_cursor` of the previous page. A bad cursor is `422` ("start again from the first page").
 
 ## 4. Device routes
 
@@ -818,7 +835,7 @@ Storage (implemented, `apps/api/src/lib/evidence-store.ts`):
 - An upload is refused with `503 storage_unavailable` while less than 1 GB is free on that disk, so photos never fill the disk the database also uses.
 - Retention: the cleanup (when the API starts and every 6 hours) deletes photos 90 days after `received_at`, each file first and then its row, and then removes every month folder older than the month before the cutoff's month (retention plus about a month), with any file a crash left in it without a row.
 
-Not built yet (ticket JB-009): the read and delete routes for the apps (section 3). Decided on 3 Dec 2026: the API serves a file through an authorized proxy route for a valid session (no signed URLs), the storage key is not returned, and a Master delete needs a confirmation in the UI and is recorded in the audit log. The evidence UI needs metadata such as the evidence ID, the related event where linked, capture and receive time, the alarm reason, and the source camera. There is no per-photo upload status to show: a photo either is stored or never arrived, and a missing photo appears as a `camera.upload_failed` event (section 4.2.2).
+The read, file, and delete routes for the apps are in section 3 (JB-018). Decided on 3 Dec 2026: the API serves a file through an authorized proxy route for a valid session (no signed URLs), the storage key is not returned, and a Master delete needs a confirmation in the UI and is recorded in the audit log. The evidence UI needs metadata such as the evidence ID, the related event where linked, capture and receive time, the alarm reason, and the source camera. There is no per-photo upload status to show: a photo either is stored or never arrived, and a missing photo appears as a `camera.upload_failed` event (section 4.2.2).
 
 Requirement: decide what a file is from its content, never from the client's `Content-Type` or a name. The upload is a raw body without a file name, and the API checks its JPEG structure (section 4.2.2).
 

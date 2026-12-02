@@ -47,7 +47,7 @@ Any future permission expansion remains TBD.
 - Create Member accounts with temporary passwords.
 - Deactivate Member accounts using soft delete.
 - Cannot remove/deactivate the sole Master through member-management operations.
-- Register the SmartSafe and create, rotate, and revoke Device Keys (decided 25–30 Nov 2026, implemented in JB-002). Set the safe PIN, with the password asked again (decided 25 Nov and 1 Dec 2026, implemented in the API in JB-006). Delete evidence photos (decided 25 Nov 2026, not implemented).
+- Register the SmartSafe and create, rotate, and revoke Device Keys (decided 25–30 Nov 2026, implemented in JB-002). Set the safe PIN, with the password asked again (decided 25 Nov and 1 Dec 2026, implemented in the API in JB-006). Delete evidence photos (decided 25 Nov 2026, implemented in the API in JB-018: `DELETE /api/v1/smartsafe/evidence/{id}`, audited as `evidence.deleted`).
 - Manage Settings / Notifications (Telegram configuration, test message, routing). Decided by the project owner on 7 Nov 2026. The notification API enforces this (implemented); the web hides these controls from a Member only as a usability choice.
 
 ### Member
@@ -57,7 +57,7 @@ Any future permission expansion remains TBD.
 - Cannot change roles or permissions.
 - Read own profile, change own password at any time, and sign out.
 - Cannot edit own name or email unless a later decision explicitly permits it.
-- View evidence photos, read-only (decided 25 Nov 2026, not implemented).
+- View evidence photos, read-only (decided 25 Nov 2026, implemented in the API in JB-018). A Member also reads the Dashboard, Monitoring, and Alerts & Events data (`/api/v1/smartsafe/*`).
 - Read the Telegram delivery history (time, event category, delivery status, short error code) on Settings / Notifications. The Member cannot see or change the Telegram configuration or routing and cannot send a test message. The history must never carry the Bot Token, the Telegram chat ID, message bodies, or raw provider errors; the Telegram API URL contains the Bot Token, so errors are reduced to a short code before they are stored. Trial decision, 7 Nov 2026.
 
 The meaning of “read-only” applies to product data and account-management capabilities. Authentication necessities such as completing mandatory first-login password change must still be supported as narrowly scoped flows.
@@ -115,8 +115,9 @@ The meaning of “read-only” applies to product data and account-management ca
 | View the Device Key state (configured, created time) | Allow | Deny | Deny |
 | Register the SmartSafe (no password, audited; implemented in JB-002) | Allow | Deny | Deny |
 | Create, rotate, or revoke a Device Key (decided 25 Nov 2026; the password is asked again, 29–30 Nov 2026; implemented in JB-002) | Allow | Deny | Deny |
-| View evidence photos (decided 25 Nov 2026, not implemented) | Allow | Allow | Deny |
-| Delete an evidence photo (decided 25 Nov 2026, not implemented) | Allow | Deny | Deny |
+| View the dashboard data: overview, telemetry, trend, events (JB-018) | Allow | Allow | Deny |
+| View evidence photos and their files (decided 25 Nov 2026, implemented in the API in JB-018) | Allow | Allow | Deny |
+| Delete an evidence photo (decided 25 Nov 2026, implemented in the API in JB-018; permanent, audited) | Allow | Deny | Deny |
 
 Device routes (`/api/v1/device/*`) accept only a valid device token and write or read only that device's own data. A device token is rejected on every user route, and a user session is rejected on every device route (both `401`). A route meant for one board can refuse the other board with `403` (`api-contracts.md` section 4); for example only the ESP32 Controller can read the Safe PIN data. The device guard is `apps/api/src/lib/device-guard.ts`.
 

@@ -262,7 +262,8 @@ Semua item di bagian ini sudah diverifikasi sendiri oleh pemilik proyek di brows
   - Pilih tempatnya: bagian "Hardware setup" di `README.md` (cukup untuk pengunjung repo), atau halaman terpisah di landing (misalnya `/build`) kalau panduannya panjang dan perlu gambar. Halaman terpisah butuh brief/handoff baru, karena landing sekarang hanya satu halaman.
   - Ganti kalimat terakhir catatan di landing (`about.buildText` di `apps/landing/src/content.ts`, EN dan ID) menjadi ajakan ke panduan itu, beserta link-nya, lalu perbarui handoff landing bagian 7.
 - [x] Halaman 404: path tak dikenal menampilkan "Page not found" di dalam app shell; pengunjung yang belum login tetap diarahkan ke `/login`. Belum ada frame Figma, jadi memakai gaya header, panel, dan tombol yang sudah ada (5 Nov 2026).
-- [ ] Mengganti data demo dengan data API di Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence.
+- [x] Route API baca untuk dashboard (tiket JB-018, 3 Des 2026): overview, telemetri terbaru (Stale setelah 3 menit), tren 24 jam per 5 menit, event (filter rentang 24 jam/7/30/90 hari, severity, kode, sumber, ID referensi 8 karakter; halaman cursor), foto (ringkasan, filter alasan dan ID referensi), file foto lewat route proxy dengan ETag, dan hapus foto khusus Master dengan audit. Tanpa migrasi. Dicek agent: lint, typecheck, build lulus; `bun run test` API dengan database tes lokal 498 lulus, 0 gagal.
+- [ ] Mengganti data demo dengan data API di Dashboard, Monitoring, Alerts & Events, dan Camera & Evidence. Tiket JB-019 (web Dashboard + Monitoring), JB-020 (web Alerts & Events), JB-021 (web Camera & Evidence), JB-022 (mobile), semuanya `ready`.
 
 ### 2.5 Catatan desain yang sudah dikonfirmasi
 
@@ -368,8 +369,8 @@ Stack: Bun + Elysia di `apps/api/` (Bun workspace).
 
 | Fitur | Endpoint usulan (PROPOSAL) | Terblokir oleh |
 |---|---|---|
-| Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `events`, `evidence` | Tiket JB-009 (siap dikerjakan; keputusan desain 3 Des 2026); tabel telemetri, event, dan foto sudah ada sejak JB-003, JB-004, dan JB-005 |
-| Akses foto di aplikasi | `/api/v1/smartsafe/evidence` + akses file | Tiket JB-009: foto lewat route proxy terotorisasi (diputuskan 3 Des 2026) dan hapus khusus Master. Upload, penyimpanan, dan foto Telegram sudah ada sejak JB-005 |
+| Data dashboard | `/api/v1/smartsafe/overview`, `telemetry/latest`, `telemetry/trend`, `events`, `evidence` | API selesai di JB-018 (3 Des 2026); layar web dan mobile di JB-019 s/d JB-022; tabel telemetri, event, dan foto sudah ada sejak JB-003, JB-004, dan JB-005 |
+| Akses foto di aplikasi | `/api/v1/smartsafe/evidence` + akses file | API selesai di JB-018: `GET /evidence/{id}/file` (route proxy terotorisasi, ETag) dan `DELETE /evidence/{id}` khusus Master dengan audit `evidence.deleted`. Upload, penyimpanan, dan foto Telegram sudah ada sejak JB-005 |
 
 ---
 

@@ -332,3 +332,10 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Photo files are served through an authorized proxy route (no signed URLs).
 - JB-009 is now `ready`. No code changed.
 - Updated: the JB-009 ticket, `docs/tickets/README.md`, the dashboard, monitoring, alerts-events, and camera-evidence handoffs (new dated note), `api-contracts.md`, `architecture.md`, `database.md`, `data-flow.md`, `CHECKLIST.md`, and this manifest.
+
+## Tickets JB-009 split and JB-018 on 3 Dec 2026
+
+- JB-009 split into JB-018 (API) and JB-019 to JB-022 (web and mobile screens). API details settled with the owner: 24-hour trend in 5-minute buckets, reference-ID search only, range presets 24 h / 7 d / 30 d / 90 d.
+- JB-018 done: `/api/v1/smartsafe/*` read routes, the photo file route, and the Master-only delete (`api-contracts.md` section 3 rewritten from the proposal). No migration.
+- Checks: root lint pass; API typecheck and build pass; API tests with the local test database 498 pass, 0 fail.
+- Updated: `api-contracts.md`, `authorization.md`, `database.md`, `data-flow.md`, `CHECKLIST.md`, the tickets index, JB-009, JB-018 to JB-022, and this manifest.
