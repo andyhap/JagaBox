@@ -4,7 +4,9 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 
-import { demoCameraSensor, demoSideSensors, type DemoSensor } from "../demo-data";
+import type { Overview } from "@/lib/smartsafe";
+
+import { mapSensors, type Sensor } from "../live-data";
 import { BottomSheet } from "@/components/bottom-sheet";
 
 function SensorMarker({
@@ -12,7 +14,7 @@ function SensorMarker({
   selected,
   onPress,
 }: {
-  sensor: DemoSensor;
+  sensor: Sensor;
   selected: boolean;
   onPress: () => void;
 }) {
@@ -23,7 +25,7 @@ function SensorMarker({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${t.text(sensor.label)}. ${t.text(sensor.description)}. ${t.text(sensor.status)}`}
+      accessibilityLabel={`${t.text(sensor.label)}. ${t.text(sensor.description)}. ${sensor.status}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.marker,
@@ -101,14 +103,18 @@ function SafeIllustration() {
 
 export function DeviceMapSheet({
   visible,
+  overview,
   onClose,
 }: {
   visible: boolean;
+  overview: Overview | null;
   onClose: () => void;
 }) {
   const colors = useColors();
   const t = useT();
-  const [selected, setSelected] = useState<DemoSensor>(demoCameraSensor);
+  const { camera: cameraSensor, sides } = mapSensors(overview, t);
+  const [selectedId, setSelectedId] = useState(cameraSensor.id);
+  const selected = [cameraSensor, ...sides].find((sensor) => sensor.id === selectedId) ?? cameraSensor;
 
   return (
     <BottomSheet visible={visible} title={t("dash.deviceMap")} onClose={onClose}>
@@ -119,21 +125,21 @@ export function DeviceMapSheet({
       <View style={styles.figure}>
         <View style={styles.camMarker}>
           <SensorMarker
-            sensor={demoCameraSensor}
-            selected={selected.id === demoCameraSensor.id}
-            onPress={() => setSelected(demoCameraSensor)}
+            sensor={cameraSensor}
+            selected={selected.id === cameraSensor.id}
+            onPress={() => setSelectedId(cameraSensor.id)}
           />
         </View>
         <SafeIllustration />
       </View>
 
       <View style={styles.markers}>
-        {demoSideSensors.map((sensor) => (
+        {sides.map((sensor) => (
           <View key={sensor.id} style={styles.markerCell}>
             <SensorMarker
               sensor={sensor}
               selected={selected.id === sensor.id}
-              onPress={() => setSelected(sensor)}
+              onPress={() => setSelectedId(sensor.id)}
             />
           </View>
         ))}
@@ -147,7 +153,7 @@ export function DeviceMapSheet({
           {t.text(selected.label)}
         </Text>
         <Text style={[styles.detailText, { color: colors.textSecondary }]}>
-          {t.text(selected.description)} · {t.text(selected.status)}
+          {t.text(selected.description)} · {selected.status}
         </Text>
       </View>
     </BottomSheet>

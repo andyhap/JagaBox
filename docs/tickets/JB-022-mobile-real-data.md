@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| ready | Agent | JB-018 (done) |
+| done | Agent | JB-018 (done) |
 
 ## Goal
 
@@ -45,3 +45,5 @@ Part of JB-009: replace the sample data in `apps/mobile` with the JB-018 routes.
 
 - 2026-12-03: ticket created from JB-009; waits for JB-018.
 - 2026-12-03: ready; JB-018 is done.
+- 2026-12-03: decisions for mobile: chips and filter options show no counts (the server filters); lists load 20 at a time with a "Load more" button.
+- 2026-12-03: done. Files: `apps/mobile/src/lib/smartsafe.ts` (new: routes, polling while the tab is focused, paged lists, display rules), `lib/api/client.ts` (`apiOrigin`, `currentAuthToken`), `lib/dates.ts` (sample helpers removed), `components/option-pills.tsx` and `filter-chip-row.tsx` (counts optional), `features/dashboard/*` (live strip with the lock tile, recent events, live pill, inventory and map statuses), `features/monitoring/*` (24 h trend, readings with the lock row, actuators), `features/alerts/*` (server filters, reference search, day groups, Load more), `features/camera/*` (real photos through `expo-image` with the Bearer token and memory-only cache, Upload failures (24 h) row, trigger chips, Master delete with a native confirmation). Demo data and sample i18n keys removed. Checks (agent, 3 Dec 2026): `bunx expo lint` pass; `bunx tsc --noEmit` pass except one error that is already on `main` before this change (`settings-screen.tsx` route `/settings/device` against stale locally generated route types in the ignored `.expo/types`; CI generates none). Not run on a phone or simulator: the app signs in only on Android and iOS.

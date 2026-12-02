@@ -1,12 +1,12 @@
 import { StyleSheet, Text } from "react-native";
 
+import { BottomSheet } from "@/components/bottom-sheet";
 import { IconTile } from "@/components/icon";
+import { ListGroup, ListRow } from "@/components/list-group";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 
-import type { DemoInventoryItem } from "../demo-data";
-import { BottomSheet } from "@/components/bottom-sheet";
-import { ListGroup, ListRow } from "@/components/list-group";
+import type { InventoryItem } from "../live-data";
 
 export function InventorySheet({
   visible,
@@ -14,7 +14,7 @@ export function InventorySheet({
   onClose,
 }: {
   visible: boolean;
-  items: DemoInventoryItem[];
+  items: InventoryItem[];
   onClose: () => void;
 }) {
   const colors = useColors();
@@ -28,15 +28,13 @@ export function InventorySheet({
             key={item.id}
             first={index === 0}
             showChevron={false}
-            title={t.text(item.name)}
-            subtitle={`${t.text(item.description)} · ${t.text(item.status)}`}
+            title={t.text(item.label)}
+            subtitle={`${t.text(item.description)} · ${item.status}`}
             leading={<IconTile name={item.icon} tone="brand" />}
           />
         ))}
       </ListGroup>
-      <Text style={[styles.note, { color: colors.textSecondary }]}>
-        {t("sheet.exampleStatus")}
-      </Text>
+      <Text style={[styles.note, { color: colors.textSecondary }]}>{t("inv.note")}</Text>
     </BottomSheet>
   );
 }

@@ -5,7 +5,8 @@ import { Icon } from "@/components/icon";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 
-export type PillOption<T extends string> = { value: T; label: string; count: number };
+// `count` is left out when the server filters and no count is known (JB-022).
+export type PillOption<T extends string> = { value: T; label: string; count?: number };
 
 // A titled set of pills where exactly one is picked. They wrap, so a whole group is
 // visible at once. Each pill says how many results it would leave; a pill that would
@@ -41,10 +42,11 @@ export function OptionPills<T extends string>({
             <Pressable
               key={option.value}
               accessibilityRole="button"
-              accessibilityLabel={t("common.optionA11y", {
-                label: option.label,
-                n: option.count,
-              })}
+              accessibilityLabel={
+                option.count === undefined
+                  ? option.label
+                  : t("common.optionA11y", { label: option.label, n: option.count })
+              }
               accessibilityState={{ selected: active, disabled: empty }}
               disabled={empty}
               hitSlop={{ top: 4, bottom: 4 }}
@@ -65,14 +67,16 @@ export function OptionPills<T extends string>({
                 <Icon name="check" color={foreground} size={13} weight="bold" />
               ) : null}
               <Text style={[styles.label, { color: foreground }]}>{option.label}</Text>
-              <Text
-                style={[
-                  styles.count,
-                  { color: active ? colors.onBrand : colors.textSecondary },
-                ]}
-              >
-                {option.count}
-              </Text>
+              {option.count !== undefined ? (
+                <Text
+                  style={[
+                    styles.count,
+                    { color: active ? colors.onBrand : colors.textSecondary },
+                  ]}
+                >
+                  {option.count}
+                </Text>
+              ) : null}
             </Pressable>
           );
         })}

@@ -5,10 +5,10 @@ import { useColors } from "@/lib/colors";
 import { wibParts } from "@/lib/dates";
 import { useT } from "@/lib/i18n";
 
-import { typeIcon, type DemoLogEvent } from "../demo-data";
-import { severityKey } from "../format";
+import { severityIcon } from "@/features/dashboard/components/activity-list";
+import { eventDetail, eventTime, eventTitle, severityKey, type DeviceEventItem } from "@/lib/smartsafe";
 
-// The tile shows what happened (glyph) and how serious it is (color); the severity is
+// The tile shows how serious it is (glyph and color); the severity is
 // also written out, so it never depends on color alone. Titles get two lines, since
 // most of them do not fit on one beside the time.
 export function EventRow({
@@ -16,16 +16,16 @@ export function EventRow({
   first,
   onPress,
 }: {
-  event: DemoLogEvent;
+  event: DeviceEventItem;
   first: boolean;
   onPress: () => void;
 }) {
   const colors = useColors();
   const t = useT();
-  const { time } = wibParts(event.occurredAt);
+  const { time } = wibParts(eventTime(event));
   const severity = t(severityKey[event.severity]);
-  const title = t.text(event.title);
-  const source = t.text(event.source);
+  const title = eventTitle(event.code, t);
+  const source = eventDetail(event, t);
 
   return (
     <Pressable
@@ -39,7 +39,7 @@ export function EventRow({
       ]}
     >
       <View style={styles.leading}>
-        <IconTile name={typeIcon[event.type]} tone={event.severity} />
+        <IconTile name={severityIcon[event.severity]} tone={event.severity} />
       </View>
       <View
         style={[
@@ -59,7 +59,7 @@ export function EventRow({
         <Text numberOfLines={1} style={[styles.meta, { color: colors.textSecondary }]}>
           <Text style={[styles.severity, { color: colors.text }]}>{severity}</Text>
           {` · ${source}`}
-          {event.hasEvidence ? ` · ${t("alerts.photo")}` : ""}
+          {event.evidence.length > 0 ? ` · ${t("alerts.photo")}` : ""}
         </Text>
       </View>
     </Pressable>

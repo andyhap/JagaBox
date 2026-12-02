@@ -1,33 +1,47 @@
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 
 import { BottomSheet } from "@/components/bottom-sheet";
 import { Button } from "@/components/button";
 import { DetailRow } from "@/components/detail-row";
 import { ListGroup } from "@/components/list-group";
+import { ApiRequestError, errorMessage } from "@/lib/api/client";
 import { useColors } from "@/lib/colors";
 import { formatWibDateTime } from "@/lib/dates";
 import { useT } from "@/lib/i18n";
+import {
+  deleteEvidence,
+  eventRef,
+  eventTitle,
+  evidenceRef,
+  reasonKey,
+  type EvidenceItem,
+} from "@/lib/smartsafe";
 
-import type { DemoEvidence } from "../demo-data";
-import { SampleFrame } from "./sample-frame";
+import { EvidencePhoto } from "./evidence-photo";
 
 type CopyResult = { id: string; ok: boolean };
 
-// "View event" opens the related event on Alerts only when the sample event log really
-// holds it; otherwise the button stays off and says why.
+// One photo with its details (JB-022). No storage key and no upload status: a photo is stored
+// or it never arrived. Only the Master sees Delete, behind a confirmation (JB-009 decisions).
 export function EvidenceSheet({
   item,
+  canDelete,
+  onDeleted,
   onClose,
 }: {
-  item: DemoEvidence | null;
+  item: EvidenceItem | null;
+  canDelete: boolean;
+  onDeleted: () => void;
   onClose: () => void;
 }) {
   const colors = useColors();
   const t = useT();
   const [copyResult, setCopyResult] = useState<CopyResult | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     if (!copyResult) return;
@@ -36,83 +50,97 @@ export function EvidenceSheet({
   }, [copyResult]);
 
   // Feedback only belongs to the item it was produced for.
-  const copyState =
-    item && copyResult?.id === item.id ? (copyResult.ok ? "copied" : "failed") : "idle";
+  const copyState = item && copyResult?.id === item.id ? (copyResult.ok ? "copied" : "failed") : "idle";
+  const reference = item ? evidenceRef(item.ref) : "";
 
   async function copyReference(id: string) {
     try {
-      await Clipboard.setStringAsync(id);
+      await Clipboard.setStringAsync(reference);
       setCopyResult({ id, ok: true });
     } catch {
       setCopyResult({ id, ok: false });
     }
   }
 
+  function confirmDelete(target: EvidenceItem) {
+    Alert.alert(t("camera.deleteTitle"), t("camera.deleteText", { id: evidenceRef(target.ref) }), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("camera.delete"),
+        style: "destructive",
+        onPress: async () => {
+          setDeleting(true);
+          setNotice("");
+          try {
+            await deleteEvidence(target.id);
+            onDeleted();
+          } catch (error) {
+            // Already gone: the gallery should drop it too.
+            if (error instanceof ApiRequestError && error.status === 404) onDeleted();
+            else setNotice(errorMessage(error));
+          } finally {
+            setDeleting(false);
+          }
+        },
+      },
+    ]);
+  }
+
   return (
-    <BottomSheet visible={item !== null} title={item ? t.text(item.title) : ""} onClose={onClose}>
+    <BottomSheet visible={item !== null} title={item ? t(reasonKey[item.reason]) : ""} onClose={onClose}>
       {item && (
         <View style={styles.content}>
-          <Text style={[styles.reference, { color: colors.textSecondary }]}>
-            {t("camera.reference", { id: item.id })}
-          </Text>
+          <Text style={[styles.reference, { color: colors.textSecondary }]}>{reference}</Text>
 
-          <SampleFrame scene={item.scene} height={200} caption={t("camera.frameCaption")} />
+          <EvidencePhoto item={item} height={220} />
 
           <ListGroup>
-            <DetailRow first label={t("camera.capturedAt")} value={formatWibDateTime(t, item.capturedAt)} />
-            <DetailRow label={t("camera.trigger")} value={t(`camera.trigger.${item.trigger}`)} />
-            <DetailRow label={t("camera.sourceDevice")} value={item.device} />
             <DetailRow
-              label={t("camera.uploadStatus")}
-              value={t("camera.statusSample", { status: t(`camera.status.${item.status}`) })}
+              first
+              label={t("camera.capturedAt")}
+              value={item.captured_at ? formatWibDateTime(t, item.captured_at) : t("camera.clockNotSynced")}
             />
+            <DetailRow label={t("camera.receivedAt")} value={formatWibDateTime(t, item.received_at)} />
+            <DetailRow label={t("camera.trigger")} value={t(reasonKey[item.reason])} />
+            <DetailRow label={t("camera.sourceDevice")} value="ESP32-CAM" />
             <DetailRow
               label={t("camera.relatedEvent")}
-              value={item.relatedEvent ? t.text(item.relatedEvent.label) : t("camera.noneLinked")}
+              value={item.event ? `${eventTitle(item.event.code, t)} · ${eventRef(item.event.ref)}` : t("camera.noneLinked")}
             />
             <DetailRow
-              label={t("camera.storageKey")}
-              value={item.storageKey ?? t("camera.notStored")}
+              label={t("camera.size")}
+              value={`${item.width} × ${item.height} · ${Math.round(item.byte_size / 1024)} KB`}
             />
           </ListGroup>
-
-          <Text style={[styles.note, { color: colors.textSecondary }]}>
-            {t("camera.storageNote")}
-          </Text>
 
           <View style={styles.actions}>
             <Button
               label={t("camera.viewEvent")}
-              disabled={!item.relatedEvent?.logEventId}
+              disabled={!item.event}
               onPress={() => {
-                const event = item.relatedEvent?.logEventId;
-                if (!event) return;
+                if (!item.event) return;
                 onClose();
-                router.navigate({ pathname: "/alerts-events", params: { event } });
+                router.navigate({ pathname: "/alerts-events", params: { ref: item.event.ref } });
               }}
             />
-            {!item.relatedEvent?.logEventId ? (
-              <Text style={[styles.note, { color: colors.textSecondary }]}>
-                {t("camera.eventMissing")}
-              </Text>
-            ) : null}
             <Button
               variant="secondary"
               label={
-                copyState === "copied"
-                  ? t("camera.copied")
-                  : copyState === "failed"
-                    ? t("camera.copyFailed")
-                    : t("camera.copy")
+                copyState === "copied" ? t("camera.copied") : copyState === "failed" ? t("camera.copyFailed") : t("camera.copy")
               }
               onPress={() => void copyReference(item.id)}
             />
+            {canDelete ? (
+              <Button
+                variant="destructive"
+                label={t("camera.delete")}
+                loading={deleting}
+                onPress={() => confirmDelete(item)}
+              />
+            ) : null}
+            {notice ? <Text style={[styles.notice, { color: colors.textSecondary }]}>{notice}</Text> : null}
             <Text accessibilityLiveRegion="polite" style={styles.hidden}>
-              {copyState === "copied"
-                ? t("camera.copied")
-                : copyState === "failed"
-                  ? t("camera.copyFailed")
-                  : ""}
+              {copyState === "copied" ? t("camera.copied") : copyState === "failed" ? t("camera.copyFailed") : ""}
             </Text>
           </View>
         </View>
@@ -131,13 +159,13 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontVariant: ["tabular-nums"],
   },
-  note: {
+  actions: {
+    gap: 10,
+  },
+  notice: {
     marginHorizontal: 14,
     fontSize: 13,
     lineHeight: 18,
-  },
-  actions: {
-    gap: 10,
   },
   // Announced to screen readers; the button label already shows the result.
   hidden: {

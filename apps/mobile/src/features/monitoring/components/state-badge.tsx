@@ -4,7 +4,7 @@ import { useColors } from "@/lib/colors";
 import type { DeviceState } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";
 
-import type { SensorState } from "../demo-data";
+import type { SensorState } from "../trend";
 
 // The word carries the state; the dot repeats it for a quick scan. Every dot color keeps
 // 3:1 against the badge in either theme, and the text uses the main text color because
@@ -24,7 +24,9 @@ export function StateBadge({ state }: { state: SensorState | DeviceState }) {
                 ? colors.tile.success
                 : state === "offline"
                   ? colors.tile.critical
-                  : colors.neutral,
+                  : state === "stale"
+                    ? colors.tile.warning
+                    : colors.neutral,
           },
         ]}
       />

@@ -37,13 +37,20 @@ export function setUnauthenticatedHandler(handler: () => void) {
   onUnauthenticated = handler;
 }
 
+/** The session token in use, for requests the app does not make with fetch (photos). */
+export const currentAuthToken = () => authToken;
+
 // EXPO_PUBLIC_ values are bundled into the app, so this holds only the public address.
-function apiBase(): string {
+export function apiOrigin(): string {
   const origin = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
   if (!origin) {
     throw new ApiRequestError(0, "not_configured", translate("error.notConfigured"));
   }
-  return `${origin}/api/v1`;
+  return origin;
+}
+
+function apiBase(): string {
+  return `${apiOrigin()}/api/v1`;
 }
 
 function stringFields(value: unknown): Record<string, string> {
