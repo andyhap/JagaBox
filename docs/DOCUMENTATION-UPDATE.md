@@ -305,3 +305,7 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Checks: both images built with Podman; a local podman-compose smoke test passed (migration, health, SPA fallback, Master, sign-in with a `Secure` cookie, device route `401` without a key, `413` above 1 MB). Not verified: the GitHub workflow, Docker Compose, Quadlet under systemd, and the VPS.
 - Ticket JB-010 is `in-progress`: the owner runs the workflow and deploys production on the VPS.
 - Updated: `deployment.md`, `architecture.md`, `device-communication.md`, `README.md`, `PROJECT_STRUCTURE.md`, `CHECKLIST.md`, `docs/tickets/README.md`, the JB-010 ticket, and this manifest.
+
+## Production deploy checkpoint on 3 Dec 2026 (JB-010)
+
+- `JB-010-ghcr-deploy.md` Log, `tickets/README.md`, `deployment.md` status, `CHECKLIST.md`: production is online (Quadlet, 9 migrations, Master login and `/health` checked from outside). Open: device `whoami` through the CDN, the root CA for JB-008, backups, Docker Compose untested. Owner-specific values stay out of the repository.

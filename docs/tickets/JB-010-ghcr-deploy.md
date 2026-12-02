@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| in-progress | Agent (repo files, done) + owner (VPS) | — |
+| in-progress | Agent (repo files, done) + owner (VPS, mostly done) | — |
 
 ## Goal
 
@@ -128,3 +128,12 @@ No questions left. Images are rebuilt by a manual workflow run whenever `main` c
   - The API has no published port in Compose or Quadlet; all traffic goes through the web container. The Quadlet setup expects the owner's own PostgreSQL.
   - Checks: Podman 5.8.9 (through `nix-shell`) built both images for `linux/amd64`. A podman-compose 1.5.0 smoke test with throwaway values: the init script created the roles; `run --rm migrate` applied all migrations on a read-only root filesystem; `/health` through the web answered `ok`; `/monitoring` returned `index.html` with `200`; `master:create` (in the running API container) and `POST /api/v1/auth/login` through the `/api` proxy worked, with a `Secure` session cookie; `GET /api/v1/device/whoami` without a key answered `401`; a 1.2 MB body answered `413`; the evidence directory belonged to `bun` with mode `0700`. The stack, volumes, and test values were removed afterwards. Lint, tests, and builds of the repository passed.
   - Not verified: the GitHub workflow run (needs a push), Docker Compose (only podman-compose was used), the Quadlet units under a real systemd user session, and anything on the VPS, CDN, or tunnel.
+- 2026-12-03: owner checkpoint (production deploy). Owner-specific values (hostnames, Linux users, ports, paths, digests) stay in the owner's notes, not here.
+  - PR #6 merged after CI passed. The Images workflow ran on `main` at `19d7c59` (`workflow_dispatch`, success) and pushed `:staging` and `:sha-19d7c59` for both images. The VPS runs both images pinned by digest, pulled with a read-only package token. Not yet confirmed: that the pinned digests are the `:sha-19d7c59` images.
+  - Database: a separate production database with an owner role (no login), a migration role, and a runtime role; the env files are `0600` in a `0700` directory. The one-off migration run applied all 9 migrations.
+  - Quadlet under a real systemd user session: network, evidence volume, API, and web units; the API has no published port and the web port is bound to loopback; read-only root filesystem, `/tmp` tmpfs, no new privileges, all capabilities dropped, resource limits. Both containers healthy; `/health` and `/healthz` answer 200 through the web container and through Traefik (File Provider router with a 1 MiB body limit).
+  - The Master was created with `master:create` in the running API container and signed in on the public site.
+  - CDN tunnel to Traefik, `TRUSTED_PROXY_IP_HEADER=CF-Connecting-IP`. A WAF rule for the production host and `/api/v1/device/*` skips the managed rules, bot fight mode, browser integrity check, and security level; it does not skip other custom rules or rate limiting. A cache rule bypasses the cache for `/api/*`.
+  - Checked from outside Tailscale: public HTTPS `/health` 200 with `status: ok`, the web app loads, Master login works.
+  - Still open: register a SmartSafe on production and call `GET /api/v1/device/whoami` with its Device Key from outside Tailscale (expect 200, no challenge page; also check that no other custom rule blocks it); read the served chain with `openssl s_client -showcerts` and give the root CA names to the hardware team; Docker Compose stays untested (production uses Quadlet). Backups stay open in `CHECKLIST.md`.
+  - The demo PIN and card UIDs in commit `fd89f32` are intentional demo values, not real credentials (owner, 3 Dec 2026).
