@@ -4,8 +4,8 @@ import type { Theme } from './theme'
 export type ScreenSources = { light?: string; dark?: string; sampleData: boolean }
 
 /*
- * Screenshots per screen and theme (handoff section 15). None exist yet, so every preview
- * shows the "Screenshot coming soon" placeholder. To add one, put WebP files about 2880 px
+ * Screenshots per screen and theme (handoff section 15). Screens without a file show the
+ * "Screenshot coming soon" placeholder. To add one, put WebP files about 2880 px
  * wide in public/screens/ and set their paths here, for example
  * dashboard: { light: '/screens/dashboard-light.webp', dark: '/screens/dashboard-dark.webp', sampleData: true }.
  * Each preview shows the file for the site's theme, or the only file a screen has. The hero
@@ -13,12 +13,12 @@ export type ScreenSources = { light?: string; dark?: string; sampleData: boolean
  * `sampleData` adds the "Sample data" chip, required while a screen shows sample values.
  */
 export const screenshots: Record<ScreenId, ScreenSources> = {
-  dashboard: { sampleData: true },
-  monitoring: { sampleData: true },
-  alerts: { sampleData: true },
-  evidence: { sampleData: true },
-  notifications: { sampleData: true },
-  login: { sampleData: false },
+  dashboard: { light: '/screens/dashboard-light.webp', dark: '/screens/dashboard-dark.webp', sampleData: true },
+  monitoring: { light: '/screens/monitoring-light.webp', dark: '/screens/monitoring-dark.webp', sampleData: true },
+  alerts: { light: '/screens/alerts-light.webp', dark: '/screens/alerts-dark.webp', sampleData: true },
+  evidence: { light: '/screens/evidence-light.webp', dark: '/screens/evidence-dark.webp', sampleData: true },
+  notifications: { light: '/screens/notifications-light.webp', dark: '/screens/notifications-dark.webp', sampleData: true },
+  login: { light: '/screens/login-light.webp', dark: '/screens/login-dark.webp', sampleData: false },
 }
 
 // The file for the theme, else the other theme's file, else none (placeholder).

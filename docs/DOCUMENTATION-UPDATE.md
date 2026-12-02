@@ -270,3 +270,9 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Ticket JB-017 done (2 Dec 2026): landing previews pick the screenshot for the site theme (or the only one a screen has), and the hero shows a light/dark Dashboard comparison slider once both Dashboard files are registered in `apps/landing/src/screens.ts`. With no files registered the page looks as before.
 - Checks: landing `bun run test` 23 pass, 0 fail; `bun run lint` pass; landing `bun run build` pass. Not verified in a browser.
 - Updated: landing handoff sections 6 and 15, `CHECKLIST.md`, `PROJECT_STRUCTURE.md`, `docs/tickets/README.md`, the JB-017 ticket, and this manifest.
+
+## Landing screenshots on 2 Dec 2026
+
+- The owner's 12 PNG screenshots (six screens, light and dark, about 1920 × 1080) were converted to WebP (`cwebp -q 85`) in `apps/landing/public/screens/` and registered in `apps/landing/src/screens.ts`. The PNG originals are kept outside the repository. The hero comparison slider is now active.
+- Checks: landing `bun run test` 23 pass, 0 fail; `bun run lint` pass; landing `bun run build` pass. Not verified in a browser.
+- Updated: `CHECKLIST.md`, `PROJECT_STRUCTURE.md`, and this manifest.
