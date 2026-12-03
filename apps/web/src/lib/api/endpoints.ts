@@ -199,6 +199,9 @@ export type Telemetry = {
   stale: boolean
 }
 
+/** The SmartSafe a row came from; `deregistered` marks history of an old one (JB-014). */
+export type SafeOrigin = { device_id: string; deregistered: boolean }
+
 export type DeviceEventItem = {
   id: string
   ref: string
@@ -209,6 +212,7 @@ export type DeviceEventItem = {
   occurred_at: string | null
   received_at: string
   evidence: { id: string; ref: string }[]
+  smart_safe: SafeOrigin
 }
 
 export type EvidenceItem = {
@@ -222,6 +226,7 @@ export type EvidenceItem = {
   height: number
   byte_size: number
   file_url: string
+  smart_safe: SafeOrigin
 }
 
 export type Overview = {

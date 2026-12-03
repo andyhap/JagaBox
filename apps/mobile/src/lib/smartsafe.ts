@@ -24,6 +24,9 @@ export type Telemetry = {
   stale: boolean;
 };
 
+/** The SmartSafe a row came from; `deregistered` marks history of an old one (JB-014). */
+export type SafeOrigin = { device_id: string; deregistered: boolean };
+
 export type DeviceEventItem = {
   id: string;
   ref: string;
@@ -34,6 +37,7 @@ export type DeviceEventItem = {
   occurred_at: string | null;
   received_at: string;
   evidence: { id: string; ref: string }[];
+  smart_safe: SafeOrigin;
 };
 
 export type EvidenceItem = {
@@ -47,6 +51,7 @@ export type EvidenceItem = {
   height: number;
   byte_size: number;
   file_url: string;
+  smart_safe: SafeOrigin;
 };
 
 export type Overview = {
@@ -256,7 +261,14 @@ export function eventDetail(event: DeviceEventItem, t: Translate) {
   const parts = [t(sourceKey[event.source])];
   if (event.payload?.method) parts.push(t(event.payload.method === "rfid" ? "event.method.rfid" : "event.method.pin"));
   if (typeof event.payload?.peak_g === "number") parts.push(t("event.peak", { g: event.payload.peak_g.toFixed(1) }));
+  const old = oldSafeLabel(event.smart_safe, t);
+  if (old) parts.push(old);
   return parts.join(" · ");
+}
+
+/** "JB-SAFE-0001 (old safe)" for a row of a deregistered SmartSafe; null for the registered one. */
+export function oldSafeLabel(origin: SafeOrigin, t: Translate) {
+  return origin.deregistered ? t("origin.oldSafe", { id: origin.device_id }) : null;
 }
 
 /** The device time when the board's clock was synced, otherwise the server's receive time. */

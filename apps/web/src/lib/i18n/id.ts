@@ -693,6 +693,7 @@ export const id: Record<MessageKey, string> = {
   'event.method.rfid': 'Kartu RFID',
   'event.method.pin': 'PIN',
   'event.peak': 'Puncak {g} g',
+  'origin.oldSafe': '{id} (brankas lama)',
   'event.access.granted': 'Akses diterima',
   'event.access.denied': 'Akses ditolak',
   'event.alarm.access_failed': 'Alarm: 3x akses gagal',

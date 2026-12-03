@@ -16,6 +16,7 @@ import {
   eventRef,
   eventTitle,
   evidenceRef,
+  oldSafeLabel,
   reasonKey,
   type EvidenceItem,
 } from "@/lib/smartsafe";
@@ -102,7 +103,10 @@ export function EvidenceSheet({
             />
             <DetailRow label={t("camera.receivedAt")} value={formatWibDateTime(t, item.received_at)} />
             <DetailRow label={t("camera.trigger")} value={t(reasonKey[item.reason])} />
-            <DetailRow label={t("camera.sourceDevice")} value="ESP32-CAM" />
+            <DetailRow
+              label={t("camera.sourceDevice")}
+              value={["ESP32-CAM", oldSafeLabel(item.smart_safe, t)].filter(Boolean).join(" · ")}
+            />
             <DetailRow
               label={t("camera.relatedEvent")}
               value={item.event ? `${eventTitle(item.event.code, t)} · ${eventRef(item.event.ref)}` : t("camera.noneLinked")}

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { EvidenceItem } from '../../../lib/api/endpoints'
-import { eventTitle, evidenceRef, reasonLabels } from '../../../lib/deviceData'
+import { eventTitle, evidenceRef, oldSafeLabel, reasonLabels } from '../../../lib/deviceData'
 import { formatWibDateTime } from '../../../lib/formatTime'
 import { useT } from '../../../lib/i18n'
 import { EvidencePhoto } from './EvidencePhoto'
@@ -31,7 +31,9 @@ export function EvidenceCard({ item, index, selected, onSelect }: EvidenceCardPr
         <time className="evidence-card__time" dateTime={time}>
           {formatWibDateTime(time, ' · ', t.language)}
         </time>
-        <span className="evidence-card__device">ESP32-CAM</span>
+        <span className="evidence-card__device">
+          {['ESP32-CAM', oldSafeLabel(item.smart_safe, t)].filter(Boolean).join(' · ')}
+        </span>
         <span className="evidence-card__footer">
           <span className="evidence-card__id">{evidenceRef(item.ref)}</span>
           <span className="evidence-card__action" aria-hidden="true">

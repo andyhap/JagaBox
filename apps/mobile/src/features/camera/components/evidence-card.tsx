@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useColors } from "@/lib/colors";
 import { shortMonth, wibParts } from "@/lib/dates";
 import { useT } from "@/lib/i18n";
-import { eventTitle, evidenceRef, reasonKey, type EvidenceItem } from "@/lib/smartsafe";
+import { eventTitle, evidenceRef, oldSafeLabel, reasonKey, type EvidenceItem } from "@/lib/smartsafe";
 
 import { EvidencePhoto } from "./evidence-photo";
 
@@ -35,6 +35,11 @@ export function EvidenceCard({ item, onPress }: { item: EvidenceItem; onPress: (
         <Text style={[styles.meta, styles.time, { color: colors.textSecondary }]}>
           {id} · {when}
         </Text>
+        {item.smart_safe.deregistered && (
+          <Text numberOfLines={1} style={[styles.meta, { color: colors.textSecondary }]}>
+            {oldSafeLabel(item.smart_safe, t)}
+          </Text>
+        )}
       </View>
     </Pressable>
   );

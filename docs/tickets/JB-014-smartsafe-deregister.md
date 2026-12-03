@@ -68,3 +68,4 @@ This ticket stays `blocked` until these are settled:
 
 - 2026-12-01: ticket created from the owner's decision of 30 Nov 2026 (JB-002 Log). Blocked on design and the data decisions above.
 - 2026-12-03: decisions settled (above) and built. API `POST /api/v1/settings/device-connection/smart-safe/deregister`, active-SmartSafe lookups in the registry, Safe PIN, device guard, and the dashboard's live reading; web button and dialog on `/settings/device-connection`; on phone width the dashboard's not-registered banner now wraps its text properly. Checks: API tests 506 pass (6 new), API typecheck, web tests 141 pass, root lint, web build, and a headless browser check at 1440 and 390 in both languages. Done.
+- 2026-12-03: follow-up. Event and evidence views carry `smart_safe: { device_id, deregistered }`; the web and the mobile app label only rows of a deregistered SmartSafe, for example `JB-SAFE-0001 (old safe)` / `(brankas lama)`. API tests 506 pass, web tests 141 pass.

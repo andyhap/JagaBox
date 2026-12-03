@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { EvidenceItem } from '../../../lib/api/endpoints'
-import { eventRef, eventTitle, evidenceRef, reasonLabels } from '../../../lib/deviceData'
+import { eventRef, eventTitle, evidenceRef, oldSafeLabel, reasonLabels } from '../../../lib/deviceData'
 import { formatNumber } from '../../../lib/formatNumber'
 import { formatWibDateTime } from '../../../lib/formatTime'
 import { useT } from '../../../lib/i18n'
@@ -58,7 +58,11 @@ export function EvidenceDetail({ item, canDelete, onDelete }: EvidenceDetailProp
     },
     { id: 'received', label: t('evidence.receivedAt'), value: formatWibDateTime(item.received_at, ', ', t.language) },
     { id: 'trigger', label: t('evidence.trigger'), value: t(reasonLabels[item.reason]) },
-    { id: 'device', label: t('evidence.sourceDevice'), value: 'ESP32-CAM' },
+    {
+      id: 'device',
+      label: t('evidence.sourceDevice'),
+      value: ['ESP32-CAM', oldSafeLabel(item.smart_safe, t)].filter(Boolean).join(' · '),
+    },
     {
       id: 'related',
       label: t('evidence.relatedEvent'),
