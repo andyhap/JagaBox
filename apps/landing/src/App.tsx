@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Analytics } from '@vercel/analytics/react'
 import { useLanguage } from './language'
 import { enableReveal, enableSmoothAnchors } from './motion'
 import { About } from './sections/About'
@@ -36,6 +37,7 @@ export function App() {
         <Faq copy={t} />
       </main>
       <Footer copy={t} />
+      <Analytics />
     </>
   )
 }
