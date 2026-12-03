@@ -31,9 +31,11 @@ A review of the repository before production use and before the repository goes 
    - `ws`, `terser`, `glob`, `minimatch`, and `node-forge` come in through Expo and Metro tooling.
 
    Fixing them means `bun update` and a new `bun.lock`, which needs the project owner's approval.
-2. **No Content-Security-Policy on the web app.** `index.html` has an inline theme script and loads Inter from Google Fonts. Suggested order:
-   - host Inter in the app, as the landing page already does (this also stops a request to Google on every visit);
-   - then add a CSP that allows only `'self'` and the hash of the inline script.
+2. ~~**No Content-Security-Policy on the web app.**~~ Done on 3 Dec 2026:
+   - Inter 4 (variable, weights 400 to 700, latin and latin-ext) is served from `apps/web/public/fonts` under the SIL Open Font License (`Inter-OFL.txt` next to it), so no request goes to Google;
+   - the theme script moved from inline to `public/theme-init.js`, so no hash is needed;
+   - `apps/web/deploy/jagabox.conf.template` sends `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` on HTML responses. Checked with the template in a local nginx and headless Chromium on every page: no violations and no request to another origin.
+   - Anything new that loads from another origin (a font, an image, an analytics script) needs this header changed.
 3. **In-memory rate limits.** They reset when the API restarts and are not shared between instances. This is fine for one API container on one VPS, but needs a shared store if the API ever runs more than once.
 4. **Outside the repository (done by the project owner):**
    - Cloudflare SSL mode Full (strict);
