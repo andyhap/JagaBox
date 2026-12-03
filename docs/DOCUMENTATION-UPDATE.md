@@ -373,3 +373,4 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Web: a Deregister button and dialog in Registered Devices; the dashboard's not-registered banner wraps properly at phone width.
 - Checks: API tests 506 pass; web tests 141 pass; lint, typecheck, build, and a headless browser check pass.
 - Updated: `api-contracts.md` (section 8, new 8.5), `database.md` (section 2.3 and the audit table), `device-communication.md` (section 4.3 and the open items), `authorization.md`, the Device Connection handoff, JB-014, the tickets index, `CHECKLIST.md`, and this manifest.
+- New guide `docs/guides/smartsafe-deregister.md`: what deregistering does, when to use it instead of Revoke or Rotate, and that a second safe needs a separate installation (one SmartSafe per installation, decided 3 Dec 2026). Linked from `README.md`, `PROJECT_STRUCTURE.md`, `device-communication.md`, and the Device Connection handoff.

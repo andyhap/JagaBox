@@ -538,3 +538,4 @@ Tanpa revisi Figma, sesuai keputusan 3 Des 2026 (desainer menyetujui desain dari
   - tombol `Batal` dan tombol merah `Deregister SmartSafe`.
 - Setelah berhasil: halaman kembali ke `Belum ada SmartSafe yang terdaftar` dengan tombol `Daftarkan`, dan pesan `SmartSafe JB-SAFE-0001 sudah di-deregister. Daftarkan lagi untuk mendapatkan Device ID baru.`.
 - Sidebar dan chip header menampilkan `SmartSafe belum terdaftar`. Dashboard dan Monitoring menampilkan banner belum terdaftar tanpa nilai live, sedangkan riwayat event dan foto tetap tampil.
+- Penjelasan untuk pengguna (kapan memakai deregister, dan menambah brankas): [`docs/guides/smartsafe-deregister.md`](../../guides/smartsafe-deregister.md).
