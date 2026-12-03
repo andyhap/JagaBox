@@ -160,7 +160,7 @@ The VPS runs only the web and the API, as two images on GHCR that `.github/workf
 
 CI runs lint, tests, builds, and migrations against a throwaway PostgreSQL on every push to `main` or `staging` and on pull requests.
 
-The landing page is not deployed to the VPS either; Vercel builds it from `apps/landing/`.
+The landing page is not deployed to the VPS either; Vercel builds it from `apps/landing/`. Its Ignored Build Step (`apps/landing/scripts/vercel-ignore.sh`) skips the build when nothing under `apps/landing/` changed since the last successful deployment, and builds when that commit cannot be read from Vercel's shallow clone.
 
 The mobile app is not deployed to the VPS. It will be built with EAS (not set up yet) as an Android or iOS app, then installed on the phone, and it calls the API at `https://<domain>/api/v1`.
 

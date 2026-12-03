@@ -387,3 +387,9 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - The hardware team's ESP32-CAM sketch (`firmware/esp32-cam/`) and the `CAPTURE:<reason>` change in `firmware/esp32/esp32.ino` were taken from branch `feat/hardware-firmware` onto current `main`, firmware folder only. That branch's Camera & Evidence API, web, and mobile changes were left out because `main` already has them (JB-018, JB-021, JB-022).
 - Found by reading: the camera's routes, headers, and heartbeat body match the contract; its TLS does not follow `firmware/TLS.md` yet (open in JB-008, noted in `firmware/README.md`).
 - Updated: `firmware/README.md` (camera, flashing, TLS note), JB-007, JB-008, `README.md`, `PROJECT_STRUCTURE.md`, `CHECKLIST.md`, and this manifest.
+
+## Vercel ignored build step on 3 Dec 2026
+
+- The production deploys of `6d4c1c0` failed in both Vercel projects with `fatal: bad object` in the Ignored Build Step: Vercel's shallow clone did not hold the last successful deployment's commit, so `git diff` exited 128, which Vercel treats as a failure.
+- `apps/landing/vercel.json` now runs `scripts/vercel-ignore.sh`: it fetches that commit if missing, skips only when nothing under `apps/landing/` changed, and builds otherwise (exit 1), never exiting with another code. Tested in a shallow clone: unchanged → skip, changed → build, unknown commit → build, no previous commit → build.
+- Updated: `README.md` (landing deploy) and this manifest.
