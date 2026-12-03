@@ -666,11 +666,18 @@ void picuAlarm(const String &alasan) {
     servoTutup();
   }
 
-  // Kirim perintah ke ESP32-CAM.
-  Serial2.println("CAPTURE");
+  // Kirim perintah ke ESP32-CAM dengan alasan alarm
+  // (device-communication.md bagian 6: CAPTURE:PINTU / GUNCANG / AKSES).
+  const char *perintahCam = "CAPTURE:PINTU";
+  if (alasan == "Brankas diguncang") {
+    perintahCam = "CAPTURE:GUNCANG";
+  } else if (alasan == "Akses salah 3x") {
+    perintahCam = "CAPTURE:AKSES";
+  }
+  Serial2.println(perintahCam);
 
   logInfo(
-    "Perintah CAPTURE dikirim ke ESP32-CAM melalui UART2"
+    String("Perintah ") + perintahCam + " dikirim ke ESP32-CAM melalui UART2"
   );
 
   // Catatan: ini hanya konfirmasi pengiriman dari sisi ESP32,

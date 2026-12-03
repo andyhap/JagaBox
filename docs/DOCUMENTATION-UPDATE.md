@@ -381,3 +381,9 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Web CSP: Inter self-hosted in `apps/web/public/fonts` (OFL), the theme script moved to `public/theme-init.js`, and a same-origin Content-Security-Policy in the web container's nginx template.
 - Checks: API tests 506 pass; web tests 141 pass; root lint, web build, and mobile lint pass; the CSP checked in a local nginx with headless Chromium on every page.
 - Updated: `api-contracts.md` (section 3), `security-review.md`, `deploy/README.md` (section 5), the deregister guide, JB-014, `CHECKLIST.md`, and this manifest.
+
+## ESP32-CAM firmware on 3 Dec 2026
+
+- The hardware team's ESP32-CAM sketch (`firmware/esp32-cam/`) and the `CAPTURE:<reason>` change in `firmware/esp32/esp32.ino` were taken from branch `feat/hardware-firmware` onto current `main`, firmware folder only. That branch's Camera & Evidence API, web, and mobile changes were left out because `main` already has them (JB-018, JB-021, JB-022).
+- Found by reading: the camera's routes, headers, and heartbeat body match the contract; its TLS does not follow `firmware/TLS.md` yet (open in JB-008, noted in `firmware/README.md`).
+- Updated: `firmware/README.md` (camera, flashing, TLS note), JB-007, JB-008, `README.md`, `PROJECT_STRUCTURE.md`, `CHECKLIST.md`, and this manifest.
