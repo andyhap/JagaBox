@@ -942,4 +942,140 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
       expect(await controller()).toMatchObject({ appliedConfigVersion: null })
     })
   })
+
+  describe('deregister (JB-014)', () => {
+    const PIN = '432143'
+    const deregister = (headers: Record<string, string>, deviceId = 'JB-SAFE-0001', currentPassword = password) =>
+      call('POST', `${PAGE}/smart-safe/deregister`, headers, { device_id: deviceId, current_password: currentPassword })
+    const deviceHeaders = (key: string) => ({ authorization: `Bearer ${key}`, 'x-forwarded-for': '198.51.100.1' })
+    const beat = (key: string, applied?: number) =>
+      call('POST', '/device/heartbeat', deviceHeaders(key), {
+        firmware_version: '1.0.0',
+        rssi_dbm: -61,
+        ...(applied !== undefined && { applied_config_version: applied }),
+      })
+    const setPin = (headers: Record<string, string>) =>
+      call('PUT', `${PAGE}/safe-pin`, headers, { pin: PIN, confirm_pin: PIN, current_password: password })
+
+    test('revokes every key, keeps the history, and shows the unregistered page', async () => {
+      const { headers, userId } = await signInAs('master@example.com', 'master')
+      await register(headers)
+      const controllerKey = await issue(headers, 'esp32')
+      const cameraKey = await issue(headers, 'esp32_cam')
+      await setPin(headers)
+      expect((await beat(controllerKey, 1)).status).toBe(200)
+      const controller = await db.deviceComponent.findFirstOrThrow({ where: { kind: 'esp32' } })
+      await db.telemetryReading.create({
+        data: { componentId: controller.id, temperatureC: 25, humidityPct: 50, doorState: 'closed', lockState: 'locked' },
+      })
+
+      clock += 1000
+      const response = await deregister(headers, ' jb-safe-0001 ')
+      expect(response.status).toBe(200)
+      expect(response.headers.get('cache-control')).toBe('no-store')
+      expect(await response.json()).toEqual({
+        smart_safe: null,
+        components: [],
+        diagnostics: {
+          last_telemetry_at: null,
+          sensors_reporting: null,
+          device_clock_synced: null,
+          last_photo_at: null,
+          last_photo_failed_at: null,
+          pin_in_sync: null,
+        },
+        provisioning: [],
+        safe_pin: { status: 'not_set', mode: null, set_at: null, applied_at: null },
+      })
+
+      // No old Device Key is accepted.
+      expect((await whoami(`Bearer ${controllerKey}`)).status).toBe(401)
+      expect((await whoami(`Bearer ${cameraKey}`)).status).toBe(401)
+      expect(await db.deviceKey.count({ where: { revokedAt: null } })).toBe(0)
+
+      // The old SmartSafe, its boards, PIN, and telemetry stay as history.
+      expect(await db.smartSafe.findFirstOrThrow()).toMatchObject({ number: 1, deregisteredAt: new Date(clock) })
+      expect(await db.deviceComponent.count({ where: { connectivity: 'not_connected' } })).toBe(2)
+      expect(await db.safePin.count()).toBe(1)
+      expect(await db.telemetryReading.count()).toBe(1)
+
+      const audit = await db.accountAuditLog.findFirstOrThrow({ where: { action: 'device.smartsafe_deregistered' } })
+      expect(audit).toMatchObject({ actorUserId: userId, targetUserId: userId, metadata: { device_id: 'JB-SAFE-0001' } })
+
+      // Every Master action needs a registered SmartSafe again.
+      const again = await deregister(headers)
+      expect(again.status).toBe(409)
+      expect((await errorOf(again)).code).toBe('not_registered')
+      expect((await keyAction(headers, 'esp32', '')).status).toBe(409)
+      expect((await setPin(headers)).status).toBe(409)
+    })
+
+    test('registering again gives the next number, new boards, and no PIN', async () => {
+      const { headers } = await signInAs('master@example.com', 'master')
+      await register(headers)
+      await issue(headers, 'esp32')
+      await setPin(headers)
+      expect((await deregister(headers)).status).toBe(200)
+
+      const response = await register(headers)
+      const body = (await response.json()) as DeviceConnection
+      expect(response.status).toBe(201)
+      expect(body.smart_safe?.device_id).toBe('JB-SAFE-0002')
+      expect(body.provisioning?.every((item) => !item.key_configured)).toBe(true)
+      expect(body.safe_pin).toEqual({ status: 'not_set', mode: null, set_at: null, applied_at: null })
+      expect(await db.smartSafe.count()).toBe(2)
+      expect(await db.deviceComponent.count()).toBe(4)
+
+      // A board flashed with a key of the new SmartSafe goes back to the firmware PIN.
+      const key = await issue(headers, 'esp32')
+      expect((await (await beat(key, 1)).json()) as unknown).toEqual({ config_version: 0 })
+      const config = await (await call('GET', '/device/config', deviceHeaders(key))).json()
+      expect(config).toEqual({ config_version: 0, pin_mode: 'firmware_default', safe_pin: null })
+
+      // Deregistering again and registering once more never reuses a number.
+      expect((await deregister(headers, 'JB-SAFE-0002')).status).toBe(200)
+      const third = (await (await register(headers)).json()) as DeviceConnection
+      expect(third.smart_safe?.device_id).toBe('JB-SAFE-0003')
+    })
+
+    test('the old telemetry is not shown as the new SmartSafe diagnostics', async () => {
+      const { headers } = await signInAs('master@example.com', 'master')
+      await register(headers)
+      const old = await db.deviceComponent.findFirstOrThrow({ where: { kind: 'esp32' } })
+      await db.telemetryReading.create({
+        data: { componentId: old.id, temperatureC: 25, humidityPct: 50, doorState: 'closed', lockState: 'locked' },
+      })
+      await deregister(headers)
+      const body = (await (await register(headers)).json()) as DeviceConnection
+      expect(body.diagnostics.last_telemetry_at).toBeNull()
+      expect(((await (await read(headers)).json()) as DeviceConnection).diagnostics.last_telemetry_at).toBeNull()
+    })
+
+    test('needs the matching Device ID, the password, the Master role, and CSRF', async () => {
+      const master = await signInAs('master@example.com', 'master')
+      await register(master.headers)
+
+      const mismatch = await deregister(master.headers, 'JB-SAFE-0002')
+      expect(mismatch.status).toBe(422)
+      expect((await errorOf(mismatch)).fields).toEqual({ device_id: 'The Device ID does not match.' })
+
+      const wrong = await deregister(master.headers, 'JB-SAFE-0001', 'not the password')
+      expect(wrong.status).toBe(422)
+      expect((await errorOf(wrong)).fields).toEqual({ current_password: 'The current password is incorrect.' })
+
+      const member = await signInAs('member@example.com', 'member')
+      expect((await deregister(member.headers)).status).toBe(403)
+      expect((await deregister({ cookie: master.headers.cookie ?? '' })).status).toBe(403)
+      expect(await db.smartSafe.count({ where: { deregisteredAt: null } })).toBe(1)
+      expect(await db.accountAuditLog.count({ where: { action: 'device.smartsafe_deregistered' } })).toBe(0)
+    })
+
+    test('two parallel deregisters write one audit entry', async () => {
+      const { headers } = await signInAs('master@example.com', 'master')
+      await register(headers)
+      const statuses = (await Promise.all([deregister(headers), deregister(headers)])).map((response) => response.status)
+      expect(statuses.sort()).toEqual([200, 409])
+      expect(await db.accountAuditLog.count({ where: { action: 'device.smartsafe_deregistered' } })).toBe(1)
+    })
+  })
 })

@@ -112,6 +112,8 @@ JagaBox/
     │   ├── api-contracts.md           # Implemented and proposed API contracts
     │   ├── device-communication.md    # ESP32/ESP32-CAM to API communication (decided)
     │   └── deployment.md              # GHCR image deploy: decisions and status (JB-010)
+    ├── guides/
+    │   └── smartsafe-deregister.md    # What deregistering does, and replacing or adding a safe
     ├── tickets/                       # One work ticket per session (README explains the workflow)
     └── design/                        # Figma design handoff for each screen
         ├── README.md                  # How to use the design references

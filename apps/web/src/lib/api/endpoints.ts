@@ -175,6 +175,13 @@ export const resetSafePin = (currentPassword: string) =>
     current_password: currentPassword,
   })
 
+// JB-014: ends the registration; answers with the unregistered page.
+export const deregisterSmartSafe = (deviceId: string, currentPassword: string) =>
+  apiRequest<DeviceConnection>('POST', `${DEVICE_CONNECTION_PATH}/smart-safe/deregister`, {
+    device_id: deviceId,
+    current_password: currentPassword,
+  })
+
 // Dashboard read routes (docs/system-design/api-contracts.md, section 3; ticket JB-018).
 
 export type EventSeverity = 'info' | 'warning' | 'critical'

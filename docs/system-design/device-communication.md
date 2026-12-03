@@ -207,7 +207,9 @@ Rules for the page:
 Still open:
 
 - ~~Changing the safe PIN asks for the Master's password~~: decided by the project owner on 1 Dec 2026, yes, with the Device Key routes' password limit (JB-006).
-- Deregistering the SmartSafe. The owner decided on 30 Nov 2026 that it can later be deregistered and registered again with the next number (for example `JB-SAFE-0002`), but it needs a design and its own ticket; it is not part of JB-002.
+- ~~Deregistering the SmartSafe~~: built in JB-014 (3 Dec 2026), below.
+
+Deregister (JB-014, decided 3 Dec 2026): a red-outlined `Deregister` button in Registered Devices, Master only. Its dialog warns that both Device Keys stop at once and that history stays, then asks for the Device ID typed again and the Master's password. Every key is revoked, so a board gets `401` until it is flashed with a key of a new SmartSafe. Events, telemetry, and photos stay as history in Alerts, Camera, and the Monitoring trend; the live values and the diagnostics follow only the registered SmartSafe. The page goes back to "No SmartSafe registered yet", and Register gives the next Device ID (for example `JB-SAFE-0002`) with no web PIN, so the safe uses its firmware PIN. No Telegram message; the audit entry is `device.smartsafe_deregistered` (`api-contracts.md` section 8.5). When to use it, and why a second safe needs a separate installation: [`../guides/smartsafe-deregister.md`](../guides/smartsafe-deregister.md). One SmartSafe per installation stays the rule (decided 3 Dec 2026).
 
 The storage of the SmartSafe, its components, and their keys was decided on 30 Nov 2026 and implemented in JB-002 (`database.md` section 2.3). The route names, error codes, and audit actions were approved the same day (`api-contracts.md` section 8).
 
@@ -292,7 +294,7 @@ These are starting values, kept as constants in `apps/api/src/lib/event-catalogu
 Details left for implementation and testing, not product decisions:
 
 1. ~~Exact payload fields for evidence~~: decided on 30 Nov 2026 and implemented on 1 Dec 2026 (section 6, JB-005). ~~The heartbeat and telemetry fields and the heartbeat route shape~~: decided on 30 Nov 2026 (section 3, JB-003). ~~The event fields~~: decided and implemented on 30 Nov 2026 (section 3, JB-004).
-2. The UI design and handoff for Settings / Device Connection are available (section 4.3). ~~Safe PIN password confirmation~~: decided on 1 Dec 2026, the password is asked again (JB-006). The Device ID format, the storage, the Active rule, and first-key password confirmation were decided on 30 Nov 2026, and the registry, Device Keys, device guard, and Device Connection routes are implemented (JB-002). Deregistering the SmartSafe needs a design and its own ticket.
+2. The UI design and handoff for Settings / Device Connection are available (section 4.3). ~~Safe PIN password confirmation~~: decided on 1 Dec 2026, the password is asked again (JB-006). The Device ID format, the storage, the Active rule, and first-key password confirmation were decided on 30 Nov 2026, and the registry, Device Keys, device guard, and Device Connection routes are implemented (JB-002). Deregistering the SmartSafe is built (JB-014, 3 Dec 2026).
 3. ~~Safe PIN details: route, PIN data format, and storage at rest~~: decided and implemented on 1 Dec 2026 (section 4.2, JB-006). The PIN is set in the Safe PIN section of Device Connection (section 4.3); the web page was implemented in JB-011 (1 Dec 2026) and the firmware side is JB-008.
 4. ~~How the camera reports a failed upload~~: decided on 30 Nov 2026, the server detects it 60 s after the alarm (section 6, JB-005).
 5. Tuning on the real safe: the 0.35 g shock limit, the temperature and humidity limits, and the photo size limit.

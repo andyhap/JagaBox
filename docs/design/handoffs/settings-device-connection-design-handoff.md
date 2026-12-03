@@ -526,3 +526,16 @@ Tanpa revisi Figma, sesuai keputusan pemilik proyek (juga desainer):
 - Setelah reset:
   - Status PIN: `Menunggu brankas kembali ke PIN bawaan firmware.`, dengan Sinkronisasi `Menunggu brankas` · `Dikembalikan <waktu> · belum diterapkan.`;
   - setelah board melapor versi baru: badge `Menggunakan PIN bawaan firmware` dan teks `Brankas kembali memakai PIN bawaan firmware.`.
+
+## Catatan 3 Des 2026 — deregister SmartSafe (JB-014)
+
+Tanpa revisi Figma, sesuai keputusan 3 Des 2026 (desainer menyetujui desain dari agent):
+
+- Di baris SmartSafe pada Registered Devices, setelah Last Sync, ada tombol bergaris merah `Deregister` dengan ikon tempat sampah (gaya yang sama dengan `Revoke`). Hanya untuk Master. Di lebar HP tombol turun ke baris baru.
+- Dialog `Deregister SmartSafe?` / `Deregister the SmartSafe?`:
+  - teks peringatan: kedua Device Key langsung berhenti, board ditolak sampai di-flash dengan key baru, event/telemetri/foto tetap sebagai riwayat, daftar ulang memberi Device ID baru, dan brankas kembali ke PIN bawaan firmware;
+  - kolom `Ketik JB-SAFE-0001 untuk konfirmasi` (huruf besar/kecil diabaikan) dan `Kata sandi Master`;
+  - tombol `Batal` dan tombol merah `Deregister SmartSafe`.
+- Setelah berhasil: halaman kembali ke `Belum ada SmartSafe yang terdaftar` dengan tombol `Daftarkan`, dan pesan `SmartSafe JB-SAFE-0001 sudah di-deregister. Daftarkan lagi untuk mendapatkan Device ID baru.`.
+- Sidebar dan chip header menampilkan `SmartSafe belum terdaftar`. Dashboard dan Monitoring menampilkan banner belum terdaftar tanpa nilai live, sedangkan riwayat event dan foto tetap tampil.
+- Penjelasan untuk pengguna (kapan memakai deregister, dan menambah brankas): [`docs/guides/smartsafe-deregister.md`](../../guides/smartsafe-deregister.md).

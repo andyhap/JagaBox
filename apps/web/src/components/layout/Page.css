@@ -575,6 +575,12 @@
     flex-wrap: wrap;
   }
 
+  /* The text keeps the first line beside the icon; the status pill wraps below it. */
+  .preview-banner__text {
+    flex: 1 1 calc(100% - 2.375rem);
+    min-width: 0;
+  }
+
   .status-pill {
     margin-left: 2.375rem;
   }

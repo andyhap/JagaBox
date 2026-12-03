@@ -18,6 +18,7 @@ export type AuditAction =
   | 'notifications.routing_updated'
   // Device Connection settings: the target is also the acting Master.
   | 'device.registered'
+  | 'device.smartsafe_deregistered'
   | 'device.key_created'
   | 'device.key_rotated'
   | 'device.key_revoked'

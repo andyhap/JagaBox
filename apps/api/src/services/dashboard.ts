@@ -5,7 +5,7 @@ import { EVENT_CATALOGUE } from '../lib/event-catalogue'
 import type { EventCode } from '../lib/event-catalogue'
 import type { EvidenceStore } from '../lib/evidence-store'
 import { MAX_READING_GAP_MS } from './device-telemetry'
-import { getDeviceConnection } from './device-registry'
+import { ACTIVE_SAFE, getDeviceConnection } from './device-registry'
 import { decodeCursor, encodeCursor } from './notifications'
 
 // Read routes for the Dashboard, Monitoring, Alerts & Events, and Camera & Evidence screens
@@ -91,7 +91,10 @@ function telemetryView(reading: TelemetryRecord, now: Date): TelemetryView {
 }
 
 async function latestReading(db: PrismaClient, now: Date): Promise<TelemetryView | null> {
+  // Live values come from the registered SmartSafe only; a deregistered one's readings are
+  // history (trend, events, photos), never the current state (JB-014).
   const reading = await db.telemetryReading.findFirst({
+    where: { component: { smartSafe: ACTIVE_SAFE } },
     orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
     select: TELEMETRY_FIELDS,
   })

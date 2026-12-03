@@ -4,7 +4,7 @@ import { ApiError } from '../lib/errors'
 import { createPinVerifier, openPinVerifier, safePinStatus, sealPinVerifier } from '../lib/safe-pin'
 import type { SafePinStatus } from '../lib/safe-pin'
 import type { SecretBox } from '../lib/secret-box'
-import { notRegistered } from './device-registry'
+import { ACTIVE_SAFE, notRegistered } from './device-registry'
 
 // Safe PIN sync (docs/system-design/device-communication.md, section 4.2): the Master saves
 // the PIN, the config version goes up, and the ESP32 Controller fetches the new verifier.
@@ -23,7 +23,7 @@ export async function setSafePin(
   const sealed = { verifierCiphertext: sealPinVerifier(box, createPinVerifier(pin)), verifierKeyId: box.keyId }
 
   return db.$transaction(async (tx) => {
-    const safe = await tx.smartSafe.findFirst({ select: { id: true } })
+    const safe = await tx.smartSafe.findFirst({ where: ACTIVE_SAFE, select: { id: true } })
     if (!safe) throw notRegistered()
 
     // One INSERT ... ON CONFLICT DO UPDATE on the primary key, so parallel saves queue on the
@@ -101,7 +101,7 @@ export async function resetSafePin(
   now = new Date(),
 ): Promise<{ safe_pin: SafePinStatus }> {
   return db.$transaction(async (tx) => {
-    const safe = await tx.smartSafe.findFirst({ select: { id: true } })
+    const safe = await tx.smartSafe.findFirst({ where: ACTIVE_SAFE, select: { id: true } })
     if (!safe) throw notRegistered()
 
     // Only a custom PIN is reset; the update and its check run as one statement.
