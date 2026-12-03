@@ -1,6 +1,6 @@
 import { CameraIcon } from '../../../components/ui/icons'
 import type { Overview } from '../../../lib/api/endpoints'
-import { evidenceRef, reasonLabels } from '../../../lib/deviceData'
+import { evidenceRef, oldSafeLabel, reasonLabels } from '../../../lib/deviceData'
 import { useT } from '../../../lib/i18n'
 import { followLink } from '../../../lib/router'
 import { formatDeviceTimeWithAgo } from '../../settings/device-connection/deviceConnectionStatus'
@@ -39,6 +39,7 @@ export function EvidencePanel({ overview, now }: EvidencePanelProps) {
           <span className="evidence__caption">
             {t(reasonLabels[photo.reason])} ·{' '}
             {t('dashboard.evidence.latest', { time: formatDeviceTimeWithAgo(photo.received_at, now, t) })}
+            {oldSafeLabel(photo.smart_safe, t) && ` · ${oldSafeLabel(photo.smart_safe, t)}`}
           </span>
         </a>
       ) : (

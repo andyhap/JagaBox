@@ -70,6 +70,7 @@ describe('live device data', () => {
     occurred_at: null,
     received_at: '2026-12-03T01:00:00Z',
     evidence: [],
+    smart_safe: { device_id: 'JB-SAFE-0001', deregistered: false },
     ...patch,
   })
 
@@ -82,6 +83,12 @@ describe('live device data', () => {
       'Pengendali ESP32 · Puncak 3,5 g',
     )
     expect(eventDetail(event({ source: 'server', payload: null }), translators.en)).toBe('Server')
+    // Only rows of a deregistered SmartSafe name it (JB-014).
+    const old = { smart_safe: { device_id: 'JB-SAFE-0001', deregistered: true } }
+    expect(eventDetail(event(old), translators.en)).toBe('ESP32 controller · PIN · JB-SAFE-0001 (old safe)')
+    expect(eventDetail(event({ ...old, source: 'server', payload: null }), translators.id)).toBe(
+      'Server · JB-SAFE-0001 (brankas lama)',
+    )
   })
 
   test('the live state follows the ESP32 Controller and the reading age', () => {

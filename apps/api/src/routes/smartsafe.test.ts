@@ -247,6 +247,8 @@ describe.skipIf(!usableDatabase)('smartsafe read routes', () => {
       expect(overview.last_24h).toEqual({ events: { info: 1, warning: 0, critical: 1 }, photos: 1, upload_failures: 0 })
       expect(overview.latest_evidence.reason).toBe('door_forced')
       expect(overview.latest_evidence.event?.code).toBe('alarm.door_forced')
+      expect(overview.latest_evidence.smart_safe).toEqual({ device_id: 'JB-SAFE-0001', deregistered: false })
+      expect(overview.recent_events[0]?.smart_safe).toEqual({ device_id: 'JB-SAFE-0001', deregistered: false })
       expect(JSON.stringify(overview)).not.toContain('storage')
     })
 
@@ -268,6 +270,12 @@ describe.skipIf(!usableDatabase)('smartsafe read routes', () => {
       expect(overview.telemetry).toBeNull()
       expect(overview.recent_events.map(({ code }) => code)).toEqual(['alarm.door_forced'])
       expect(overview.latest_evidence?.reason).toBe('door_forced')
+      // Rows from the deregistered SmartSafe say so, for the Device ID label.
+      const old = { device_id: 'JB-SAFE-0001', deregistered: true }
+      expect(overview.recent_events[0]?.smart_safe).toEqual(old)
+      expect(overview.latest_evidence?.smart_safe).toEqual(old)
+      expect((await json<{ events: EventView[] }>(await get('/events', master))).events[0]?.smart_safe).toEqual(old)
+      expect((await json<{ evidence: EvidenceView[] }>(await get('/evidence', master))).evidence[0]?.smart_safe).toEqual(old)
       expect(await json(await get('/telemetry/latest', master))).toEqual({ telemetry: null, stale_after_s: 180 })
       expect((await json<{ points: unknown[] }>(await get('/telemetry/trend', master))).points).toHaveLength(1)
     })

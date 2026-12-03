@@ -53,5 +53,5 @@ Deregistering **cannot be undone**. The old SmartSafe cannot be activated again 
 
 ## 5. Known limits
 
-- The old and new safes' history is shown together. Events and photos are not yet labelled with the Device ID they came from.
+- The old and new safes' history is shown together. Rows from a deregistered safe carry its Device ID, for example `JB-SAFE-0001 (old safe)`; rows of the registered safe carry no label.
 - Old boards that are still powered keep trying to send data and are refused. Switch them off or flash them again.

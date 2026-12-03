@@ -687,6 +687,7 @@ export const en = {
   'event.method.rfid': 'RFID card',
   'event.method.pin': 'PIN',
   'event.peak': 'Peak {g} g',
+  'origin.oldSafe': '{id} (old safe)',
   'event.access.granted': 'Access granted',
   'event.access.denied': 'Access denied',
   'event.alarm.access_failed': 'Alarm: 3 failed access attempts',

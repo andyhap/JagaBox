@@ -6,6 +6,7 @@ import type {
   EventSource,
   Overview,
   RangeKey,
+  SafeOrigin,
   Telemetry,
 } from './api/endpoints'
 import { formatNumber } from './formatNumber'
@@ -65,7 +66,17 @@ export function eventDetail(event: DeviceEventItem, t: Translate): string {
   const parts = [t(sourceLabels[event.source])]
   if (event.payload?.method) parts.push(t(event.payload.method === 'rfid' ? 'event.method.rfid' : 'event.method.pin'))
   if (typeof event.payload?.peak_g === 'number') parts.push(t('event.peak', { g: formatNumber(event.payload.peak_g, 1, t) }))
+  const old = oldSafeLabel(event.smart_safe, t)
+  if (old) parts.push(old)
   return parts.join(' · ')
+}
+
+/**
+ * "JB-SAFE-0001 (old safe)" for a row from a deregistered SmartSafe, otherwise null: rows of the
+ * registered SmartSafe carry no label (JB-014 follow-up, decided 3 Dec 2026).
+ */
+export function oldSafeLabel(origin: SafeOrigin, t: Translate): string | null {
+  return origin.deregistered ? t('origin.oldSafe', { id: origin.device_id }) : null
 }
 
 /** The device time when the board's clock was synced, otherwise the server's receive time. */

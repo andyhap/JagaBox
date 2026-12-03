@@ -374,3 +374,10 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Checks: API tests 506 pass; web tests 141 pass; lint, typecheck, build, and a headless browser check pass.
 - Updated: `api-contracts.md` (section 8, new 8.5), `database.md` (section 2.3 and the audit table), `device-communication.md` (section 4.3 and the open items), `authorization.md`, the Device Connection handoff, JB-014, the tickets index, `CHECKLIST.md`, and this manifest.
 - New guide `docs/guides/smartsafe-deregister.md`: what deregistering does, when to use it instead of Revoke or Rotate, and that a second safe needs a separate installation (one SmartSafe per installation, decided 3 Dec 2026). Linked from `README.md`, `PROJECT_STRUCTURE.md`, `device-communication.md`, and the Device Connection handoff.
+
+## Device ID label and web CSP on 3 Dec 2026
+
+- JB-014 follow-up: event and evidence views gain `smart_safe: { device_id, deregistered }` (`api-contracts.md` section 3). The web (Alerts, Dashboard, Camera) and the mobile app (Alerts, Camera) label only rows of a deregistered SmartSafe.
+- Web CSP: Inter self-hosted in `apps/web/public/fonts` (OFL), the theme script moved to `public/theme-init.js`, and a same-origin Content-Security-Policy in the web container's nginx template.
+- Checks: API tests 506 pass; web tests 141 pass; root lint, web build, and mobile lint pass; the CSP checked in a local nginx with headless Chromium on every page.
+- Updated: `api-contracts.md` (section 3), `security-review.md`, `deploy/README.md` (section 5), the deregister guide, JB-014, `CHECKLIST.md`, and this manifest.

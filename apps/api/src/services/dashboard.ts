@@ -5,7 +5,7 @@ import { EVENT_CATALOGUE } from '../lib/event-catalogue'
 import type { EventCode } from '../lib/event-catalogue'
 import type { EvidenceStore } from '../lib/evidence-store'
 import { MAX_READING_GAP_MS } from './device-telemetry'
-import { ACTIVE_SAFE, getDeviceConnection } from './device-registry'
+import { ACTIVE_SAFE, formatDeviceId, getDeviceConnection } from './device-registry'
 import { decodeCursor, encodeCursor } from './notifications'
 
 // Read routes for the Dashboard, Monitoring, Alerts & Events, and Camera & Evidence screens
@@ -143,6 +143,18 @@ export async function getTelemetryTrend(db: PrismaClient, now: Date) {
   }
 }
 
+// The SmartSafe a row came from (JB-014). `deregistered` marks history of a SmartSafe that
+// was deregistered; the screens label only those rows with the Device ID.
+
+const SAFE_OF = { select: { number: true, deregisteredAt: true } } as const
+
+export type SafeOrigin = { device_id: string; deregistered: boolean }
+
+const originOf = (safe: { number: number; deregisteredAt: Date | null }): SafeOrigin => ({
+  device_id: formatDeviceId(safe.number),
+  deregistered: safe.deregisteredAt !== null,
+})
+
 // Events
 
 const EVENT_FIELDS = {
@@ -153,7 +165,7 @@ const EVENT_FIELDS = {
   payload: true,
   occurredAt: true,
   receivedAt: true,
-  component: { select: { kind: true } },
+  component: { select: { kind: true, smartSafe: SAFE_OF } },
   evidence: { select: { id: true }, orderBy: [{ receivedAt: 'asc' as const }, { id: 'asc' as const }] },
 } as const satisfies Prisma.DeviceEventSelect
 
@@ -169,6 +181,7 @@ export type EventView = {
   occurred_at: string | null
   received_at: string
   evidence: { id: string; ref: string }[]
+  smart_safe: SafeOrigin
 }
 
 function eventView(event: EventRecord): EventView {
@@ -183,6 +196,7 @@ function eventView(event: EventRecord): EventView {
     occurred_at: event.occurredAt?.toISOString() ?? null,
     received_at: event.receivedAt.toISOString(),
     evidence: event.evidence.map(({ id }) => ({ id, ref: refOf(id) })),
+    smart_safe: originOf(event.component.smartSafe),
   }
 }
 
@@ -254,6 +268,7 @@ const EVIDENCE_FIELDS = {
   capturedAt: true,
   receivedAt: true,
   event: { select: { id: true, code: true, severity: true } },
+  component: { select: { smartSafe: SAFE_OF } },
 } as const satisfies Prisma.EvidencePhotoSelect
 
 type EvidenceRecord = Prisma.EvidencePhotoGetPayload<{ select: typeof EVIDENCE_FIELDS }>
@@ -269,6 +284,7 @@ export type EvidenceView = {
   height: number
   byte_size: number
   file_url: string
+  smart_safe: SafeOrigin
 }
 
 function evidenceView(photo: EvidenceRecord): EvidenceView {
@@ -283,6 +299,7 @@ function evidenceView(photo: EvidenceRecord): EvidenceView {
     height: photo.height,
     byte_size: photo.byteSize,
     file_url: `/api/v1/smartsafe/evidence/${photo.id}/file`,
+    smart_safe: originOf(photo.component.smartSafe),
   }
 }
 
