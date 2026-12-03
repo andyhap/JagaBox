@@ -365,3 +365,11 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - Web: a reset button and dialog in the Safe PIN section, and status texts for a reset.
 - Checks: API tests 500 pass; web tests 141 pass; lint, typecheck, and build pass.
 - Updated: `api-contracts.md` (sections 4.2.3 and 8.4), `database.md` (section 2.12, the migration status, the audit table), `device-communication.md` (section 4.2), the Device Connection handoff, JB-008, JB-013, the tickets index, `CHECKLIST.md`, and this manifest.
+
+## Ticket JB-014 on 3 Dec 2026
+
+- Deregister the SmartSafe: `POST …/smart-safe/deregister` (Master, password and Device ID, audit `device.smartsafe_deregistered`, no Telegram). Every Device Key is revoked; the SmartSafe row, its boards, the Safe PIN row, and all telemetry, events, and photos stay as history. Register then gives the next number and no web PIN. Migration `20261206000000_add_smart_safe_deregister` (`smart_safes.deregistered_at`, partial unique index `smart_safes_active_row_key`), applied by the agent to the local dev and test databases.
+- Live values and diagnostics follow only the registered SmartSafe; history routes are unchanged.
+- Web: a Deregister button and dialog in Registered Devices; the dashboard's not-registered banner wraps properly at phone width.
+- Checks: API tests 506 pass; web tests 141 pass; lint, typecheck, build, and a headless browser check pass.
+- Updated: `api-contracts.md` (section 8, new 8.5), `database.md` (section 2.3 and the audit table), `device-communication.md` (section 4.3 and the open items), `authorization.md`, the Device Connection handoff, JB-014, the tickets index, `CHECKLIST.md`, and this manifest.

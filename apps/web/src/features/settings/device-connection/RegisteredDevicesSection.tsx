@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { CopyIcon, CubeIcon, RefreshIcon } from '../../../components/ui/icons'
+import { CopyIcon, CubeIcon, RefreshIcon, TrashIcon } from '../../../components/ui/icons'
 import { registerSmartSafe } from '../../../lib/api/endpoints'
 import type { DeviceConnection } from '../../../lib/api/endpoints'
 import { ApiRequestError } from '../../../lib/api/client'
 import { useT } from '../../../lib/i18n'
+import { DeregisterModal } from './DeregisterModal'
 import { actionErrorMessage, lastSyncText, registrationLabels } from './deviceConnectionStatus'
 import { SectionHeader, StatusBadge } from './SectionParts'
 
@@ -12,13 +13,22 @@ type RegisteredDevicesSectionProps = {
   now: number
   isMaster: boolean
   onRegistered: (connection: DeviceConnection) => void
+  onDeregistered: (connection: DeviceConnection) => void
   onStale: () => void
 }
 
-export function RegisteredDevicesSection({ connection, now, isMaster, onRegistered, onStale }: RegisteredDevicesSectionProps) {
+export function RegisteredDevicesSection({
+  connection,
+  now,
+  isMaster,
+  onRegistered,
+  onDeregistered,
+  onStale,
+}: RegisteredDevicesSectionProps) {
   const t = useT()
   const [notice, setNotice] = useState('')
   const [isRegistering, setIsRegistering] = useState(false)
+  const [isDeregistering, setIsDeregistering] = useState(false)
   const smartSafe = connection.smart_safe
 
   async function handleRegister() {
@@ -90,6 +100,19 @@ export function RegisteredDevicesSection({ connection, now, isMaster, onRegister
               <dd className="dc-fact__value">{lastSyncText(connection, now, t)}</dd>
             </div>
           </dl>
+          {isMaster && (
+            <button
+              type="button"
+              className="button dc-button dc-button--danger-outline dc-device-row__action"
+              onClick={() => {
+                setNotice('')
+                setIsDeregistering(true)
+              }}
+            >
+              <TrashIcon className="dc-button__icon" />
+              {t('dc.registered.deregister')}
+            </button>
+          )}
         </div>
       ) : (
         <div className="dc-device-row dc-device-row--empty">
@@ -110,6 +133,19 @@ export function RegisteredDevicesSection({ connection, now, isMaster, onRegister
       <p className="settings-notice" role="status">
         {notice}
       </p>
+
+      {isDeregistering && smartSafe && (
+        <DeregisterModal
+          deviceId={smartSafe.device_id}
+          onClose={() => setIsDeregistering(false)}
+          onDeregistered={(next) => {
+            setIsDeregistering(false)
+            setNotice(t('dc.registered.deregistered', { id: smartSafe.device_id }))
+            onDeregistered(next)
+          }}
+          onStale={onStale}
+        />
+      )}
     </section>
   )
 }

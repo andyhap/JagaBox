@@ -227,6 +227,11 @@
   color: var(--color-text-secondary);
 }
 
+.dc-device-row__action {
+  gap: 0.5rem;
+  min-height: 2.25rem;
+}
+
 .dc-device-row__facts {
   display: flex;
   flex-wrap: wrap;

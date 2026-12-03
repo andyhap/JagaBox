@@ -88,6 +88,7 @@ function DeviceConnectionContent({ isMaster }: { isMaster: boolean }) {
         now={loadedAt}
         isMaster={isMaster}
         onRegistered={(registered: DeviceConnection) => applyDeviceConnection(registered)}
+        onDeregistered={(deregistered: DeviceConnection) => applyDeviceConnection(deregistered)}
         onStale={reloadDeviceConnection}
       />
       <DeviceComponentsSection connection={connection} now={loadedAt} />

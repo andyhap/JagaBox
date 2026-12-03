@@ -55,7 +55,8 @@ export async function findDeviceByToken(db: PrismaClient, token: unknown): Promi
   if (!isDeviceToken(token)) return undefined
 
   const key = await db.deviceKey.findFirst({
-    where: { tokenHash: hashDeviceToken(token), revokedAt: null },
+    // Deregistering revokes every key; the safe check is a second guard (JB-014).
+    where: { tokenHash: hashDeviceToken(token), revokedAt: null, component: { smartSafe: { deregisteredAt: null } } },
     select: {
       component: { select: { id: true, kind: true, smartSafe: { select: { id: true, number: true } } } },
     },
@@ -65,6 +66,9 @@ export async function findDeviceByToken(db: PrismaClient, token: unknown): Promi
   const { id, kind, smartSafe } = key.component
   return { component: { id, kind }, safe: smartSafe }
 }
+
+/** The registered SmartSafe; deregistered rows stay as history (JB-014). */
+export const ACTIVE_SAFE = { deregisteredAt: null } as const
 
 const SAFE_FIELDS = {
   id: true,
@@ -217,12 +221,24 @@ export async function getDeviceConnection(
   db: PrismaClient,
   { includeProvisioning, now = new Date() }: { includeProvisioning: boolean; now?: Date },
 ): Promise<DeviceConnection> {
-  const [safe, latestTelemetry, lastPhoto, lastPhotoFailure] = await Promise.all([
-    db.smartSafe.findFirst({ select: SAFE_FIELDS }),
-    db.telemetryReading.findFirst({ orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }], select: TELEMETRY_FIELDS }),
-    db.evidencePhoto.findFirst({ orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }], select: { receivedAt: true } }),
+  const safe = await db.smartSafe.findFirst({ where: ACTIVE_SAFE, select: SAFE_FIELDS })
+  if (!safe) return toConnection(null, null, NO_PHOTO_FACTS, includeProvisioning, now)
+
+  // Diagnostics describe the registered SmartSafe only, not a deregistered one's history.
+  const ofSafe = { component: { smartSafeId: safe.id } }
+  const [latestTelemetry, lastPhoto, lastPhotoFailure] = await Promise.all([
+    db.telemetryReading.findFirst({
+      where: ofSafe,
+      orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
+      select: TELEMETRY_FIELDS,
+    }),
+    db.evidencePhoto.findFirst({
+      where: ofSafe,
+      orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
+      select: { receivedAt: true },
+    }),
     db.deviceEvent.findFirst({
-      where: { code: 'camera.upload_failed' },
+      where: { ...ofSafe, code: 'camera.upload_failed' },
       orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
       select: { receivedAt: true },
     }),
@@ -241,11 +257,14 @@ const alreadyRegistered = () => new ApiError(409, 'already_registered', 'The Sma
 const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
 
-/** Creates the one SmartSafe with both board rows. The Device ID comes from the sequence. */
+/**
+ * Creates the one SmartSafe with both board rows. The Device ID comes from the sequence, so a
+ * SmartSafe registered after a deregister gets the next number, never a reused one (JB-014).
+ */
 export async function registerSmartSafe(db: PrismaClient, masterId: string, now = new Date()): Promise<DeviceConnection> {
   try {
     const safe = await db.$transaction(async (tx) => {
-      if (await tx.smartSafe.findFirst({ select: { id: true } })) throw alreadyRegistered()
+      if (await tx.smartSafe.findFirst({ where: ACTIVE_SAFE, select: { id: true } })) throw alreadyRegistered()
       const created = await tx.smartSafe.create({
         data: { name: 'SmartSafe', components: { create: COMPONENT_KINDS.map((kind) => ({ kind })) } },
         select: SAFE_FIELDS,
@@ -260,7 +279,7 @@ export async function registerSmartSafe(db: PrismaClient, masterId: string, now 
     })
     return toConnection(safe, null, NO_PHOTO_FACTS, true, now)
   } catch (error) {
-    // A parallel Register hit the single-row index first.
+    // A parallel Register hit the one-active-row index first.
     if (isUniqueViolation(error)) throw alreadyRegistered()
     throw error
   }
@@ -282,7 +301,7 @@ const keyExists = () =>
 const noActiveKey = () => new ApiError(409, 'no_active_key', 'This board has no active Device Key.')
 
 async function componentIdOf(tx: Prisma.TransactionClient, kind: DeviceComponentKind): Promise<string> {
-  const component = await tx.deviceComponent.findFirst({ where: { kind }, select: { id: true } })
+  const component = await tx.deviceComponent.findFirst({ where: { kind, smartSafe: ACTIVE_SAFE }, select: { id: true } })
   if (!component) throw notRegistered()
   return component.id
 }
@@ -383,4 +402,47 @@ export async function revokeDeviceKey(
       metadata: { component: kind },
     })
   })
+}
+
+const deviceIdMismatch = () => validationError({ device_id: 'The Device ID does not match.' })
+
+/**
+ * JB-014: ends the registration. Every Device Key is revoked, so both boards get 401 from their
+ * next request; the boards read as not connected. The SmartSafe, its components, the Safe PIN,
+ * and all events, telemetry, and photos stay as history. The next Register starts without a PIN.
+ */
+export async function deregisterSmartSafe(
+  db: PrismaClient,
+  masterId: string,
+  deviceId: string,
+  now = new Date(),
+): Promise<DeviceConnection> {
+  await db.$transaction(async (tx) => {
+    const safe = await tx.smartSafe.findFirst({ where: ACTIVE_SAFE, select: { id: true, number: true } })
+    if (!safe) throw notRegistered()
+    const formatted = formatDeviceId(safe.number)
+    if (deviceId.trim().toUpperCase() !== formatted) throw deviceIdMismatch()
+
+    // Conditional, so of two parallel deregisters only one writes the audit entry.
+    const { count } = await tx.smartSafe.updateMany({
+      where: { id: safe.id, ...ACTIVE_SAFE },
+      data: { deregisteredAt: now },
+    })
+    if (count === 0) throw notRegistered()
+    await tx.deviceKey.updateMany({
+      where: { revokedAt: null, component: { smartSafeId: safe.id } },
+      data: { revokedAt: now },
+    })
+    await tx.deviceComponent.updateMany({
+      where: { smartSafeId: safe.id },
+      data: { connectivity: 'not_connected' },
+    })
+    await recordAudit(tx, {
+      action: 'device.smartsafe_deregistered',
+      actorUserId: masterId,
+      targetUserId: masterId,
+      metadata: { device_id: formatted },
+    })
+  })
+  return getDeviceConnection(db, { includeProvisioning: true, now })
 }

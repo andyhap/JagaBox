@@ -50,7 +50,7 @@ Project rules that apply to every ticket:
 | [JB-011](./JB-011-device-connection-page.md) | Settings / Device Connection web page | Agent | done | JB-002, JB-003, JB-006 |
 | [JB-012](./JB-012-live-device-status-in-shell.md) | Real device status in the sidebar card and header chip | Agent | done | JB-003, JB-011 |
 | [JB-013](./JB-013-safe-pin-remove-or-reset.md) | Remove the safe PIN or reset it to the firmware default | Agent + hardware team | done | JB-006, JB-011 |
-| [JB-014](./JB-014-smartsafe-deregister.md) | Deregister the SmartSafe | Agent + owner | blocked | JB-002, JB-011; decisions and design |
+| [JB-014](./JB-014-smartsafe-deregister.md) | Deregister the SmartSafe | Agent + owner | done | JB-002, JB-011 |
 | [JB-015](./JB-015-ci-actions-node24.md) | Move CI actions off the deprecated Node 20 runtime | Agent | done | — |
 | [JB-016](./JB-016-web-english-indonesian.md) | English and Indonesian in the web app | Agent | done | — |
 | [JB-017](./JB-017-landing-theme-screenshots.md) | Landing: hero comparison slider and theme-matched screenshots | Agent | done | — |

@@ -210,6 +210,7 @@ Actions written by the API (`apps/api/src/lib/audit.ts`):
 | `device.key_revoked` | `POST …/components/{kind}/key/revoke` | Master (also the target) | `component` |
 | `device.safe_pin_set` | `PUT /api/v1/settings/device-connection/safe-pin` (JB-006) | Master (also the target) | `config_version`, the version the save produced; never the PIN, its salt, or its hash |
 | `device.safe_pin_reset` | `POST /api/v1/settings/device-connection/safe-pin/reset` (JB-013) | Master (also the target) | `config_version`, the version the reset produced |
+| `device.smartsafe_deregistered` | `POST /api/v1/settings/device-connection/smart-safe/deregister` (JB-014) | Master (also the target) | `device_id` of the deregistered SmartSafe |
 | `evidence.deleted` | `DELETE /api/v1/smartsafe/evidence/{id}` (JB-018) | Master (also the target) | `evidence_id` and `reason`; never the storage key |
 
 Rules:
@@ -248,7 +249,8 @@ Enum `device_connectivity`: `not_connected`, `online`, `offline` (JB-003).
 - `number` — `SERIAL`, unique, with a check `number BETWEEN 1 AND 9999`. The API shows it as the Device ID `JB-SAFE-` + the number padded to 4 digits, such as `JB-SAFE-0001`; the formatted ID is not stored.
 - `name` — text, default and always `SmartSafe`. No route changes it.
 - `created_at` (shown as the registration time), `updated_at`.
-- A unique index on a constant (`smart_safes_single_row_key ON smart_safes ((true))`) allows only one row.
+- `deregistered_at` — nullable timestamptz (JB-014, migration `20261206000000_add_smart_safe_deregister`): set by a deregister. The row, its components, keys, Safe PIN, and history stay.
+- A partial unique index on a constant (`smart_safes_active_row_key ON smart_safes ((true)) WHERE deregistered_at IS NULL`) allows only one registered SmartSafe. It replaced `smart_safes_single_row_key` from JB-002.
 
 `device_components` — one permanent row per board, created with the SmartSafe:
 
@@ -279,7 +281,7 @@ Rules (`apps/api/src/services/device-registry.ts`):
 - A component is `Belum terhubung` (not connected) without an active key, while `connectivity` is `not_connected`, or without a heartbeat; otherwise it is Online when `last_seen_at` is at most 90 s old and Offline after that. Online/Offline in the status read follow `last_seen_at` directly, so they do not wait for the sweep.
 - The Offline sweep (`apps/api/src/services/device-telemetry.ts`, every 15 s, not in the first 90 s after the API starts) changes `online` to `offline` for a board with an active key and `last_seen_at` older than 90 s. A heartbeat changes `offline` back to `online`. Each change is a conditional update with a `device.offline` or `device.online` row in `device_events` (section 2.5) and its `device.connectivity` message written in the same transaction, so every transition is recorded and notified once.
 - The device guard looks up `token_hash` among active keys on every request, so a revoked key is refused at once.
-- Deregistering a SmartSafe (so it can be registered again with the next number, such as `JB-SAFE-0002`) was decided as possible on 30 Nov 2026 but is not built. It needs its own design and ticket; the `ON DELETE RESTRICT` keys and the key history, and the safe's `safe_pins` row (also `ON DELETE RESTRICT`, section 2.12), must be considered there.
+- Deregister (JB-014, decided 3 Dec 2026): sets `deregistered_at`, revokes every active key of both boards, and sets their `connectivity` to `not_connected`, in one transaction. No row is deleted, so the `ON DELETE RESTRICT` keys stay satisfied. The "one SmartSafe" lookups (status, Register, Device Keys, Safe PIN, and the dashboard's live reading) read only the row with `deregistered_at` null, and the device guard accepts only keys of that SmartSafe. The next Register creates a new row with the next number and new board rows, with no `safe_pins` row, so the safe goes back to its firmware PIN. Telemetry, events, and photos of the old boards stay as history (`api-contracts.md` section 8.5).
 
 ### 2.4 `TelemetryReading` / PostgreSQL `telemetry_readings`
 

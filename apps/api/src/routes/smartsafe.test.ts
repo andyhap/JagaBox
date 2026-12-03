@@ -15,7 +15,7 @@ import { createSecretBox } from '../lib/secret-box'
 import { SESSION_COOKIE } from '../lib/session-guard'
 import { makeJpeg } from '../lib/test-jpeg'
 import type { EventView, EvidenceView, TelemetryView } from '../services/dashboard'
-import { createDeviceKey, registerSmartSafe } from '../services/device-registry'
+import { createDeviceKey, deregisterSmartSafe, registerSmartSafe } from '../services/device-registry'
 import { NotificationService } from '../services/notifications'
 import { authRoutes } from './auth'
 import { deviceRoutes } from './device'
@@ -248,6 +248,28 @@ describe.skipIf(!usableDatabase)('smartsafe read routes', () => {
       expect(overview.latest_evidence.reason).toBe('door_forced')
       expect(overview.latest_evidence.event?.code).toBe('alarm.door_forced')
       expect(JSON.stringify(overview)).not.toContain('storage')
+    })
+
+    test('after a deregister, history stays but the live reading is gone (JB-014)', async () => {
+      const master = await signInAs('master@example.com', 'master')
+      await setUpSafe(master.userId)
+      await telemetry(25, 50)
+      await deviceEvent('alarm.door_forced')
+      await upload()
+      await deregisterSmartSafe(db, master.userId, 'JB-SAFE-0001', new Date(clock))
+
+      const overview = await json<{
+        smart_safe: unknown
+        telemetry: unknown
+        recent_events: EventView[]
+        latest_evidence: EvidenceView | null
+      }>(await get('/overview', master))
+      expect(overview.smart_safe).toBeNull()
+      expect(overview.telemetry).toBeNull()
+      expect(overview.recent_events.map(({ code }) => code)).toEqual(['alarm.door_forced'])
+      expect(overview.latest_evidence?.reason).toBe('door_forced')
+      expect(await json(await get('/telemetry/latest', master))).toEqual({ telemetry: null, stale_after_s: 180 })
+      expect((await json<{ points: unknown[] }>(await get('/telemetry/trend', master))).points).toHaveLength(1)
     })
 
     test('marks the reading stale after 3 minutes', async () => {

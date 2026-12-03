@@ -9,6 +9,7 @@ import { sessionGuard } from '../lib/session-guard'
 import {
   confirmPassword,
   createDeviceKey,
+  deregisterSmartSafe,
   getDeviceConnection,
   registerSmartSafe,
   revokeDeviceKey,
@@ -84,6 +85,19 @@ export function deviceConnectionRoutes({ db, pinSecrets, now = Date.now }: Devic
         return connection
       },
       { session: 'master' },
+    )
+    // JB-014: the password and the Device ID typed again, for an action that cannot be undone.
+    .post(
+      '/smart-safe/deregister',
+      async ({ auth, body, set }) => {
+        const userId = auth.session.user.id
+        await confirmMasterPassword(userId, body.current_password, set)
+        return deregisterSmartSafe(db, userId, body.device_id, new Date(now()))
+      },
+      {
+        session: 'master',
+        body: t.Object({ device_id: t.String({ minLength: 1, maxLength: 32 }), current_password: currentPassword }),
+      },
     )
     .post(
       '/components/:kind/key',

@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| blocked | Agent + owner (decisions, design, maybe a migration) | JB-002, JB-011 |
+| done | Agent + owner (decisions, design, maybe a migration) | JB-002, JB-011 |
 
 ## Goal
 
@@ -32,6 +32,14 @@ This ticket stays `blocked` until these are settled:
   - Is a Telegram notification sent?
 - **Schema.** Whether `smart_safes` keeps the old row (for example with a deregistered timestamp) or is replaced. The single-row index decided in JB-002 may need to change, which means a migration by the owner.
 
+## Decisions (3 Dec 2026)
+
+- **Design:** no Figma revision. The agent designed the button, dialog, and page after deregistering (Device Connection handoff, note of 3 Dec 2026).
+- **Data:** every Device Key is revoked. The SmartSafe row stays with `deregistered_at`, and its boards stay with their last heartbeat values and `connectivity` `not_connected`. Events, telemetry, and photos stay as history: Alerts, Camera, the Monitoring trend, and the dashboard's event list keep showing them. The live values and the diagnostics come only from the registered SmartSafe.
+- **Safe PIN:** the old PIN row stays with the old SmartSafe. The next SmartSafe starts without a web PIN, so the safe uses its firmware PIN.
+- **Rules:** the Master's password and the Device ID typed again; audit `device.smartsafe_deregistered` with `device_id`; no Telegram message.
+- **Schema:** migration `20261206000000_add_smart_safe_deregister` adds `deregistered_at` and replaces the single-row index with a partial one on `deregistered_at IS NULL`. The agent applied it to the local dev and test databases with permission; staging and production are run by hand.
+
 ## Scope (after the decisions)
 
 - API: a Master-only deregister route with its audit entry, and Register working again with the next sequence number.
@@ -59,3 +67,4 @@ This ticket stays `blocked` until these are settled:
 ## Log
 
 - 2026-12-01: ticket created from the owner's decision of 30 Nov 2026 (JB-002 Log). Blocked on design and the data decisions above.
+- 2026-12-03: decisions settled (above) and built. API `POST /api/v1/settings/device-connection/smart-safe/deregister`, active-SmartSafe lookups in the registry, Safe PIN, device guard, and the dashboard's live reading; web button and dialog on `/settings/device-connection`; on phone width the dashboard's not-registered banner now wraps its text properly. Checks: API tests 506 pass (6 new), API typecheck, web tests 141 pass, root lint, web build, and a headless browser check at 1440 and 390 in both languages. Done.

@@ -687,12 +687,13 @@ Route names, error codes, and audit actions were approved by the project owner o
 | `POST` | `/api/v1/settings/device-connection/components/{kind}/key/rotate` | Replace a board's Device Key | Master, with password |
 | `POST` | `/api/v1/settings/device-connection/components/{kind}/key/revoke` | Revoke a board's Device Key | Master, with password |
 | `PUT` | `/api/v1/settings/device-connection/safe-pin` | Save a new safe PIN (JB-006, section 8.4) | Master, with password |
+| `POST` | `/api/v1/settings/device-connection/smart-safe/deregister` | Deregister the SmartSafe (JB-014, section 8.5) | Master, with password and the Device ID |
 
 - `{kind}` is `esp32` (ESP32 Controller) or `esp32_cam` (ESP32-CAM); anything else is `422 validation_failed`.
 - These are user routes: they need a session (cookie with `X-CSRF-Token` on `POST` and `PUT`, or a mobile Bearer session token) and return the session errors in section 5.3. A device token is refused with `401`. A Member gets `403 forbidden` from every `POST` and from the `PUT`.
 - Successful responses use `Cache-Control: no-store`.
-- Each change writes an `account_audit_logs` entry in the same transaction, with the acting Master as actor and target: `device.registered` (metadata `device_id`), `device.key_created`, `device.key_rotated`, `device.key_revoked` (metadata `component`), and `device.safe_pin_set` (metadata `config_version`, JB-006). The key and its hash, and the PIN, its salt, and its hash, are never in the entry (`database.md` section 2.1.2).
-- Not built: a deregister route. The owner decided on 30 Nov 2026 that a SmartSafe can later be deregistered and registered again with the next number (for example `JB-SAFE-0002`); it needs its own design and ticket.
+- Each change writes an `account_audit_logs` entry in the same transaction, with the acting Master as actor and target: `device.registered` (metadata `device_id`), `device.key_created`, `device.key_rotated`, `device.key_revoked` (metadata `component`), `device.safe_pin_set` (metadata `config_version`, JB-006), and `device.smartsafe_deregistered` (metadata `device_id`, JB-014). The key and its hash, and the PIN, its salt, and its hash, are never in the entry (`database.md` section 2.1.2).
+- Deregister (JB-014, 3 Dec 2026): section 8.5. Registering again gives the next number, for example `JB-SAFE-0002`.
 
 Do not define a Test Connection or Test Sensor operation for this page. The server cannot reach a board: communication is initiated by the device. The heartbeat values and the diagnostics facts come from the device routes in section 4 (JB-003, JB-005 for the photo facts, and JB-006 for the Safe PIN sync). The Safe PIN route is section 8.4; the ESP32 Controller fetches the PIN data through `GET /api/v1/device/config` (section 4.2.3).
 
@@ -765,9 +766,9 @@ The `diagnostics` object sits next to `components`; the key order in a real resp
 | Status | `error.code` | Meaning |
 |---|---|---|
 | `403` | `forbidden` | The caller is not the Master |
-| `409` | `already_registered` | A SmartSafe already exists, including when a parallel Register won |
+| `409` | `already_registered` | A registered SmartSafe exists, including when a parallel Register won |
 
-A Register that loses a race may still consume a sequence number, so the next SmartSafe after a later deregister can skip a number.
+A deregistered SmartSafe does not count (section 8.5): Register then creates a new SmartSafe with new board rows and the next number, never a reused one. A Register that loses a race may still consume a sequence number, so numbers can have gaps.
 
 ### 8.3 Device Keys
 
@@ -843,6 +844,29 @@ The PIN is never shown again: no response returns it, its salt, or its hash to a
 - A later save makes the PIN `custom` again, with the next version.
 
 Replacing `NOTIFICATION_SECRET_KEY` makes the stored PIN data unreadable: `GET /api/v1/device/config` answers `503 config_unavailable` until the Master saves the PIN again, and meanwhile the ESP32 keeps the last PIN it applied (section 4.2.3, `database.md` sections 2.8 and 2.12). The status page still reads `pending` or `applied` from the stored versions.
+
+### 8.5 Deregister
+
+`POST /api/v1/settings/device-connection/smart-safe/deregister` (JB-014, decided 3 Dec 2026) takes `{ "device_id": "JB-SAFE-0001", "current_password": "…" }`. The password is checked first, with the limit of section 8.3; then `device_id` must match the registered SmartSafe (spaces around it and letter case are ignored). In one transaction it:
+
+- sets `smart_safes.deregistered_at`;
+- revokes every active Device Key of both boards, so each board gets the common `401` from its next request until it is flashed with a key of a new SmartSafe;
+- sets both boards' `connectivity` to `not_connected`;
+- writes `device.smartsafe_deregistered` with metadata `device_id`.
+
+Nothing is deleted. The old SmartSafe, its boards and their last heartbeat values, the key history, its Safe PIN row, and all telemetry, events, and evidence photos stay. Afterwards:
+
+- `200` with the Master's status body for no SmartSafe (`smart_safe: null`, every `diagnostics` field `null`, `safe_pin` `not_set`). Device Key, Safe PIN, and deregister actions answer `409 not_registered` until the next Register.
+- The status and the dashboard's live values (`overview.smart_safe`, `overview.telemetry`, `telemetry/latest`, and the diagnostics facts) come only from the registered SmartSafe. The history routes (`telemetry/trend`, `events`, `evidence`, the overview's recent events, 24-hour counts, and latest photo) keep showing the old data (section 3).
+- The next SmartSafe starts without a web PIN: `GET /api/v1/device/config` answers `{ "config_version": 0, "pin_mode": "firmware_default", "safe_pin": null }`, so a board that held a PIN goes back to its firmware PIN (section 4.2.3).
+- No Telegram message is sent.
+
+| Status | `error.code` | Meaning |
+|---|---|---|
+| `403` | `forbidden` / `csrf_failed` | Not the Master, or a cookie request without the CSRF token |
+| `409` | `not_registered` | No registered SmartSafe, including when a parallel deregister won |
+| `422` | `validation_failed` | `fields.current_password` wrong password, or `fields.device_id` `The Device ID does not match.` |
+| `429` | `rate_limited` | 5 wrong passwords in 15 minutes, shared with the Device Key and Safe PIN routes |
 
 ## 9. Evidence storage and access
 
