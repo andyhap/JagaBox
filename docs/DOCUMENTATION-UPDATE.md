@@ -393,3 +393,7 @@ Mostly a status sync. New owner decisions: the GHCR deploy choices in `deploymen
 - The production deploys of `6d4c1c0` failed in both Vercel projects with `fatal: bad object` in the Ignored Build Step: Vercel's shallow clone did not hold the last successful deployment's commit, so `git diff` exited 128, which Vercel treats as a failure.
 - `apps/landing/vercel.json` now runs `scripts/vercel-ignore.sh`: it fetches that commit if missing, skips only when nothing under `apps/landing/` changed, and builds otherwise (exit 1), never exiting with another code. Tested in a shallow clone: unchanged → skip, changed → build, unknown commit → build, no previous commit → build.
 - Updated: `README.md` (landing deploy) and this manifest.
+
+## JB-010 closed on 7 Dec 2026
+
+- `JB-010` done: the hardware team has the TLS guide, the API URL, and the Device Keys; the ESP32-CAM connected to production. `JB-008` Log notes what is tested and what is not. `CHECKLIST.md`: handover ticked, camera TLS fix added as an open item.

@@ -2,7 +2,7 @@
 
 | Status | Who | Depends on |
 |---|---|---|
-| in-progress | Agent (repo files, done) + owner (VPS, mostly done) | — |
+| done | Agent (repo files) + owner (VPS) | — |
 
 ## Goal
 
@@ -144,3 +144,4 @@ No questions left. Images are rebuilt by a manual workflow run whenever `main` c
   - the CDN zone's minimum TLS version is 1.2.
 
   Every acceptance criterion is now met. The status stays `in-progress` until the owner confirms that the hardware team has the TLS guide (`firmware/TLS.md`) together with the host name and the Device Key, which are sent privately.
+- 2026-12-07: the owner confirmed that the hardware team received `firmware/TLS.md`, the API URL, and the Device Keys (sent privately), and that the ESP32-CAM connected to production and shows in Device Connection. Ticket `done`. Backups stay open in `CHECKLIST.md`; the board TLS tests stay in JB-008.
