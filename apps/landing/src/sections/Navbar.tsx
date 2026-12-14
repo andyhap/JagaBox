@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { BrandLogo } from '../components/BrandLogo'
 import { GitHubLink } from '../components/GitHubLink'
 import { CloseIcon, GitHubIcon, GlobeIcon, MenuIcon, ThemeIcon } from '../components/icons'
@@ -14,19 +14,21 @@ type NavbarProps = {
 
 const sections = ['home', 'about', 'features', 'demo', 'tech', 'faq'] as const
 
-// How far the page scrolls before the pill shortens.
+// How far the page scrolls before the pill shortens (laptop) or the bar becomes a pill.
 const COMPACT_AFTER = 24
 // How far the page may scroll with the menu open before the menu closes. A few pixels
 // of slack, so a phone's address bar settling does not close it by itself.
 const CLOSE_MENU_AFTER = 8
 
 /*
- * Sticky pill navbar. From 1024px wide all six anchors show; below that (tablet and
- * mobile) they move into a hamburger menu, decided by the project owner on 7 Nov 2026.
- * Once the page scrolls, the pill gets shorter from both sides with a springy ease and
- * the JagaBox name fades out next to the logo; its height stays the same and every link
- * and button stays (owner requests, 2 and 3 Dec 2026). It stays full size while the menu
- * is open, and scrolling closes the menu.
+ * Sticky navbar. From 1024px wide all six anchors show; below that (tablet and mobile)
+ * they move into a hamburger menu, decided by the project owner on 7 Nov 2026.
+ * Laptop with a mouse: once the page scrolls, the pill gets shorter from both sides with a
+ * springy ease, keeping its height, the logo, the JagaBox name and the three buttons; the
+ * links fade out and come back while the pill is hovered or holds keyboard focus (owner
+ * requests, 3 and 14 Dec 2026). Below 1024px the navbar is a plain full-width bar at the top
+ * of the page and turns into a full-width pill once the page scrolls, without shrinking
+ * (owner request, 14 Dec 2026). Scrolling closes the menu.
  *
  * Performance on phones: the compact state moves things with transforms only (see
  * src/navbar.ts), so scrolling never re-lays out the navbar, and the pill is an opaque
@@ -35,12 +37,12 @@ const CLOSE_MENU_AFTER = 8
 export function Navbar({ copy, language, onLanguageChange }: NavbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
+  const [isPointed, setIsPointed] = useState(false)
   const theme = useTheme()
   const navRef = useRef<HTMLElement>(null)
   const brandRef = useRef<HTMLAnchorElement>(null)
-  const logoRef = useRef<HTMLSpanElement>(null)
-  const linksRef = useRef<HTMLUListElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
+  const pillMiddleRef = useRef<HTMLSpanElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -67,39 +69,31 @@ export function Navbar({ copy, language, onLanguageChange }: NavbarProps) {
   useEffect(() => {
     const nav = navRef.current
     const brand = brandRef.current
-    const logo = logoRef.current
-    const links = linksRef.current
     const actions = actionsRef.current
-    if (!nav || !brand || !logo || !links || !actions) return
+    const pillMiddle = pillMiddleRef.current
+    if (!nav || !brand || !actions || !pillMiddle) return
 
     const measure = () => {
       const navStyle = getComputedStyle(nav)
       const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
       // offset* values ignore transforms, so the compact state never feeds back into this.
-      // The list stretches (flex: 1), so its links' own extent is what has to fit. The
-      // list is not positioned, so each link's offsetLeft is from the navbar already.
-      const first = links.firstElementChild as HTMLElement | null
-      const last = links.lastElementChild as HTMLElement | null
-      const linksShown = links.offsetParent !== null && first !== null && last !== null
       const layout = compactLayout({
         width: nav.offsetWidth,
         paddingStart: brand.offsetLeft,
         paddingEnd: nav.offsetWidth - (actions.offsetLeft + actions.offsetWidth),
-        logoWidth: logo.offsetWidth,
+        brandWidth: brand.offsetWidth,
         gap: parseFloat(navStyle.columnGap) || 0,
-        linksLeft: linksShown ? first.offsetLeft : 0,
-        linksWidth: linksShown ? last.offsetLeft + last.offsetWidth - first.offsetLeft : 0,
         actionsWidth: actions.offsetWidth,
+        middleInset: pillMiddle.offsetLeft,
         targetWidth: lengthToPx(navStyle.getPropertyValue('--navbar-compact-width'), remPx),
       })
       nav.style.setProperty('--navbar-shift', `${layout.shift}px`)
-      nav.style.setProperty('--navbar-links-shift', `${layout.linksShift}px`)
-      nav.style.setProperty('--navbar-scale', String(layout.scale))
+      nav.style.setProperty('--navbar-middle-scale', String(layout.middleScale))
     }
 
     measure()
     const observer = new ResizeObserver(measure)
-    for (const element of [nav, brand, links, actions]) observer.observe(element)
+    for (const element of [nav, brand, actions]) observer.observe(element)
     return () => observer.disconnect()
   }, [])
 
@@ -149,24 +143,50 @@ export function Navbar({ copy, language, onLanguageChange }: NavbarProps) {
     </li>
   ))
 
+  // The pointer over the pill opens the shortened laptop pill. Tracked here, not with :hover:
+  // a theme switch covers the page with its View Transition, which drops :hover while it
+  // runs, and the pill would snap shut and open with every transition paused.
+  const onPointerEnter = (event: ReactPointerEvent) => {
+    if (event.pointerType !== 'touch') setIsPointed(true)
+  }
+  const onPointerLeave = () => {
+    const root = document.documentElement
+    if (!root.classList.contains('theme-switching')) {
+      setIsPointed(false)
+      return
+    }
+    // Mid switch: decide once it has ended, from where the pointer is by then.
+    const settle = () => {
+      if (root.classList.contains('theme-switching')) requestAnimationFrame(settle)
+      else setIsPointed(navRef.current?.matches(':hover') ?? false)
+    }
+    requestAnimationFrame(settle)
+  }
+
   return (
     <div className="navbar-wrap">
-      <nav className={`navbar${isScrolled && !isMenuOpen ? ' is-compact' : ''}`} aria-label={copy.nav.label} ref={navRef}>
-        {/* The pill's surface: two halves that slide together, over one scaled shadow. */}
+      <nav
+        className={`navbar${isScrolled ? ' is-scrolled' : ''}${isScrolled && !isMenuOpen ? ' is-compact' : ''}${isPointed ? ' is-pointed' : ''}`}
+        aria-label={copy.nav.label}
+        ref={navRef}
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
+      >
+        {/* The pill's surface: two end caps that slide together around a scaled middle. */}
         <span className="navbar__pill" aria-hidden="true">
-          <span className="navbar__pill-shadow" />
-          <span className="navbar__pill-half navbar__pill-half--start" />
-          <span className="navbar__pill-half navbar__pill-half--end" />
+          <span className="navbar__pill-middle" ref={pillMiddleRef} />
+          <span className="navbar__pill-cap navbar__pill-cap--start" />
+          <span className="navbar__pill-cap navbar__pill-cap--end" />
         </span>
 
         <a className="brand" href="#home" ref={brandRef}>
-          <span className="brand__mark" ref={logoRef}>
+          <span className="brand__mark">
             <BrandLogo />
           </span>
           <span className="brand__name">JagaBox</span>
         </a>
 
-        <ul className="navbar__links" ref={linksRef}>
+        <ul className="navbar__links">
           {links}
         </ul>
 

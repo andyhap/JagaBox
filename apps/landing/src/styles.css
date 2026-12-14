@@ -455,83 +455,61 @@ a {
   min-height: 3.25rem;
   margin-inline: auto;
   padding: 0.5rem 0.75rem 0.5rem 1rem;
-  /* The design's compact width per breakpoint; src/sections/Navbar.tsx reads it and never
-     goes narrower than the controls need. Use rem or px. */
-  --navbar-compact-width: 18rem;
   /* Springy, like a dynamic island: the overshoot gives the small bounce. */
   --navbar-spring: cubic-bezier(0.34, 1.45, 0.5, 1);
   --navbar-move: transform 0.6s var(--navbar-spring);
 }
 
 /*
- * The pill's surface. Two opaque halves, each wider than half, overlap in the middle and
- * slide inward when compact, so the rounded ends keep their shape; the shadow underneath
- * is one blurred pill, scaled to the same width. All of it moves with transforms only.
+ * The pill's surface: two rounded end caps that slide inward when compact, and a flat middle
+ * between them that is scaled to the same width (a flat surface scales without distorting).
+ * The parts move with transforms only. The shadow is a drop-shadow of the parts together, so
+ * it follows the pill's real outline at every width instead of being stretched with it.
  */
 .navbar__pill {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  filter: drop-shadow(var(--shadow-soft));
+  transition: filter 0.4s ease;
 }
 
-.navbar__pill-shadow,
-.navbar__pill-half {
+/* Once the page scrolls, the floating pill gets the stronger shadow at every width. */
+.navbar.is-scrolled .navbar__pill {
+  filter: drop-shadow(var(--shadow-panel));
+}
+
+.navbar__pill-cap,
+.navbar__pill-middle {
   position: absolute;
   inset-block: 0;
-  border-radius: var(--radius-pill);
   will-change: transform;
   transition: var(--navbar-move);
 }
 
-.navbar__pill-shadow {
-  inset-inline: 0;
-  box-shadow: var(--shadow-soft);
-}
-
-/* The stronger shadow of the compact pill fades in on top of the soft one. */
-.navbar__pill-shadow::after {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: var(--shadow-panel);
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  content: '';
-}
-
-/* The overlap (2rem past the middle) also covers the spring's overshoot on the way out. */
-.navbar__pill-half {
-  width: calc(50% + 2rem);
+.navbar__pill-cap,
+.navbar__pill-middle {
   background: var(--color-surface);
 }
 
-.navbar__pill-half--start {
+.navbar__pill-cap {
+  width: 2rem;
+}
+
+.navbar__pill-cap--start {
   left: 0;
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
 }
 
-.navbar__pill-half--end {
+.navbar__pill-cap--end {
   right: 0;
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
 }
 
-.navbar.is-compact .navbar__pill-half--start {
-  transform: translateX(var(--navbar-shift, 0px));
-}
-
-.navbar.is-compact .navbar__pill-half--end {
-  transform: translateX(calc(-1 * var(--navbar-shift, 0px)));
-}
-
-.navbar.is-compact .navbar__pill-shadow {
-  transform: scaleX(var(--navbar-scale, 1));
-}
-
-.navbar.is-compact .navbar__pill-shadow::after {
-  opacity: 1;
+/* Tucked 0.5rem under each cap, so no seam shows between them. */
+.navbar__pill-middle {
+  inset-inline: 1.5rem;
 }
 
 .brand {
@@ -541,10 +519,6 @@ a {
   gap: 0.625rem;
   text-decoration: none;
   transition: var(--navbar-move);
-}
-
-.navbar.is-compact .brand {
-  transform: translateX(var(--navbar-shift, 0px));
 }
 
 .brand__mark {
@@ -563,12 +537,6 @@ a {
   font-weight: 700;
   letter-spacing: -0.01em;
   white-space: nowrap;
-  transition: opacity 0.3s ease;
-}
-
-/* Faded out but still read out, so the home link keeps its name. */
-.navbar.is-compact .brand__name {
-  opacity: 0;
 }
 
 .navbar__links {
@@ -597,10 +565,6 @@ a {
   gap: 0.5rem;
   margin-left: auto;
   transition: var(--navbar-move);
-}
-
-.navbar.is-compact .navbar__actions {
-  transform: translateX(calc(-1 * var(--navbar-shift, 0px)));
 }
 
 /* Theme button: the sun turns into the moon (and back), as on the dashboard. */
@@ -839,17 +803,10 @@ a {
   color: var(--color-brand-deep);
 }
 
-@media (min-width: 640px) {
-  .navbar {
-    --navbar-compact-width: 25.5rem;
-  }
-}
-
 @media (min-width: 1024px) {
   .navbar {
     min-height: 3.625rem;
     padding: 0.5rem 1.25rem;
-    --navbar-compact-width: 51rem;
   }
 
   .navbar__links {
@@ -857,11 +814,6 @@ a {
     flex: 1;
     justify-content: center;
     gap: 2.5rem;
-    transition: var(--navbar-move);
-  }
-
-  .navbar.is-compact .navbar__links {
-    transform: translateX(var(--navbar-links-shift, 0px));
   }
 
   .navbar__actions {
@@ -879,7 +831,104 @@ a {
   }
 }
 
-/* Small phones: keep every control inside the viewport. */
+/*
+ * Tablet and phone: at the top of the page the navbar is a plain full-width bar; once the
+ * page scrolls it turns into the floating pill. Only the surface changes (its edges, corners
+ * and shadow): the controls stay where they are and the pill keeps its full width, so
+ * nothing shrinks. The laptop pill shortens instead; see the block after this one.
+ */
+@media (max-width: 1023px) {
+  .navbar-wrap {
+    padding-top: 0.75rem;
+  }
+
+  /* Plain bar: the surface reaches the top and both sides of the viewport. */
+  .navbar__pill {
+    inset: -0.75rem calc(-1 * var(--gutter)) -0.5rem;
+    /* A hairline under the bar; once scrolled, the pill's shadow from the base rules. */
+    filter: drop-shadow(0 1px 0 var(--color-line));
+    transition:
+      inset 0.45s var(--ease-out, ease),
+      filter 0.45s ease;
+  }
+
+  .navbar__pill-cap {
+    border-radius: 0;
+    transition: border-radius 0.45s var(--ease-out, ease);
+  }
+
+  /* Scrolled: back inside the gutters as a rounded pill with its shadow. */
+  .navbar.is-scrolled .navbar__pill {
+    inset: 0;
+  }
+
+  /* Half the bar's height rather than 999px, so the corners round smoothly. */
+  .navbar.is-scrolled .navbar__pill-cap--start {
+    border-radius: 1.625rem 0 0 1.625rem;
+  }
+
+  .navbar.is-scrolled .navbar__pill-cap--end {
+    border-radius: 0 1.625rem 1.625rem 0;
+  }
+}
+
+/*
+ * Laptop and desktop with a mouse: once the page scrolls, the pill shortens from both sides
+ * to the logo, the JagaBox name and the three buttons; the links fade out. Pointing at the
+ * pill, or moving keyboard focus into it, opens it back to full width with the links
+ * (owner request, 14 Dec 2026). Touch-only screens keep the full pill, since they cannot
+ * hover. Everything moves with transforms; src/sections/Navbar.tsx measures the shift and
+ * sets `is-pointed` while the pointer is over the pill (see there why it is not `:hover`).
+ */
+@media (min-width: 1024px) and (hover: hover) {
+  .navbar {
+    /* The shortened pill's width; never narrower than its contents. Use rem or px. */
+    --navbar-compact-width: 28rem;
+  }
+
+  .navbar__links {
+    transition:
+      opacity 0.3s ease 0.15s,
+      visibility 0s;
+  }
+
+  /* Only the visible pill reacts to the pointer, not the empty space it left. */
+  .navbar.is-compact {
+    pointer-events: none;
+  }
+
+  .navbar.is-compact .navbar__pill-cap,
+  .navbar.is-compact .navbar__pill-middle,
+  .navbar.is-compact .brand,
+  .navbar.is-compact .navbar__links,
+  .navbar.is-compact .navbar__actions {
+    pointer-events: auto;
+  }
+
+  .navbar.is-compact:not(.is-pointed):not(:has(:focus-visible)) .navbar__pill-cap--start,
+  .navbar.is-compact:not(.is-pointed):not(:has(:focus-visible)) .brand {
+    transform: translateX(var(--navbar-shift, 0px));
+  }
+
+  .navbar.is-compact:not(.is-pointed):not(:has(:focus-visible)) .navbar__pill-cap--end,
+  .navbar.is-compact:not(.is-pointed):not(:has(:focus-visible)) .navbar__actions {
+    transform: translateX(calc(-1 * var(--navbar-shift, 0px)));
+  }
+
+  .navbar.is-compact:not(.is-pointed):not(:has(:focus-visible)) .navbar__pill-middle {
+    transform: scaleX(var(--navbar-middle-scale, 1));
+  }
+
+  /* Hidden links leave the tab order; focusing the logo opens the pill before Tab reaches them. */
+  .navbar.is-compact:not(.is-pointed):not(:has(:focus-visible)) .navbar__links {
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.15s ease,
+      visibility 0s linear 0.15s;
+  }
+}
+
 /* Phones: the GitHub button becomes a round logo button so every control fits. */
 @media (max-width: 639px) {
   .navbar__actions {
@@ -912,9 +961,9 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .navbar__pill-shadow,
-  .navbar__pill-shadow::after,
-  .navbar__pill-half,
+  .navbar__pill,
+  .navbar__pill-cap,
+  .navbar__pill-middle,
   .brand,
   .brand__name,
   .navbar__links,
