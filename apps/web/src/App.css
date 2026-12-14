@@ -32,14 +32,25 @@
 }
 
 @media (max-width: 1023px) {
+  /* Anchored jumps and focused controls stop below the pinned navbar (Sidebar.css). */
+  html {
+    scroll-padding-top: calc(5rem + env(safe-area-inset-top));
+  }
+
   .app-shell {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
-    gap: 1rem;
-    padding: 1rem;
   }
 
   .app-main {
-    padding: 0;
+    padding: 1.5rem max(1.25rem, env(safe-area-inset-right)) calc(1.5rem + env(safe-area-inset-bottom))
+      max(1.25rem, env(safe-area-inset-left));
+  }
+}
+
+@media (max-width: 640px) {
+  .app-main {
+    padding: 1.25rem max(1rem, env(safe-area-inset-right)) calc(1.5rem + env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
   }
 }

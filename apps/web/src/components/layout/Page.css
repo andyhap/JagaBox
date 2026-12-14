@@ -639,10 +639,6 @@
     flex-wrap: wrap;
   }
 
-  .card-header__subtitle {
-    font-size: var(--type-12);
-  }
-
   /* Touch layouts: every button keeps a 44px tap target. */
   .button {
     min-height: 44px;
@@ -655,18 +651,48 @@
     font-size: 1.5rem;
   }
 
-  .preview-banner {
-    flex-wrap: wrap;
+  /* Language and theme on the left, the SmartSafe chip at the right edge of the same row. */
+  .page-header__actions {
+    width: 100%;
   }
 
-  /* The text keeps the first line beside the icon; the status pill wraps below it. */
+  .page-header__actions .device-chip {
+    margin-left: auto;
+  }
+
+  /*
+   * The banner reads like a Device Diagnostics box: icon, title and text on top, and the
+   * status with its last sync in a footer strip under a divider.
+   */
+  .preview-banner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.75rem;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .preview-banner__icon {
+    margin: 0.75rem 0 0.75rem var(--space-inset);
+  }
+
   .preview-banner__text {
-    flex: 1 1 calc(100% - 2.375rem);
-    min-width: 0;
+    padding: 0.75rem var(--space-inset) 0.75rem 0;
   }
 
   .status-pill {
-    margin-left: 2.375rem;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    column-gap: 0.5rem;
+    row-gap: 0.125rem;
+    min-width: 0;
+    min-height: 0;
+    padding: 0.5rem var(--space-inset);
+    border-top: 1px solid var(--color-border);
+    border-radius: 0;
+    background: var(--color-soft);
   }
 
   .metric-card {
@@ -677,10 +703,66 @@
   .metric-card__value {
     font-size: 1.75rem;
   }
+
+  /*
+   * Card headers: the icon sits at the top beside the title, and any action (a button, a tag,
+   * a legend) moves to its own line under the text, so the title keeps the full width.
+   */
+  .card-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.75rem;
+  }
+
+  .card-header__icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .card-header__heading {
+    grid-column: 2 / -1;
+    align-self: center;
+  }
+
+  .card-header > :nth-child(n + 3) {
+    grid-column: 2 / -1;
+    justify-self: start;
+    margin: 0;
+  }
+
+  /* A count badge is short enough to stay at the right of the title row. */
+  .card-header:has(> .count-badge) > .card-header__heading {
+    grid-column: 2;
+  }
+
+  .card-header > .count-badge {
+    grid-row: 1;
+    grid-column: 3;
+    align-self: center;
+  }
 }
 
+/* Narrow phones keep the four readings as a 2 × 2 block with a smaller card. */
 @media (max-width: 420px) {
-  .metric-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .metric-card {
+    padding: 0.875rem 1rem;
+  }
+
+  .metric-card__label {
+    font-size: var(--type-12);
+  }
+
+  .metric-card__value {
+    font-size: 1.5rem;
+  }
+
+  .metric-card__unit {
+    margin-left: 0.25rem;
+    vertical-align: 0.625rem;
+  }
+
+  .metric-card__caption {
+    font-size: var(--type-9);
   }
 }

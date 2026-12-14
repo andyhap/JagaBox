@@ -234,6 +234,11 @@
     max-width: none;
   }
 
+  /* The input fills the field's height, so a tap anywhere on it focuses the input. */
+  .search-field__input {
+    align-self: stretch;
+  }
+
   .filter-field {
     flex: 1 1 calc(50% - 0.5rem);
   }
@@ -242,5 +247,20 @@
   .filter-field__option,
   .filter-toolbar__clear {
     min-height: 44px;
+  }
+
+  .filter-field__button:active {
+    background: var(--color-soft-strong);
+  }
+
+  .filter-toolbar__clear:active:not(:disabled) {
+    text-decoration: underline;
+  }
+}
+
+/* Narrow phones: one dropdown per line, so the label and the chosen value stay readable. */
+@media (max-width: 420px) {
+  .filter-field {
+    flex-basis: 100%;
   }
 }

@@ -54,6 +54,7 @@ export const id: Record<MessageKey, string> = {
   'sidebar.workspace': 'Ruang kerja',
   'sidebar.system': 'Sistem',
   'sidebar.notAvailable': ' (belum tersedia di pratinjau ini)',
+  'sidebar.menu': 'Menu',
   'shellDevice.loading': 'Memuat status…',
   'shellDevice.notRegistered': 'SmartSafe belum terdaftar',
   'shellDevice.registerHint': 'Daftarkan di Pengaturan > Koneksi perangkat',

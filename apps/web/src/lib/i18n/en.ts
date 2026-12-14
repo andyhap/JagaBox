@@ -51,6 +51,7 @@ export const en = {
   'sidebar.workspace': 'Workspace',
   'sidebar.system': 'System',
   'sidebar.notAvailable': ' (not available in this preview)',
+  'sidebar.menu': 'Menu',
   // SmartSafe status in the sidebar card and header chip ({status} is a dc.status.* label)
   'shellDevice.loading': 'Loading status…',
   'shellDevice.notRegistered': 'SmartSafe not registered',
