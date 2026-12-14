@@ -59,7 +59,7 @@ export type DeviceConfig = {
   /** 0 while no PIN was ever saved; the firmware's default PIN stays in use. */
   config_version: number
   /**
-   * JB-013. `firmware_default`: use the firmware PIN (never saved, or reset by the Master, with a
+   * `firmware_default`: use the firmware PIN (never saved, or reset by the Master, with a
    * new version). `custom`: use `safe_pin`. Firmware falls back to its own PIN only on an explicit
    * `firmware_default`, never on an error or a missing field.
    */
@@ -92,7 +92,7 @@ const nothingToReset = () =>
   new ApiError(409, 'safe_pin_not_set', 'No PIN set from the web to reset. The safe already uses its firmware PIN.')
 
 /**
- * JB-013: back to the firmware PIN. Drops the verifier, bumps the config version, and audits
+ * Back to the firmware PIN. Drops the verifier, bumps the config version, and audits
  * the new version. Only after a PIN was set from the web and while it is still in use.
  */
 export async function resetSafePin(

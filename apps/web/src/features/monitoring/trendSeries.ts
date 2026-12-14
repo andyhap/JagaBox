@@ -2,7 +2,7 @@ import type { TelemetryTrend } from '../../lib/api/endpoints'
 import { formatNumber } from '../../lib/formatNumber'
 import type { MessageKey, Translate } from '../../lib/i18n'
 
-// The 24-hour trend from GET /api/v1/smartsafe/telemetry/trend: 5-minute averages (JB-018).
+// The 24-hour trend from GET /api/v1/smartsafe/telemetry/trend: 5-minute averages.
 
 export type TrendSeries = {
   id: 'temperature' | 'humidity'

@@ -642,7 +642,7 @@ export const en = {
   'time.minute': '{n} minute',
   'time.minutes': '{n} minutes',
 
-  // ---- live dashboard data (JB-019 to JB-021) ----
+  // ---- live dashboard data ----
   'common.footer': 'SmartSafe dashboard',
   'live.label': 'SmartSafe status',
   'live.notRegistered': 'Register the SmartSafe in Settings > Device connection to see live data.',

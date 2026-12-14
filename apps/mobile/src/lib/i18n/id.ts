@@ -508,7 +508,7 @@ export const id: Record<MessageKey, string> = {
   "camera.copied": "Referensi disalin",
   "camera.copyFailed": "Gagal menyalin",
 
-  // ---- live dashboard data (JB-022) ----
+  // ---- live dashboard data ----
   "state.noData": "Tidak ada data",
   "metric.lock": "Kunci",
   "metric.open": "Terbuka",

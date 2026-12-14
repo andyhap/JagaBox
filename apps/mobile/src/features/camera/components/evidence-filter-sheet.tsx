@@ -3,7 +3,7 @@ import { OptionPills } from "@/components/option-pills";
 import { useT } from "@/lib/i18n";
 import { rangeKey, ranges, type RangeKey } from "@/lib/smartsafe";
 
-// The time range; the trigger is on the chips. The server filters, so no counts (JB-022).
+// The time range; the trigger is on the chips. The server filters, so no counts.
 export function EvidenceFilterSheet({
   visible,
   range,

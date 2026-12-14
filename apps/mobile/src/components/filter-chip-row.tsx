@@ -16,7 +16,7 @@ export function FilterChipRow<T extends string>({
   onSelect,
   onOpenFilters,
 }: {
-  // Without counts (server filters, JB-022) the chips show the label only.
+  // Without counts (server filters) the chips show the label only.
   options: { value: T; label: string; count?: number }[];
   selected: T | "all";
   total?: number;

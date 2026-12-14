@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n";
 import { AuthBrand, AuthLayout } from "./auth-layout";
 import { useLogin } from "./use-login";
 
-// Follows the web login (docs/design/handoffs/login-design-handoff.md): the brand and
+// Follows the web login (apps/web/src/features/auth/LoginPage.tsx): the brand and
 // headline, then the form straight on the backdrop. The mobile screen itself has no
 // Figma frame yet, and Remember me is left out until its mobile behavior is decided.
 export function LoginScreen({

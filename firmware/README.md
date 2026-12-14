@@ -4,7 +4,7 @@ Arduino sketches for the two SmartSafe boards.
 
 | Folder | Board | Status |
 |---|---|---|
-| `esp32/` | ESP32 DevKit V1 (ESP32 Controller) | Works locally, no server connection yet (JB-008) |
+| `esp32/` | ESP32 DevKit V1 (ESP32 Controller) | Works locally, no server connection yet |
 | `esp32-cam/` | AI-Thinker ESP32-CAM (OV2640) | Connected to the API: `/device/whoami`, 30 s `/device/heartbeat`, and 3-shot JPEG `/device/evidence` upload with PSRAM retry queue |
 
 Each folder and sketch must keep the same name (`esp32/esp32.ino` and `esp32-cam/esp32-cam.ino`), because the Arduino IDE requires it.
@@ -22,9 +22,9 @@ Uses the **esp32** board package by Espressif (`3.3.x`, tested with `3.3.12`):
 
 ## TLS
 
-How the boards connect over HTTPS, and the tests to run: `TLS.md` (decided 3 Dec 2026). The board package must be 3.3.12 or later.
+How the boards connect over HTTPS, and the tests to run: `TLS.md`. The board package must be 3.3.12 or later.
 
-**Not yet followed by `esp32-cam/esp32-cam.ino`** (open in JB-008): the sketch trusts one root (`setCACert()` with ISRG Root X1) and has an `ALLOW_INSECURE_LAB` switch that allows plain HTTP and `setInsecure()`. `TLS.md` requires `NetworkClientSecure` with `useBuiltinCACertBundle()`, no single hand-picked root, never `setInsecure()`, and no plain HTTP. Behind Cloudflare the edge certificate can come from Google Trust Services, so ISRG Root X1 alone can break the uploads. Use the lab switch only on a local bench, never against the VPS.
+**Known gap in `esp32-cam/esp32-cam.ino`:** the sketch trusts one root (`setCACert()` with ISRG Root X1) and has an `ALLOW_INSECURE_LAB` switch that allows plain HTTP and `setInsecure()`. `TLS.md` requires `NetworkClientSecure` with `useBuiltinCACertBundle()`, no single hand-picked root, never `setInsecure()`, and no plain HTTP. Behind Cloudflare the edge certificate can come from Google Trust Services, so ISRG Root X1 alone can break the uploads. Use the lab switch only on a local bench, never against the VPS.
 
 ## Create `secrets.h`
 

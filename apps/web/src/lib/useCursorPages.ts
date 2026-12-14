@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 
-// Cursor pages for the event log and the evidence gallery (JB-018 cursors). `cursors[i]` opens
+// Cursor pages for the event log and the evidence gallery. `cursors[i]` opens
 // page i + 1 (page 1 has none). The Pagination shows the pages seen so far plus the next one the
 // server announced. New filters start again at page 1.
 

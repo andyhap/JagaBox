@@ -1,5 +1,5 @@
 // Runs against a real PostgreSQL database. See the note at the top of auth.test.ts.
-// Covers the dashboard read routes (ticket JB-018): overview, telemetry, events, evidence,
+// Covers the dashboard read routes: overview, telemetry, events, evidence,
 // the photo file, and the Master-only delete. Photos go to a temporary directory.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -252,7 +252,7 @@ describe.skipIf(!usableDatabase)('smartsafe read routes', () => {
       expect(JSON.stringify(overview)).not.toContain('storage')
     })
 
-    test('after a deregister, history stays but the live reading is gone (JB-014)', async () => {
+    test('after a deregister, history stays but the live reading is gone', async () => {
       const master = await signInAs('master@example.com', 'master')
       await setUpSafe(master.userId)
       await telemetry(25, 50)

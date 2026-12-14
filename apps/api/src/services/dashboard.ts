@@ -9,7 +9,7 @@ import { ACTIVE_SAFE, formatDeviceId, getDeviceConnection } from './device-regis
 import { decodeCursor, encodeCursor } from './notifications'
 
 // Read routes for the Dashboard, Monitoring, Alerts & Events, and Camera & Evidence screens
-// (ticket JB-018, decisions in JB-009, settled with the project owner on 3 Dec 2026).
+// (settled with the project owner on 3 Dec 2026).
 // Nothing here returns a storage key, a Device Key, an RFID identifier, or PIN data.
 
 const MINUTE_MS = 60 * 1000
@@ -92,7 +92,7 @@ function telemetryView(reading: TelemetryRecord, now: Date): TelemetryView {
 
 async function latestReading(db: PrismaClient, now: Date): Promise<TelemetryView | null> {
   // Live values come from the registered SmartSafe only; a deregistered one's readings are
-  // history (trend, events, photos), never the current state (JB-014).
+  // history (trend, events, photos), never the current state.
   const reading = await db.telemetryReading.findFirst({
     where: { component: { smartSafe: ACTIVE_SAFE } },
     orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
@@ -143,7 +143,7 @@ export async function getTelemetryTrend(db: PrismaClient, now: Date) {
   }
 }
 
-// The SmartSafe a row came from (JB-014). `deregistered` marks history of a SmartSafe that
+// The SmartSafe a row came from. `deregistered` marks history of a SmartSafe that
 // was deregistered; the screens label only those rows with the Device ID.
 
 const SAFE_OF = { select: { number: true, deregisteredAt: true } } as const

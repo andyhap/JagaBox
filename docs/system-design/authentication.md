@@ -1,10 +1,6 @@
-# Authentication Design — SmartSafe / JagaBox
+# Authentication
 
-## Status
-
-**CONFIRMED and implemented:** PostgreSQL accessed through Prisma, Bun + Elysia backend, hybrid Web/Mobile authentication, server-side sessions, opaque random session tokens, session lifetime, multi-device sessions, password policy, cookie and CSRF approach, the first-login flow, and the password recovery flow. The Expo mobile client in `apps/mobile/` uses these flows: sign-in, the temporary-password change (section 5.2), password recovery, sign-out, and an optional biometric lock (section 2.3). Decisions from 1 and 2 Nov 2026 are recorded in the sections below.
-
-**TBD:** token rotation. Session tokens are not rotated unless a later decision adds it.
+How the web and mobile apps sign in to the JagaBox API: server-side sessions in PostgreSQL, an HttpOnly cookie for the web, a Bearer token for mobile, the password policy, the first-login password change, and password recovery. Permissions are in [`authorization.md`](./authorization.md).
 
 ## 1. Goals
 
@@ -46,11 +42,9 @@ Do not store the session token in ordinary AsyncStorage, embed it in a URL, or w
 
 ### 2.3 Mobile biometric lock
 
-Added on request in the mobile app (4 Nov 2026) and narrowed by the project owner (5 Nov 2026). It is a convenience on the phone, not a second way to authenticate to the server: the server only ever sees a normal password login or a saved session token.
+A convenience on the phone, not a second way to authenticate to the server: the server only ever sees a normal password login or a saved session token. A fingerprint or face only resumes a session that is still signed in. After a sign out, the password is the only way back in. No password is stored on the phone.
 
-**Decision recorded by the project owner (5 Nov 2026):** a fingerprint or face only resumes a session that is still signed in. After a sign out, the password is the only way back in. No password is stored on the phone. This replaces the 4 Nov version, which saved the email and password behind the fingerprint so the sign-in screen could sign in again after a sign out.
-
-- **What is stored:** only a marker in `expo-secure-store` holding the email of the account that turned it on. The session token is stored as in section 2.2. An older build's saved email and password are deleted when the app starts.
+- **What is stored:** only a marker in `expo-secure-store` holding the email of the account that turned it on. The session token is stored as in section 2.2.
 - **Opt-in:** offered after a password sign-in while it is off for that email, or turned on in Settings > Account security > "Biometric lock". Settings first asks for the password and checks it with a fresh sign-in, so someone holding an open phone cannot turn it on for themselves. Turning it on asks for the fingerprint or face once. A temporary password is never followed by the offer; it comes after the user replaces it (section 5.2).
 - **App start:** with it on and a saved session, the app shows a lock screen and sends nothing to the API until the phone confirms the user. A retry after an unreachable API does not ask again in the same run. "Use password instead" ends the session.
 - **Sign-in screen:** password and Forgot password only. There is no fingerprint sign-in.
@@ -61,7 +55,7 @@ Added on request in the mobile app (4 Nov 2026) and narrowed by the project owne
 - **Limits:** needs a real device; an emulator does not enforce the check. A newly enrolled fingerprint is accepted like the existing ones, because the phone's prompt does not tell them apart.
 - **Server:** unchanged. It does not know whether a client uses biometrics, and the session rules in section 3 still apply.
 
-The app asks once at start. It does not lock again when it returns from the background. Whether to add that is an open decision (section 9).
+The app asks once at start. It does not lock again when it returns from the background.
 
 ## 3. Shared session authority
 
@@ -102,9 +96,9 @@ The login response must differ by client transport only where necessary: web set
 
 Logout must revoke the current session in PostgreSQL. A client-only logout is insufficient. The web client also expires/clears its cookie; mobile deletes its secure-storage token.
 
-### 4.1 Implemented token and login protection
+### 4.1 Token and login protection
 
-These routes are implemented in `apps/api/src/routes/auth.ts`. The response contract is in `api-contracts.md` section 5.3.
+The routes are in `apps/api/src/routes/auth.ts`. The response contract is in `api-contracts.md` section 5.3.
 
 - **Session token:** 32 random bytes, encoded as base64url. The database stores its SHA-256 digest, which is sufficient because the input is high-entropy random data.
 - **CSRF token:** HMAC-SHA256 keyed by the raw session token, over a fixed label. It needs no storage, and a leaked `sessions` table reveals no CSRF token.
@@ -145,11 +139,9 @@ Counters live in the API process, which fits the single process on the VPS, and 
 4. No protected page or data loads behind the overlay.
 5. After the backend confirms the change, the flag is cleared and the client enters the application.
 
-The backend gate is the security boundary; the overlay is only the user interface. This form has no Figma design yet, so it reuses the Settings password modal in a required mode: it cannot be dismissed, and Sign out replaces Cancel.
+The backend gate is the security boundary; the overlay is only the user interface. The form reuses the Settings password modal in a required mode: it cannot be dismissed, and Sign out replaces Cancel.
 
 ### 5.2 First-login password change on mobile
-
-Added on 6 Nov 2026. Before that, the app only asked the Member to change the password on the web.
 
 1. Member signs in with the temporary password on the sign-in screen.
 2. The app shows a full screen in place of the tabs, on the same backdrop as sign-in. It has temporary password, new password, and confirmation fields, plus Sign out. Nothing else in the app loads.
@@ -161,14 +153,14 @@ Added on 6 Nov 2026. Before that, the app only asked the Member to change the pa
 
 The existing web UI contains a Remember me checkbox. It must not be implemented by storing passwords or raw tokens in browser storage.
 
-| Policy | Decision |
+| Policy | Value |
 |---|---|
 | Session without Remember me | 7 days from login |
 | Session with Remember me | 30 days from login |
 | Idle timeout | None |
 | Concurrent sessions | Allowed on multiple devices, with no session limit |
 
-The mobile app has no Remember me checkbox. It always asks for the 30-day session (decided by the project owner, 5 Nov 2026). The biometric lock in section 2.3 guards the app while that session lasts, and after it expires the user signs in with the password again.
+The mobile app has no Remember me checkbox. It always asks for the 30-day session. The biometric lock in section 2.3 guards the app while that session lasts, and after it expires the user signs in with the password again.
 
 ## 7. Recovery
 
@@ -179,9 +171,9 @@ Password recovery requires:
 - Enumeration-safe request responses.
 - Rate limit, expiry, attempt limit, resend cooldown, one-time use, and challenge invalidation.
 
-Recovery email is sent by Resend through its HTTP API from the backend, so no SMTP port is required on the VPS. `RESEND_API_KEY` stays in server environment configuration only. The sender address is `no-reply@malp.web.id`, on the domain verified in Resend.
+Recovery email is sent by Resend through its HTTP API from the backend, so no SMTP port is required on the VPS. `RESEND_API_KEY` stays in server environment configuration only. The sender is `EMAIL_FROM`, an address on a domain verified in the deployer's Resend account.
 
-| Recovery code policy | Decision |
+| Recovery code policy | Value |
 |---|---|
 | Code lifetime | 10 minutes |
 | Attempt limit | 5 attempts per code, then the user must request a new code |
@@ -198,13 +190,13 @@ The rate limit counts every request, whether or not the email is registered, so 
 4. The backend updates the password, revokes all sessions of that user, and invalidates the grant and challenge. It does not create a new session.
 5. The client redirects to `/login`.
 
-All sessions are revoked, unlike an authenticated password change, because recovery may mean someone else is using the account. This overlay has no Figma design yet, so it follows the existing auth styling.
+All sessions are revoked, unlike an authenticated password change, because recovery may mean someone else is using the account. The overlay follows the existing auth styling.
 
-### 7.2 Implemented behavior
+### 7.2 Server behavior
 
 Implemented in `apps/api/src/routes/recovery.ts` and `apps/api/src/services/recovery.ts`. The response contract is in `api-contracts.md` section 5.4.
 
-| Policy | Decision (confirmed by the project owner, 2 Nov 2026) |
+| Policy | Value |
 |---|---|
 | Recovery grant lifetime | 10 minutes, one use |
 | Member with a temporary password | Cannot use recovery, including after it expires. The Master recreates the account |
@@ -216,7 +208,7 @@ Implemented in `apps/api/src/routes/recovery.ts` and `apps/api/src/services/reco
 - **Invalidation:** a new code invalidates earlier ones, so a used-up code cannot be replaced by an older one.
 - **Attempt counting:** the attempt is counted atomically in the database, so parallel guesses cannot exceed the limit.
 - **Delivery failure:** the response does not change. The API logs only the Resend status, never the address or code.
-- **Startup:** the API refuses to start without `RESEND_API_KEY`. The `master:create` command does not need it.
+- **Startup:** the API refuses to start without `RESEND_API_KEY` and `EMAIL_FROM`. The `master:create` command needs neither.
 - **Password change:** a normal password change cancels any recovery code or grant that is still valid.
 
 ## 8. Required security behavior
@@ -230,7 +222,7 @@ Implemented in `apps/api/src/routes/recovery.ts` and `apps/api/src/services/reco
 - Revoke sessions for deactivated accounts.
 - Test invalid, expired, revoked, and cross-user session cases.
 
-## 9. Open decisions
+## 9. Not supported
 
-1. Token rotation strategy.
-2. Whether the mobile app locks again after returning from the background, and after how long (section 2.3).
+- Session token rotation. A token stays the same until its session expires, is revoked, or signs out.
+- Locking the mobile app again after it returns from the background (section 2.3).

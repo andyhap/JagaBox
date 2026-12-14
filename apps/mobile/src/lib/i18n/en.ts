@@ -509,7 +509,7 @@ export const en = {
   "camera.copied": "Reference copied",
   "camera.copyFailed": "Copy failed",
 
-  // ---- live dashboard data (JB-022) ----
+  // ---- live dashboard data ----
   "state.noData": "No data",
   "metric.lock": "Lock",
   "metric.open": "Open",

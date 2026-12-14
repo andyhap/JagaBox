@@ -55,7 +55,7 @@ export async function findDeviceByToken(db: PrismaClient, token: unknown): Promi
   if (!isDeviceToken(token)) return undefined
 
   const key = await db.deviceKey.findFirst({
-    // Deregistering revokes every key; the safe check is a second guard (JB-014).
+    // Deregistering revokes every key; the safe check is a second guard.
     where: { tokenHash: hashDeviceToken(token), revokedAt: null, component: { smartSafe: { deregisteredAt: null } } },
     select: {
       component: { select: { id: true, kind: true, smartSafe: { select: { id: true, number: true } } } },
@@ -67,7 +67,7 @@ export async function findDeviceByToken(db: PrismaClient, token: unknown): Promi
   return { component: { id, kind }, safe: smartSafe }
 }
 
-/** The registered SmartSafe; deregistered rows stay as history (JB-014). */
+/** The registered SmartSafe; deregistered rows stay as history. */
 export const ACTIVE_SAFE = { deregisteredAt: null } as const
 
 const SAFE_FIELDS = {
@@ -107,11 +107,11 @@ export type DeviceDiagnostics = {
   sensors_reporting: boolean | null
   /** The latest reading carried the device's own NTP time. */
   device_clock_synced: boolean | null
-  /** When the newest alarm photo arrived (JB-005). */
+  /** When the newest alarm photo arrived. */
   last_photo_at: string | null
   /** When the newest `camera.upload_failed` was raised. */
   last_photo_failed_at: string | null
-  /** The ESP32 Controller applied the latest Safe PIN version; null while no PIN was saved (JB-006). */
+  /** The ESP32 Controller applied the latest Safe PIN version; null while no PIN was saved. */
   pin_in_sync: boolean | null
 }
 
@@ -138,7 +138,7 @@ export type DeviceConnection = {
   diagnostics: DeviceDiagnostics
   // Master only: a Member's response leaves the key out entirely.
   provisioning?: { kind: DeviceComponentKind; key_configured: boolean; key_created_at: string | null }[]
-  // Master only, like the Safe PIN section (JB-006).
+  // Master only, like the Safe PIN section.
   safe_pin?: SafePinStatus
 }
 
@@ -259,7 +259,7 @@ const isUniqueViolation = (error: unknown) =>
 
 /**
  * Creates the one SmartSafe with both board rows. The Device ID comes from the sequence, so a
- * SmartSafe registered after a deregister gets the next number, never a reused one (JB-014).
+ * SmartSafe registered after a deregister gets the next number, never a reused one.
  */
 export async function registerSmartSafe(db: PrismaClient, masterId: string, now = new Date()): Promise<DeviceConnection> {
   try {
@@ -407,7 +407,7 @@ export async function revokeDeviceKey(
 const deviceIdMismatch = () => validationError({ device_id: 'The Device ID does not match.' })
 
 /**
- * JB-014: ends the registration. Every Device Key is revoked, so both boards get 401 from their
+ * Ends the registration. Every Device Key is revoked, so both boards get 401 from their
  * next request; the boards read as not connected. The SmartSafe, its components, the Safe PIN,
  * and all events, telemetry, and photos stay as history. The next Register starts without a PIN.
  */

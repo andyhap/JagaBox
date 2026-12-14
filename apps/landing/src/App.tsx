@@ -12,7 +12,7 @@ import { HowItWorks } from './sections/HowItWorks'
 import { Navbar } from './sections/Navbar'
 import { TechStack } from './sections/TechStack'
 
-// The public JagaBox landing page (docs/design/handoffs/landing-page-design-handoff.md).
+// The public JagaBox landing page.
 // Static and light-only: no API, no login, no cookies, no forms.
 export function App() {
   const { language, setLanguage, t } = useLanguage()

@@ -114,7 +114,7 @@ describe('device times in Indonesian', () => {
 })
 
 describe('status labels', () => {
-  test('keep the JB-011 texts in Indonesian and translate them in English', () => {
+  test('keep the Figma texts in Indonesian and translate them in English', () => {
     expect(id(deviceStatusLabels.not_connected.label)).toBe('Belum terhubung')
     expect(en(deviceStatusLabels.not_connected.label)).toBe('Not connected')
     expect(id(deviceStatusLabels.online.label)).toBe('Online')
@@ -341,7 +341,7 @@ describe('safePinView', () => {
   })
 })
 
-describe('safePinView after a reset to the firmware PIN (JB-013)', () => {
+describe('safePinView after a reset to the firmware PIN', () => {
   test('waits for the safe, then shows the firmware PIN indicator again', () => {
     const pending = safePinView({ status: 'pending', mode: 'firmware_default', set_at: secondsAgo(60), applied_at: null }, NOW, id)
     expect(pending).toEqual({

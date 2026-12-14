@@ -18,7 +18,7 @@ type TelegramCardProps = {
 type FieldErrors = { bot_token?: string; chat_id?: string }
 
 /*
- * One bot sending to one Telegram group (handoff section 5). The Bot Token typed here goes
+ * One bot sending to one Telegram group. The Bot Token typed here goes
  * only to the API, which checks and encrypts it; the API never sends it back, so the field
  * starts empty and an empty field keeps the saved token.
  */

@@ -12,7 +12,7 @@ const TILE_GAP = 10;
 
 type Metric = { id: string; icon: IconName; label: string; value: string | null; unit?: string; caption: string };
 
-// Door, temperature, humidity, and lock. The lock tile replaces Movement (JB-009 decisions).
+// Door, temperature, humidity, and lock. The lock tile replaces Movement.
 // Old values (Stale, Offline) are dimmed and the caption says so.
 export function SensorStrip({ overview }: { overview: Overview | null }) {
   const colors = useColors();

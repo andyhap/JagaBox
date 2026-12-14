@@ -22,7 +22,7 @@ export function PreviewBar() {
 }
 
 /*
- * A static screenshot in a light browser frame (handoff section 15), using the file for
+ * A static screenshot in a light browser frame, using the file for
  * the site's theme or the only file the screen has. A shimmering skeleton covers the frame
  * until the image has loaded. Without a screenshot, or if it fails to load, the frame says
  * which screen goes there and "Screenshot coming soon"; the vector mockups in Figma are

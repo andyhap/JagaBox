@@ -18,7 +18,7 @@ const stateIcons: Record<CheckState, typeof CheckCircleIcon> = {
   no_data: MinusCircleIcon,
 }
 
-// Health checks only, never sensor values (handoff section 8). No test buttons: the board
+// Health checks only, never sensor values. No test buttons: the board
 // starts every exchange, so the page can only report what the API last received.
 export function DiagnosticsSection({ diagnostics, loadedAt }: DiagnosticsSectionProps) {
   const t = useT()

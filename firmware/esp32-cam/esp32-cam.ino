@@ -483,7 +483,7 @@ bool captureAlarmBurst(const char *reason) {
     char capturedIso[25];
     formatIsoUtcNow(capturedIso, sizeof(capturedIso));
 
-    // Catat fb->len untuk verifikasi batas 300 KB (JB-008 butir 4)
+    // Catat fb->len untuk verifikasi batas 300 KB
     Serial.printf(
       "[%lu ms] [CAMERA] Foto #%u/%u | fb->len = %u bytes (%.1f KB) | %ux%u\n",
       millis(),

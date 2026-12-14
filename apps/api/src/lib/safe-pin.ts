@@ -64,7 +64,7 @@ export type SafePinStatus = {
   status: SafePinSyncStatus
   /**
    * What the latest save asks the safe to use: a PIN set from the web (`custom`), or the firmware
-   * PIN after a reset (`firmware_default`, JB-013). Null while no PIN was ever saved.
+   * PIN after a reset (`firmware_default`). Null while no PIN was ever saved.
    */
   mode: SafePinMode | null
   set_at: string | null

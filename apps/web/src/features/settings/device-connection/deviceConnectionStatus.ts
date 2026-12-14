@@ -9,9 +9,9 @@ import type {
 import type { Language, MessageKey, Translate } from '../../../lib/i18n'
 
 // Display rules for Settings / Device Connection
-// (docs/design/handoffs/settings-device-connection-design-handoff.md, api-contracts.md section 8).
+// (device-communication.md section 4.3, api-contracts.md section 8).
 // The API sends raw facts; this module turns them into the labels on screen, in the chosen
-// language. In Indonesian the status and diagnostic texts are the handoff's own words.
+// language. In Indonesian the status and diagnostic texts follow the Figma design word for word.
 
 export const POLL_INTERVAL_MS = 15_000
 // Telemetry arrives every 60 s; a reading older than 3 min is Stale.

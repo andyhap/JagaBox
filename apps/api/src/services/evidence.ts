@@ -8,7 +8,7 @@ import { recordServerEvent } from './device-events'
 import type { NotificationService } from './notifications'
 
 // Alarm photos from the ESP32-CAM (docs/system-design/device-communication.md, section 6;
-// ticket JB-005, decided by the project owner on 30 Nov 2026). A photo is linked to the
+// decided by the project owner on 30 Nov 2026). A photo is linked to the
 // latest alarm of the same reason from the same safe within 60 s, whichever arrives first.
 
 export const PHOTO_LINK_WINDOW_MS = 60 * 1000

@@ -5,7 +5,7 @@ import { Icon } from "@/components/icon";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 
-// `count` is left out when the server filters and no count is known (JB-022).
+// `count` is left out when the server filters and no count is known.
 export type PillOption<T extends string> = { value: T; label: string; count?: number };
 
 // A titled set of pills where exactly one is picked. They wrap, so a whole group is

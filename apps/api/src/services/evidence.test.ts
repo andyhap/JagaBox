@@ -1,5 +1,5 @@
 // Runs against a real PostgreSQL database. See the note at the top of routes/auth.test.ts.
-// Covers alarm photos (ticket JB-005): storage, the 60 s link to the alarm in both orders,
+// Covers alarm photos: storage, the 60 s link to the alarm in both orders,
 // the photo message, camera.upload_failed, Device Diagnostics, and the 90-day cleanup.
 // Telegram is replaced by a fake client and photos go to a temporary directory.
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'

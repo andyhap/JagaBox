@@ -6,7 +6,7 @@ import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 import { evidenceRef, photoSource, type EvidenceItem } from "@/lib/smartsafe";
 
-// The photo from the authorized file route, with the session token (JB-018). Kept in memory
+// The photo from the authorized file route, with the session token. Kept in memory
 // only, never written to the phone's disk cache.
 export function EvidencePhoto({ item, height }: { item: EvidenceItem; height: number }) {
   const colors = useColors();

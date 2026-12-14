@@ -18,7 +18,7 @@ type DeregisterModalProps = {
 const ID_FIELD = 'deregister-device-id'
 const PASSWORD_ID = 'deregister-password'
 
-// JB-014: cannot be undone, so the Master types the Device ID and the password again.
+// Cannot be undone, so the Master types the Device ID and the password again.
 export function DeregisterModal({ deviceId, onClose, onDeregistered, onStale }: DeregisterModalProps) {
   const t = useT()
   const [typedId, setTypedId] = useState('')

@@ -8,7 +8,7 @@ import { useT } from '../../../lib/i18n'
 
 type DeleteEvidenceModalProps = { item: EvidenceItem; onDeleted: () => void; onClose: () => void }
 
-// Master only; permanent and audited on the server (JB-018).
+// Master only; permanent and audited on the server.
 export function DeleteEvidenceModal({ item, onDeleted, onClose }: DeleteEvidenceModalProps) {
   const t = useT()
   const [notice, setNotice] = useState('')

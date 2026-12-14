@@ -1,4 +1,4 @@
-// The 24-hour trend from GET /api/v1/smartsafe/telemetry/trend: 5-minute averages (JB-018).
+// The 24-hour trend from GET /api/v1/smartsafe/telemetry/trend: 5-minute averages.
 // Buckets without a valid value are left out, so a gap in the data joins its two sides.
 
 import { wibParts } from "@/lib/dates";

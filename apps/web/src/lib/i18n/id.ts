@@ -2,8 +2,7 @@ import type { MessageKey } from './en'
 
 // Typed against the English keys: a key missing here fails the type-check. The wording
 // follows the mobile app where the meaning is the same. The Device Connection status and
-// diagnostic texts are the ones in the JB-011 handoff
-// (docs/design/handoffs/settings-device-connection-design-handoff.md), kept as written there.
+// diagnostic texts come from the approved Figma design; keep them as written.
 export const id: Record<MessageKey, string> = {
   // ---- common ----
   'common.tryAgain': 'Coba lagi',
@@ -337,7 +336,7 @@ export const id: Record<MessageKey, string> = {
   'delivery.modalCaption': 'Pengiriman Telegram, terbaru di atas',
   'delivery.loadMore': 'Muat lagi',
 
-  // ---- settings: device connection tab (status texts from the JB-011 handoff) ----
+  // ---- settings: device connection tab (status texts from the Figma design) ----
   'dc.subtitleMaster': 'Kelola SmartSafe, device key, dan PIN brankas Anda.',
   'dc.subtitleMember': 'Lihat status SmartSafe Anda.',
   'dc.loading': 'Memuat koneksi perangkat…',
@@ -648,7 +647,7 @@ export const id: Record<MessageKey, string> = {
   'time.minute': '{n} menit',
   'time.minutes': '{n} menit',
 
-  // ---- live dashboard data (JB-019 to JB-021) ----
+  // ---- live dashboard data ----
   'common.footer': 'Dasbor SmartSafe',
   'live.label': 'Status SmartSafe',
   'live.notRegistered': 'Daftarkan SmartSafe di Pengaturan > Koneksi perangkat untuk melihat data langsung.',

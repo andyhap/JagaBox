@@ -398,7 +398,7 @@ describe('events route', () => {
         payload: stored ?? undefined,
         occurredAt: null,
         receivedAt: new Date(NOW),
-        // The alarms that take photos wait 60 s for one (JB-005).
+        // The alarms that take photos wait 60 s for one.
         evidenceDueAt: code.startsWith('alarm.') && code !== 'alarm.cleared' ? new Date(NOW + 60_000) : null,
       },
     ])

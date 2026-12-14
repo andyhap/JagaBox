@@ -5,7 +5,7 @@ import { linkWaitingPhotos, PHOTO_LINK_WINDOW_MS, photoReasonOf } from './eviden
 import type { NotificationService } from './notifications'
 
 // Device events and the server's own events (docs/system-design/device-communication.md,
-// section 3.1; ticket JB-004). Each row and the message it causes commit together.
+// section 3.1). Each row and the message it causes commit together.
 
 export type DeviceEventInput = {
   eventId: string
@@ -27,7 +27,7 @@ export async function recordDeviceEvent(
   now: Date,
 ): Promise<boolean> {
   const { severity, category } = EVENT_CATALOGUE[code]
-  // An alarm that takes photos waits 60 s for one before camera.upload_failed (JB-005).
+  // An alarm that takes photos waits 60 s for one before camera.upload_failed.
   const photoReason = photoReasonOf(code)
   const evidenceDueAt = photoReason ? new Date(now.getTime() + PHOTO_LINK_WINDOW_MS) : null
 

@@ -30,7 +30,7 @@ const MAX_CLOCK_AHEAD_MS = 5 * 60 * 1000
 const EARLIEST_DEVICE_TIME = Date.parse('2026-01-01T00:00:00Z')
 const ISO_DATE_TIME = '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$'
 
-// One alarm photo per request (ticket JB-005): 300 KB, the starting limit in
+// One alarm photo per request: 300 KB, the starting limit in
 // device-communication.md, section 6.
 const MAX_PHOTO_BYTES = 300 * 1024
 // 3 photos per alarm leaves room for 20 alarms an hour from one camera.
@@ -50,7 +50,7 @@ const heartbeatBody = t.Object({
   rssi_dbm: integer(-127, 0),
   // Accepted for the firmware's sake, not stored.
   uptime_s: t.Optional(integer(0, 4_294_967)),
-  // The Safe PIN config version the board holds (JB-006); stored for the ESP32 Controller only.
+  // The Safe PIN config version the board holds; stored for the ESP32 Controller only.
   applied_config_version: t.Optional(integer(0, 2_147_483_647)),
 })
 

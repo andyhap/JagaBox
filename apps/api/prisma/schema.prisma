@@ -194,7 +194,7 @@ model SmartSafe {
   name      String   @default("SmartSafe")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-  // JB-014: set when the Master deregisters the SmartSafe. The row and its history stay; a
+  // Set when the Master deregisters the SmartSafe. The row and its history stay; a
   // partial unique index (migration SQL) allows one row with this null.
   deregisteredAt DateTime? @map("deregistered_at") @db.Timestamptz(6)
 
@@ -204,7 +204,7 @@ model SmartSafe {
   @@map("smart_safes")
 }
 
-// One permanent row per board, created with the SmartSafe. Heartbeat data (JB-003)
+// One permanent row per board, created with the SmartSafe. Heartbeat data
 // survives key changes.
 model DeviceComponent {
   id              String              @id @default(uuid()) @db.Uuid
@@ -213,13 +213,13 @@ model DeviceComponent {
   lastSeenAt      DateTime?           @map("last_seen_at") @db.Timestamptz(6)
   firmwareVersion String?             @map("firmware_version")
   rssiDbm         Int?                @map("rssi_dbm")
-  // Last transition recorded by the server (JB-003). The status read still applies the
+  // Last transition recorded by the server. The status read still applies the
   // 90 s rule to last_seen_at; this column drives the device.connectivity notifications.
   connectivity    DeviceConnectivity  @default(not_connected)
-  // Server-side environment checks (JB-004): set when a notification fired, cleared on re-arm.
+  // Server-side environment checks: set when a notification fired, cleared on re-arm.
   temperatureAlertedAt DateTime?      @map("temperature_alerted_at") @db.Timestamptz(6)
   humidityAlertedAt    DateTime?      @map("humidity_alerted_at") @db.Timestamptz(6)
-  // Safe PIN sync (JB-006), ESP32 Controller only: the config version its last heartbeat
+  // Safe PIN sync, ESP32 Controller only: the config version its last heartbeat
   // reported, and the server time that value was first reported.
   appliedConfigVersion Int?           @map("applied_config_version")
   configAppliedAt      DateTime?      @map("config_applied_at") @db.Timestamptz(6)
@@ -272,7 +272,7 @@ enum LockState {
   @@map("lock_state")
 }
 
-// One row per 60 s telemetry message from the ESP32 Controller (JB-003). Kept 90 days.
+// One row per 60 s telemetry message from the ESP32 Controller. Kept 90 days.
 model TelemetryReading {
   id           String    @id @default(uuid()) @db.Uuid
   componentId  String    @map("component_id") @db.Uuid
@@ -300,7 +300,7 @@ enum EventSeverity {
   @@map("event_severity")
 }
 
-// Device events and the server's own events (JB-004). The code and payload are checked by
+// Device events and the server's own events. The code and payload are checked by
 // the API against src/lib/event-catalogue.ts. Kept 365 days.
 model DeviceEvent {
   id            String        @id @default(uuid()) @db.Uuid
@@ -315,7 +315,7 @@ model DeviceEvent {
   // Device time when plausible; null otherwise and for unsynced clocks.
   occurredAt    DateTime?     @map("occurred_at") @db.Timestamptz(6)
   receivedAt    DateTime      @default(now()) @map("received_at") @db.Timestamptz(6)
-  // Alarm events that take photos (JB-005): when the photo check is due; cleared when a photo
+  // Alarm events that take photos: when the photo check is due; cleared when a photo
   // links or when the sweep raises camera.upload_failed.
   evidenceDueAt DateTime?     @map("evidence_due_at") @db.Timestamptz(6)
 
@@ -342,7 +342,7 @@ enum NotificationKind {
   @@map("notification_kind")
 }
 
-// Alarm photos from the ESP32-CAM (JB-005). The file lives under EVIDENCE_DIR at storage_key;
+// Alarm photos from the ESP32-CAM. The file lives under EVIDENCE_DIR at storage_key;
 // the name is made by the server, never by the board. Kept 90 days.
 model EvidencePhoto {
   id          String      @id @default(uuid()) @db.Uuid
@@ -375,7 +375,7 @@ enum SafePinAlgorithm {
   @@map("safe_pin_algorithm")
 }
 
-// JB-013: `custom` holds a PIN set from the web; `firmware_default` is a reset that tells the
+// `custom` holds a PIN set from the web; `firmware_default` is a reset that tells the
 // ESP32 Controller to go back to its firmware PIN (pin_mode in GET /api/v1/device/config).
 enum SafePinMode {
   custom
@@ -384,7 +384,7 @@ enum SafePinMode {
   @@map("safe_pin_mode")
 }
 
-// The safe PIN set by the Master (JB-006). One row per SmartSafe, replaced on every change;
+// The safe PIN set by the Master. One row per SmartSafe, replaced on every change;
 // the history is in account_audit_logs. The PIN itself is never stored: only the verifier the
 // ESP32 checks entries against (a new random salt + SHA-256 of salt and PIN).
 model SafePin {

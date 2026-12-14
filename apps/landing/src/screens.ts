@@ -4,7 +4,7 @@ import type { Theme } from './theme'
 export type ScreenSources = { light?: string; dark?: string; sampleData: boolean }
 
 /*
- * Screenshots per screen and theme (handoff section 15). Screens without a file show the
+ * Screenshots per screen and theme. Screens without a file show the
  * "Screenshot coming soon" placeholder. To add one, put WebP files about 2880 px
  * wide in public/screens/ and set their paths here, for example
  * dashboard: { light: '/screens/dashboard-light.webp', dark: '/screens/dashboard-dark.webp', sampleData: true }.

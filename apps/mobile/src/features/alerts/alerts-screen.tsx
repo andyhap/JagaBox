@@ -36,7 +36,7 @@ import { dayLabel } from "./format";
 
 const PAGE_SIZE = 20;
 
-// The event history from the server, newest first and grouped by day (JB-022). Filters run on
+// The event history from the server, newest first and grouped by day. Filters run on
 // the server; "Load more" adds the next 20. Other tabs open it with ?ref=, ?code=, ?range=.
 export function AlertsScreen() {
   const colors = useColors();

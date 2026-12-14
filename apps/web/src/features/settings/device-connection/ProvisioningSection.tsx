@@ -22,7 +22,7 @@ const doneMessages: Record<KeyAction, MessageKey> = {
   revoke: 'dc.provisioning.revoked',
 }
 
-// Master only; the page leaves this section out for a Member (handoff section 10).
+// Master only; the page leaves this section out for a Member.
 export function ProvisioningSection({ connection, onChanged }: ProvisioningSectionProps) {
   const t = useT()
   const [dialog, setDialog] = useState<{ action: KeyAction; kind: DeviceKind } | null>(null)

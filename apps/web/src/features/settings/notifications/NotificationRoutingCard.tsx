@@ -14,7 +14,7 @@ type NotificationRoutingCardProps = {
 
 /*
  * Routing only chooses whether an event category reaches the Telegram group. Trigger
- * rules are fixed by the project team and are shown here as plain text (handoff section 7).
+ * rules are fixed by the project team and are shown here as plain text.
  * Each switch saves straight away.
  */
 export function NotificationRoutingCard({ routes, onSaved }: NotificationRoutingCardProps) {

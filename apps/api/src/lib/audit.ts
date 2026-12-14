@@ -23,9 +23,9 @@ export type AuditAction =
   | 'device.key_rotated'
   | 'device.key_revoked'
   | 'device.safe_pin_set'
-  // JB-013: back to the firmware PIN; metadata holds only the new version.
+  // Back to the firmware PIN; metadata holds only the new version.
   | 'device.safe_pin_reset'
-  // Camera & Evidence (JB-018): the target is the acting Master.
+  // Camera & Evidence: the target is the acting Master.
   | 'evidence.deleted'
 
 // Closed on purpose: only these keys can reach the database, so a password, token,

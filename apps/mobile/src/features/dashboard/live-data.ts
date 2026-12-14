@@ -1,4 +1,4 @@
-// What the device reports for each part of the safe (JB-022, decisions in JB-009). Only the
+// What the device reports for each part of the safe. Only the
 // reed switch, SHT31, and the software lock come in telemetry; RFID and the MPU6050 report
 // through events; the buzzer, LEDs, and display are not reported.
 

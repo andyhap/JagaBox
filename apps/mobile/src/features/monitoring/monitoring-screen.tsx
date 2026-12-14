@@ -27,7 +27,7 @@ const boards = [
   { kind: "esp32_cam", icon: "camera", name: "ESP32-CAM" },
 ] as const;
 
-// Live readings from the API (JB-022). The lock row replaces the MPU6050 row: shocks arrive
+// Live readings from the API. The lock row replaces the MPU6050 row: shocks arrive
 // only as alarm events. Old values (Stale, Offline) say so in their state badge.
 export function MonitoringScreen() {
   const colors = useColors();

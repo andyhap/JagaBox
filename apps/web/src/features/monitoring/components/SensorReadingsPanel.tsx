@@ -22,7 +22,7 @@ type SensorReadingsPanelProps = {
   old: boolean
 }
 
-// The latest telemetry row. The lock row replaces the MPU6050 row (JB-009 decisions): shocks
+// The latest telemetry row. The lock row replaces the MPU6050 row: shocks
 // arrive only as alarm events.
 export function SensorReadingsPanel({ telemetry, old }: SensorReadingsPanelProps) {
   const t = useT()

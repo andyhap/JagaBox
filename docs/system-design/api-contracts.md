@@ -1,16 +1,16 @@
-# SmartSafe API Contracts
+# API contracts
 
-**Status:** Section 2.1 lists the implemented routes, and their contracts are in sections 4, 4.3, 5.3, 5.4, 6, 7, and 8, with evidence storage in section 9. All other routes and payloads remain **PROPOSAL**, not evidence that endpoints exist. Bun + Elysia, PostgreSQL with Prisma, and hybrid Web/Mobile authentication are confirmed architectural decisions. Recovery email uses Resend. Device transport is HTTPS with a per-board token (decided 25 Nov 2026, `device-communication.md`); the device guard, `GET /api/v1/device/whoami`, and the Device Connection settings routes are implemented (ticket JB-002, 30 Nov 2026), and so are the heartbeat and telemetry routes with the Offline sweep (ticket JB-003, 30 Nov 2026), the events route with the server's temperature and humidity notifications (ticket JB-004, 30 Nov 2026), the evidence photo upload with private storage, Telegram photos, and the `camera.upload_failed` check (ticket JB-005, decided 30 Nov 2026, implemented 1 Dec 2026), and the Safe PIN sync: the Master's Safe PIN route, `GET /api/v1/device/config`, and the Safe PIN config version in the heartbeat (ticket JB-006, decided and implemented 1 Dec 2026). The final deployment configuration remains TBD. The API will be hosted on a VPS and served under `/api` on the same domain as the web client; this is not configured yet.
+The HTTP routes of the JagaBox API and their request, response, and error rules. The API is served under `/api` on the same domain as the web app. Section 2.1 lists every route.
 
 Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-flow.md), [`database.md`](./database.md), [`authentication.md`](./authentication.md), and [`authorization.md`](./authorization.md).
 
 ## 1. Contract principles
 
 - The Bun + Elysia API is the trusted server-side boundary for application authentication, authorization, data validation, account lifecycle, notification configuration, device ingestion, and protected evidence access.
-- The frontend is a React + TypeScript + Vite SPA in `apps/web/`; the Bun + Elysia API lives in `apps/api/`. It must not treat a Figma prototype or mock state as a real API result.
+- The frontend is a React + TypeScript + Vite SPA in `apps/web/`; the Bun + Elysia API lives in `apps/api/`. It never treats mock state as a real API result.
 - Validate all input server-side, including query parameters, request bodies, upload content, and device messages.
 - Do not expose passwords, password hashes, recovery codes, Telegram bot tokens, device secrets, raw internal errors, or unnecessary sensitive RFID identifiers.
-- Use a consistent timestamp policy and explicit timezone; ISO 8601 with timezone is preferred for API timestamps.
+- Timestamps are ISO 8601 with a timezone.
 - Return safe, consistent validation/auth/not-found/rate-limit/service errors. Do not return stack traces or provider secrets.
 - Bound request sizes and result counts. Paginate event/evidence collections where needed.
 - Consider device retries, duplicate payloads, request timeouts, idempotency, and out-of-order event timestamps.
@@ -21,60 +21,58 @@ Related docs: [`architecture.md`](./architecture.md), [`data-flow.md`](./data-fl
 - Web and Mobile share the same user identity, session table, expiry/revocation checks, and authorization service.
 - Devices authenticate with `Authorization: Bearer jbx_dev_…`, a per-board token; the server stores only its SHA-256 hash (`device-communication.md` section 4).
 - Route Telegram notification delivery from the server. Never send the Bot Token to a browser client to deliver a message directly.
-- Do not create a remote solenoid-unlock endpoint unless the team explicitly approves remote control scope and threat model.
+- There is no remote unlock route. Adding one needs its own design for permissions and the threat model.
 
-## 2. Status vocabulary
+## 2. Clients
 
-- **CONFIRMED requirement** — feature/behavior has been agreed, but this does not imply that a route already exists.
-- **PROPOSAL** — candidate route/operation for implementation review.
-- **TBD** — request/response details or policies are not yet decided.
+The web app calls the API through `apps/web/src/lib/api/` (`endpoints.ts`), and the mobile app through `apps/mobile/src/lib/`. The boards call the device routes in section 4.
 
-All candidate routes below are PROPOSAL unless explicitly found in the actual `apps/api/` source code and verified. Section 2.1 lists the routes currently implemented. The web client calls the auth, recovery, profile, account, and notification routes through `apps/web/src/lib/api/`. The Device Connection routes are called by the web page `/settings/device-connection` (ticket JB-011, 1 Dec 2026; `apps/web/src/lib/api/endpoints.ts`).
+## 2.1 Routes
 
-## 2.1 Routes currently implemented in the repository
-
-| Method | Endpoint | Current behavior | Status |
+| Method | Endpoint | Behavior | Details |
 |---|---|---|---|
-| `GET` | `/` | Returns API name and a simple running status | Implemented local scaffold |
-| `GET` | `/health` | Returns a health/status JSON payload | Implemented local scaffold |
-| `POST` | `/api/v1/auth/login` | Verifies credentials and creates a session | Implemented, see section 5.3 |
-| `POST` | `/api/v1/auth/logout` | Revokes the current session | Implemented, see section 5.3 |
-| `GET` | `/api/v1/auth/me` | Returns the current session state | Implemented, see section 5.3 |
-| `POST` | `/api/v1/auth/password-recovery/request-code` | Sends a recovery code | Implemented, see section 5.4 |
-| `POST` | `/api/v1/auth/password-recovery/verify-code` | Exchanges a code for a recovery grant | Implemented, see section 5.4 |
-| `POST` | `/api/v1/auth/password-recovery/reset` | Sets a new password with the grant | Implemented, see section 5.4 |
-| `GET` | `/api/v1/profile` | Returns the signed-in user's profile | Implemented, see section 4.3 |
-| `PATCH` | `/api/v1/profile` | Updates the Master's name | Implemented, see section 4.3 |
-| `POST` | `/api/v1/profile/change-password` | Changes the signed-in user's password | Implemented, see section 4.3 |
-| `GET` | `/api/v1/accounts` | Lists active accounts | Implemented, see section 6.2 |
-| `POST` | `/api/v1/accounts` | Creates a Member | Implemented, see section 6.2 |
-| `DELETE` | `/api/v1/accounts/{accountId}` | Deactivates a Member | Implemented, see section 6.2 |
-| `GET` | `/api/v1/settings/notifications` | Returns the Telegram configuration status and routing | Implemented, see section 7.1 |
-| `PUT` | `/api/v1/settings/notifications/destinations/telegram` | Saves the Telegram bot and group | Implemented, see section 7.1 |
-| `POST` | `/api/v1/settings/notifications/destinations/telegram/test` | Sends a test message | Implemented, see section 7.1 |
-| `PUT` | `/api/v1/settings/notifications/routing` | Saves per-category routing | Implemented, see section 7.2 |
-| `GET` | `/api/v1/settings/notifications/deliveries` | Returns the delivery summary and history | Implemented, see section 7.3 |
-| `GET` | `/api/v1/settings/device-connection` | Returns the SmartSafe, its two boards, the diagnostics facts, and (Master only) the Device Key state | Implemented, see section 8.1 |
-| `POST` | `/api/v1/settings/device-connection/smart-safe` | Registers the one SmartSafe | Implemented, see section 8.2 |
-| `POST` | `/api/v1/settings/device-connection/components/{kind}/key` | Creates a board's Device Key | Implemented, see section 8.3 |
-| `POST` | `/api/v1/settings/device-connection/components/{kind}/key/rotate` | Replaces a board's Device Key | Implemented, see section 8.3 |
-| `POST` | `/api/v1/settings/device-connection/components/{kind}/key/revoke` | Revokes a board's Device Key | Implemented, see section 8.3 |
-| `PUT` | `/api/v1/settings/device-connection/safe-pin` | Saves a new safe PIN (as a verifier, never the digits) and bumps the config version | Implemented, see section 8.4 |
-| `POST` | `/api/v1/settings/device-connection/safe-pin/reset` | Sends the safe back to its firmware PIN: drops the verifier and bumps the config version | Implemented (JB-013), see section 8.4 |
-| `GET` | `/api/v1/device/whoami` | Names the board that owns the Device Key (device token only) | Implemented, see section 4 |
-| `POST` | `/api/v1/device/heartbeat` | Stores a board's heartbeat and answers with the config version (device token, both boards) | Implemented, see section 4.1 |
-| `GET` | `/api/v1/device/config` | Returns the Safe PIN verifier and its config version (device token, ESP32 Controller only) | Implemented, see section 4.2.3 |
-| `POST` | `/api/v1/device/telemetry` | Stores one telemetry reading (device token, ESP32 Controller only) | Implemented, see section 4.2 |
-| `POST` | `/api/v1/device/events` | Stores one device event and queues its Telegram message when the code is mapped (device token, ESP32 Controller only) | Implemented, see section 4.2.1 |
-| `POST` | `/api/v1/device/evidence` | Stores one alarm photo, links it to its alarm, and queues it for Telegram (device token, ESP32-CAM only) | Implemented, see section 4.2.2 |
+| `GET` | `/` | Returns API name and a simple running status | Smoke test |
+| `GET` | `/health` | Returns a health/status JSON payload | Smoke test |
+| `POST` | `/api/v1/auth/login` | Verifies credentials and creates a session | section 5.3 |
+| `POST` | `/api/v1/auth/logout` | Revokes the current session | section 5.3 |
+| `GET` | `/api/v1/auth/me` | Returns the current session state | section 5.3 |
+| `POST` | `/api/v1/auth/password-recovery/request-code` | Sends a recovery code | section 5.4 |
+| `POST` | `/api/v1/auth/password-recovery/verify-code` | Exchanges a code for a recovery grant | section 5.4 |
+| `POST` | `/api/v1/auth/password-recovery/reset` | Sets a new password with the grant | section 5.4 |
+| `GET` | `/api/v1/profile` | Returns the signed-in user's profile | section 4.3 |
+| `PATCH` | `/api/v1/profile` | Updates the Master's name | section 4.3 |
+| `POST` | `/api/v1/profile/change-password` | Changes the signed-in user's password | section 4.3 |
+| `GET` | `/api/v1/accounts` | Lists active accounts | section 6.2 |
+| `POST` | `/api/v1/accounts` | Creates a Member | section 6.2 |
+| `DELETE` | `/api/v1/accounts/{accountId}` | Deactivates a Member | section 6.2 |
+| `GET` | `/api/v1/settings/notifications` | Returns the Telegram configuration status and routing | section 7.1 |
+| `PUT` | `/api/v1/settings/notifications/destinations/telegram` | Saves the Telegram bot and group | section 7.1 |
+| `POST` | `/api/v1/settings/notifications/destinations/telegram/test` | Sends a test message | section 7.1 |
+| `PUT` | `/api/v1/settings/notifications/routing` | Saves per-category routing | section 7.2 |
+| `GET` | `/api/v1/settings/notifications/deliveries` | Returns the delivery summary and history | section 7.3 |
+| `GET` | `/api/v1/settings/device-connection` | Returns the SmartSafe, its two boards, the diagnostics facts, and (Master only) the Device Key state | section 8.1 |
+| `POST` | `/api/v1/settings/device-connection/smart-safe` | Registers the one SmartSafe | section 8.2 |
+| `POST` | `/api/v1/settings/device-connection/smart-safe/deregister` | Ends the registration of the SmartSafe and revokes its keys | section 8.5 |
+| `POST` | `/api/v1/settings/device-connection/components/{kind}/key` | Creates a board's Device Key | section 8.3 |
+| `POST` | `/api/v1/settings/device-connection/components/{kind}/key/rotate` | Replaces a board's Device Key | section 8.3 |
+| `POST` | `/api/v1/settings/device-connection/components/{kind}/key/revoke` | Revokes a board's Device Key | section 8.3 |
+| `PUT` | `/api/v1/settings/device-connection/safe-pin` | Saves a new safe PIN (as a verifier, never the digits) and bumps the config version | section 8.4 |
+| `POST` | `/api/v1/settings/device-connection/safe-pin/reset` | Sends the safe back to its firmware PIN: drops the verifier and bumps the config version | section 8.4 |
+| `GET` | `/api/v1/device/whoami` | Names the board that owns the Device Key (device token only) | section 4 |
+| `POST` | `/api/v1/device/heartbeat` | Stores a board's heartbeat and answers with the config version (device token, both boards) | section 4.1 |
+| `GET` | `/api/v1/device/config` | Returns the Safe PIN verifier and its config version (device token, ESP32 Controller only) | section 4.2.3 |
+| `POST` | `/api/v1/device/telemetry` | Stores one telemetry reading (device token, ESP32 Controller only) | section 4.2 |
+| `POST` | `/api/v1/device/events` | Stores one device event and queues its Telegram message when the code is mapped (device token, ESP32 Controller only) | section 4.2.1 |
+| `POST` | `/api/v1/device/evidence` | Stores one alarm photo, links it to its alarm, and queues it for Telegram (device token, ESP32-CAM only) | section 4.2.2 |
+| `GET`, `DELETE` | `/api/v1/smartsafe/*` | Dashboard reads: overview, telemetry, trend, events, and photos; the Master deletes a photo | section 3 |
 
 Schema validation runs before the session check, so a request with an invalid body gets `422` even without a session. This reveals only the field shape documented here, never account data. The same holds for the device key check on the heartbeat, telemetry, and events routes (section 4). The evidence route checks only its headers before the device key; it reads and checks the photo after the key (section 4.2.2).
 
 `GET /` and `GET /health` are a connectivity smoke test, not the production API contract.
 
-## 3. Dashboard read endpoints (implemented, JB-018)
+## 3. Dashboard read endpoints
 
-Implemented on 3 Dec 2026 in ticket JB-018 (`apps/api/src/routes/smartsafe.ts`, `apps/api/src/services/dashboard.ts`), with the decisions in JB-009. Every route needs a signed-in session (cookie or Bearer) without a pending temporary-password change. Master and Member read everything; only the Master deletes a photo. Answers carry `Cache-Control: no-store`, except the photo file. No route returns a storage key, a Device Key, an RFID identifier, or PIN data.
+Code: `apps/api/src/routes/smartsafe.ts` and `apps/api/src/services/dashboard.ts`. Every route needs a signed-in session (cookie or Bearer) without a pending temporary-password change. Master and Member read everything; only the Master deletes a photo. Answers carry `Cache-Control: no-store`, except the photo file. No route returns a storage key, a Device Key, an RFID identifier, or PIN data.
 
 | Method | Endpoint | Who | Answer |
 |---|---|---|---|
@@ -89,7 +87,7 @@ Implemented on 3 Dec 2026 in ticket JB-018 (`apps/api/src/routes/smartsafe.ts`, 
 
 **Telemetry view:** `{ received_at, occurred_at, temperature_c, humidity_pct, door: "open" | "closed", lock: "locked" | "unlocked", stale }`. `stale` is true when the reading is more than 3 minutes old (server time). Offline and Not connected come from `components[].status` (90 s rule, section 4).
 
-**Event view:** `{ id, ref, code, severity, source, payload, occurred_at, received_at, evidence: [{ id, ref }], smart_safe: { device_id, deregistered } }`. `smart_safe` names the SmartSafe the row came from (JB-014 follow-up, 3 Dec 2026); the apps label a row with `<device_id> (old safe)` only when `deregistered` is true. `ref` is the first 8 hex characters of the UUID; the apps show it as `EVT-<ref>`. `source` is `esp32`, `esp32_cam`, or `server` (server events have no board event id). `payload` is the stored, filtered payload (`method`, `peak_g`) or `null`. Alerts are not a separate resource: the apps filter this list.
+**Event view:** `{ id, ref, code, severity, source, payload, occurred_at, received_at, evidence: [{ id, ref }], smart_safe: { device_id, deregistered } }`. `smart_safe` names the SmartSafe the row came from; the apps label a row with `<device_id> (old safe)` only when `deregistered` is true. `ref` is the first 8 hex characters of the UUID; the apps show it as `EVT-<ref>`. `source` is `esp32`, `esp32_cam`, or `server` (server events have no board event id). `payload` is the stored, filtered payload (`method`, `peak_g`) or `null`. Alerts are not a separate resource: the apps filter this list.
 
 **Evidence view:** `{ id, ref, reason: "door_forced" | "shock" | "access_failed", event: { id, ref, code, severity } | null, captured_at, received_at, width, height, byte_size, file_url, smart_safe: { device_id, deregistered } }`, with `smart_safe` as in the event view. The apps show `ref` as `EV-<ref>`. `captured_at` is `null` when the camera clock was not synced; show `received_at` then. `event` is `null` when no alarm matched within 60 s. There is no upload status per photo; a missing photo is a `camera.upload_failed` event.
 
@@ -103,9 +101,9 @@ Implemented on 3 Dec 2026 in ticket JB-018 (`apps/api/src/routes/smartsafe.ts`, 
 
 ## 4. Device routes
 
-Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/device-guard.ts`, implemented in ticket JB-002 on 30 Nov 2026). Implemented: `GET /api/v1/device/whoami` (JB-002), `POST /api/v1/device/heartbeat` and `POST /api/v1/device/telemetry` (JB-003, 30 Nov 2026; sections 4.1 and 4.2), `POST /api/v1/device/events` (JB-004, 30 Nov 2026; section 4.2.1), `POST /api/v1/device/evidence` (JB-005, 1 Dec 2026; section 4.2.2), and `GET /api/v1/device/config` (JB-006, 1 Dec 2026; section 4.2.3).
+Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/device-guard.ts`): `GET /api/v1/device/whoami`, `POST /api/v1/device/heartbeat` and `POST /api/v1/device/telemetry` (sections 4.1 and 4.2), `POST /api/v1/device/events` (section 4.2.1), `POST /api/v1/device/evidence` (section 4.2.2), and `GET /api/v1/device/config` (section 4.2.3).
 
-**Device guard (implemented):**
+**Device guard:**
 
 - Reads only `Authorization: Bearer jbx_dev_…` (the scheme is case-insensitive; exactly one token). Cookies are ignored, so a signed-in browser cannot reach a device route. The token must match `jbx_dev_` + 43 base64url characters; a malformed token is refused without a database lookup.
 - Looks up the SHA-256 digest among keys that are not revoked, on every request and without a cache, so a revoked or rotated key stops working at the next request. The token is never logged or echoed.
@@ -113,7 +111,7 @@ Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/de
 - Rate limits, in this order, both returning `429 rate_limited` with `Retry-After` in seconds:
   1. Per client IP: 30 failed attempts per 15 minutes. The attempt is counted before the hash and lookup and refunded when the token is valid, so only failures add up and parallel guesses cannot pass the limit. Once reached, every request from that IP is refused, even with a valid token, until the window ends. The IP comes from `TRUSTED_PROXY_IP_HEADER` behind the reverse proxy, as for login.
   2. Per board (component): 120 requests per minute.
-- A route can name the board it accepts (`esp32` or `esp32_cam`); the other board then gets `403 forbidden` ("This board cannot use this route."). `POST /api/v1/device/telemetry` and `POST /api/v1/device/events` accept only `esp32`, `POST /api/v1/device/evidence` accepts only `esp32_cam`, and `GET /api/v1/device/config` accepts only `esp32` (JB-006).
+- A route can name the board it accepts (`esp32` or `esp32_cam`); the other board then gets `403 forbidden` ("This board cannot use this route."). `POST /api/v1/device/telemetry` and `POST /api/v1/device/events` accept only `esp32`, `POST /api/v1/device/evidence` accepts only `esp32_cam`, and `GET /api/v1/device/config` accepts only `esp32`.
 - A device token is refused on every user route with the session `401 unauthenticated` (section 5.3), because it is not a session token.
 - The limit counters live in the API process, like the other rate limits; a restart clears them.
 - Every device route answers with `Cache-Control: no-store`.
@@ -126,7 +124,7 @@ Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/de
 
 `id` is the component's UUID, `kind` is `esp32` or `esp32_cam`, `name` is `ESP32 Controller` or `ESP32-CAM`, and `device_id` is the SmartSafe's Device ID. It changes nothing and exists to test a board's key and the guard.
 
-**Request bodies of the heartbeat, telemetry, and events routes (implemented, JB-003 and JB-004).** The evidence route takes a raw JPEG instead and checks it in a different order (section 4.2.2):
+**Request bodies of the heartbeat, telemetry, and events routes.** The evidence route takes a raw JPEG instead and checks it in a different order (section 4.2.2):
 
 - The body must be `application/json`, otherwise `415 unsupported_media_type`.
 - At most 2 KB. A larger body gets `413 payload_too_large` ("The request body is too large."), decided from `Content-Length` when it is sent and otherwise while reading, which stops as soon as the limit is passed, so a chunked body is never read whole. Broken JSON gets `400 invalid_body`.
@@ -134,9 +132,9 @@ Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/de
 - Schema errors return `422 validation_failed` with `fields` naming the field, as on the user routes.
 - These body checks (415, 413, 400, and the schema's 422) run **before** the device key check, like schema validation before the session check on user routes (section 2.1). They reveal only the documented field shape, never stored data, and they do not count toward the failed-key limit. The `occurred_at` range check in section 4.2 runs after the key check, and so do the event's date check and payload check (section 4.2.1).
 
-### 4.1 Heartbeat (implemented)
+### 4.1 Heartbeat
 
-`POST /api/v1/device/heartbeat`, both boards, every 30 s (`device-communication.md` sections 3 and 5). Decided by the project owner on 30 Nov 2026 (ticket JB-003).
+`POST /api/v1/device/heartbeat`, both boards, every 30 s (`device-communication.md` sections 3 and 5).
 
 ```json
 { "firmware_version": "1.0.0", "rssi_dbm": -61, "uptime_s": 3600, "applied_config_version": 0 }
@@ -147,9 +145,9 @@ Every route under `/api/v1/device/*` uses the device guard (`apps/api/src/lib/de
 | `firmware_version` | yes | 1 to 32 characters from `0-9 A-Z a-z . _ + -` | `device_components.firmware_version` |
 | `rssi_dbm` | yes | whole number, −127 to 0 | `device_components.rssi_dbm` |
 | `uptime_s` | no | whole number, 0 to 4,294,967 (about 49.7 days) | no; accepted for the firmware's convenience |
-| `applied_config_version` | no | whole number, 0 to 2,147,483,647: the Safe PIN config version the board holds, `0` when it holds none | `device_components.applied_config_version`, for the ESP32 Controller only; ignored for the ESP32-CAM (JB-006, `device-communication.md` section 4.2) |
+| `applied_config_version` | no | whole number, 0 to 2,147,483,647: the Safe PIN config version the board holds, `0` when it holds none | `device_components.applied_config_version`, for the ESP32 Controller only; ignored for the ESP32-CAM (`device-communication.md` section 4.2) |
 
-It returns `200` with the Safe PIN config version the board should hold (JB-006, 1 Dec 2026). For the ESP32 Controller this is the current `safe_pins.config_version` (`database.md` section 2.12): `0` while the Master has never saved a PIN, `1` after the first save, and one more after every later save. The ESP32-CAM holds no config, so its answer is always `0`:
+It returns `200` with the Safe PIN config version the board should hold. For the ESP32 Controller this is the current `safe_pins.config_version` (`database.md` section 2.12): `0` while the Master has never saved a PIN, `1` after the first save, and one more after every later save. The ESP32-CAM holds no config, so its answer is always `0`:
 
 ```json
 { "config_version": 2 }
@@ -163,11 +161,11 @@ Effects (`apps/api/src/services/device-telemetry.ts`):
 - If the board was `offline`, the same transaction stores a `device.online` event row (`database.md` section 2.5) and queues one `device.connectivity` message with the detail "ESP32 Controller is back online." or "ESP32-CAM is back online.". Of parallel heartbeats only one claims the reconnect.
 - A board that was `not_connected` (`Belum terhubung`: never sent a heartbeat with its current key, or its key was revoked) becomes `online` without an event row or a message.
 - The update requires an active key, so a Revoke that commits while a heartbeat is in flight wins and the board stays `not_connected`.
-- Safe PIN sync (JB-006): when the heartbeat is stored (including one that brings the board back from `offline`), the board is the ESP32 Controller, and `applied_config_version` is sent, the value is stored in `device_components.applied_config_version`. `config_applied_at` is set to the server time only when the value differs from the stored one (or none was stored), so it tells when the safe first reported that version. A heartbeat without the field leaves both columns as they are. The ESP32-CAM's value is never stored.
+- Safe PIN sync: when the heartbeat is stored (including one that brings the board back from `offline`), the board is the ESP32 Controller, and `applied_config_version` is sent, the value is stored in `device_components.applied_config_version`. `config_applied_at` is set to the server time only when the value differs from the stored one (or none was stored), so it tells when the safe first reported that version. A heartbeat without the field leaves both columns as they are. The ESP32-CAM's value is never stored.
 
-### 4.2 Telemetry (implemented)
+### 4.2 Telemetry
 
-`POST /api/v1/device/telemetry`, ESP32 Controller only, every 60 s. The ESP32-CAM gets `403 forbidden`. Decided by the project owner on 30 Nov 2026 (ticket JB-003).
+`POST /api/v1/device/telemetry`, ESP32 Controller only, every 60 s. The ESP32-CAM gets `403 forbidden`.
 
 ```json
 { "occurred_at": "2026-11-30T10:00:00Z", "temperature_c": 27.4, "humidity_pct": 58, "door": "closed", "lock": "locked" }
@@ -183,9 +181,9 @@ Effects (`apps/api/src/services/device-telemetry.ts`):
 
 It returns `204` with no body and stores one `telemetry_readings` row with the server's `received_at`; `occurred_at` stays `null` when it was left out (`database.md` section 2.4). Rows are deleted 90 days after `received_at` by the existing cleanup job. Telemetry has no `event_id`: a retried message is stored again. Each reading also feeds the server's temperature and humidity checks, in the same transaction ("Temperature and humidity messages" below).
 
-### 4.2.1 Events (implemented)
+### 4.2.1 Events
 
-`POST /api/v1/device/events`, ESP32 Controller only, sent when something happens (`device-communication.md` sections 3 and 3.1). The ESP32-CAM gets `403 forbidden`. One event per request. Decided by the project owner on 30 Nov 2026 (ticket JB-004); the code is `apps/api/src/routes/device.ts`, `apps/api/src/lib/event-catalogue.ts`, and `apps/api/src/services/device-events.ts`.
+`POST /api/v1/device/events`, ESP32 Controller only, sent when something happens (`device-communication.md` sections 3 and 3.1). The ESP32-CAM gets `403 forbidden`. One event per request. The code is `apps/api/src/routes/device.ts`, `apps/api/src/lib/event-catalogue.ts`, and `apps/api/src/services/device-events.ts`.
 
 ```json
 { "event_id": "01JDX3Z7K8Q2M5N4P6R8S0T2V4", "code": "access.denied", "occurred_at": "2026-11-30T10:00:00Z", "payload": { "method": "pin" } }
@@ -238,7 +236,7 @@ Detail lines (`apps/api/src/lib/event-catalogue.ts`), plain English, never an RF
 
 `<value>` is the reading that completed the run, rounded to one decimal.
 
-**Firmware retry rule** (decided 30 Nov 2026), for the offline event buffer (`device-communication.md` section 5):
+**Firmware retry rule**, for the offline event buffer (`device-communication.md` section 5):
 
 | Answer | Firmware action |
 |---|---|
@@ -247,13 +245,13 @@ Detail lines (`apps/api/src/lib/event-catalogue.ts`), plain English, never an RF
 | `401`, `429`, `5xx`, network error or timeout | Keep it and retry with a growing delay; after `429`, wait at least `Retry-After`. |
 | `403` | Wrong board key: the board was flashed with the ESP32-CAM's key. Retrying does not help until it is flashed with the ESP32 Controller's key. |
 
-### Offline and reconnect messages (implemented)
+### Offline and reconnect messages
 
 A sweep in the API process (`ConnectivityMonitor`, every 15 s) marks a board `offline` when it is `online`, has an active key, and its `last_seen_at` is older than 90 s. In the same transaction it stores a `device.offline` event row (`database.md` section 2.5) and queues one `device.connectivity` message with the detail "ESP32 Controller went offline (no heartbeat for 90 s)." (or "ESP32-CAM …") and `occurred_at` = last heartbeat + 90 s. A heartbeat from an `offline` board likewise stores a `device.online` row with its message (section 4.1). Each board raises its own messages. The sweep does nothing in the first 90 s after the API starts, so boards can reach a restarted API first. The conditional update makes each transition happen once, even with a heartbeat in between or a second API process. Whether a message is actually queued follows the Telegram settings and the routing of `device.connectivity` (section 7); the state changes and the event row is stored either way.
 
-### Temperature and humidity messages (implemented)
+### Temperature and humidity messages
 
-Each telemetry reading is checked by the server in the same transaction that stores it (`apps/api/src/services/device-telemetry.ts`; limits in `device-communication.md` section 9; ticket JB-004, 30 Nov 2026):
+Each telemetry reading is checked by the server in the same transaction that stores it (`apps/api/src/services/device-telemetry.ts`; limits in `device-communication.md` section 9):
 
 - **Temperature:** when the two latest valid temperature readings are both above 45 °C, the server stores an `environment.temperature_high` event row and queues one `environment.threshold` message. A reading below 40 °C re-arms it.
 - **Humidity:** when valid humidity readings have stayed above 80 % for at least 60 min, measured from the first to the latest reading of the run, the server stores an `environment.humidity_high` event row and queues one `environment.threshold` message. A reading below 75 % re-arms it.
@@ -261,9 +259,9 @@ Each telemetry reading is checked by the server in the same transaction that sto
 - Each limit fires once per crossing. The state is kept in `device_components.temperature_alerted_at` and `humidity_alerted_at` (`database.md` section 2.3): set by a conditional update when the alert fires, so parallel readings fire once, and cleared by the re-arm reading. It is set, and the event row stored, even when Telegram is off or `environment.threshold` is routed Off; turning routing On later sends nothing for that crossing.
 - The event row belongs to the ESP32 Controller, with `occurred_at` and `received_at` set to the server time of the reading that completed the run.
 
-### 4.2.2 Evidence photos (implemented)
+### 4.2.2 Evidence photos
 
-`POST /api/v1/device/evidence`, ESP32-CAM only, one photo per request, sent after the ESP32 tells the camera to take photos on an alarm (`device-communication.md` section 6). The ESP32 Controller gets `403 forbidden`. Decided by the project owner on 30 Nov 2026 (ticket JB-005); the code is `apps/api/src/routes/device.ts`, `apps/api/src/lib/jpeg.ts`, `apps/api/src/lib/evidence-store.ts`, and `apps/api/src/services/evidence.ts`.
+`POST /api/v1/device/evidence`, ESP32-CAM only, one photo per request, sent after the ESP32 tells the camera to take photos on an alarm (`device-communication.md` section 6). The ESP32 Controller gets `403 forbidden`. The code is `apps/api/src/routes/device.ts`, `apps/api/src/lib/jpeg.ts`, `apps/api/src/lib/evidence-store.ts`, and `apps/api/src/services/evidence.ts`.
 
 The body is the raw JPEG, sent as `Content-Type: image/jpeg` (parameters such as `; charset` are ignored). There is no JSON, no multipart form, and no file name; everything else travels in headers:
 
@@ -316,7 +314,7 @@ Effects (`apps/api/src/services/evidence.ts`):
 - **Telegram**: in the same transaction the photo is queued as a photo delivery (section 7.4) under the category of its reason, `door_forced` → `alarm.door_forced`, `shock` → `motion.unexpected`, `access_failed` → `access.denied`, whether it was linked or not. Whether it is queued follows the Telegram settings and the routing of that category; the photo is stored either way. The alarm's own text message is queued separately by the events route. The time in the caption is `captured_at` when stored, otherwise `received_at`.
 - Rows and files are deleted 90 days after `received_at` by the cleanup job (`database.md` section 2.7).
 
-**Firmware retry rule for photos** (for JB-008), the same classes as for events:
+**Firmware retry rule for photos**, the same classes as for events:
 
 | Answer | Firmware action |
 |---|---|
@@ -327,9 +325,9 @@ Effects (`apps/api/src/services/evidence.ts`):
 
 The camera has no SD card (`device-communication.md` section 6), so a photo waiting for a retry lives only in its memory. A photo that arrives more than 60 s after its alarm is still stored and sent to Telegram, but it is not linked to the alarm, and the server may already have raised `camera.upload_failed` for that alarm (below).
 
-### Photo upload failure messages (implemented)
+### Photo upload failure messages
 
-The ESP32-CAM does not report a failed upload; the server detects it (decided by the project owner on 30 Nov 2026, ticket JB-005):
+The ESP32-CAM does not report a failed upload; the server detects it:
 
 - A new `alarm.door_forced`, `alarm.shock`, or `alarm.access_failed` event is stored with `device_events.evidence_due_at` = its `received_at` + 60 s (`database.md` section 2.5). A photo that links to it clears the column.
 - A check in the API process (`EvidenceMonitor`, every 15 s next to the Offline sweep, at most 50 alarms per run) claims each alarm whose `evidence_due_at` has passed by clearing the column with a conditional update, so a second API process or a photo committing at the same moment cannot cause a second report. It first links the unlinked photos of the alarm's reason received from 60 s before to 60 s after the alarm, which catches a photo stored at the same moment as its alarm; if one links, nothing is raised.
@@ -337,9 +335,9 @@ The ESP32-CAM does not report a failed upload; the server detects it (decided by
 - Each alarm is checked once. Unlike the Offline sweep the check has no startup grace, so an alarm that became due while the API was down is checked on its first run.
 - Whether the message reaches Telegram follows the Telegram settings and the routing of `camera.upload_failed`; the event row is stored either way. Device Diagnostics reads the newest one (section 8.1).
 
-### 4.2.3 Device config: the Safe PIN (implemented)
+### 4.2.3 Device config: the Safe PIN
 
-`GET /api/v1/device/config`, ESP32 Controller only; the ESP32-CAM gets `403 forbidden`. Decided by the project owner and implemented on 1 Dec 2026 (ticket JB-006, `apps/api/src/services/safe-pin.ts` and `apps/api/src/lib/safe-pin.ts`). It takes no body, changes nothing, and goes through the device guard (section 4) like every device route, with its `401`, `429`, and `403` answers and `Cache-Control: no-store`.
+`GET /api/v1/device/config`, ESP32 Controller only; the ESP32-CAM gets `403 forbidden`. Code: `apps/api/src/services/safe-pin.ts` and `apps/api/src/lib/safe-pin.ts`. It takes no body, changes nothing, and goes through the device guard (section 4) like every device route, with its `401`, `429`, and `403` answers and `Cache-Control: no-store`.
 
 It returns `200`:
 
@@ -357,9 +355,9 @@ It returns `200`:
 
 While the Master has never saved a PIN: `{ "config_version": 0, "pin_mode": "firmware_default", "safe_pin": null }`, and the safe keeps the PIN from its firmware.
 
-After the Master resets the PIN (JB-013, 3 Dec 2026, section 8.4): `{ "config_version": N, "pin_mode": "firmware_default", "safe_pin": null }` with a new, higher `config_version`. The verifier is deleted on the server, so it can never be sent again.
+After the Master resets the PIN (section 8.4): `{ "config_version": N, "pin_mode": "firmware_default", "safe_pin": null }` with a new, higher `config_version`. The verifier is deleted on the server, so it can never be sent again.
 
-- `pin_mode` (JB-013): `custom` means use `safe_pin`; `firmware_default` means use the firmware PIN. It is the **only** signal to go back to the firmware PIN.
+- `pin_mode`: `custom` means use `safe_pin`; `firmware_default` means use the firmware PIN. It is the **only** signal to go back to the firmware PIN.
 
 - `config_version`: the same number the heartbeat answer gives the ESP32 Controller (section 4.1).
 - `algorithm`: always `sha256` today (enum `safe_pin_algorithm`, `database.md` section 2.12).
@@ -381,21 +379,21 @@ The sync, end to end (`device-communication.md` section 4.2):
 3. With `pin_mode` `custom` it stores `salt`, `hash`, and the `config_version` from that response in its flash (NVS). With `pin_mode` `firmware_default` it erases the stored PIN data, uses its firmware PIN, and stores only that `config_version`.
 4. Its later heartbeats send `applied_config_version` N, and the status shows the PIN as applied (section 8.1).
 
-**Firmware notes** (for JB-008, decided by the project owner on 1 Dec 2026):
+**Firmware notes:**
 
 - Build the bytes exactly: decode the hex `salt` to its 16 bytes, then SHA-256 (mbedtls) over those 16 bytes followed by the 6 entered digits as ASCII characters. Do not hash the hex text of the salt. Test vector: salt `000102030405060708090a0b0c0d0e0f` and PIN `123412` give `b7907980b8f62cf2abb80ed550638782d5fe34c3bf002042cb1031f6aa54d56d`.
 - Compare the computed hash with the stored one in constant time: go through all 32 bytes (for example by OR-ing the XOR of each pair) instead of `memcmp` or `strcmp`, which stop at the first difference.
 - Send `applied_config_version` in every heartbeat: the version of the PIN data the board holds, `0` while it holds none (firmware default PIN).
 - Report the `config_version` that came in the config response, not the one from the heartbeat answer; a new save can happen between the two requests.
-- Go back to the firmware default PIN **only** when a `200` config response says `"pin_mode": "firmware_default"` (JB-013). Never because of a missing `pin_mode`, `safe_pin: null` alone, a `503`, another error, or a network failure: keep the PIN data the board holds and try again after a later heartbeat. A board that never stored PIN data uses the firmware default.
+- Go back to the firmware default PIN **only** when a `200` config response says `"pin_mode": "firmware_default"`. Never because of a missing `pin_mode`, `safe_pin: null` alone, a `503`, another error, or a network failure: keep the PIN data the board holds and try again after a later heartbeat. A board that never stored PIN data uses the firmware default.
 - Never print PIN digits over Serial, not even while debugging.
 - Turn on flash encryption and NVS encryption on the ESP32 if possible, because the stored verifier is enough to find the PIN (below).
 
 **What the verifier protects, honestly.** A 6-digit PIN of digits 1–4 has 4,096 combinations. Whoever holds a verifier (the ESP32's flash, a database dump together with `NOTIFICATION_SECRET_KEY`, or the ESP32 Controller's Device Key, which can call this route) can try them all in well under a second. The salt and the hash do not stop that. The real controls are: the server never stores the PIN in plain text; the verifier goes only to the ESP32 Controller's key over TLS; a valid RFID card is needed before the PIN; and the third failed access raises the alarm (`architecture.md` section 6.1).
 
-## 4.3 Profile and account-security operations (implemented)
+## 4.3 Profile and account-security operations
 
-These operations support the accepted Settings / Profile (Account) handoff.
+These operations support the accepted Settings / Profile (Account) design.
 
 | Method | Endpoint | Purpose | Important safeguards / policy |
 |---|---|---|---|
@@ -415,13 +413,13 @@ Profile routes also return the session errors in section 5.3. `PATCH` returns `4
 | `422` | `validation_failed` | `fields` names `current_password`, `new_password`, or `confirm_password`. The new password must differ from the current one |
 | `429` | `rate_limited` | More than 5 attempts in 15 minutes for this user, with `Retry-After` |
 
-The accepted Account Settings reference includes profile information, Manage accounts, and Account security. The visual handoff is `docs/design/handoffs/settings-account-design-handoff.md`. The Settings UI uses these endpoints.
+The accepted Account Settings reference includes profile information, Manage accounts, and Account security. The Settings UI uses these endpoints.
 
-## 5. Authentication and password recovery (implemented)
+## 5. Authentication and password recovery
 
-The authentication architecture is **CONFIRMED**. Login, logout, and `/auth/me` are implemented as described in section 5.3, and password recovery as described in section 5.4.
+Login, logout, and `/auth/me` are in section 5.3, and password recovery in section 5.4.
 
-### 5.1 Confirmed authentication model
+### 5.1 Authentication model
 
 | Client | Transport | Client storage | Server authority |
 |---|---|---|---|
@@ -433,11 +431,11 @@ The authentication architecture is **CONFIRMED**. Login, logout, and `/auth/me` 
 - Check expiry, revocation, and user active status for every protected request.
 - Web cookie uses `HttpOnly`, `Secure` in production, `SameSite=Lax`, host-only scope, and `Path=/api`.
 - Cookie-authenticated state-changing requests require a session-bound CSRF token in a request header (`X-CSRF-Token`). The token is issued with the login and `GET /api/v1/auth/me` responses.
-- Web and API share one origin, so the web client needs no CORS. If a cross-origin client is added later, use an explicit allowlist.
+- Web and API share one origin, so the web client needs no CORS. A cross-origin client would need an explicit allowlist.
 - Mobile token must not be stored in ordinary AsyncStorage, localStorage, URLs, or logs.
 - Logout revokes the current server-side session and clears the corresponding client credential.
 - Sessions last 7 days, or 30 days with Remember me, with no idle timeout. Concurrent sessions are allowed.
-- Token rotation remains TBD.
+- Session tokens are not rotated.
 - While `must_change_password` is true, only `GET /api/v1/auth/me`, `POST /api/v1/profile/change-password`, and `POST /api/v1/auth/logout` are available. Other protected routes return `403`.
 
 ### 5.2 Route summary
@@ -447,7 +445,7 @@ The authentication architecture is **CONFIRMED**. Login, logout, and `/auth/me` 
 | `POST` | `/api/v1/auth/login` | Authenticate a user and create a session | Body includes `client_type` (`web`, `android`, `ios`; omitted means `web`) and Remember me; validate credentials, rate-limit, create server-side session; web response sets HttpOnly cookie; mobile response returns opaque token; response reports `must_change_password` |
 | `POST` | `/api/v1/auth/logout` | Revoke the current session | Identify current session via cookie or Bearer token; apply CSRF protection for cookie-authenticated requests |
 | `GET` | `/api/v1/auth/me` | Return current session state | Return identity, role, `must_change_password`, and the CSRF token for web sessions; profile form data comes from `/api/v1/profile` |
-| `POST` | `/api/v1/auth/password-recovery/request-code` | Request a recovery code | Backend sends through Resend from `no-reply@malp.web.id`; code expires after 10 minutes; 60-second resend cooldown; 5 requests per hour, per email and per IP; enumeration-safe `202` response |
+| `POST` | `/api/v1/auth/password-recovery/request-code` | Request a recovery code | Backend sends through Resend from the `EMAIL_FROM` address; code expires after 10 minutes; 60-second resend cooldown; 5 requests per hour, per email and per IP; enumeration-safe `202` response |
 | `POST` | `/api/v1/auth/password-recovery/verify-code` | Verify the six-digit code | 5 attempts per code, 10-minute expiry, one-time use; success returns a short-lived, one-time recovery grant; the challenge is found through the email |
 | `POST` | `/api/v1/auth/password-recovery/reset` | Set a new password after successful verification | Called from the new-password overlay on `/forgot-password` with the recovery grant; revokes all sessions of that user, invalidates the grant and challenge, creates no session; the client then redirects to `/login` |
 
@@ -457,7 +455,7 @@ The Forgot Password UI combines the six-digit code input and `Send verification 
 
 Recovery sends nothing when the name does not match or the account still has a temporary password, including after it expires. The response is the same in those cases. Do not reveal whether an email is registered through visibly different recovery-request responses. Never log or return the code. Do not consider recovery complete until the user can securely set a new password and the recovery grant/challenge is invalidated appropriately.
 
-### 5.3 Implemented session routes
+### 5.3 Session routes
 
 `POST /api/v1/auth/login` accepts only `Content-Type: application/json`:
 
@@ -494,7 +492,7 @@ Recovery sends nothing when the name does not match or the account still has a t
 | `422` | `validation_failed` | A field is missing or out of bounds |
 | `429` | `rate_limited` | Too many login attempts; `Retry-After` gives the wait in seconds |
 
-### 5.4 Implemented password recovery routes
+### 5.4 Password recovery routes
 
 All three routes accept only `Content-Type: application/json`, need no session, and use `Cache-Control: no-store`.
 
@@ -511,9 +509,9 @@ All three routes accept only `Content-Type: application/json`, need no session, 
 | `422` | `invalid_grant` | The grant is expired, used, unknown, or its account was deactivated |
 | `429` | `rate_limited` | A limit was reached, with `Retry-After` in seconds |
 
-## 6. Master/member account management (implemented)
+## 6. Master/member account management
 
-### 6.1 Confirmed account rules
+### 6.1 Account rules
 
 | Area | Decision |
 |---|---|
@@ -533,7 +531,7 @@ Do not create a public Master-registration endpoint. Do not log generated passwo
 
 | Method | Endpoint | Purpose | Authorization requirement |
 |---|---|---|---|
-| `GET` | `/api/v1/accounts` | List accounts | Master only unless a later product decision defines a narrower Member view |
+| `GET` | `/api/v1/accounts` | List accounts | Master only |
 | `POST` | `/api/v1/accounts` | Create Member account | Master only; backend assigns `member` role and temporary-password/first-login policy; the response carries the temporary password once and must not be cached |
 | `DELETE` | `/api/v1/accounts/{accountId}` | Deactivate Member account | Master only; reject Master target, self-target, inactive/invalid target as appropriate; perform soft delete/deactivation |
 
@@ -560,7 +558,7 @@ Do not create a public Master-registration endpoint. Do not log generated passwo
 
 ## 7. Notification settings and delivery
 
-Decided by the project owner on 7 Nov 2026 and implemented in `apps/api/src/routes/notifications.ts`. There is **one Telegram bot and one Telegram group**; Discord and multiple destinations are out of scope. Storage is described in `database.md` sections 2.8 to 2.10.
+Code: `apps/api/src/routes/notifications.ts`. There is **one Telegram bot and one Telegram group**; Discord and multiple destinations are out of scope. Storage is described in `database.md` sections 2.8 to 2.10.
 
 | Method | Endpoint | Purpose | Access |
 |---|---|---|---|
@@ -660,7 +658,7 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
 | `telegram_disabled` | The global switch was turned off before the message was sent | No |
 | `not_configured` | The configuration was missing when the message was due | No |
 | `token_unreadable` | The stored token could not be decrypted with the current key | No |
-| `photo_unavailable` | The photo of a photo delivery is gone: its `evidence_photos` row or its file was deleted, for example by the cleanup (JB-005). Also the code while a disk read error other than a missing file is retried, and after the last retry (1 Dec 2026) | No when the row or file is gone; yes for a disk read error |
+| `photo_unavailable` | The photo of a photo delivery is gone: its `evidence_photos` row or its file was deleted, for example by the cleanup. Also the code while a disk read error other than a missing file is retried, and after the last retry | No when the row or file is gone; yes for a disk read error |
 
 ### 7.4 Sending
 
@@ -668,16 +666,16 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
 - A row has a `kind`: `message` (sent with `sendMessage`) or `photo` (sent with `sendPhoto`, `database.md` section 2.10). A photo row points at its photo, and the photo is read from disk only when it is sent. When the photo row or its file is gone by then, the delivery fails as `photo_unavailable` without a retry. When reading the file fails for another reason (a disk read error such as `EACCES` or `EIO`), that counts as one failed attempt and is retried on the same schedule and limit as a retryable Telegram error (below), with `error_code` `photo_unavailable` while it waits; after the last retry the delivery is `failed` with `photo_unavailable`. Only the error name and code are logged, never the path.
 - A worker in the API process sends due messages and photos every 5 seconds, one at a time and at least 3 seconds apart. A queued message survives an API restart.
 - Retries: the first attempt plus up to 3 retries, after 5 seconds, 30 seconds, and 2 minutes, for the retryable codes above. After that the message is `failed`. Delivery is best effort: a message is not guaranteed to arrive.
-- Messages are plain English text (decided 7 Nov 2026):
+- Messages are plain English text:
   - Test: `✅ SmartSafe test message` and `Telegram notifications are working.`
   - Event: `🚨 SmartSafe · <category label>`, an optional short detail line, and the time in WIB, such as `7 Nov 2026, 14:32 WIB`.
-  - Photo (JB-005): the JPEG sent with `sendPhoto` as a multipart form (`chat_id`, `caption`, and the file as `photo.jpg`), with the plain-text caption `📷 SmartSafe · <category label> · photo <n>` and the time in WIB on the next line, at most 1024 characters. `<n>` is the photo's `sequence`. The Bot Token is only in the request URL, never in the form, and a failure is reduced to a code before it is stored or logged, as for messages.
+  - Photo: the JPEG sent with `sendPhoto` as a multipart form (`chat_id`, `caption`, and the file as `photo.jpg`), with the plain-text caption `📷 SmartSafe · <category label> · photo <n>` and the time in WIB on the next line, at most 1024 characters. `<n>` is the photo's `sequence`. The Bot Token is only in the request URL, never in the form, and a failure is reduced to a code before it is stored or logged, as for messages.
   - Messages and captions never contain secrets, RFID identifiers, or PIN digits; the detail lines are listed in section 4.2.1.
-- Closed 1 Dec 2026 (JB-005): a disk read error other than a missing file no longer leaves a photo delivery `pending` forever. It counts as an attempt and follows the retry rule above, so the row ends `delivered` or `failed` (`photo_unavailable`).
+- A disk read error other than a missing file never leaves a photo delivery `pending` forever. It counts as an attempt and follows the retry rule above, so the row ends `delivered` or `failed` (`photo_unavailable`).
 
 ## 8. Device Connection settings
 
-Route names, error codes, and audit actions were approved by the project owner on 30 Nov 2026 and implemented in ticket JB-002 (`apps/api/src/routes/device-connection.ts`, logic in `apps/api/src/services/device-registry.ts`). The page they serve is `device-communication.md` section 4.3, with the UI handoff in [`settings-device-connection-design-handoff.md`](../design/handoffs/settings-device-connection-design-handoff.md) (Figma node `65:1823`); the web page that uses them is `/settings/device-connection` (ticket JB-011, 1 Dec 2026). Storage is in `database.md` section 2.3.
+Code: `apps/api/src/routes/device-connection.ts`, with the logic in `apps/api/src/services/device-registry.ts`. The page they serve is described in `device-communication.md` section 4.3; the web route is `/settings/device-connection`. Storage is in `database.md` section 2.3.
 
 | Method | Endpoint | Purpose | Access |
 |---|---|---|---|
@@ -686,16 +684,16 @@ Route names, error codes, and audit actions were approved by the project owner o
 | `POST` | `/api/v1/settings/device-connection/components/{kind}/key` | Create a board's Device Key | Master, with password |
 | `POST` | `/api/v1/settings/device-connection/components/{kind}/key/rotate` | Replace a board's Device Key | Master, with password |
 | `POST` | `/api/v1/settings/device-connection/components/{kind}/key/revoke` | Revoke a board's Device Key | Master, with password |
-| `PUT` | `/api/v1/settings/device-connection/safe-pin` | Save a new safe PIN (JB-006, section 8.4) | Master, with password |
-| `POST` | `/api/v1/settings/device-connection/smart-safe/deregister` | Deregister the SmartSafe (JB-014, section 8.5) | Master, with password and the Device ID |
+| `PUT` | `/api/v1/settings/device-connection/safe-pin` | Save a new safe PIN (section 8.4) | Master, with password |
+| `POST` | `/api/v1/settings/device-connection/smart-safe/deregister` | Deregister the SmartSafe (section 8.5) | Master, with password and the Device ID |
 
 - `{kind}` is `esp32` (ESP32 Controller) or `esp32_cam` (ESP32-CAM); anything else is `422 validation_failed`.
 - These are user routes: they need a session (cookie with `X-CSRF-Token` on `POST` and `PUT`, or a mobile Bearer session token) and return the session errors in section 5.3. A device token is refused with `401`. A Member gets `403 forbidden` from every `POST` and from the `PUT`.
 - Successful responses use `Cache-Control: no-store`.
-- Each change writes an `account_audit_logs` entry in the same transaction, with the acting Master as actor and target: `device.registered` (metadata `device_id`), `device.key_created`, `device.key_rotated`, `device.key_revoked` (metadata `component`), `device.safe_pin_set` (metadata `config_version`, JB-006), and `device.smartsafe_deregistered` (metadata `device_id`, JB-014). The key and its hash, and the PIN, its salt, and its hash, are never in the entry (`database.md` section 2.1.2).
-- Deregister (JB-014, 3 Dec 2026): section 8.5. Registering again gives the next number, for example `JB-SAFE-0002`.
+- Each change writes an `account_audit_logs` entry in the same transaction, with the acting Master as actor and target: `device.registered` (metadata `device_id`), `device.key_created`, `device.key_rotated`, `device.key_revoked` (metadata `component`), `device.safe_pin_set` (metadata `config_version`), and `device.smartsafe_deregistered` (metadata `device_id`). The key and its hash, and the PIN, its salt, and its hash, are never in the entry (`database.md` section 2.1.2).
+- Deregister: section 8.5. Registering again gives the next number, for example `JB-SAFE-0002`.
 
-Do not define a Test Connection or Test Sensor operation for this page. The server cannot reach a board: communication is initiated by the device. The heartbeat values and the diagnostics facts come from the device routes in section 4 (JB-003, JB-005 for the photo facts, and JB-006 for the Safe PIN sync). The Safe PIN route is section 8.4; the ESP32 Controller fetches the PIN data through `GET /api/v1/device/config` (section 4.2.3).
+Do not define a Test Connection or Test Sensor operation for this page. The server cannot reach a board: communication is initiated by the device. The heartbeat values and the diagnostics facts come from the device routes in section 4 (including the photo facts and the Safe PIN sync). The Safe PIN route is section 8.4; the ESP32 Controller fetches the PIN data through `GET /api/v1/device/config` (section 4.2.3).
 
 ### 8.1 Status
 
@@ -743,16 +741,16 @@ The `diagnostics` object sits next to `components`; the key order in a real resp
   - `offline`: otherwise, when its last heartbeat is older than 90 s.
 - Online and Offline are computed from `last_seen_at` on every read, so they can change up to 15 s before the Offline sweep records the transition and queues its message (section 4). After a Rotate the board keeps its state and turns Offline 90 s after its last heartbeat; after a Revoke followed by a new key it stays `not_connected` until the first heartbeat with the new key.
 - `last_seen_at`, `firmware_version`, and `rssi_dbm` are returned as stored even when `status` is `not_connected`, for example after a Revoke; the UI shows them as `—` in that state. They are filled by the heartbeat (section 4.1).
-- `diagnostics` holds raw facts for the Device Diagnostics checks (`device-communication.md` section 4.3): three from the latest telemetry reading (section 4.2), two about photos (section 4.2.2, JB-005), and one about the Safe PIN (JB-006). The web page (JB-011) turns them into OK, Warning, or No data; the API sends no sensor values here:
+- `diagnostics` holds raw facts for the Device Diagnostics checks (`device-communication.md` section 4.3): three from the latest telemetry reading (section 4.2), two about photos (section 4.2.2), and one about the Safe PIN. The web page turns them into OK, Warning, or No data; the API sends no sensor values here:
   - `last_telemetry_at`: the latest reading's `received_at`, or `null` when none has arrived. A reading older than 3 min is Stale.
   - `sensors_reporting`: `true` when that reading has both `temperature_c` and `humidity_pct`, `false` when either is `null`.
   - `device_clock_synced`: `true` when that reading carried `occurred_at` (device time after NTP), `false` when it did not.
   - Both booleans are `null` while no telemetry has arrived.
   - `last_photo_at`: the `received_at` of the newest stored photo, or `null` when none is stored (photos are kept 90 days).
   - `last_photo_failed_at`: the `received_at` of the newest `camera.upload_failed` event (events are kept 365 days), or `null`.
-  - For the "Last photo upload" check the newer of the two is the last result (a photo reads as OK, a failure as Warning, per the handoff table), and both `null` is No data; the web mapping itself is JB-011.
-  - `pin_in_sync` (JB-006): `true` when the version the ESP32 Controller last reported in `applied_config_version` equals the latest saved Safe PIN version, `false` when it differs or the board has reported none, and `null` (No data) while the Master has never saved a PIN. A Member gets it too, although the Safe PIN section is Master only.
-- `safe_pin` (Master only, JB-006) feeds the Safe PIN section (`device-communication.md` section 4.3):
+  - For the "Last photo upload" check the newer of the two is the last result (a photo reads as OK, a failure as Warning), and both `null` is No data; the web app does the mapping.
+  - `pin_in_sync`: `true` when the version the ESP32 Controller last reported in `applied_config_version` equals the latest saved Safe PIN version, `false` when it differs or the board has reported none, and `null` (No data) while the Master has never saved a PIN. A Member gets it too, although the Safe PIN section is Master only.
+- `safe_pin` (Master only) feeds the Safe PIN section (`device-communication.md` section 4.3):
   - `status` `not_set` (`Belum ada PIN baru`): the Master has never saved a PIN, so the safe uses its firmware PIN; `set_at` and `applied_at` are `null`.
   - `status` `pending` (`Menunggu brankas`): a PIN is saved but the ESP32 Controller has not reported its version yet; `set_at` is the save time, `applied_at` is `null`.
   - `status` `applied` (`Sudah diterapkan`): the ESP32 Controller reported the latest version; `applied_at` is the server time of the first heartbeat that reported it (`device_components.config_applied_at`).
@@ -796,7 +794,7 @@ All three take `{ "current_password": "…" }` (1 to 128 characters). The passwo
 
 ### 8.4 Safe PIN
 
-`PUT /api/v1/settings/device-connection/safe-pin`, Master only, with the Master's password. Decided by the project owner on 1 Dec 2026 and implemented in ticket JB-006 (route in `apps/api/src/routes/device-connection.ts`, logic in `apps/api/src/services/safe-pin.ts` and `apps/api/src/lib/safe-pin.ts`, storage in `database.md` section 2.12).
+`PUT /api/v1/settings/device-connection/safe-pin`, Master only, with the Master's password (route in `apps/api/src/routes/device-connection.ts`, logic in `apps/api/src/services/safe-pin.ts` and `apps/api/src/lib/safe-pin.ts`, storage in `database.md` section 2.12).
 
 ```json
 { "pin": "432143", "confirm_pin": "432143", "current_password": "…" }
@@ -826,11 +824,11 @@ It returns `200` with `Cache-Control: no-store` and the Safe PIN status (section
 { "safe_pin": { "status": "pending", "mode": "custom", "set_at": "2026-12-01T09:00:00.000Z", "applied_at": null } }
 ```
 
-`mode` (JB-013) is `custom` after a save, `firmware_default` after a reset, and `null` while no PIN was ever saved.
+`mode` is `custom` after a save, `firmware_default` after a reset, and `null` while no PIN was ever saved.
 
 The PIN is never shown again: no response returns it, its salt, or its hash to a user.
 
-**Reset to the firmware PIN (JB-013, decided 3 Dec 2026).** `POST /api/v1/settings/device-connection/safe-pin/reset`, Master only, body `{ "current_password": "…" }`:
+**Reset to the firmware PIN.** `POST /api/v1/settings/device-connection/safe-pin/reset`, Master only, body `{ "current_password": "…" }`:
 
 - The checks are the same as for a save, in the same order: schema, session and CSRF, the shared password limit, wrong password (`422`), and `409 not_registered`.
 - `409 safe_pin_not_set` when no PIN was set from the web, or when the last change was already a reset.
@@ -847,7 +845,7 @@ Replacing `NOTIFICATION_SECRET_KEY` makes the stored PIN data unreadable: `GET /
 
 ### 8.5 Deregister
 
-`POST /api/v1/settings/device-connection/smart-safe/deregister` (JB-014, decided 3 Dec 2026) takes `{ "device_id": "JB-SAFE-0001", "current_password": "…" }`. The password is checked first, with the limit of section 8.3; then `device_id` must match the registered SmartSafe (spaces around it and letter case are ignored). In one transaction it:
+`POST /api/v1/settings/device-connection/smart-safe/deregister` takes `{ "device_id": "JB-SAFE-0001", "current_password": "…" }`. The password is checked first, with the limit of section 8.3; then `device_id` must match the registered SmartSafe (spaces around it and letter case are ignored). In one transaction it:
 
 - sets `smart_safes.deregistered_at`;
 - revokes every active Device Key of both boards, so each board gets the common `401` from its next request until it is flashed with a key of a new SmartSafe;
@@ -870,9 +868,9 @@ Nothing is deleted. The old SmartSafe, its boards and their last heartbeat value
 
 ## 9. Evidence storage and access
 
-Decided on 25 Nov 2026 (`device-communication.md` section 6): the ESP32-CAM uploads 2–3 JPEG photos per alarm directly to the API with its own device token and the alarm reason; files are stored privately on the VPS for 90 days; Master and Member can view them, only the Master can delete. The upload, storage, linking, and Telegram photos were decided on 30 Nov 2026 and implemented in ticket JB-005 (section 4.2.2, `database.md` section 2.7).
+The ESP32-CAM uploads 2–3 JPEG photos per alarm directly to the API with its own device token and the alarm reason (`device-communication.md` section 6, section 4.2.2, `database.md` section 2.7). Files are stored privately on the server for 90 days. Master and Member can view them; only the Master can delete.
 
-Storage (implemented, `apps/api/src/lib/evidence-store.ts`):
+Storage (`apps/api/src/lib/evidence-store.ts`):
 
 - Files live in the directory named by `EVIDENCE_DIR` in `apps/api/.env`: required, an absolute path, no default, read only by the API server (the CLI and scripts do not need it). The API refuses to start without it, or with the placeholder from `.env.example`. On start it creates the directory with mode `0700` if it is missing, checks that it can write there, and removes half-written `.incoming/*.part` files left by a crash.
 - The directory must never be under a path the reverse proxy or the web server serves, and it is backed up together with the database dump (`deployment.md`). The API returns no file path, storage key, or directory in any response or error.
@@ -880,13 +878,13 @@ Storage (implemented, `apps/api/src/lib/evidence-store.ts`):
 - An upload is refused with `503 storage_unavailable` while less than 1 GB is free on that disk, so photos never fill the disk the database also uses.
 - Retention: the cleanup (when the API starts and every 6 hours) deletes photos 90 days after `received_at`, each file first and then its row, and then removes every month folder older than the month before the cutoff's month (retention plus about a month), with any file a crash left in it without a row.
 
-The read, file, and delete routes for the apps are in section 3 (JB-018). Decided on 3 Dec 2026: the API serves a file through an authorized proxy route for a valid session (no signed URLs), the storage key is not returned, and a Master delete needs a confirmation in the UI and is recorded in the audit log. The evidence UI needs metadata such as the evidence ID, the related event where linked, capture and receive time, the alarm reason, and the source camera. There is no per-photo upload status to show: a photo either is stored or never arrived, and a missing photo appears as a `camera.upload_failed` event (section 4.2.2).
+The read, file, and delete routes for the apps are in section 3. The API serves a file through an authorized proxy route for a valid session (no signed URLs), the storage key is not returned, and a Master delete needs a confirmation in the UI and is recorded in the audit log. The evidence UI needs metadata such as the evidence ID, the related event where linked, capture and receive time, the alarm reason, and the source camera. There is no per-photo upload status to show: a photo either is stored or never arrived, and a missing photo appears as a `camera.upload_failed` event (section 4.2.2).
 
 Requirement: decide what a file is from its content, never from the client's `Content-Type` or a name. The upload is a raw body without a file name, and the API checks its JPEG structure (section 4.2.2).
 
 Do not expose the photo directory or return storage paths or credentials to the browser as a workaround.
 
-## 10. Error and response contract requirements
+## 10. Errors
 
 Every error from the API uses this shape, except a body over the 1 MB limit, which Bun rejects before the application runs. `fields` appears only for field-level problems and never repeats a submitted value.
 
@@ -894,7 +892,7 @@ Every error from the API uses this shape, except a body over the 1 MB limit, whi
 { "error": { "code": "validation_failed", "message": "Check the submitted values.", "fields": { "password": "..." } } }
 ```
 
-Schema validation failures return `422`, and a malformed body returns `400`. Define consistent behavior for:
+Schema validation failures return `422`, and a malformed body returns `400`. Status codes:
 
 - `400`/validation errors — malformed or unsupported input.
 - `401` — missing/invalid authentication where applicable. Device routes give one identical `401` body for every token failure (section 4).
@@ -904,22 +902,22 @@ Schema validation failures return `422`, and a malformed body returns `400`. Def
 - `413` — `payload_too_large`: a heartbeat, telemetry, or event body over 2 KB (section 4), or a photo over 300 KB (section 4.2.2).
 - `415` — `unsupported_media_type`: the request body is not sent as `application/json` on login, recovery, heartbeat, telemetry, and events routes, or not as `image/jpeg` on the evidence route.
 - Over 1 MB — refused by Bun, with no JSON error body. In the local test the connection was closed. Set a matching limit on the reverse proxy.
-- `422` — semantic validation errors if selected for the final API contract.
+- `422` — the body or query does not match the schema, or a value is out of range.
 - `429` — rate limited, such as repeated recovery-code requests, login attempts, failed device tokens, a board over its request limit, or a camera over 60 photos an hour.
 - `503` — `storage_unavailable`: a photo cannot be stored, because less than 1 GB is free or the file cannot be written (section 4.2.2). The message names no path. `config_unavailable`: the stored Safe PIN data cannot be opened with the current `NOTIFICATION_SECRET_KEY` until the Master saves the PIN again (section 4.2.3).
 - `5xx`/provider errors — service failure, safely represented without stack trace, token, webhook, or provider secret.
 
-This is a contract-design checklist, not a demand to use every code on every endpoint. The Elysia API should have a consistent safe error shape, field-level validation detail where appropriate, request correlation IDs if available, and idempotency/retry guidance for device ingestion and provider tests.
+Not every route uses every code. Device ingestion is idempotent where noted (sections 4.2.1 and 4.2.2), so a board can retry safely.
 
-## 11. Cross-layer acceptance criteria
+## 11. Rules for changes
 
-- [ ] Each endpoint and payload in production is documented and verified against Elysia routes, schemas, handlers, and services.
-- [ ] Frontend types/client functions match the actual backend response contract rather than duplicating loosely typed response handling.
-- [ ] Device messages are authenticated and schema-validated.
-- [ ] Timestamps and event codes are consistent across firmware, database, API, notifications, and UI.
-- [ ] Account authorization is enforced server-side; master cannot remove itself through member-removal operations.
-- [ ] Password recovery is time-bounded, rate-limited, enumeration-safe, and includes a new-password step after verification.
-- [ ] Provider secrets and device secrets never appear in browser responses/logs.
-- [ ] Notification route changes do not alter the fixed alarm thresholds/rules.
-- [ ] Evidence file uploads are validated, access-controlled, and stored according to an approved retention policy.
-- [ ] A prototype/mock state never claims an operation succeeded without a real verified backend result.
+When a route changes, keep these true:
+
+- Every route and payload is documented here and matches the Elysia schema and handler.
+- The web and mobile API clients match the actual response shape.
+- Device messages are authenticated and schema-checked.
+- Timestamps and event codes stay consistent across the firmware, database, API, notifications, and UI.
+- Authorization is enforced on the server; the Master cannot remove themself through member removal.
+- Provider secrets and device secrets never appear in responses or logs.
+- Notification routing never changes the fixed alarm rules.
+- The apps never report success without a verified API result.

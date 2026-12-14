@@ -5,7 +5,7 @@ import { eventCodes, eventSources, eventTitle, rangeKey, ranges, sourceKey } fro
 
 import { defaultFilters, sheetFilterCount, type EventFilters } from "../event-filters";
 
-// Range, event type, and source. The server filters, so the options carry no counts (JB-022).
+// Range, event type, and source. The server filters, so the options carry no counts.
 export function FilterSheet({
   visible,
   filters,

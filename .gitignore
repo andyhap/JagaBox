@@ -55,6 +55,7 @@ deploy/staging/*.local.*
 .agents/
 **/.claude/skills/
 .windsurf/
+skills/
 skills-lock.json
 
 # Arduino build output
@@ -62,3 +63,6 @@ firmware/*/build/
 
 # Real deploy settings, created from deploy/env.example
 deploy/*.env
+
+# Local progress notes, kept out of the public repository
+CHECKLIST.md
