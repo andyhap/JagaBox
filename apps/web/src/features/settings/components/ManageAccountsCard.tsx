@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CardHeader } from '../../../components/layout/CardHeader'
-import { UsersIcon } from '../../../components/ui/icons'
+import { TrashIcon, UsersIcon } from '../../../components/ui/icons'
 import { errorMessage } from '../../../lib/api/client'
 import { fetchAccounts } from '../../../lib/api/endpoints'
 import type { Account } from '../../../lib/api/endpoints'
@@ -42,6 +42,12 @@ export function ManageAccountsCard({ currentAccountId }: ManageAccountsCardProps
   }
 
   const hasMembers = accounts?.some((account) => account.role === 'member')
+  // Beside the title on wider screens; phones show it under the list instead (Settings.css).
+  const addButton = (
+    <button type="button" className="button button--primary settings-card__action" onClick={() => setIsAdding(true)}>
+      {t('accounts.add')}
+    </button>
+  )
 
   return (
     <section className="panel settings-card settings-card--accounts" aria-labelledby="manage-accounts-title">
@@ -50,15 +56,7 @@ export function ManageAccountsCard({ currentAccountId }: ManageAccountsCardProps
         Icon={UsersIcon}
         title={t('accounts.title')}
         subtitle={t('accounts.subtitle')}
-        aside={
-          <button
-            type="button"
-            className="button button--primary settings-card__action"
-            onClick={() => setIsAdding(true)}
-          >
-            {t('accounts.add')}
-          </button>
-        }
+        aside={addButton}
       />
 
       {loadError && (
@@ -101,7 +99,9 @@ export function ManageAccountsCard({ currentAccountId }: ManageAccountsCardProps
                     aria-label={t('accounts.removeLabel', { name: account.name })}
                     onClick={() => setRemoving(account)}
                   >
-                    {t('accounts.remove')}
+                    {/* Phones show the trash icon alone; the aria-label names the action. */}
+                    <TrashIcon className="account-row__remove-icon" />
+                    <span className="account-row__remove-label">{t('accounts.remove')}</span>
                   </button>
                 )}
               </li>
@@ -109,6 +109,8 @@ export function ManageAccountsCard({ currentAccountId }: ManageAccountsCardProps
           })}
         </ul>
       )}
+
+      <div className="settings-card__footer">{addButton}</div>
 
       <p className="account-list__note">
         {accounts && !hasMembers ? `${t('accounts.none')} ` : ''}

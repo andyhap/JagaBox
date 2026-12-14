@@ -69,6 +69,16 @@ export function CameraEvidencePage() {
   const selected = items?.find((item) => item.id === selectedId) ?? items?.[0] ?? null
   const summary = data?.summary
 
+  const selectEvidence = (id: string) => {
+    setSelectedId(id)
+    // Touch layouts stack the detail panel under the whole gallery, so bring it into view.
+    if (!window.matchMedia('(max-width: 1023px)').matches) return
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document
+      .querySelector('.evidence-detail')
+      ?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+  }
+
   const updateFilters = (patch: Partial<EvidenceFilters>) => setFilters((previous) => ({ ...previous, ...patch }))
   const clearFilters = () => {
     setFilters(defaultFilters)
@@ -171,7 +181,7 @@ export function CameraEvidencePage() {
                   item={item}
                   index={index}
                   selected={item.id === selected?.id}
-                  onSelect={setSelectedId}
+                  onSelect={selectEvidence}
                 />
               ))}
             </ul>

@@ -343,17 +343,120 @@
   }
 
   .gallery__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
   }
 
   .summary-card {
     flex: 1 1 12rem;
   }
+
+  /* The caption sits under the number, so a narrow card does not squeeze it beside it. */
+  .summary-card__body {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.125rem;
+  }
+
+  .summary-card--link:active {
+    background: var(--color-soft);
+  }
+}
+
+/*
+ * Tablet: the detail panel spans the full width under the gallery, so the photo sits on the
+ * left and the facts on the right, with the actions still at the foot of that column.
+ */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .evidence-detail__content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-gap);
+  }
+
+  .evidence-detail__photo-link {
+    grid-row: 1 / 3;
+    align-self: start;
+  }
+
+  .evidence-detail__meta {
+    margin-top: 0;
+  }
+
+  .evidence-detail__actions {
+    align-self: end;
+  }
 }
 
 @media (max-width: 640px) {
+  /* The three counts read as a short list: label and caption on the left, the number on the right. */
+  .camera-summary {
+    display: grid;
+    gap: 0.625rem;
+  }
+
+  .summary-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1rem;
+    min-height: 0;
+    padding: 0.75rem var(--space-inset);
+  }
+
+  .summary-card__body {
+    display: contents;
+  }
+
+  .summary-card__value {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    font-size: 1.5rem;
+  }
+
+  .summary-card__caption {
+    margin-top: 0.125rem;
+  }
+
   .gallery__grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Phones: each card becomes a row, a 4:3 thumbnail beside its text, so the list stays scannable. */
+  .evidence-card {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    grid-auto-rows: min-content;
+    column-gap: 0.875rem;
+    min-height: 0;
+    padding: 0.625rem;
+  }
+
+  .evidence-card .evidence-photo {
+    grid-row: 1 / span 5;
+    align-self: start;
+  }
+
+  .evidence-card__title {
+    margin-top: 0;
+  }
+
+  .evidence-card__summary,
+  .evidence-card__device {
+    margin-top: 0.125rem;
+  }
+
+  .evidence-card__time {
+    margin-top: 0.25rem;
+  }
+
+  .evidence-card__id {
+    padding-top: 0.25rem;
+  }
+
+  .gallery-empty {
+    min-height: 10rem;
+    padding: 1.5rem 1rem;
   }
 
   .camera-bottom {

@@ -489,3 +489,37 @@
 .evidence__latest:focus-visible .evidence__caption {
   text-decoration: underline;
 }
+
+/* Phones: the time moves under the source, so the title keeps the width of the row. */
+@media (max-width: 640px) {
+  .event-row {
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    align-items: start;
+    row-gap: 0.25rem;
+  }
+
+  .event-row__time {
+    grid-column: 2;
+    text-align: left;
+  }
+}
+
+/* Touch layouts: the "View all" link is a 44px target, not a line of text. The event time
+   keeps one line beside a full-width row. */
+@media (max-width: 1023px) {
+  .event-row__time {
+    max-width: none;
+    white-space: nowrap;
+  }
+
+  .panel__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 0.25rem;
+  }
+
+  .panel__link:active {
+    color: var(--color-brand-deep);
+  }
+}

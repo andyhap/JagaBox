@@ -100,22 +100,20 @@
   --space-inset: 0.875rem;
   --space-grid: 1rem;
 
-  /*
-   * Small type steps, named after their size in the 1440 design frame. Below desktop width
-   * they keep those sizes; the desktop rule further down raises them for legibility.
-   */
-  --type-8: 0.5rem;
-  --type-8-5: 0.53125rem;
-  --type-9: 0.5625rem;
-  --type-9-5: 0.59375rem;
-  --type-10: 0.625rem;
-  --type-10-5: 0.65625rem;
-  --type-11: 0.6875rem;
-  --type-11-5: 0.71875rem;
-  --type-12: 0.75rem;
-  --type-12-5: 0.78125rem;
-  --type-13: 0.8125rem;
-  --type-13-5: 0.84375rem;
+  /* Small type steps, named after their size in the 1440 design frame. These values apply only
+     below desktop width (the desktop rule sets every step): 12px meta text up to 15px body text. */
+  --type-8: 0.8rem;
+  --type-8-5: 0.8rem;
+  --type-9: 0.8333rem;
+  --type-9-5: 0.85rem;
+  --type-10: 0.8667rem;
+  --type-10-5: 0.8833rem;
+  --type-11: 0.9rem;
+  --type-11-5: 0.9167rem;
+  --type-12: 0.9333rem;
+  --type-12-5: 0.95rem;
+  --type-13: 0.9667rem;
+  --type-13-5: 1rem;
 
   font-family: var(--font-sans);
   /* Below desktop width the layout stacks and uses a fixed base size. */
@@ -267,6 +265,17 @@
     --type-12-5: 0.875rem;
     --type-13: 0.875rem;
     --type-13-5: 0.90625rem;
+  }
+}
+
+/* Phones get a tighter spacing register; tablets keep the base rhythm. */
+@media (max-width: 640px) {
+  :root {
+    --space-gap: 1rem;
+    --space-card: 1rem;
+    --space-body: 0.875rem;
+    --space-inset: 0.75rem;
+    --space-grid: 0.75rem;
   }
 }
 

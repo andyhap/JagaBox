@@ -82,3 +82,14 @@
     font-size: var(--type-13);
   }
 }
+
+/* Phones: a tighter frame, and the actions share the full width so each is easy to reach. */
+@media (max-width: 640px) {
+  .modal {
+    padding: 1.25rem;
+  }
+
+  .modal__actions .button {
+    flex: 1 1 auto;
+  }
+}

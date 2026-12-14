@@ -71,7 +71,8 @@ export function EventTable({ events, failed, viewKey, onClearFilters }: EventTab
                   <span>
                     <span className="events-row__title">{eventTitle(event.code, t)}</span>
                     <span className="events-row__description">
-                      {eventDetail(event, t)} · {t('events.reference', { ref: eventRef(event.ref) })}
+                      {eventDetail(event, t)} ·{' '}
+                      <span className="events-row__ref">{t('events.reference', { ref: eventRef(event.ref) })}</span>
                     </span>
                   </span>
                 </td>

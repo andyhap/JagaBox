@@ -289,6 +289,15 @@ export function CrossIcon({ className }: IconProps) {
   )
 }
 
+// Three bars for the touch-layout menu button.
+export function MenuIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <path d="M2.75 4.25h10.5M2.75 8h10.5M2.75 11.75h10.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 // Device Connection icons: 16 × 16 outlines in the current text colour.
 
 export function CubeIcon({ className }: IconProps) {

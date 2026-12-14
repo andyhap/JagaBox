@@ -65,6 +65,18 @@ export function DeliveryHistoryCard({ version = 0 }: DeliveryHistoryCardProps) {
     setReloadKey((key) => key + 1)
   }
 
+  const refreshButton = (placement: string) => (
+    <button
+      type="button"
+      className={`button button--compact button--secondary ${placement}`}
+      onClick={refresh}
+      disabled={isRefreshing}
+    >
+      <RefreshIcon className="button__icon" />
+      {t(isRefreshing && history ? 'delivery.refreshing' : 'delivery.refresh')}
+    </button>
+  )
+
   const hasPending = history?.deliveries.some((delivery) => delivery.status === 'pending') ?? false
   useEffect(() => {
     if (!hasPending) return
@@ -84,15 +96,7 @@ export function DeliveryHistoryCard({ version = 0 }: DeliveryHistoryCardProps) {
           </h3>
           <p className="channel-card__subtitle">{t('delivery.subtitle')}</p>
         </div>
-        <button
-          type="button"
-          className="button button--compact button--secondary"
-          onClick={refresh}
-          disabled={isRefreshing}
-        >
-          <RefreshIcon className="button__icon" />
-          {t(isRefreshing && history ? 'delivery.refreshing' : 'delivery.refresh')}
-        </button>
+        {refreshButton('delivery-card__refresh')}
       </header>
 
       {!history && !loadError && (
@@ -162,13 +166,18 @@ export function DeliveryHistoryCard({ version = 0 }: DeliveryHistoryCardProps) {
             </p>
           )}
 
-          {history.deliveries.length > 0 && (
-            <button type="button" className="delivery-card__more" onClick={() => setIsHistoryOpen(true)}>
-              {t('delivery.viewAll')} <span aria-hidden="true">→</span>
-            </button>
-          )}
         </>
       )}
+
+      {/* Phones move Refresh from the header to this row, beside the history link (Notifications.css). */}
+      <div className="delivery-card__footer">
+        {history && history.deliveries.length > 0 && (
+          <button type="button" className="delivery-card__more" onClick={() => setIsHistoryOpen(true)}>
+            {t('delivery.viewAll')} <span aria-hidden="true">→</span>
+          </button>
+        )}
+        {refreshButton('delivery-card__refresh delivery-card__refresh--footer')}
+      </div>
 
       {isHistoryOpen && <DeliveryHistoryModal onClose={() => setIsHistoryOpen(false)} />}
     </section>

@@ -48,6 +48,13 @@ export function ProfileCard({ user, canEdit }: ProfileCardProps) {
     }
   }
 
+  // Beside the title on wider screens; phones show it under the fields instead (Settings.css).
+  const saveButton = canEdit && (
+    <button type="submit" className="button button--primary settings-card__action" disabled={!isDirty || isSaving}>
+      {isSaving ? t('common.saving') : t('profile.save')}
+    </button>
+  )
+
   return (
     <form
       className="panel settings-card settings-card--profile"
@@ -60,17 +67,7 @@ export function ProfileCard({ user, canEdit }: ProfileCardProps) {
         Icon={UserIcon}
         title={t('profile.title')}
         subtitle={t('profile.subtitle')}
-        aside={
-          canEdit && (
-            <button
-              type="submit"
-              className="button button--primary settings-card__action"
-              disabled={!isDirty || isSaving}
-            >
-              {isSaving ? t('common.saving') : t('profile.save')}
-            </button>
-          )
-        }
+        aside={saveButton}
       />
 
       <div className="profile-grid">
@@ -110,6 +107,8 @@ export function ProfileCard({ user, canEdit }: ProfileCardProps) {
           readOnly
         />
       </div>
+
+      {saveButton && <div className="settings-card__footer">{saveButton}</div>}
 
       <p className="settings-notice" role="status">
         {notice}
