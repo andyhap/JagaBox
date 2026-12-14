@@ -3,15 +3,15 @@ import type { EvidenceItem } from '../../../lib/api/endpoints'
 import { evidenceRef } from '../../../lib/deviceData'
 import { useT } from '../../../lib/i18n'
 
-type EvidencePhotoProps = { item: EvidenceItem; large?: boolean }
+type EvidencePhotoProps = { item: EvidenceItem }
 
 // The real photo from the authorized file route (JB-018). A file that is gone shows a notice.
-export function EvidencePhoto({ item, large = false }: EvidencePhotoProps) {
+export function EvidencePhoto({ item }: EvidencePhotoProps) {
   const t = useT()
   const [failedId, setFailedId] = useState<string | null>(null)
   const failed = failedId === item.id
   return (
-    <div className={`sample-frame evidence-photo${large ? ' evidence-photo--large' : ''}`}>
+    <div className="evidence-photo">
       {failed ? (
         <span className="evidence-photo__missing">{t('evidence.photoMissing')}</span>
       ) : (

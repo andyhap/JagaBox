@@ -8,17 +8,19 @@ import { followLink } from '../../../lib/router'
 type EventTableProps = {
   /** Null while loading. */
   events: DeviceEventItem[] | null
+  /** The first load failed, so there is nothing to show yet. */
+  failed: boolean
   now: number
   // Changing this remounts the rows so their entrance animation replays.
   viewKey: string
   onClearFilters: () => void
 }
 
-export function EventTable({ events, viewKey, onClearFilters }: EventTableProps) {
+export function EventTable({ events, failed, viewKey, onClearFilters }: EventTableProps) {
   const t = useT()
   return (
     // Rows are styled as cards with CSS grid, so table roles are set explicitly.
-    <table className="events-table" role="table" aria-busy={events === null}>
+    <table className="events-table" role="table" aria-busy={events === null && !failed}>
       <caption className="visually-hidden">{t('events.caption')}</caption>
       <thead role="rowgroup">
         <tr className="events-table__head" role="row">
@@ -43,7 +45,7 @@ export function EventTable({ events, viewKey, onClearFilters }: EventTableProps)
         {events === null ? (
           <tr className="events-empty" role="row">
             <td role="cell" colSpan={5}>
-              <p className="events-empty__text">{t('common.loading')}</p>
+              <p className="events-empty__text">{t(failed ? 'live.loadFailed' : 'common.loading')}</p>
             </td>
           </tr>
         ) : events.length === 0 ? (
@@ -51,7 +53,7 @@ export function EventTable({ events, viewKey, onClearFilters }: EventTableProps)
             <td role="cell" colSpan={5}>
               <p className="events-empty__title">{t('events.emptyTitle')}</p>
               <p className="events-empty__text">{t('events.emptyText')}</p>
-              <button type="button" className="events-empty__action" onClick={onClearFilters}>
+              <button type="button" className="button button--secondary" onClick={onClearFilters}>
                 {t('filters.clear')}
               </button>
             </td>

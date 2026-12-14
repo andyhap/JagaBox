@@ -1,3 +1,5 @@
+import { CardHeader } from '../../../components/layout/CardHeader'
+import { WifiIcon } from '../../../components/ui/icons'
 import type { DeviceComponent, Overview } from '../../../lib/api/endpoints'
 import { useT } from '../../../lib/i18n'
 import type { MessageKey } from '../../../lib/i18n'
@@ -23,22 +25,20 @@ export function DeviceHealthPanel({ overview, now }: DeviceHealthPanelProps) {
   const t = useT()
   return (
     <section className="panel health" aria-labelledby="health-title">
-      <header className="panel__header">
-        <div>
-          <h2 className="panel__title" id="health-title">
-            {t('monitoring.health.title')}
-          </h2>
-          <p className="panel__subtitle">{t('monitoring.health.subtitle')}</p>
-        </div>
-      </header>
+      <CardHeader
+        id="health-title"
+        Icon={WifiIcon}
+        title={t('monitoring.health.title')}
+        subtitle={t('monitoring.health.subtitle')}
+      />
 
       <ul className="health__list">
         {componentKinds.map((kind) => {
           const component = overview?.components.find((item) => item.kind === kind)
           const status = component?.status ?? 'not_connected'
           return (
-            <li key={kind} className="health-row">
-              <span className={`health-row__dot state-dot--${dotTone[status]}`} aria-hidden="true" />
+            <li key={kind} className="card-row health-row">
+              <span className={`health-row__dot state-dot state-dot--${dotTone[status]}`} aria-hidden="true" />
               <div className="health-row__text">
                 <h3 className="health-row__name">{t(names[kind])}</h3>
                 <p className="health-row__detail">{t(details[kind])}</p>

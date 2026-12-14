@@ -1,3 +1,5 @@
+import { CardHeader } from '../../../components/layout/CardHeader'
+import { CubeIcon } from '../../../components/ui/icons'
 import { useT } from '../../../lib/i18n'
 
 type MarkerProps = {
@@ -22,15 +24,15 @@ export function DeviceMapPanel() {
   const t = useT()
   return (
     <section className="panel device-map" aria-labelledby="device-map-title">
-      <header className="panel__header">
-        <div>
-          <h2 className="panel__title" id="device-map-title">
-            {t('dashboard.map.title')}
-          </h2>
-          <p className="panel__subtitle">{t('dashboard.map.subtitle')}</p>
-        </div>
-        <span className="tag">{t('dashboard.map.tag')}</span>
-      </header>
+      <CardHeader
+        id="device-map-title"
+        Icon={CubeIcon}
+        title={t('dashboard.map.title')}
+        subtitle={t('dashboard.map.subtitle')}
+        aside={
+          <span className="tag">{t('dashboard.map.tag')}</span>
+        }
+      />
 
       <figure className="device-map__figure">
         <figcaption className="visually-hidden">{t('dashboard.map.diagram')}</figcaption>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { CheckIcon } from '../../../components/ui/icons'
+import { CardHeader } from '../../../components/layout/CardHeader'
+import { CheckIcon, LockIcon } from '../../../components/ui/icons'
 import { errorMessage } from '../../../lib/api/client'
 import { useT } from '../../../lib/i18n'
 import { signOut } from '../../../lib/session'
@@ -24,13 +25,15 @@ export function AccountSecurityCard() {
 
   return (
     <section className="panel settings-card settings-card--security" aria-labelledby="account-security-title">
-      <h2 className="panel__title" id="account-security-title">
-        {t('security.title')}
-      </h2>
-      <p className="panel__subtitle">{t('security.subtitle')}</p>
+      <CardHeader
+        id="account-security-title"
+        Icon={LockIcon}
+        title={t('security.title')}
+        subtitle={t('security.subtitle')}
+      />
 
       <div className="security-list">
-        <div className="security-row">
+        <div className="card-row security-row">
           <span className="security-row__icon" aria-hidden="true">
             <span className="security-row__dot" />
           </span>
@@ -40,7 +43,7 @@ export function AccountSecurityCard() {
           </div>
           <button
             type="button"
-            className="button button--secondary security-row__action"
+            className="button button--compact button--secondary security-row__action"
             onClick={() => {
               setNotice('')
               setIsChangingPassword(true)
@@ -50,7 +53,7 @@ export function AccountSecurityCard() {
           </button>
         </div>
 
-        <div className="security-row">
+        <div className="card-row security-row">
           <span className="security-row__icon" aria-hidden="true">
             <CheckIcon className="security-row__check" />
           </span>
@@ -60,7 +63,7 @@ export function AccountSecurityCard() {
           </div>
           <button
             type="button"
-            className="button button--danger security-row__action"
+            className="button button--compact button--danger-soft security-row__action"
             onClick={handleSignOut}
             disabled={isSigningOut}
           >

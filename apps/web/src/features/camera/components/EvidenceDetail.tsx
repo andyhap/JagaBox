@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { CardHeader } from '../../../components/layout/CardHeader'
+import { CameraIcon } from '../../../components/ui/icons'
 import type { EvidenceItem } from '../../../lib/api/endpoints'
 import { eventRef, eventTitle, evidenceRef, oldSafeLabel, reasonLabels } from '../../../lib/deviceData'
 import { formatNumber } from '../../../lib/formatNumber'
@@ -11,11 +13,13 @@ type CopyResult = { id: string; ok: boolean }
 
 type EvidenceDetailProps = {
   item: EvidenceItem | null
+  /** Shown when nothing is selected: loading, load failed, an empty view, or no selection. */
+  emptyText: string
   canDelete: boolean
   onDelete: (item: EvidenceItem) => void
 }
 
-export function EvidenceDetail({ item, canDelete, onDelete }: EvidenceDetailProps) {
+export function EvidenceDetail({ item, emptyText, canDelete, onDelete }: EvidenceDetailProps) {
   const t = useT()
   const [copyResult, setCopyResult] = useState<CopyResult | null>(null)
 
@@ -27,12 +31,14 @@ export function EvidenceDetail({ item, canDelete, onDelete }: EvidenceDetailProp
 
   if (!item) {
     return (
-      <aside className="evidence-detail evidence-detail--empty" aria-labelledby="evidence-detail-title">
-        <p className="evidence-detail__eyebrow">{t('evidence.selected')}</p>
-        <h2 className="evidence-detail__title" id="evidence-detail-title">
-          {t('evidence.noneSelected')}
-        </h2>
-        <p className="evidence-detail__note">{t('evidence.noneSelectedText')}</p>
+      <aside className="panel evidence-detail" aria-labelledby="evidence-detail-title">
+        <CardHeader
+          id="evidence-detail-title"
+          Icon={CameraIcon}
+          title={t('evidence.selected')}
+          subtitle={t('evidence.noneSelected')}
+        />
+        <p className="panel__state">{emptyText}</p>
       </aside>
     )
   }
@@ -76,17 +82,17 @@ export function EvidenceDetail({ item, canDelete, onDelete }: EvidenceDetailProp
   ]
 
   return (
-    <aside className="evidence-detail" aria-labelledby="evidence-detail-title">
+    <aside className="panel evidence-detail" aria-labelledby="evidence-detail-title">
+      <CardHeader
+        id="evidence-detail-title"
+        Icon={CameraIcon}
+        title={t('evidence.selected')}
+        subtitle={`${t(reasonLabels[item.reason])} · ${reference}`}
+      />
       {/* Keyed by item so the content eases in again on each selection. */}
       <div className="evidence-detail__content" key={item.id}>
-        <p className="evidence-detail__eyebrow">{t('evidence.selected')}</p>
-        <h2 className="evidence-detail__title" id="evidence-detail-title">
-          {t(reasonLabels[item.reason])}
-        </h2>
-        <p className="evidence-detail__reference">{reference}</p>
-
         <a className="evidence-detail__photo-link" href={item.file_url} target="_blank" rel="noreferrer">
-          <EvidencePhoto item={item} large />
+          <EvidencePhoto item={item} />
         </a>
 
         <dl className="evidence-detail__meta">
@@ -107,7 +113,7 @@ export function EvidenceDetail({ item, canDelete, onDelete }: EvidenceDetailProp
           >
             {t('evidence.viewEventLog')}
           </button>
-          <button type="button" className="button button--ghost" onClick={copyReference}>
+          <button type="button" className="button button--secondary" onClick={copyReference}>
             {copyState === 'copied'
               ? t('evidence.copied')
               : copyState === 'failed'
@@ -115,7 +121,11 @@ export function EvidenceDetail({ item, canDelete, onDelete }: EvidenceDetailProp
                 : t('evidence.copyReference')}
           </button>
           {canDelete && (
-            <button type="button" className="button button--danger" onClick={() => onDelete(item)}>
+            <button
+              type="button"
+              className="button button--danger-soft evidence-detail__delete"
+              onClick={() => onDelete(item)}
+            >
               {t('evidence.delete')}
             </button>
           )}

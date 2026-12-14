@@ -11,6 +11,8 @@ import { NotFoundPage } from './features/not-found/NotFoundPage'
 import { DeviceConnectionPage } from './features/settings/DeviceConnectionPage'
 import { NotificationSettingsPage } from './features/settings/NotificationSettingsPage'
 import { SettingsPage } from './features/settings/SettingsPage'
+import { SettingsLayout } from './features/settings/components/SettingsLayout'
+import type { SettingsTab } from './features/settings/components/SettingsTabs'
 import { useT } from './lib/i18n'
 import type { MessageKey } from './lib/i18n'
 import { redirect, useCurrentPath } from './lib/router'
@@ -22,6 +24,8 @@ type Route = {
   Page: ComponentType
   // Auth pages render full-screen without the sidebar shell.
   standalone?: boolean
+  // Settings pages share one layout that stays mounted while the tab changes.
+  settingsTab?: SettingsTab
 }
 
 const routes: Record<string, Route> = {
@@ -29,9 +33,17 @@ const routes: Record<string, Route> = {
   '/monitoring': { title: 'page.monitoring', Page: MonitoringPage },
   '/alerts-events': { title: 'page.alertsEvents', Page: AlertsEventsPage },
   '/camera-evidence': { title: 'page.cameraEvidence', Page: CameraEvidencePage },
-  '/settings': { title: 'page.settings', Page: SettingsPage },
-  '/settings/notifications': { title: 'page.notificationSettings', Page: NotificationSettingsPage },
-  '/settings/device-connection': { title: 'page.deviceConnectionSettings', Page: DeviceConnectionPage },
+  '/settings': { title: 'page.settings', Page: SettingsPage, settingsTab: 'profile' },
+  '/settings/notifications': {
+    title: 'page.notificationSettings',
+    Page: NotificationSettingsPage,
+    settingsTab: 'notifications',
+  },
+  '/settings/device-connection': {
+    title: 'page.deviceConnectionSettings',
+    Page: DeviceConnectionPage,
+    settingsTab: 'device-connection',
+  },
   '/login': { title: 'page.signIn', Page: LoginPage, standalone: true },
   '/forgot-password': { title: 'page.forgotPassword', Page: ForgotPasswordPage, standalone: true },
 }
@@ -44,7 +56,7 @@ function App() {
   const t = useT()
   const path = useCurrentPath()
   const session = useSession()
-  const { title, Page, standalone } = Object.hasOwn(routes, path) ? routes[path] : notFound
+  const { title, Page, standalone, settingsTab } = Object.hasOwn(routes, path) ? routes[path] : notFound
   const target = redirectFor(path, session)
 
   // Follows the language too, so switching it renames the browser tab at once.
@@ -84,8 +96,15 @@ function App() {
     <div className="app-shell">
       <Sidebar activePath={path} />
       <main className="app-main">
-        {/* Re-keying remounts the page so its entrance animation replays. */}
-        <Page key={path} />
+        {/* Re-keying remounts the page so its entrance animation replays. Settings keeps its
+            layout mounted, so a tab change replays only the content under the tabs. */}
+        {settingsTab ? (
+          <SettingsLayout key="settings" active={settingsTab}>
+            <Page key={path} />
+          </SettingsLayout>
+        ) : (
+          <Page key={path} />
+        )}
       </main>
     </div>
   )

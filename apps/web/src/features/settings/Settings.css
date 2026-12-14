@@ -6,11 +6,12 @@
 /* Tabs */
 
 .settings-tabs {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.625rem;
   min-height: 3.75rem;
-  margin-top: 1.875rem;
+  margin-top: var(--space-gap);
   padding: 0.5rem 0.625rem;
   border-radius: var(--radius-card);
   background: var(--color-surface);
@@ -18,12 +19,13 @@
 }
 
 .settings-tab {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0 1rem;
   border-radius: var(--radius-row);
-  font-size: 0.6875rem;
+  font-size: var(--type-11);
   color: var(--color-text-secondary);
 }
 
@@ -36,8 +38,23 @@ a.settings-tab:not(.is-active):hover {
   background: var(--color-hover);
 }
 
-.settings-tab.is-active {
+/*
+ * One highlight slides under the active tab. Three equal columns, so tab N sits
+ * N × (its own width + the gap) from the first one.
+ */
+.settings-tabs__indicator {
+  position: absolute;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  left: 0.625rem;
+  width: calc((100% - 1.25rem - 2 * 0.625rem) / 3);
+  border-radius: var(--radius-row);
   background: var(--color-soft);
+  transform: translateX(calc(var(--tab-index, 0) * (100% + 0.625rem)));
+  transition: transform 0.45s var(--ease-out);
+}
+
+.settings-tab.is-active {
   font-weight: 600;
   color: var(--color-brand-deep);
 }
@@ -52,32 +69,7 @@ a.settings-tab:not(.is-active):hover {
 /* Cards */
 
 .settings-card {
-  margin-top: 1.375rem;
-  padding: 1rem 1.125rem 0.75rem;
-  border-radius: var(--radius-card);
-}
-
-.settings-tabs + .settings-card {
-  margin-top: 1.25rem;
-}
-
-.settings-card--profile {
-  min-height: 14.375rem;
-}
-
-.settings-card--accounts {
-  padding-top: 0.6875rem;
-}
-
-.settings-card--security {
-  min-height: 16.25rem;
-}
-
-.settings-card__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
+  margin-top: var(--space-gap);
 }
 
 .settings-card__action {
@@ -94,7 +86,7 @@ a.settings-tab:not(.is-active):hover {
   border-radius: 50%;
   background: var(--color-brand-fill);
   color: var(--color-on-brand);
-  font-size: 0.75rem;
+  font-size: var(--type-12);
   font-weight: 600;
 }
 
@@ -105,12 +97,12 @@ a.settings-tab:not(.is-active):hover {
 }
 
 .settings-notice {
-  font-size: 0.625rem;
+  font-size: var(--type-10);
   color: var(--color-text-secondary);
 }
 
 .settings-notice:not(:empty) {
-  margin-top: 0.875rem;
+  margin-top: var(--space-inset);
 }
 
 /* Profile information */
@@ -119,7 +111,7 @@ a.settings-tab:not(.is-active):hover {
   display: grid;
   grid-template-columns: 19.25rem repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
-  margin-top: 1.25rem;
+  margin-top: var(--space-body);
   padding-right: 9.75rem;
 }
 
@@ -138,13 +130,13 @@ a.settings-tab:not(.is-active):hover {
 
 .profile-identity__name {
   overflow-wrap: anywhere;
-  font-size: 0.75rem;
+  font-size: var(--type-12);
   font-weight: 600;
 }
 
 .profile-identity__meta {
   margin-top: 0.25rem;
-  font-size: 0.5625rem;
+  font-size: var(--type-9);
   color: var(--color-text-secondary);
 }
 
@@ -156,7 +148,7 @@ a.settings-tab:not(.is-active):hover {
 
 .settings-field__label {
   display: block;
-  font-size: 0.625rem;
+  font-size: var(--type-10);
   font-weight: 500;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -190,7 +182,7 @@ a.settings-tab:not(.is-active):hover {
   border: 0;
   background: transparent;
   font: inherit;
-  font-size: 0.6875rem;
+  font-size: var(--type-11);
   color: var(--color-text);
   outline: none;
 }
@@ -227,13 +219,13 @@ a.settings-tab:not(.is-active):hover {
 
 .settings-field__helper {
   margin-top: 0.3125rem;
-  font-size: 0.5rem;
+  font-size: var(--type-8);
   color: var(--color-text-tertiary);
 }
 
 .settings-field__error {
   margin-top: 0.3125rem;
-  font-size: 0.5625rem;
+  font-size: var(--type-9);
   color: var(--color-critical);
 }
 
@@ -242,19 +234,17 @@ a.settings-tab:not(.is-active):hover {
 .account-list {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 0.9375rem;
+  gap: 0.625rem;
+  margin-top: var(--space-body);
 }
 
 .account-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 9.125rem 6rem;
+  grid-template-columns: auto minmax(0, 1fr) 9.125rem auto;
   align-items: center;
   gap: 0.75rem;
   min-height: 3rem;
-  padding: 0.4375rem 1rem 0.4375rem 0.75rem;
-  border-radius: var(--radius-row);
-  background: var(--color-muted-surface);
+  padding: 0.625rem var(--space-inset);
 }
 
 .account-row__text {
@@ -263,39 +253,34 @@ a.settings-tab:not(.is-active):hover {
 
 .account-row__name {
   overflow-wrap: anywhere;
-  font-size: 0.65625rem;
+  font-size: var(--type-10-5);
   font-weight: 600;
 }
 
 .account-row__meta {
   overflow-wrap: anywhere;
-  font-size: 0.5rem;
+  font-size: var(--type-8);
   color: var(--color-text-secondary);
 }
 
 .account-row__role {
   grid-column: 3;
-  padding: 0.3125rem 0.5rem;
+  padding: 0.3125rem 0.625rem;
   border-radius: var(--radius-pill);
   background: var(--color-soft-strong);
-  font-size: 0.46875rem;
+  font-size: var(--type-8-5);
   font-weight: 600;
-  letter-spacing: 0.03em;
   text-align: center;
-  text-transform: uppercase;
   color: var(--color-text-secondary);
 }
 
 .account-row__remove {
   grid-column: 4;
-  min-height: 2.125rem;
-  padding: 0 0.5rem;
-  font-size: 0.5625rem;
 }
 
 .account-list__note {
   margin-top: 0.1875rem;
-  font-size: 0.5rem;
+  font-size: var(--type-8);
   color: var(--color-text-tertiary);
 }
 
@@ -305,7 +290,7 @@ a.settings-tab:not(.is-active):hover {
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 0;
-  font-size: 0.6875rem;
+  font-size: var(--type-11);
   color: var(--color-text-secondary);
 }
 
@@ -314,19 +299,16 @@ a.settings-tab:not(.is-active):hover {
 .security-list {
   display: flex;
   flex-direction: column;
-  gap: 0.8125rem;
-  margin-top: 1.25rem;
+  gap: 0.625rem;
+  margin-top: var(--space-body);
 }
 
 .security-row {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: 4.125rem;
-  padding: 0.75rem;
-  border-radius: var(--radius-row);
-  background: var(--color-muted-surface);
-  box-shadow: var(--shadow-soft);
+  min-height: 3.5rem;
+  padding: 0.625rem var(--space-inset);
 }
 
 .security-row__icon {
@@ -358,19 +340,18 @@ a.settings-tab:not(.is-active):hover {
 }
 
 .security-row__title {
-  font-size: 0.6875rem;
+  font-size: var(--type-11);
   font-weight: 600;
 }
 
 .security-row__description {
   margin-top: 0.25rem;
-  font-size: 0.5625rem;
+  font-size: var(--type-9);
   color: var(--color-text-secondary);
 }
 
 .security-row__action {
   flex: none;
-  min-width: 8.25rem;
 }
 
 /* Banner */
@@ -380,8 +361,8 @@ a.settings-tab:not(.is-active):hover {
   align-items: center;
   gap: 0.75rem;
   min-height: 4.875rem;
-  margin-top: 1.375rem;
-  padding: 0.75rem 0.875rem;
+  margin-top: var(--space-gap);
+  padding: 0.75rem var(--space-inset);
   border-radius: var(--radius-row);
   background: var(--color-soft);
 }
@@ -394,42 +375,42 @@ a.settings-tab:not(.is-active):hover {
   height: 2rem;
   border-radius: 50%;
   background: var(--color-surface);
-  font-size: 0.8125rem;
+  font-size: var(--type-13);
   font-weight: 600;
   color: var(--color-brand-deep);
 }
 
 .settings-banner__title {
-  font-size: 0.625rem;
+  font-size: var(--type-10);
   font-weight: 600;
 }
 
 .settings-banner__text {
   margin-top: 0.3125rem;
-  font-size: 0.5625rem;
+  font-size: var(--type-9);
   color: var(--color-text-secondary);
 }
 
-.settings > .page-footer {
-  margin-top: 0.75rem;
-}
+/* Entrance stagger for the content under the tabs; a tab change replays only this part. */
 
-/* Entrance stagger for the sections after the tabs (the tabs use Page.css). */
-
-.settings > :nth-child(3) {
+.settings-view > :nth-child(1) {
   --stagger: 2;
 }
 
-.settings > :nth-child(4) {
+.settings-view > :nth-child(2) {
   --stagger: 3;
 }
 
-.settings > :nth-child(5) {
+.settings-view > :nth-child(3) {
   --stagger: 4;
 }
 
-.settings > :nth-child(6) {
+.settings-view > :nth-child(4) {
   --stagger: 5;
+}
+
+.settings-view > :nth-child(n + 5) {
+  --stagger: 6;
 }
 
 /* Tablet and mobile: stacked content at the fixed base size, no horizontal overflow. */
@@ -442,10 +423,9 @@ a.settings-tab:not(.is-active):hover {
   .account-row__name,
   .security-row__title,
   .settings-banner__title {
-    font-size: 0.8125rem;
+    font-size: var(--type-13);
   }
 
-  .settings-card .panel__subtitle,
   .settings-field__label,
   .settings-field__error,
   .settings-field__helper,
@@ -454,15 +434,11 @@ a.settings-tab:not(.is-active):hover {
   .account-list__note,
   .security-row__description,
   .settings-banner__text {
-    font-size: 0.75rem;
+    font-size: var(--type-12);
   }
 
   .account-row__role {
-    font-size: 0.625rem;
-  }
-
-  .account-row__remove {
-    font-size: 0.75rem;
+    font-size: var(--type-10);
   }
 
   .profile-grid {
@@ -473,6 +449,18 @@ a.settings-tab:not(.is-active):hover {
   .account-list__note {
     margin-top: 0.5rem;
   }
+
+  /* The password reveal keeps a 44px touch target inside the field. */
+  .settings-field__control {
+    min-height: 44px;
+    padding-right: 0;
+  }
+
+  .settings-field__toggle {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-nav);
+  }
 }
 
 @media (max-width: 640px) {
@@ -480,12 +468,17 @@ a.settings-tab:not(.is-active):hover {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .settings-tab {
-    min-height: 2.75rem;
+  /* Stacked tabs: the highlight slides down instead of across. */
+  .settings-tabs__indicator {
+    right: 0.625rem;
+    bottom: auto;
+    width: auto;
+    height: calc((100% - 1rem - 2 * 0.625rem) / 3);
+    transform: translateY(calc(var(--tab-index, 0) * (100% + 0.625rem)));
   }
 
-  .settings-card__header {
-    flex-direction: column;
+  .settings-tab {
+    min-height: 2.75rem;
   }
 
   .account-row {
@@ -500,7 +493,6 @@ a.settings-tab:not(.is-active):hover {
   .account-row__remove {
     grid-column: 2;
     justify-self: start;
-    min-width: 6rem;
   }
 
   .security-row {

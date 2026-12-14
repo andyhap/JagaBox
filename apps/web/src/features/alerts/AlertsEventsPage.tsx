@@ -91,7 +91,7 @@ export function AlertsEventsPage() {
       {error ? (
         <p className="live-error" role="alert">
           {errorMessage(error, t)}{' '}
-          <button type="button" className="events-empty__action" onClick={reload}>
+          <button type="button" className="button button--secondary" onClick={reload}>
             {t('common.tryAgain')}
           </button>
         </p>
@@ -101,7 +101,7 @@ export function AlertsEventsPage() {
         {events ? t('events.liveSummary', { shown: events.length, page: pages.page }) : ''}
       </p>
 
-      <EventTable events={events} now={now} viewKey={`${filterKey}:${pages.page}`} onClearFilters={clearFilters} />
+      <EventTable events={events} failed={events === null && !loading && error !== null} now={now} viewKey={`${filterKey}:${pages.page}`} onClearFilters={clearFilters} />
 
       <div className="events-bottom">
         <footer className="page-footer">{t('common.footer')}</footer>

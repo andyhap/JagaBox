@@ -1,3 +1,5 @@
+import { CardHeader } from '../../../components/layout/CardHeader'
+import { LayersIcon } from '../../../components/ui/icons'
 import type { Telemetry } from '../../../lib/api/endpoints'
 import { formatNumber } from '../../../lib/formatNumber'
 import { formatWibShortDateTime } from '../../../lib/formatTime'
@@ -57,14 +59,12 @@ export function SensorReadingsPanel({ telemetry, old }: SensorReadingsPanelProps
 
   return (
     <section className="panel readings" aria-labelledby="readings-title">
-      <header className="panel__header">
-        <div>
-          <h2 className="panel__title" id="readings-title">
-            {t('monitoring.readings.title')}
-          </h2>
-          <p className="panel__subtitle">{t('monitoring.readings.subtitle')}</p>
-        </div>
-      </header>
+      <CardHeader
+        id="readings-title"
+        Icon={LayersIcon}
+        title={t('monitoring.readings.title')}
+        subtitle={t('monitoring.readings.subtitle')}
+      />
 
       {/* Rows are styled as cards with CSS grid, so table roles are set explicitly. */}
       <table className="readings-table" role="table">
@@ -89,7 +89,7 @@ export function SensorReadingsPanel({ telemetry, old }: SensorReadingsPanelProps
           {rows.map((row) => {
             const state: ReadingState = !telemetry || row.value === null ? 'unknown' : old ? 'stale' : 'fresh'
             return (
-              <tr key={row.id} className="readings-row" role="row">
+              <tr key={row.id} className="card-row readings-row" role="row">
                 <td className="readings-row__sensor" role="cell">
                   <span className={`state-dot state-dot--${state}`} aria-hidden="true" />
                   <span>

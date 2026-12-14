@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { CardHeader } from '../../../components/layout/CardHeader'
+import { RouteIcon } from '../../../components/ui/icons'
 import { errorMessage } from '../../../lib/api/client'
 import { saveNotificationRoutes } from '../../../lib/api/endpoints'
 import type { NotificationRoute } from '../../../lib/api/endpoints'
@@ -35,10 +37,7 @@ export function NotificationRoutingCard({ routes, onSaved }: NotificationRouting
 
   return (
     <section className="panel settings-card routing-card" aria-labelledby="routing-title">
-      <h2 className="panel__title" id="routing-title">
-        {t('routing.title')}
-      </h2>
-      <p className="panel__subtitle">{t('routing.subtitle')}</p>
+      <CardHeader id="routing-title" Icon={RouteIcon} title={t('routing.title')} subtitle={t('routing.subtitle')} />
 
       <table className="routing-table">
         <thead>

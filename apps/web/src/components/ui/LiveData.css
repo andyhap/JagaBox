@@ -1,5 +1,5 @@
-/* Live data states shared by Dashboard and Monitoring (JB-019). Stale and Offline values are
-   dimmed and carry a text label, so the state never depends on colour alone. */
+/* Live data states shared by Dashboard and Monitoring. Stale and Offline values are dimmed
+   and carry a text label, so the state never depends on colour alone. */
 
 .status-pill__dot--online {
   background: var(--color-success);
@@ -36,50 +36,20 @@
   color: var(--color-warning);
 }
 
-.state-dot--online,
-.state-dot--fresh {
+/* Doubled class names outrank the base .state-dot and .state-badge rules in Monitoring.css. */
+.state-dot.state-dot--online,
+.state-dot.state-dot--fresh {
   background: var(--color-success);
 }
 
-.state-dot--stale {
+.state-dot.state-dot--stale {
   background: var(--color-warning);
 }
 
-.state-dot--offline {
+.state-dot.state-dot--offline {
   background: var(--color-critical);
 }
 
-.state-badge--fresh {
-  background: var(--color-success-soft);
-  color: var(--color-success-strong);
-}
-
-.state-badge--stale {
-  background: var(--color-warning-soft);
-  color: var(--color-warning);
-}
-
-.live-error {
-  margin-top: 0.75rem;
-  font-size: 0.6875rem;
-  color: var(--color-critical);
-}
-
-.health-row__dot.state-dot--online {
-  background: var(--color-success);
-}
-
-.health-row__dot.state-dot--offline {
-  background: var(--color-critical);
-}
-
-.ref-search__hint {
-  margin-top: 0.5rem;
-  font-size: 0.6875rem;
-  color: var(--color-warning);
-}
-
-/* Reading states on Monitoring: these follow the page's own .state-* rules. */
 .state-badge.state-badge--fresh {
   background: var(--color-success-soft);
   color: var(--color-success-strong);
@@ -90,10 +60,18 @@
   color: var(--color-warning);
 }
 
-.state-dot.state-dot--fresh {
-  background: var(--color-success);
+.live-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.75rem;
+  font-size: var(--type-11);
+  color: var(--color-critical);
 }
 
-.state-dot.state-dot--stale {
-  background: var(--color-warning);
+.ref-search__hint {
+  margin-top: 0.5rem;
+  font-size: var(--type-11);
+  color: var(--color-warning);
 }

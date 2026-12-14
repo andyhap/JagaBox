@@ -1,8 +1,6 @@
-import { PageHeader } from '../../components/layout/PageHeader'
 import { AccountSecurityCard } from './components/AccountSecurityCard'
 import { ManageAccountsCard } from './components/ManageAccountsCard'
 import { ProfileCard } from './components/ProfileCard'
-import { SettingsTabs } from './components/SettingsTabs'
 import { useT } from '../../lib/i18n'
 import { useCurrentUser } from '../../lib/session'
 import './Settings.css'
@@ -16,11 +14,7 @@ export function SettingsPage() {
   const isMaster = user.role === 'master'
 
   return (
-    <div className="page settings">
-      <PageHeader title={t('page.settings')} subtitle={t('settings.subtitle')} />
-
-      <SettingsTabs active="profile" />
-
+    <div className="settings-view">
       <ProfileCard user={user} canEdit={isMaster} />
       {isMaster && <ManageAccountsCard currentAccountId={user.id} />}
       <AccountSecurityCard />
@@ -36,8 +30,6 @@ export function SettingsPage() {
           <p className="settings-banner__text">{t('settings.bannerText')}</p>
         </div>
       </section>
-
-      <footer className="page-footer">{t('common.footerSettings')}</footer>
     </div>
   )
 }

@@ -57,7 +57,7 @@ export function TrendChart({ series }: TrendChartProps) {
           {label} · {series.formatValue(latest.value, t)}
         </span>
         <span className="trend-chart__range">
-          {low} — {high}
+          {low} – {high}
         </span>
       </figcaption>
 

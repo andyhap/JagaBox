@@ -4,26 +4,26 @@
  * Sizes are rem-based design units from the 1440 × 1080 reference frame.
  */
 
-/* Summary cards */
+/* Summary cards: small metric cards, so they carry no header icon. */
 
 .camera-summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1.375rem;
+  gap: var(--space-gap);
+  margin-top: var(--space-gap);
 }
 
 .summary-card {
   flex: 0 1 13.75rem;
   min-height: 4rem;
-  padding: 0.75rem 0.875rem;
-  border-radius: var(--radius-row);
+  padding: var(--space-inset);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-soft);
 }
 
 .summary-card__label {
-  font-size: 0.625rem;
+  font-size: var(--type-10);
   font-weight: 400;
   color: var(--color-text-secondary);
 }
@@ -42,20 +42,30 @@
 }
 
 .summary-card__caption {
-  font-size: 0.5rem;
+  font-size: var(--type-8);
   color: var(--color-text-tertiary);
+}
+
+.summary-card--link {
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.3s ease;
+}
+
+/* Hover only tints the card, like every other control; nothing moves or casts a deeper shadow. */
+.summary-card--link:hover {
+  background: var(--color-soft);
+}
+
+.summary-card--link:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus), var(--shadow-panel);
 }
 
 /* Toolbar */
 
 .camera-toolbar {
-  gap: 0.75rem;
-  margin-top: 1.125rem;
-  padding: 0.5rem 1.0625rem 0.5rem 0.75rem;
-}
-
-.camera-toolbar .search-field {
-  flex-basis: 15.625rem;
+  margin-top: var(--space-gap);
 }
 
 /* Gallery + selected evidence layout */
@@ -63,28 +73,10 @@
 .camera-layout {
   display: grid;
   grid-template-columns: minmax(0, 782fr) minmax(0, 302fr);
-  grid-template-areas:
-    'head   .'
-    'cards  detail';
-  gap: 0 1rem;
-  margin-top: 1.75rem;
-}
-
-.gallery-head {
-  grid-area: head;
-  margin-bottom: 0.625rem;
-}
-
-.gallery__title {
-  font-size: 1.0625rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.gallery__subtitle {
-  margin-top: 0.25rem;
-  font-size: 0.625rem;
-  color: var(--color-text-secondary);
+  grid-template-areas: 'cards detail';
+  align-items: start;
+  gap: var(--space-gap);
+  margin-top: var(--space-gap);
 }
 
 .gallery {
@@ -95,7 +87,7 @@
 .gallery__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.125rem 1rem;
+  gap: var(--space-grid);
 }
 
 .evidence-card-item {
@@ -123,265 +115,90 @@
     box-shadow 0.4s var(--ease-out);
 }
 
-.evidence-card:hover {
-  transform: translateY(-0.1875rem);
-  box-shadow: var(--shadow-panel);
+.evidence-card:active {
+  transform: scale(0.99);
 }
 
 .evidence-card.is-selected,
 .evidence-card:focus-visible {
   outline: none;
-  box-shadow:
-    var(--shadow-focus),
-    var(--shadow-panel);
-}
-
-.evidence-card .sample-frame {
-  height: 6.75rem;
+  box-shadow: var(--shadow-focus), var(--shadow-panel);
 }
 
 .evidence-card__title {
   margin-top: 0.75rem;
-  font-size: 0.75rem;
+  font-size: var(--type-12);
   font-weight: 600;
   line-height: 1.3;
 }
 
 .evidence-card__summary {
   margin-top: 0.375rem;
-  font-size: 0.625rem;
+  font-size: var(--type-10);
   color: var(--color-text-secondary);
 }
 
 .evidence-card__time {
   margin-top: 0.5rem;
-  font-size: 0.5625rem;
+  font-size: var(--type-9);
   color: var(--color-text-secondary);
 }
 
 .evidence-card__device {
   margin-top: 0.375rem;
-  font-size: 0.53125rem;
+  font-size: var(--type-8-5);
   color: var(--color-text-tertiary);
 }
 
-.evidence-card__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: auto;
-  padding: 1rem 1.5rem 0 0;
-  font-size: 0.5625rem;
-}
-
 .evidence-card__id {
+  margin-top: auto;
+  padding-top: 1rem;
+  font-size: var(--type-9);
   color: var(--color-text-secondary);
 }
 
-.evidence-card__action {
-  font-weight: 500;
-  color: var(--color-brand);
-  transition: transform 0.4s var(--ease-out);
+/*
+ * Photos of the cards that are not selected sit dimmed, like an inactive item; hover or
+ * keyboard focus lifts them halfway, and the selected card shows its photo at full strength.
+ */
+.evidence-card .evidence-photo__img {
+  transition: filter 0.35s ease;
 }
 
-.evidence-card:hover .evidence-card__action {
-  transform: translate(0.125rem, -0.0625rem);
+.evidence-card:not(.is-selected) .evidence-photo__img {
+  filter: brightness(0.5) saturate(0.6);
 }
 
-/* Illustrative sample frame (never a real photo) */
+.evidence-card:not(.is-selected):hover .evidence-photo__img,
+.evidence-card:not(.is-selected):focus-visible .evidence-photo__img {
+  filter: brightness(0.8) saturate(0.85);
+}
 
-.sample-frame {
-  position: relative;
-  padding: 0.625rem;
+/* The real photo keeps the camera's 4:3 frame (ESP32-CAM VGA), so nothing is cropped. */
+
+.evidence-photo {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
   border-radius: var(--radius-nav);
   background: var(--color-soft-strong);
 }
 
-.sample-frame__canvas {
-  position: relative;
+.evidence-photo__img {
+  width: 100%;
   height: 100%;
-  overflow: hidden;
-  border-radius: 0.5rem;
-  background: var(--color-frame);
+  object-fit: cover;
 }
 
-.sample-frame__caption {
-  position: absolute;
-  bottom: 0.375rem;
-  left: 0.25rem;
-  font-size: 0.46875rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--color-brand-deep);
-}
-
-.sample-frame__marker {
-  position: absolute;
-  top: 38%;
-  left: 13%;
-  width: 0.9375rem;
-  height: 0.9375rem;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--color-critical) 0 32%, var(--color-surface) 36%);
-}
-
-.sample-frame__object {
-  position: absolute;
-  top: 18%;
-  left: 32%;
-  width: 34%;
-  height: 74%;
-  padding: 0.375rem;
-  border-radius: 0.375rem;
-  background: var(--color-surface);
-}
-
-.sample-frame__detail {
-  position: relative;
-  display: block;
-  height: 100%;
-  border-radius: 0.25rem;
-  background: var(--color-soft);
-}
-
-/* Motion: a lavender bar inside the frame. */
-.sample-frame--motion .sample-frame__detail::after {
-  content: '';
-  position: absolute;
-  top: 45%;
-  right: 22%;
-  width: 40%;
-  height: 0.25rem;
-  border-radius: 0.125rem;
-  background: var(--color-brand);
-}
-
-/* Door: an open door panel with a hinge line and handle. */
-.sample-frame--door .sample-frame__marker {
-  top: 16%;
-  left: 8%;
-  width: 0.5rem;
-  height: 0.5rem;
-  background: var(--color-warning);
-}
-
-.sample-frame--door .sample-frame__object {
-  top: 8%;
-  left: 31%;
-  width: 41%;
-  height: 100%;
-}
-
-.sample-frame--door .sample-frame__detail::before,
-.sample-frame--door .sample-frame__detail::after {
-  content: '';
-  position: absolute;
-  background: var(--color-text-secondary);
-}
-
-.sample-frame--door .sample-frame__detail::before {
-  top: 0;
-  bottom: 0;
-  left: 45%;
-  width: 1px;
-}
-
-.sample-frame--door .sample-frame__detail::after {
-  top: 40%;
-  right: 22%;
-  width: 0.3125rem;
-  height: 0.3125rem;
-  border-radius: 50%;
-  background: var(--color-brand);
-}
-
-/* Access: an RFID card beside the reader with a red indicator. */
-.sample-frame--access .sample-frame__marker {
-  display: none;
-}
-
-.sample-frame--access .sample-frame__object {
-  left: 54%;
-  width: 33%;
-}
-
-.sample-frame--access .sample-frame__detail::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 50%;
-  background: var(--color-critical);
-  transform: translate(-50%, -50%);
-}
-
-.sample-frame__card {
-  position: absolute;
-  top: 14%;
-  left: 20%;
-  width: 16%;
-  height: 72%;
-  border-radius: 0.375rem;
-  background: var(--color-surface);
-}
-
-.sample-frame__card::before,
-.sample-frame__card::after {
-  content: '';
-  position: absolute;
-  left: 30%;
-  width: 40%;
-  height: 0.125rem;
-  border-radius: 1px;
-  background: var(--color-text-secondary);
-}
-
-.sample-frame__card::before {
-  top: 54%;
-}
-
-.sample-frame__card::after {
-  top: 64%;
-}
-
-.sample-frame__card-dot {
-  position: absolute;
-  top: 18%;
-  left: 50%;
-  width: 0.625rem;
-  height: 0.625rem;
-  border-radius: 50%;
-  background: var(--color-critical-soft);
-  transform: translateX(-50%);
-}
-
-.upload-pill {
-  position: absolute;
-  top: 0.4375rem;
-  right: 0.5rem;
-  min-width: 4.625rem;
-  padding: 0.1875rem 0.5rem;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  font-size: 0.4375rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+.evidence-photo__missing {
+  padding: 0.75rem;
+  font-size: var(--type-10);
+  text-align: center;
   color: var(--color-text-secondary);
 }
 
-.upload-pill--pending {
-  color: var(--color-warning);
-}
-
-.upload-pill--failed {
-  color: var(--color-critical);
-}
-
-/* Empty gallery */
+/* Loading and empty gallery */
 
 .gallery-empty {
   display: flex;
@@ -399,28 +216,30 @@
 }
 
 .gallery-empty__title {
-  font-size: 0.8125rem;
+  font-size: var(--type-13);
   font-weight: 600;
 }
 
 .gallery-empty__text {
   margin-bottom: 0.5rem;
-  font-size: 0.65625rem;
+  font-size: var(--type-10-5);
   color: var(--color-text-secondary);
 }
 
-/* Selected evidence */
+/* Selected evidence: a panel with the shared card header. */
 
 .evidence-detail {
   grid-area: detail;
-  min-width: 0;
-  padding: 1rem;
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-soft);
+  /* As tall as the gallery beside it, so both columns end on the same line. */
+  align-self: stretch;
+  animation: page-rise 0.75s var(--ease-out) 300ms both;
 }
 
 .evidence-detail__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-top: var(--space-body);
   animation: detail-fade 0.45s var(--ease-out) both;
 }
 
@@ -436,32 +255,9 @@
   }
 }
 
-.evidence-detail__eyebrow {
-  font-size: 0.53125rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-brand);
-}
-
-.evidence-detail__title {
-  margin-top: 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.evidence-detail__reference {
-  margin-top: 0.375rem;
-  font-size: 0.53125rem;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
-}
-
-.evidence-detail .sample-frame {
-  height: 9.125rem;
-  margin-top: 1rem;
+.evidence-detail__photo-link {
+  display: block;
+  border-radius: var(--radius-nav);
 }
 
 .evidence-detail__meta {
@@ -476,39 +272,37 @@
 }
 
 .evidence-detail__row dt {
-  font-size: 0.53125rem;
+  font-size: var(--type-8-5);
   color: var(--color-text-tertiary);
 }
 
 .evidence-detail__row dd {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 0.5625rem;
+  font-size: var(--type-9);
   font-weight: 600;
 }
 
-.evidence-detail__note {
-  margin-top: 0.625rem;
-  padding-top: 0.875rem;
-  border-top: 1px solid var(--color-soft-strong);
-  font-size: 0.53125rem;
-  color: var(--color-text-secondary);
-}
-
-.evidence-detail--empty .evidence-detail__note {
-  border-top: 0;
-}
-
+/*
+ * Actions sit at the foot of the panel, level with the end of the gallery: the two everyday
+ * actions side by side, Delete on its own full-width row below them.
+ */
 .evidence-detail__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-  margin-top: 1.375rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  margin-top: auto;
+  padding-top: 1.25rem;
 }
 
-.evidence-detail__actions .button--primary {
-  min-width: 8.25rem;
+.evidence-detail__actions .button {
+  min-width: 0;
+  padding-inline: 0.75rem;
+  text-align: center;
+}
+
+.evidence-detail__delete {
+  grid-column: 1 / -1;
 }
 
 /* Footer and pagination share the bottom row and stay pinned to the bottom. */
@@ -519,7 +313,7 @@
   justify-content: space-between;
   gap: 1rem;
   margin-top: auto;
-  padding-top: 1.25rem;
+  padding-top: var(--space-gap);
 }
 
 .camera-bottom .page-footer {
@@ -536,19 +330,6 @@
   animation: none;
 }
 
-.gallery-head,
-.evidence-detail {
-  animation: page-rise 0.75s var(--ease-out) both;
-}
-
-.gallery-head {
-  animation-delay: 180ms;
-}
-
-.evidence-detail {
-  animation-delay: 300ms;
-}
-
 .camera > .camera-bottom {
   --stagger: 6;
 }
@@ -557,18 +338,12 @@
   .camera-layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      'head'
       'cards'
       'detail';
-    gap: 0;
   }
 
   .gallery__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .evidence-detail {
-    margin-top: 1rem;
   }
 
   .summary-card {
@@ -586,51 +361,3 @@
     align-items: center;
   }
 }
-
-/* Live data (JB-021) */
-
-.evidence-photo {
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  padding: 0;
-}
-
-.evidence-card .evidence-photo {
-  height: 6.75rem;
-}
-
-.evidence-detail .evidence-photo {
-  height: 9.125rem;
-  margin-top: 1rem;
-}
-
-.evidence-photo__img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.evidence-photo__missing {
-  font-size: 0.625rem;
-  color: var(--color-text-secondary);
-}
-
-.evidence-detail__photo-link {
-  display: block;
-  border-radius: var(--radius-nav);
-}
-
-.summary-card--link {
-  color: inherit;
-  text-decoration: none;
-}
-
-.summary-card--link:hover,
-.summary-card--link:focus-visible {
-  box-shadow:
-    var(--shadow-focus),
-    var(--shadow-panel);
-}
-
-

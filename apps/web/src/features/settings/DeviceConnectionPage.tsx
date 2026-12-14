@@ -1,9 +1,7 @@
-import { PageHeader } from '../../components/layout/PageHeader'
 import { errorMessage } from '../../lib/api/client'
 import type { DeviceConnection, SafePinStatus } from '../../lib/api/endpoints'
 import { useT } from '../../lib/i18n'
 import { useCurrentUser } from '../../lib/session'
-import { SettingsTabs } from './components/SettingsTabs'
 import { DeviceComponentsSection } from './device-connection/DeviceComponentsSection'
 import { formatDeviceTime } from './device-connection/deviceConnectionStatus'
 import {
@@ -23,24 +21,14 @@ import './device-connection/DeviceConnection.css'
 // safe PIN; a Member sees the three status sections. Hiding sections is a usability choice:
 // the API enforces the same split and leaves the Master-only data out of a Member's response.
 export function DeviceConnectionPage() {
-  const t = useT()
   const user = useCurrentUser()
   if (!user) return null
 
   const isMaster = user.role === 'master'
 
   return (
-    <div className="page settings device-connection">
-      <PageHeader
-        title={t('page.settings')}
-        subtitle={t(isMaster ? 'dc.subtitleMaster' : 'dc.subtitleMember')}
-      />
-
-      <SettingsTabs active="device-connection" />
-
+    <div className="settings-view">
       <DeviceConnectionContent isMaster={isMaster} />
-
-      <footer className="page-footer">{t('common.footerSettings')}</footer>
     </div>
   )
 }
@@ -56,7 +44,7 @@ function DeviceConnectionContent({ isMaster }: { isMaster: boolean }) {
     return error !== null ? (
       <section className="panel dc-section dc-state" role="alert">
         <p>{t('dc.loadFailed', { error: errorMessage(error, t) })}</p>
-        <button type="button" className="button button--primary" onClick={() => reloadDeviceConnection()}>
+        <button type="button" className="button button--secondary" onClick={() => reloadDeviceConnection()}>
           {t('common.tryAgain')}
         </button>
       </section>

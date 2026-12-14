@@ -34,12 +34,7 @@ export function EvidenceCard({ item, index, selected, onSelect }: EvidenceCardPr
         <span className="evidence-card__device">
           {['ESP32-CAM', oldSafeLabel(item.smart_safe, t)].filter(Boolean).join(' · ')}
         </span>
-        <span className="evidence-card__footer">
-          <span className="evidence-card__id">{evidenceRef(item.ref)}</span>
-          <span className="evidence-card__action" aria-hidden="true">
-            {t('evidence.viewDetails')} ↗
-          </span>
-        </span>
+        <span className="evidence-card__id">{evidenceRef(item.ref)}</span>
       </button>
     </li>
   )

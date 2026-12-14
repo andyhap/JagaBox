@@ -6,8 +6,7 @@
 /* Toolbar */
 
 .events-toolbar {
-  margin-top: 1.375rem;
-  padding-right: 1.75rem;
+  margin-top: var(--space-gap);
 }
 
 /* Event table: rows render as separate cards. */
@@ -20,7 +19,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  margin-top: 0.9375rem;
+  margin-top: var(--space-gap);
   border-collapse: separate;
   text-align: left;
 }
@@ -47,7 +46,7 @@
 
 .events-table__head th {
   padding: 0 0 0.5rem;
-  font-size: 0.5rem;
+  font-size: var(--type-8);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -62,7 +61,7 @@
 
 .events-row {
   min-height: 4.75rem;
-  border-radius: 0.875rem;
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-soft);
   animation: page-rise 0.6s var(--ease-out) both;
@@ -86,33 +85,33 @@
 }
 
 .events-row__title {
-  font-size: 0.8125rem;
+  font-size: var(--type-13);
   font-weight: 600;
   line-height: 1.35;
 }
 
 .events-row__description {
   margin-top: 0.125rem;
-  font-size: 0.59375rem;
+  font-size: var(--type-9-5);
   color: var(--color-text-secondary);
 }
 
 .events-row__source {
-  font-size: 0.6875rem;
+  font-size: var(--type-11);
 }
 
 .events-row__time {
-  font-size: 0.59375rem;
+  font-size: var(--type-9-5);
   color: var(--color-text-secondary);
 }
 
 .events-row__evidence {
-  font-size: 0.75rem;
+  font-size: var(--type-12);
   color: var(--color-text-tertiary);
 }
 
 .evidence-ref {
-  font-size: 0.59375rem;
+  font-size: var(--type-9-5);
   font-weight: 600;
   color: var(--color-info);
   cursor: default;
@@ -125,7 +124,7 @@
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  font-size: 0.8125rem;
+  font-size: var(--type-13);
   font-weight: 600;
 }
 
@@ -141,7 +140,7 @@
   min-height: 1.5rem;
   padding: 0 0.625rem;
   border-radius: var(--radius-pill);
-  font-size: 0.5625rem;
+  font-size: var(--type-9);
   font-weight: 500;
 }
 
@@ -174,7 +173,7 @@
 .events-empty {
   display: block;
   padding: 2.5rem 1rem;
-  border-radius: 0.875rem;
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-soft);
   text-align: center;
@@ -186,27 +185,18 @@
 }
 
 .events-empty__title {
-  font-size: 0.8125rem;
+  font-size: var(--type-13);
   font-weight: 600;
 }
 
 .events-empty__text {
   margin-top: 0.375rem;
-  font-size: 0.65625rem;
+  font-size: var(--type-10-5);
   color: var(--color-text-secondary);
 }
 
-.events-empty__action {
+.events-empty .button {
   margin-top: 1rem;
-  padding: 0.5rem 1rem;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-soft);
-  font: inherit;
-  font-size: 0.65625rem;
-  font-weight: 600;
-  color: var(--color-brand-deep);
-  cursor: pointer;
 }
 
 /* Footer and pagination share the bottom row and stay pinned to the bottom. */
@@ -217,7 +207,7 @@
   justify-content: space-between;
   gap: 1rem;
   margin-top: auto;
-  padding-top: 1.25rem;
+  padding-top: var(--space-gap);
 }
 
 .events > .events-bottom {
@@ -228,12 +218,7 @@
   margin: 0 0 0.25rem;
 }
 
-@media (max-width: 1023px) {
-  .events-toolbar {
-    padding-right: 0.875rem;
-  }
-}
-
+/* The five columns stop fitting near 760px, so each row becomes a stacked card there. */
 @media (max-width: 760px) {
   .events-table__head {
     position: absolute;
@@ -264,8 +249,6 @@
   }
 }
 
-/* Live data (JB-020) */
-
 .evidence-ref--link {
   cursor: pointer;
   text-decoration: none;
@@ -275,5 +258,3 @@
 .evidence-ref--link:focus-visible {
   text-decoration: underline;
 }
-
-
