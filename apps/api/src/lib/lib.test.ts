@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { emailError, nameError, namesMatch, normalizeEmail } from './accounts'
 import { describeError } from './errors'
-import { readEnv, readResendApiKey } from './env'
+import { readEmailFrom, readEnv, readResendApiKey } from './env'
 import { createResendMailer, MailDeliveryError } from './mailer'
 import { hashPassword, passwordError } from './password'
 import { AttemptLimiter } from './rate-limit'
@@ -91,6 +91,21 @@ describe('readResendApiKey', () => {
   })
 })
 
+describe('readEmailFrom', () => {
+  test('accepts an address or a named address', () => {
+    expect(readEmailFrom({ EMAIL_FROM: ' no-reply@example.com ' })).toBe('no-reply@example.com')
+    expect(readEmailFrom({ EMAIL_FROM: 'SmartSafe <no-reply@example.com>' })).toBe('SmartSafe <no-reply@example.com>')
+  })
+
+  test('refuses a missing value, the example placeholder, and a malformed sender', () => {
+    expect(() => readEmailFrom({})).toThrow('EMAIL_FROM is required')
+    expect(() => readEmailFrom({ EMAIL_FROM: 'SmartSafe <no-reply@your-domain.example>' })).toThrow('EMAIL_FROM is required')
+    expect(() => readEmailFrom({ EMAIL_FROM: 'SmartSafe' })).toThrow('EMAIL_FROM must be')
+    expect(() => readEmailFrom({ EMAIL_FROM: 'SmartSafe <no-reply@example.com' })).toThrow('EMAIL_FROM must be')
+    expect(() => readEmailFrom({ EMAIL_FROM: 'a@b.com\r\nBcc: x@y.com' })).toThrow('EMAIL_FROM must be')
+  })
+})
+
 describe('namesMatch', () => {
   test('ignores case and spacing, but not different names', () => {
     expect(namesMatch('Hana Pertiwi', '  hana   PERTIWI ')).toBe(true)
@@ -107,20 +122,20 @@ describe('createResendMailer', () => {
       return new Response('{"message":"details with you@example.com"}', { status })
     }) as unknown as typeof fetch
 
-  test('sends through Resend from the verified domain, with the code only in the body', async () => {
-    await createResendMailer('fake-key', fakeSend(200))({ to: 'you@example.com', code: '123456' })
+  test('sends through Resend from the configured sender, with the code only in the body', async () => {
+    await createResendMailer('fake-key', 'SmartSafe <no-reply@example.com>', fakeSend(200))({ to: 'you@example.com', code: '123456' })
     const payload = JSON.parse(call.init.body as string) as { from: string; to: string[]; subject: string; text: string }
 
     expect(call.url).toBe('https://api.resend.com/emails')
     expect((call.init.headers as Record<string, string>).Authorization).toBe('Bearer fake-key')
-    expect(payload.from).toContain('no-reply@malp.web.id')
+    expect(payload.from).toBe('SmartSafe <no-reply@example.com>')
     expect(payload.to).toEqual(['you@example.com'])
     expect(payload.text).toContain('123456')
     expect(payload.subject).not.toContain('123456')
   })
 
   test('a failure reports only the status', async () => {
-    const send = createResendMailer('fake-key', fakeSend(403))({ to: 'you@example.com', code: '123456' })
+    const send = createResendMailer('fake-key', 'SmartSafe <no-reply@example.com>', fakeSend(403))({ to: 'you@example.com', code: '123456' })
     const error = await send.catch((caught: unknown) => caught)
 
     expect(error).toBeInstanceOf(MailDeliveryError)

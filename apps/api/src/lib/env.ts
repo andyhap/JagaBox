@@ -15,6 +15,23 @@ export function readResendApiKey(source: Record<string, string | undefined> = pr
   return key
 }
 
+const EMAIL_FROM_PLACEHOLDER = 'SmartSafe <no-reply@your-domain.example>'
+// `addr@domain` or `Name <addr@domain>`.
+const EMAIL_FROM_PATTERN = /^(?:[^<>@\r\n]+ <[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/
+
+/**
+ * The sender of recovery email, on a domain verified in Resend. Required, with no default,
+ * so a self-hosted API never sends from someone else's domain.
+ */
+export function readEmailFrom(source: Record<string, string | undefined> = process.env): string {
+  const value = source.EMAIL_FROM?.trim()
+  if (!value || value === EMAIL_FROM_PLACEHOLDER) throw new Error('EMAIL_FROM is required. See apps/api/.env.example.')
+  if (!EMAIL_FROM_PATTERN.test(value)) {
+    throw new Error('EMAIL_FROM must be an address or "Name <address>". See apps/api/.env.example.')
+  }
+  return value
+}
+
 const NOTIFICATION_KEY_PLACEHOLDER = 'your-notification-secret-key-here'
 
 /**
@@ -36,7 +53,7 @@ export function readNotificationSecretKey(source: Record<string, string | undefi
 const EVIDENCE_DIR_PLACEHOLDER = '/absolute/path/to/private/evidence'
 
 /**
- * The private directory for alarm photos (ticket JB-005). Required and absolute, with no
+ * The private directory for alarm photos. Required and absolute, with no
  * default, so photos never land in the working directory by accident. Read separately so
  * the CLI and scripts, which store no photos, do not need it.
  */

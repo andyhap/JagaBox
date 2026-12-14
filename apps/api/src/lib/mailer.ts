@@ -1,5 +1,4 @@
 const RESEND_URL = 'https://api.resend.com/emails'
-const SENDER = 'SmartSafe <no-reply@malp.web.id>'
 const SEND_TIMEOUT_MS = 10_000
 
 export type RecoveryEmail = { to: string; code: string }
@@ -13,13 +12,14 @@ export class MailDeliveryError extends Error {
   }
 }
 
-export function createResendMailer(apiKey: string, send: typeof fetch = fetch): RecoveryMailer {
+/** `from` is the EMAIL_FROM sender, on a domain verified in Resend. */
+export function createResendMailer(apiKey: string, from: string, send: typeof fetch = fetch): RecoveryMailer {
   return async ({ to, code }) => {
     const response = await send(RESEND_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: SENDER,
+        from,
         to: [to],
         subject: 'Your SmartSafe verification code',
         text: [
