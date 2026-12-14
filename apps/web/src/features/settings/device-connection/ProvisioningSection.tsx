@@ -6,7 +6,8 @@ import type { MessageKey } from '../../../lib/i18n'
 import { componentKinds, componentNames, keyStatusLabels, provisioningView } from './deviceConnectionStatus'
 import type { KeyAction } from './deviceConnectionStatus'
 import { KeyActionModal } from './KeyActionModal'
-import { SectionHeader, StatusBadge } from './SectionParts'
+import { CardHeader } from '../../../components/layout/CardHeader'
+import { StatusBadge } from './SectionParts'
 
 type ProvisioningSectionProps = {
   connection: DeviceConnection
@@ -40,20 +41,11 @@ export function ProvisioningSection({ connection, onChanged }: ProvisioningSecti
 
   return (
     <section className="panel dc-section" aria-labelledby="dc-provisioning-title">
-      <SectionHeader
+      <CardHeader
         id="dc-provisioning-title"
         Icon={KeyIcon}
         title={t('dc.provisioning.title')}
         subtitle={t('dc.provisioning.subtitle')}
-        aside={
-          <aside className="dc-info" aria-label={t('dc.provisioning.infoLabel')}>
-            <InfoIcon className="dc-info__icon" />
-            <div>
-              <p className="dc-info__title">{t('dc.provisioning.infoTitle')}</p>
-              <p className="dc-info__text">{t('dc.provisioning.infoText')}</p>
-            </div>
-          </aside>
-        }
       />
 
       <ul className="dc-key-list">
@@ -63,7 +55,7 @@ export function ProvisioningSection({ connection, onChanged }: ProvisioningSecti
           const KindIcon = kindIcons[kind]
           const hiddenName = <span className="visually-hidden">{t('dc.provisioning.keyFor', { name })}</span>
           return (
-            <li key={kind} className="dc-key-row">
+            <li key={kind} className="card-row dc-key-row">
               <span className="dc-key-row__icon" aria-hidden="true">
                 <KindIcon className="dc-key-row__glyph" />
               </span>
@@ -74,31 +66,31 @@ export function ProvisioningSection({ connection, onChanged }: ProvisioningSecti
               <span className="dc-key-row__actions">
                 <button
                   type="button"
-                  className="button dc-button dc-button--outline"
+                  className="button button--compact button--secondary"
                   disabled={!view.canRotate}
                   onClick={() => openDialog('rotate', kind)}
                 >
-                  <RefreshIcon className="dc-button__icon" />
+                  <RefreshIcon className="button__icon" />
                   {t('dc.provisioning.rotate')}
                   {hiddenName}
                 </button>
                 <button
                   type="button"
-                  className="button dc-button dc-button--danger-outline"
+                  className="button button--compact button--danger-soft"
                   disabled={!view.canRevoke}
                   onClick={() => openDialog('revoke', kind)}
                 >
-                  <TrashIcon className="dc-button__icon" />
+                  <TrashIcon className="button__icon" />
                   {t('dc.provisioning.revoke')}
                   {hiddenName}
                 </button>
                 <button
                   type="button"
-                  className="button button--primary dc-button"
+                  className="button button--compact button--primary"
                   disabled={!view.canCreate}
                   onClick={() => openDialog('create', kind)}
                 >
-                  <PlusIcon className="dc-button__icon" />
+                  <PlusIcon className="button__icon" />
                   {t('dc.provisioning.create')}
                   {hiddenName}
                 </button>
@@ -107,6 +99,15 @@ export function ProvisioningSection({ connection, onChanged }: ProvisioningSecti
           )
         })}
       </ul>
+
+      {/* Below the keys, so the header lines up with every other card header. */}
+      <aside className="dc-info" aria-label={t('dc.provisioning.infoLabel')}>
+        <InfoIcon className="dc-info__icon" />
+        <div>
+          <p className="dc-info__title">{t('dc.provisioning.infoTitle')}</p>
+          <p className="dc-info__text">{t('dc.provisioning.infoText')}</p>
+        </div>
+      </aside>
 
       {!connection.smart_safe && (
         <p className="dc-section__note">{t('dc.provisioning.registerFirst')}</p>

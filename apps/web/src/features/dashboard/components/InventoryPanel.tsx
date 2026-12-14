@@ -1,10 +1,14 @@
+import { CardHeader } from '../../../components/layout/CardHeader'
+import { ChipIcon } from '../../../components/ui/icons'
+import { DeviceIcon } from '../../../components/ui/DeviceIcon'
+import type { DeviceIconId } from '../../../components/ui/DeviceIcon'
 import type { Overview } from '../../../lib/api/endpoints'
 import { controllerOf } from '../../../lib/deviceData'
 import { useT } from '../../../lib/i18n'
 import type { MessageKey } from '../../../lib/i18n'
 import { deviceStatusLabels } from '../../settings/device-connection/deviceConnectionStatus'
 
-type Item = { id: string; initial: string; name: MessageKey; description: MessageKey; status: string }
+type Item = { id: DeviceIconId; name: MessageKey; description: MessageKey; status: string }
 
 type InventoryPanelProps = { overview: Overview | null }
 
@@ -24,36 +28,31 @@ export function InventoryPanel({ overview }: InventoryPanelProps) {
   const items: Item[] = [
     {
       id: 'esp32',
-      initial: 'E',
       name: 'component.esp32Controller',
       description: 'monitoring.health.esp32Detail',
       status: t(deviceStatusLabels[controller?.status ?? 'not_connected'].label),
     },
     {
       id: 'rfid',
-      initial: 'R',
       name: 'component.rfidReader',
       description: 'component.accessMethod',
       status: t('dashboard.inventory.viaEvents'),
     },
     {
       id: 'reed',
-      initial: 'D',
       name: 'component.reedSwitch',
       description: 'component.doorState',
       status: telemetry ? t(telemetry.door === 'open' ? 'metric.open' : 'metric.closed') : noData,
     },
     {
       id: 'mpu6050',
-      initial: 'M',
       name: 'component.mpu6050',
       description: 'component.motion',
       status: t('dashboard.inventory.alarmOnly'),
     },
-    { id: 'sht31', initial: 'T', name: 'component.sht31', description: 'component.tempHumidity', status: sht31 },
+    { id: 'sht31', name: 'component.sht31', description: 'component.tempHumidity', status: sht31 },
     {
       id: 'lock',
-      initial: 'L',
       name: 'component.lockBuzzer',
       description: 'component.lockAlarm',
       status: telemetry ? t(telemetry.lock === 'locked' ? 'metric.locked' : 'metric.unlocked') : noData,
@@ -62,20 +61,18 @@ export function InventoryPanel({ overview }: InventoryPanelProps) {
 
   return (
     <section className="panel inventory" aria-labelledby="inventory-title">
-      <header className="panel__header">
-        <div>
-          <h2 className="panel__title panel__title--large" id="inventory-title">
-            {t('dashboard.inventory.title')}
-          </h2>
-          <p className="panel__subtitle">{t('dashboard.inventory.subtitle')}</p>
-        </div>
-      </header>
+      <CardHeader
+        id="inventory-title"
+        Icon={ChipIcon}
+        title={t('dashboard.inventory.title')}
+        subtitle={t('dashboard.inventory.subtitle')}
+      />
 
       <ul className="inventory-grid">
         {items.map((item) => (
-          <li key={item.id} className="inventory-item">
+          <li key={item.id} className="card-row inventory-item">
             <span className="inventory-item__tile" aria-hidden="true">
-              {item.initial}
+              <DeviceIcon device={item.id} className="inventory-item__glyph" />
             </span>
             <div>
               <h3 className="inventory-item__name">{t(item.name)}</h3>

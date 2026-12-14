@@ -8,7 +8,8 @@ import {
   componentView,
   deviceStatusLabels,
 } from './deviceConnectionStatus'
-import { SectionHeader, StatusBadge } from './SectionParts'
+import { CardHeader } from '../../../components/layout/CardHeader'
+import { StatusBadge } from './SectionParts'
 
 type DeviceComponentsSectionProps = {
   connection: DeviceConnection
@@ -20,7 +21,7 @@ export function DeviceComponentsSection({ connection, now }: DeviceComponentsSec
   const t = useT()
   return (
     <section className="panel dc-section" aria-labelledby="dc-components-title">
-      <SectionHeader
+      <CardHeader
         id="dc-components-title"
         Icon={ChipIcon}
         title={t('dc.components.title')}
@@ -33,7 +34,7 @@ export function DeviceComponentsSection({ connection, now }: DeviceComponentsSec
           const name = componentNames[kind]
           const titleId = `dc-component-${kind}`
           return (
-            <article key={kind} className="dc-component" aria-labelledby={titleId}>
+            <article key={kind} className="card-row dc-component" aria-labelledby={titleId}>
               <h3 className="dc-component__name" id={titleId}>
                 {name}
               </h3>

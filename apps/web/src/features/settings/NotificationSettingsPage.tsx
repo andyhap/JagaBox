@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { PageHeader } from '../../components/layout/PageHeader'
+import { CardHeader } from '../../components/layout/CardHeader'
+import { BellIcon, HistoryIcon } from '../../components/ui/icons'
 import { errorMessage } from '../../lib/api/client'
 import { fetchNotificationSettings } from '../../lib/api/endpoints'
 import type { NotificationRoute, TelegramSettings } from '../../lib/api/endpoints'
 import { getT, useT } from '../../lib/i18n'
 import { useCurrentUser } from '../../lib/session'
-import { SettingsTabs } from './components/SettingsTabs'
 import { DeliveryHistoryCard } from './notifications/DeliveryHistoryCard'
 import { NotificationRoutingCard } from './notifications/NotificationRoutingCard'
 import { TelegramCard } from './notifications/TelegramCard'
@@ -24,29 +24,22 @@ export function NotificationSettingsPage() {
   const isMaster = user.role === 'master'
 
   return (
-    <div className="page settings">
-      <PageHeader
-        title={t('page.settings')}
-        subtitle={t(isMaster ? 'notifications.subtitleMaster' : 'notifications.subtitleMember')}
-      />
-
-      <SettingsTabs active="notifications" />
-
+    <div className="settings-view">
       {isMaster ? (
         <MasterNotifications />
       ) : (
         <section className="panel settings-card channels channels--history-only" aria-labelledby="channels-title">
-          <h2 className="panel__title" id="channels-title">
-            {t('notifications.deliveryTitle')}
-          </h2>
-          <p className="panel__subtitle">{t('notifications.deliverySubtitle')}</p>
+          <CardHeader
+            id="channels-title"
+            Icon={HistoryIcon}
+            title={t('notifications.deliveryTitle')}
+            subtitle={t('notifications.deliverySubtitle')}
+          />
           <div className="channels__grid">
             <DeliveryHistoryCard />
           </div>
         </section>
       )}
-
-      <footer className="page-footer">{t('common.footerSettings')}</footer>
     </div>
   )
 }
@@ -80,14 +73,14 @@ function MasterNotifications() {
   }
 
   const settingsState = loadError ? (
-    <div className="channel-card notifications-state" role="alert">
+    <div className="card-row channel-card notifications-state" role="alert">
       <p>{t('notifications.loadTelegramFailed', { error: loadError })}</p>
-      <button type="button" className="button button--soft" onClick={retryLoading}>
+      <button type="button" className="button button--secondary" onClick={retryLoading}>
         {t('common.tryAgain')}
       </button>
     </div>
   ) : (
-    <p className="channel-card notifications-state" role="status">
+    <p className="card-row channel-card notifications-state" role="status">
       {t('notifications.loadingTelegram')}
     </p>
   )
@@ -95,10 +88,12 @@ function MasterNotifications() {
   return (
     <>
       <section className="panel settings-card channels" aria-labelledby="channels-title">
-        <h2 className="panel__title" id="channels-title">
-          {t('notifications.channelsTitle')}
-        </h2>
-        <p className="panel__subtitle">{t('notifications.channelsSubtitle')}</p>
+        <CardHeader
+          id="channels-title"
+          Icon={BellIcon}
+          title={t('notifications.channelsTitle')}
+          subtitle={t('notifications.channelsSubtitle')}
+        />
         <div className="channels__grid">
           {settings ? (
             <TelegramCard

@@ -5,7 +5,7 @@ import { shellStatus } from '../../features/settings/device-connection/shellStat
 import { useT } from '../../lib/i18n'
 import type { MessageKey } from '../../lib/i18n'
 import { followLink } from '../../lib/router'
-import { AlertTriangleIcon, CameraOutlineIcon, GridIcon, NavIcon, PulseIcon, SlidersIcon } from '../ui/icons'
+import { AlertTriangleIcon, CameraOutlineIcon, GridIcon, PulseIcon, SlidersIcon } from '../ui/icons'
 import { BrandLogo } from '../ui/BrandLogo'
 import './Sidebar.css'
 
@@ -127,8 +127,6 @@ export function Sidebar({ activePath }: SidebarProps) {
                     >
                       <Icon className="sidebar__icon" />
                       <span className="sidebar__label">{t(item.label)}</span>
-                      {/* The active marker: a dot that fills and a diamond that draws around it. */}
-                      <NavIcon className="sidebar__marker" />
                     </a>
                   </li>
                 )

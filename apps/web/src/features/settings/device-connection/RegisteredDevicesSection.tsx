@@ -6,7 +6,8 @@ import { ApiRequestError } from '../../../lib/api/client'
 import { useT } from '../../../lib/i18n'
 import { DeregisterModal } from './DeregisterModal'
 import { actionErrorMessage, lastSyncText, registrationLabels } from './deviceConnectionStatus'
-import { SectionHeader, StatusBadge } from './SectionParts'
+import { CardHeader } from '../../../components/layout/CardHeader'
+import { StatusBadge } from './SectionParts'
 
 type RegisteredDevicesSectionProps = {
   connection: DeviceConnection
@@ -56,7 +57,7 @@ export function RegisteredDevicesSection({
 
   return (
     <section className="panel dc-section" aria-labelledby="dc-registered-title">
-      <SectionHeader
+      <CardHeader
         id="dc-registered-title"
         Icon={CubeIcon}
         title={t('dc.registered.title')}
@@ -64,7 +65,7 @@ export function RegisteredDevicesSection({
       />
 
       {smartSafe ? (
-        <div className="dc-device-row">
+        <div className="card-row dc-device-row">
           <div className="dc-device-row__identity">
             <p className="dc-device-row__name">{smartSafe.name}</p>
             <p className="dc-device-row__description">{t('dc.registered.description')}</p>
@@ -103,19 +104,19 @@ export function RegisteredDevicesSection({
           {isMaster && (
             <button
               type="button"
-              className="button dc-button dc-button--danger-outline dc-device-row__action"
+              className="button button--compact button--danger-soft"
               onClick={() => {
                 setNotice('')
                 setIsDeregistering(true)
               }}
             >
-              <TrashIcon className="dc-button__icon" />
+              <TrashIcon className="button__icon" />
               {t('dc.registered.deregister')}
             </button>
           )}
         </div>
       ) : (
-        <div className="dc-device-row dc-device-row--empty">
+        <div className="card-row dc-device-row">
           <div className="dc-device-row__identity">
             <p className="dc-device-row__name">{t('dc.registered.none')}</p>
             <p className="dc-device-row__description">

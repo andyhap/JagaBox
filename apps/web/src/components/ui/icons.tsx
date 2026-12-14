@@ -8,18 +8,8 @@ const svgProps = {
   focusable: false,
 } as const
 
-// Navigation marker: on the active item a dot fills in and a diamond outline draws
-// around it (animated in Sidebar.css via the parent's .is-active class).
-export function NavIcon({ className }: IconProps) {
-  return (
-    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
-      <path className="nav-icon__diamond" d="M8 1.5 14.5 8 8 14.5 1.5 8 8 1.5Z" pathLength={1} />
-      <circle className="nav-icon__dot" cx="8" cy="8" r="2.25" />
-    </svg>
-  )
-}
-
 // Sidebar menu icons: 16 × 16, 1.4 stroke, round ends, in the current text colour.
+// The nav-anim__* classes are the parts Sidebar.css animates when a menu item turns active.
 const strokeProps = {
   stroke: 'currentColor',
   strokeWidth: 1.4,
@@ -31,10 +21,10 @@ export function GridIcon({ className }: IconProps) {
   return (
     <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
       <g {...strokeProps}>
-        <rect x="2.25" y="2.25" width="4.75" height="4.75" rx="1.25" />
-        <rect x="9" y="2.25" width="4.75" height="4.75" rx="1.25" />
-        <rect x="2.25" y="9" width="4.75" height="4.75" rx="1.25" />
-        <rect x="9" y="9" width="4.75" height="4.75" rx="1.25" />
+        <rect className="nav-anim__tile" x="2.25" y="2.25" width="4.75" height="4.75" rx="1.25" />
+        <rect className="nav-anim__tile" x="9" y="2.25" width="4.75" height="4.75" rx="1.25" />
+        <rect className="nav-anim__tile" x="2.25" y="9" width="4.75" height="4.75" rx="1.25" />
+        <rect className="nav-anim__tile" x="9" y="9" width="4.75" height="4.75" rx="1.25" />
       </g>
     </svg>
   )
@@ -43,7 +33,7 @@ export function GridIcon({ className }: IconProps) {
 export function PulseIcon({ className }: IconProps) {
   return (
     <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
-      <path d="M1.75 8.25h2.5L6 3.75l3.25 8.5 1.75-4h3.25" {...strokeProps} />
+      <path className="nav-anim__trace" d="M1.75 8.25h2.5L6 3.75l3.25 8.5 1.75-4h3.25" pathLength={1} {...strokeProps} />
     </svg>
   )
 }
@@ -51,7 +41,7 @@ export function PulseIcon({ className }: IconProps) {
 export function AlertTriangleIcon({ className }: IconProps) {
   return (
     <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
-      <g {...strokeProps}>
+      <g className="nav-anim__ring" {...strokeProps}>
         <path d="M6.9 2.9a1.27 1.27 0 0 1 2.2 0l4.95 8.6a1.27 1.27 0 0 1-1.1 1.9H3.05a1.27 1.27 0 0 1-1.1-1.9L6.9 2.9Z" />
         <path d="M8 6.25v2.75M8 11.1v.05" />
       </g>
@@ -64,7 +54,7 @@ export function CameraOutlineIcon({ className }: IconProps) {
     <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
       <g {...strokeProps}>
         <path d="M2.25 5.75c0-.69.56-1.25 1.25-1.25h1.6l.95-1.4c.23-.34.62-.55 1.04-.55h1.82c.42 0 .81.21 1.04.55l.95 1.4h1.6c.69 0 1.25.56 1.25 1.25v6.5c0 .69-.56 1.25-1.25 1.25h-9c-.69 0-1.25-.56-1.25-1.25v-6.5Z" />
-        <circle cx="8" cy="8.85" r="2.25" />
+        <circle className="nav-anim__lens" cx="8" cy="8.85" r="2.25" />
       </g>
     </svg>
   )
@@ -75,8 +65,8 @@ export function SlidersIcon({ className }: IconProps) {
     <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
       <g {...strokeProps}>
         <path d="M2.25 4.75h6.25M11.5 4.75h2.25M2.25 11.25h2.25M7.5 11.25h6.25" />
-        <circle cx="10" cy="4.75" r="1.5" />
-        <circle cx="6" cy="11.25" r="1.5" />
+        <circle className="nav-anim__knob nav-anim__knob--top" cx="10" cy="4.75" r="1.5" />
+        <circle className="nav-anim__knob nav-anim__knob--bottom" cx="6" cy="11.25" r="1.5" />
       </g>
     </svg>
   )
@@ -414,6 +404,32 @@ export function WifiIcon({ className }: IconProps) {
       <g {...strokeProps}>
         <path d="M1.75 6.25a9 9 0 0 1 12.5 0M3.9 8.6a6 6 0 0 1 8.2 0M6 10.9a3 3 0 0 1 4 0" />
         <path d="M8 13.1v.05" />
+      </g>
+    </svg>
+  )
+}
+
+// Two people: the accounts the Master manages.
+export function UsersIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <g {...strokeProps}>
+        <circle cx="6" cy="5.5" r="2.25" />
+        <path d="M1.75 13.25c.35-2.2 2.1-3.5 4.25-3.5s3.9 1.3 4.25 3.5" />
+        <path d="M10.5 3.4a2.25 2.25 0 0 1 0 4.2M12 9.9c1.2.45 2 1.6 2.25 3.35" />
+      </g>
+    </svg>
+  )
+}
+
+// One event fanning out to a destination: per-category routing.
+export function RouteIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 16 16" {...svgProps}>
+      <g {...strokeProps}>
+        <circle cx="3.25" cy="8" r="1.5" />
+        <path d="M4.75 8h2.5c1 0 1.5-.5 2-1.5l.5-1c.5-1 1-1.5 2-1.5h1.5M7.25 8c1 0 1.5.5 2 1.5l.5 1c.5 1 1 1.5 2 1.5h1.5" />
+        <path d="m11.75 2.5 1.5 1.5-1.5 1.5M11.75 10.5l1.5 1.5-1.5 1.5" />
       </g>
     </svg>
   )

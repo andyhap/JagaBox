@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { CardHeader } from '../../../components/layout/CardHeader'
+import { UsersIcon } from '../../../components/ui/icons'
 import { errorMessage } from '../../../lib/api/client'
 import { fetchAccounts } from '../../../lib/api/endpoints'
 import type { Account } from '../../../lib/api/endpoints'
@@ -43,21 +45,21 @@ export function ManageAccountsCard({ currentAccountId }: ManageAccountsCardProps
 
   return (
     <section className="panel settings-card settings-card--accounts" aria-labelledby="manage-accounts-title">
-      <div className="settings-card__header">
-        <div>
-          <h2 className="panel__title" id="manage-accounts-title">
-            {t('accounts.title')}
-          </h2>
-          <p className="panel__subtitle">{t('accounts.subtitle')}</p>
-        </div>
-        <button
-          type="button"
-          className="button button--primary settings-card__action"
-          onClick={() => setIsAdding(true)}
-        >
-          {t('accounts.add')}
-        </button>
-      </div>
+      <CardHeader
+        id="manage-accounts-title"
+        Icon={UsersIcon}
+        title={t('accounts.title')}
+        subtitle={t('accounts.subtitle')}
+        aside={
+          <button
+            type="button"
+            className="button button--primary settings-card__action"
+            onClick={() => setIsAdding(true)}
+          >
+            {t('accounts.add')}
+          </button>
+        }
+      />
 
       {loadError && (
         <div className="account-list__state" role="alert">
@@ -79,7 +81,7 @@ export function ManageAccountsCard({ currentAccountId }: ManageAccountsCardProps
           {accounts.map((account) => {
             const isMember = account.role === 'member'
             return (
-              <li key={account.id} className="account-row">
+              <li key={account.id} className="card-row account-row">
                 <span className="settings-avatar" aria-hidden="true">
                   {nameInitial(account.name)}
                 </span>
@@ -95,7 +97,7 @@ export function ManageAccountsCard({ currentAccountId }: ManageAccountsCardProps
                 {isMember && (
                   <button
                     type="button"
-                    className="button button--danger-soft account-row__remove"
+                    className="button button--compact button--danger-soft account-row__remove"
                     aria-label={t('accounts.removeLabel', { name: account.name })}
                     onClick={() => setRemoving(account)}
                   >

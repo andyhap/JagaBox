@@ -73,7 +73,7 @@ export function DeliveryHistoryCard({ version = 0 }: DeliveryHistoryCardProps) {
   }, [hasPending, history])
 
   return (
-    <section className="channel-card delivery-card" aria-labelledby="delivery-title" aria-busy={isRefreshing}>
+    <section className="card-row channel-card delivery-card" aria-labelledby="delivery-title" aria-busy={isRefreshing}>
       <header className="channel-card__header">
         <span className="channel-card__mark" aria-hidden="true">
           <HistoryIcon className="channel-card__mark-icon" />
@@ -86,7 +86,7 @@ export function DeliveryHistoryCard({ version = 0 }: DeliveryHistoryCardProps) {
         </div>
         <button
           type="button"
-          className="button button--soft delivery-card__refresh"
+          className="button button--compact button--secondary"
           onClick={refresh}
           disabled={isRefreshing}
         >
@@ -111,7 +111,7 @@ export function DeliveryHistoryCard({ version = 0 }: DeliveryHistoryCardProps) {
         <>
           <ul className="delivery-summary" aria-label={t('delivery.summaryLabel')}>
             {tiles.map(({ key, label, Icon }) => (
-              <li key={key} className="delivery-summary__item">
+              <li key={key} className="card-row delivery-summary__item">
                 <span className={`delivery-summary__icon delivery-summary__icon--${key}`} aria-hidden="true">
                   <Icon className="delivery-summary__glyph" />
                 </span>

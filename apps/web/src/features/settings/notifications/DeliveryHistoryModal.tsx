@@ -107,7 +107,7 @@ export function DeliveryHistoryModal({ onClose }: { onClose: () => void }) {
         {(nextCursor || loadError) && (
           <button
             type="button"
-            className="button button--soft"
+            className="button button--secondary"
             // After an error, the same page is asked for again.
             onClick={() => load(loadError ? { ...request } : { cursor: nextCursor ?? undefined })}
             disabled={isLoading}

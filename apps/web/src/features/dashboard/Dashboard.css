@@ -9,13 +9,11 @@
 
 .tag {
   flex: none;
-  padding: 0.5rem 0.75rem;
+  padding: 0.375rem 0.75rem;
   border-radius: var(--radius-pill);
   background: var(--color-soft-strong);
-  font-size: 0.53125rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-size: var(--type-8-5);
+  font-weight: 600;
   color: var(--color-brand-deep);
 }
 
@@ -25,7 +23,7 @@
   padding: 0.3125rem 0.75rem;
   border-radius: var(--radius-pill);
   background: var(--color-critical-soft);
-  font-size: 0.625rem;
+  font-size: var(--type-10);
   font-weight: 600;
   text-align: center;
   color: var(--color-critical);
@@ -37,7 +35,7 @@
   display: flex;
   flex: 1;
   align-items: center;
-  margin-top: 1rem;
+  margin-top: var(--space-body);
 }
 
 .device-map__canvas {
@@ -101,7 +99,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   box-shadow: var(--shadow-marker);
-  font-size: 0.6875rem;
+  font-size: var(--type-11);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -198,7 +196,7 @@
   position: absolute;
   bottom: 1.125rem;
   left: 2.75rem;
-  font-size: 0.59375rem;
+  font-size: var(--type-9-5);
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -208,7 +206,7 @@
   position: absolute;
   bottom: 0.0625rem;
   left: 2.875rem;
-  font-size: 0.5rem;
+  font-size: var(--type-8);
   color: var(--color-text-tertiary);
 }
 
@@ -219,18 +217,21 @@
   flex: 1;
   flex-direction: column;
   justify-content: center;
-  gap: 0.5rem;
-  margin: 1rem 0 0 -0.5rem;
+  gap: 0.625rem;
+  margin-top: var(--space-body);
 }
 
+/* Icon, title and source, then the time on the right; all three centred on the row. */
 .event-row {
   display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
-  gap: 0.625rem;
-  padding: 0.8125rem 0.875rem;
-  border-radius: var(--radius-row);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-panel);
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem var(--space-inset);
+}
+
+.event-row__text {
+  min-width: 0;
 }
 
 .event-row__icon {
@@ -239,7 +240,7 @@
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 50%;
-  font-size: 0.75rem;
+  font-size: var(--type-12);
   font-weight: 700;
 }
 
@@ -259,64 +260,67 @@
 }
 
 .event-row__title {
-  font-size: 0.75rem;
+  font-size: var(--type-12);
   font-weight: 600;
   line-height: 1.4;
 }
 
 .event-row__source {
   margin-top: 0.125rem;
-  font-size: 0.625rem;
+  font-size: var(--type-10);
   color: var(--color-text-secondary);
 }
 
 .event-row__time {
-  margin-top: 0.5rem;
-  font-size: 0.5625rem;
+  max-width: 7.5rem;
+  font-size: var(--type-9);
+  text-align: right;
   color: var(--color-text-tertiary);
 }
 
 /* Inventory */
 
-.inventory {
-  padding: 1.875rem 1.875rem 1.5rem;
-}
-
-.inventory .panel__title,
-.evidence .panel__title {
-  font-size: 1.1875rem;
-}
-
+/* Same split as Device Diagnostics: two columns of boxed rows with one grid gap. */
 .inventory-grid {
   display: grid;
   flex: 1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: space-evenly;
-  gap: 0.75rem 1.875rem;
-  margin-top: 1rem;
+  grid-auto-rows: minmax(min-content, 1fr);
+  gap: var(--space-grid);
+  margin-top: var(--space-body);
 }
 
 .inventory-item {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
+  padding: 0.625rem var(--space-inset);
 }
 
 .inventory-item__tile {
   display: grid;
   flex: none;
   place-items: center;
-  width: 2.125rem;
-  height: 2.125rem;
+  width: 2.375rem;
+  height: 2.375rem;
   border-radius: var(--radius-nav);
   background: var(--color-soft);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-text-secondary);
+  color: var(--color-brand-deep);
+}
+
+.inventory-item__glyph {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.inventory-item > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .inventory-item__name {
-  font-size: 0.6875rem;
+  font-size: var(--type-11);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -324,19 +328,15 @@
 .inventory-item__description,
 .inventory-item__status {
   margin-top: 0.125rem;
-  font-size: 0.5625rem;
+  font-size: var(--type-9);
   color: var(--color-text-secondary);
 }
 
 .inventory-item__status {
-  color: var(--color-brand);
+  color: var(--color-brand-text);
 }
 
 /* Evidence */
-
-.evidence {
-  padding: 1.875rem 1.25rem 0.875rem;
-}
 
 .evidence__empty {
   display: flex;
@@ -345,11 +345,8 @@
   align-items: center;
   justify-content: center;
   min-height: 8rem;
-  margin-top: 1rem;
-  padding: 1rem;
-  border-radius: var(--radius-row);
-  background: var(--color-soft);
-  box-shadow: var(--shadow-soft);
+  margin-top: var(--space-body);
+  padding: var(--space-inset);
   text-align: center;
 }
 
@@ -370,19 +367,19 @@
 
 .evidence__title {
   margin-top: 1.25rem;
-  font-size: 0.75rem;
+  font-size: var(--type-12);
   font-weight: 600;
 }
 
 .evidence__text {
   margin-top: 0.375rem;
-  font-size: 0.5625rem;
+  font-size: var(--type-9);
   color: var(--color-text-secondary);
 }
 
 .evidence__note {
-  margin-top: 1rem;
-  font-size: 0.53125rem;
+  margin-top: 0.75rem;
+  font-size: var(--type-8-5);
   color: var(--color-text-tertiary);
 }
 
@@ -430,18 +427,14 @@
   }
 }
 
-/* Live data (JB-019) */
-
-.alerts__empty {
-  padding: 1rem 0;
-}
+/* Links and the latest photo */
 
 .panel__link {
   align-self: flex-start;
-  margin-top: 0.5rem;
-  font-size: 0.6875rem;
+  margin-top: 0.75rem;
+  font-size: var(--type-11);
   font-weight: 600;
-  color: var(--color-brand-deep);
+  color: var(--color-brand-text);
   text-decoration: none;
 }
 
@@ -454,24 +447,45 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.625rem;
   min-height: 0;
+  margin-top: var(--space-body);
   color: inherit;
+  text-align: center;
   text-decoration: none;
 }
 
+/*
+ * A wide frame cropped from the middle of the photo. On desktop it takes the room the card has
+ * left beside the inventory, so it never makes the row taller; stacked layouts use 16:9.
+ */
 .evidence__photo {
+  display: block;
+  flex: 1 1 0;
   width: 100%;
-  height: auto;
-  max-height: 11rem;
-  flex: 1;
-  min-height: 0;
-  border-radius: 0.75rem;
-  object-fit: cover;
+  height: 0;
+  min-height: 9rem;
+  border-radius: var(--radius-row);
   background: var(--color-chart-surface);
+  object-fit: cover;
+}
+
+@media (max-width: 1023px) {
+  .evidence__photo {
+    flex: none;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
 }
 
 .evidence__caption {
-  font-size: 0.6875rem;
+  font-size: var(--type-11);
   color: var(--color-text-secondary);
+}
+
+.evidence__latest:hover .evidence__caption,
+.evidence__latest:focus-visible .evidence__caption {
+  text-decoration: underline;
 }

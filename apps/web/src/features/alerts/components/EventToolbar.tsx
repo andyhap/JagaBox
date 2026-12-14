@@ -33,49 +33,39 @@ export function EventToolbar({ filters, canClear, onChange, onClear }: EventTool
       <SelectField
         label={t('filters.dateRange')}
         value={filters.range}
+        options={rangeOptions.map((range) => ({ value: range.id, label: t(range.label) }))}
         onChange={(value) => onChange({ range: value as RangeKey })}
-      >
-        {rangeOptions.map((range) => (
-          <option key={range.id} value={range.id}>
-            {t(range.label)}
-          </option>
-        ))}
-      </SelectField>
+      />
 
-      <SelectField label={t('events.type')} value={filters.code} onChange={(code) => onChange({ code })}>
-        <option value="all">{t('events.allTypes')}</option>
-        {eventCodes.map((code) => (
-          <option key={code} value={code}>
-            {eventTitle(code, t)}
-          </option>
-        ))}
-      </SelectField>
+      <SelectField
+        label={t('events.type')}
+        value={filters.code}
+        options={[
+          { value: 'all', label: t('events.allTypes') },
+          ...eventCodes.map((code) => ({ value: code, label: eventTitle(code, t) })),
+        ]}
+        onChange={(code) => onChange({ code })}
+      />
 
       <SelectField
         label={t('events.severity')}
         value={filters.severity}
+        options={[
+          { value: 'all', label: t('events.allSeverities') },
+          ...severities.map((severity) => ({ value: severity, label: t(severityLabels[severity]) })),
+        ]}
         onChange={(value) => onChange({ severity: value as EventSeverity | 'all' })}
-      >
-        <option value="all">{t('events.allSeverities')}</option>
-        {severities.map((severity) => (
-          <option key={severity} value={severity}>
-            {t(severityLabels[severity])}
-          </option>
-        ))}
-      </SelectField>
+      />
 
       <SelectField
         label={t('events.source')}
         value={filters.source}
+        options={[
+          { value: 'all', label: t('events.allSources') },
+          ...eventSources.map((source) => ({ value: source, label: t(sourceLabels[source]) })),
+        ]}
         onChange={(value) => onChange({ source: value as EventSource | 'all' })}
-      >
-        <option value="all">{t('events.allSources')}</option>
-        {eventSources.map((source) => (
-          <option key={source} value={source}>
-            {t(sourceLabels[source])}
-          </option>
-        ))}
-      </SelectField>
+      />
 
       <ClearFiltersButton disabled={!canClear} onClick={onClear} />
     </section>

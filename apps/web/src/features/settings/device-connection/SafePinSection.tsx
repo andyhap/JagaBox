@@ -5,7 +5,8 @@ import { useT } from '../../../lib/i18n'
 import { safePinView } from './deviceConnectionStatus'
 import { SafePinModal } from './SafePinModal'
 import { SafePinResetModal } from './SafePinResetModal'
-import { Badge, SectionHeader } from './SectionParts'
+import { CardHeader } from '../../../components/layout/CardHeader'
+import { Badge } from './SectionParts'
 
 type SafePinSectionProps = {
   safePin: SafePinStatus
@@ -39,14 +40,14 @@ export function SafePinSection({ safePin, isRegistered, now, onSaved, onStale }:
 
   return (
     <section className="panel dc-section" aria-labelledby="dc-safe-pin-title">
-      <SectionHeader
+      <CardHeader
         id="dc-safe-pin-title"
         Icon={LockIcon}
         title={t('dc.pin.title')}
         subtitle={t('dc.pin.subtitle')}
       />
 
-      <div className="dc-pin-row">
+      <div className="card-row dc-pin-row">
         <div className="dc-pin-row__status">
           <p className="dc-pin-row__title">{t('dc.pin.status')}</p>
           <p className="dc-pin-row__text">{view.pinStatusText}</p>
@@ -65,20 +66,20 @@ export function SafePinSection({ safePin, isRegistered, now, onSaved, onStale }:
         <div className="dc-pin-row__actions">
           <button
             type="button"
-            className="button button--primary dc-pin-row__action"
+            className="button button--compact button--primary"
             onClick={() => {
               setNotice('')
               setIsEditing(true)
             }}
             disabled={!isRegistered}
           >
-            <PencilIcon className="dc-button__icon" />
+            <PencilIcon className="button__icon" />
             {t('dc.pin.set')}
           </button>
           {canReset && (
             <button
               type="button"
-              className="button button--ghost dc-pin-row__action"
+              className="button button--compact button--secondary"
               onClick={() => {
                 setNotice('')
                 setIsResetting(true)

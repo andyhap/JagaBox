@@ -86,7 +86,7 @@ export function TelegramCard({ telegram, onSaved, onTested }: TelegramCardProps)
   }
 
   return (
-    <section className="channel-card" aria-labelledby="telegram-title">
+    <section className="card-row channel-card" aria-labelledby="telegram-title">
       <header className="channel-card__header">
         <span className="channel-card__mark" aria-hidden="true">
           <TelegramIcon className="channel-card__mark-icon channel-card__mark-icon--telegram" />
@@ -140,10 +140,10 @@ export function TelegramCard({ telegram, onSaved, onTested }: TelegramCardProps)
         </label>
 
         <div className="telegram-form__actions">
-          <button type="button" className="button button--soft" onClick={handleTest} disabled={!canTest}>
+          <button type="button" className="button button--compact button--secondary" onClick={handleTest} disabled={!canTest}>
             {t(busy === 'testing' ? 'telegram.sending' : 'telegram.test')}
           </button>
-          <button type="submit" className="button button--primary" disabled={busy !== null}>
+          <button type="submit" className="button button--compact button--primary" disabled={busy !== null}>
             {busy === 'saving' ? t('common.saving') : t('telegram.configure')}
           </button>
         </div>

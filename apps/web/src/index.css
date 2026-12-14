@@ -30,24 +30,36 @@
   --color-brand: #887ba6;
   --color-brand-deep: #51475f;
   --color-text: #302d36;
-  --color-text-secondary: #77727f;
-  --color-text-tertiary: #a6a0ac;
-  --color-info: #8294b0;
+  --color-text-secondary: #67626f;
+  --color-text-tertiary: #736d7b;
+  --color-info: #5a6d8d;
   --color-info-soft: #ebeff5;
-  --color-warning: #b9925f;
+  --color-warning: #85653a;
   --color-warning-soft: #f6efe6;
-  --color-critical: #be7d8b;
+  --color-critical: #9c5565;
   --color-critical-soft: #f7ecef;
-  /* Solid fill for destructive buttons, such as Sign out. */
+  /* Solid fill for the final confirm button inside a destructive dialog. */
   --color-danger: #e60000;
   --color-danger-hover: #c40000;
+  /* Danger as text on light surfaces; the solid fill is too bright to read at 4.5:1. */
+  --color-danger-text: #c40000;
+  --color-danger-soft-hover: #f0dce1;
   --color-neutral: #8c8693;
   --color-success: #6f9a86;
-  --color-success-strong: #5a8570;
+  --color-success-strong: #4a7160;
   --color-success-soft: #e6f0ea;
   /* Solid plum fills (avatar, keypad, button hover) and text/icons drawn on brand fills. */
   --color-brand-fill: #51475f;
   --color-on-brand: #ffffff;
+  /* Primary button fill: deeper than --color-brand so white text reaches 4.5:1. */
+  --color-primary: #73669a;
+  --color-primary-hover: #51475f;
+  /* Brand-coloured small text (links, eyebrows); --color-brand stays for icons and fills. */
+  --color-brand-text: #73669a;
+  --color-on-primary: #ffffff;
+  /* Hairline that outlines cards; it carries the edge in dark mode, where shadows vanish. */
+  --color-border: #ebe6f0;
+  --color-scrim: rgba(32, 28, 38, 0.45);
   --color-hover: rgba(241, 237, 245, 0.55);
   /* Focus: a thin, see-through brand line that blends into a soft brand shadow. */
   --color-focus-line: rgba(136, 123, 166, 0.4);
@@ -64,13 +76,46 @@
   --radius-nav: 0.625rem;
   --radius-pill: 999px;
 
-  --shadow-soft: 0 0.1875rem 0.4375rem rgba(73, 64, 84, 0.05);
-  --shadow-panel: 0 0.375rem 0.75rem rgba(73, 64, 84, 0.08);
-  --shadow-sidebar: 0.375rem 0 1rem rgba(73, 64, 84, 0.04);
+  /*
+   * Elevation: cards and panels sit flat on the canvas with a hairline and a faint contact
+   * shadow; only hover lifts (raised) and dialogs (overlay) float above the page.
+   */
+  --shadow-soft: 0 0 0 1px var(--color-border), 0 1px 2px rgba(73, 64, 84, 0.04);
+  --shadow-panel: 0 0 0 1px var(--color-border), 0 0.125rem 0.375rem rgba(73, 64, 84, 0.05);
+  --shadow-raised: 0 0 0 1px var(--color-border), 0 0.375rem 1rem rgba(73, 64, 84, 0.09);
+  --shadow-overlay: 0 0 0 1px var(--color-border), 0 1.5rem 3rem rgba(40, 34, 48, 0.18);
+  --shadow-sidebar: 1px 0 0 var(--color-border);
   --shadow-marker: 0 0.125rem 0.625rem rgba(73, 64, 84, 0.07);
   --shadow-focus: 0 0 0 1px var(--color-focus-line), 0 0.25rem 0.875rem var(--color-focus-glow);
 
   --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  /*
+   * One spacing rhythm for every screen: the gap between cards, the padding inside a card,
+   * the space from a card's header to its content, nested-card padding, and grid gaps inside a card.
+   */
+  --space-gap: 1.25rem;
+  --space-card: 1.25rem;
+  --space-body: 1rem;
+  --space-inset: 0.875rem;
+  --space-grid: 1rem;
+
+  /*
+   * Small type steps, named after their size in the 1440 design frame. Below desktop width
+   * they keep those sizes; the desktop rule further down raises them for legibility.
+   */
+  --type-8: 0.5rem;
+  --type-8-5: 0.53125rem;
+  --type-9: 0.5625rem;
+  --type-9-5: 0.59375rem;
+  --type-10: 0.625rem;
+  --type-10-5: 0.65625rem;
+  --type-11: 0.6875rem;
+  --type-11-5: 0.71875rem;
+  --type-12: 0.75rem;
+  --type-12-5: 0.78125rem;
+  --type-13: 0.8125rem;
+  --type-13-5: 0.84375rem;
 
   font-family: var(--font-sans);
   /* Below desktop width the layout stacks and uses a fixed base size. */
@@ -102,7 +147,7 @@
   --color-brand-deep: #d8cfe8;
   --color-text: #ece8f1;
   --color-text-secondary: #aaa3b5;
-  --color-text-tertiary: #7d7688;
+  --color-text-tertiary: #958e9f;
   --color-info: #96a8c6;
   --color-info-soft: #262c37;
   --color-warning: #cba574;
@@ -111,20 +156,31 @@
   --color-critical-soft: #382329;
   --color-danger: #c8434f;
   --color-danger-hover: #ad3641;
+  --color-danger-text: #e8848d;
+  --color-danger-soft-hover: #432830;
   --color-neutral: #8f8999;
   --color-success: #82b39c;
   --color-success-strong: #98c6af;
   --color-success-soft: #1f3029;
   --color-brand-fill: #6c5f86;
   --color-on-brand: #ffffff;
+  /* Light lavender fill with dark text: white on lavender stays under 3:1 in this theme. */
+  --color-primary: #a597c4;
+  --color-primary-hover: #b7abd3;
+  --color-on-primary: #1b1722;
+  --color-brand-text: #a597c4;
+  --color-border: rgba(255, 255, 255, 0.07);
+  --color-scrim: rgba(8, 6, 11, 0.62);
   --color-hover: rgba(54, 49, 65, 0.6);
   --color-focus-line: rgba(165, 151, 196, 0.45);
   --color-focus-glow: rgba(165, 151, 196, 0.2);
   --color-dot-muted: #5f5969;
 
-  --shadow-soft: 0 0.1875rem 0.4375rem rgba(0, 0, 0, 0.3);
-  --shadow-panel: 0 0.375rem 0.75rem rgba(0, 0, 0, 0.38);
-  --shadow-sidebar: 0.375rem 0 1rem rgba(0, 0, 0, 0.3);
+  --shadow-soft: 0 0 0 1px var(--color-border), 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-panel: 0 0 0 1px var(--color-border), 0 0.125rem 0.5rem rgba(0, 0, 0, 0.25);
+  --shadow-raised: 0 0 0 1px var(--color-border), 0 0.5rem 1.25rem rgba(0, 0, 0, 0.4);
+  --shadow-overlay: 0 0 0 1px var(--color-border), 0 1.5rem 3rem rgba(0, 0, 0, 0.55);
+  --shadow-sidebar: 1px 0 0 var(--color-border);
   --shadow-marker: 0 0.125rem 0.625rem rgba(0, 0, 0, 0.35);
 
   color-scheme: dark;
@@ -197,6 +253,20 @@
   :root {
     font-size: clamp(12px, min(100vw / 90, 100vh / 67.5), 28px);
     font-size: clamp(12px, min(100vw / 90, 100dvh / 67.5), 28px);
+
+    /* The frame's 8 to 13px text reads too small on a monitor; nothing here drops below 11px. */
+    --type-8: 0.6875rem;
+    --type-8-5: 0.6875rem;
+    --type-9: 0.71875rem;
+    --type-9-5: 0.75rem;
+    --type-10: 0.75rem;
+    --type-10-5: 0.78125rem;
+    --type-11: 0.8125rem;
+    --type-11-5: 0.8125rem;
+    --type-12: 0.84375rem;
+    --type-12-5: 0.875rem;
+    --type-13: 0.875rem;
+    --type-13-5: 0.90625rem;
   }
 }
 

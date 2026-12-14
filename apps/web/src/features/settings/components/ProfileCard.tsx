@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { CardHeader } from '../../../components/layout/CardHeader'
+import { UserIcon } from '../../../components/ui/icons'
 import { errorMessage } from '../../../lib/api/client'
 import { saveProfileName } from '../../../lib/api/endpoints'
 import type { SessionUser } from '../../../lib/api/endpoints'
@@ -47,22 +49,29 @@ export function ProfileCard({ user, canEdit }: ProfileCardProps) {
   }
 
   return (
-    <form className="panel settings-card settings-card--profile" onSubmit={handleSubmit} noValidate>
-      <div className="settings-card__header">
-        <div>
-          <h2 className="panel__title">{t('profile.title')}</h2>
-          <p className="panel__subtitle">{t('profile.subtitle')}</p>
-        </div>
-        {canEdit && (
-          <button
-            type="submit"
-            className="button button--primary settings-card__action"
-            disabled={!isDirty || isSaving}
-          >
-            {isSaving ? t('common.saving') : t('profile.save')}
-          </button>
-        )}
-      </div>
+    <form
+      className="panel settings-card settings-card--profile"
+      aria-labelledby="profile-title"
+      onSubmit={handleSubmit}
+      noValidate
+    >
+      <CardHeader
+        id="profile-title"
+        Icon={UserIcon}
+        title={t('profile.title')}
+        subtitle={t('profile.subtitle')}
+        aside={
+          canEdit && (
+            <button
+              type="submit"
+              className="button button--primary settings-card__action"
+              disabled={!isDirty || isSaving}
+            >
+              {isSaving ? t('common.saving') : t('profile.save')}
+            </button>
+          )
+        }
+      />
 
       <div className="profile-grid">
         <div className="profile-identity">

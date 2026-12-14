@@ -3,7 +3,8 @@ import type { DeviceDiagnostics } from '../../../lib/api/endpoints'
 import { useT } from '../../../lib/i18n'
 import { checkLabels, diagnosticChecks, formatDeviceTime } from './deviceConnectionStatus'
 import type { CheckState } from './deviceConnectionStatus'
-import { SectionHeader, StatusBadge } from './SectionParts'
+import { CardHeader } from '../../../components/layout/CardHeader'
+import { StatusBadge } from './SectionParts'
 
 type DiagnosticsSectionProps = {
   diagnostics: DeviceDiagnostics
@@ -23,7 +24,7 @@ export function DiagnosticsSection({ diagnostics, loadedAt }: DiagnosticsSection
   const t = useT()
   return (
     <section className="panel dc-section" aria-labelledby="dc-diagnostics-title">
-      <SectionHeader
+      <CardHeader
         id="dc-diagnostics-title"
         Icon={PulseIcon}
         title={t('dc.diagnostics.title')}
@@ -40,16 +41,16 @@ export function DiagnosticsSection({ diagnostics, loadedAt }: DiagnosticsSection
         {diagnosticChecks(diagnostics, loadedAt, t).map((check) => {
           const Icon = stateIcons[check.state]
           return (
-            <li key={check.id} className={`dc-check dc-check--${check.state}`}>
-              <Icon className="dc-check__icon" />
-              <div className="dc-check__text">
-                <p className="dc-check__name">{check.name}</p>
-                <p className="dc-check__description">{check.description}</p>
-              </div>
-              <div className="dc-check__result">
+            <li key={check.id} className={`card-row dc-check dc-check--${check.state}`}>
+              <div className="dc-check__main">
+                <Icon className="dc-check__icon" />
+                <div className="dc-check__text">
+                  <p className="dc-check__name">{check.name}</p>
+                  <p className="dc-check__description">{check.description}</p>
+                </div>
                 <StatusBadge {...checkLabels[check.state]} />
-                <p className="dc-check__detail">{check.detail}</p>
               </div>
+              <p className="dc-check__detail">{check.detail}</p>
             </li>
           )
         })}

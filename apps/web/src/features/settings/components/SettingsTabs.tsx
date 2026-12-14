@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { BellIcon, ChipIcon, UserIcon } from '../../../components/ui/icons'
 import { useT } from '../../../lib/i18n'
 import { followLink } from '../../../lib/router'
 
-type SettingsTab = 'profile' | 'notifications' | 'device-connection'
+export type SettingsTab = 'profile' | 'notifications' | 'device-connection'
 
 type SettingsTabsProps = {
   active: SettingsTab
@@ -22,10 +22,15 @@ function TabLink({ path, isActive, children }: { path: string; isActive: boolean
   )
 }
 
+const tabOrder: SettingsTab[] = ['profile', 'notifications', 'device-connection']
+
 export function SettingsTabs({ active }: SettingsTabsProps) {
   const t = useT()
+  // One highlight slides between the tabs; it needs the tabs to stay mounted (SettingsLayout).
+  const indicatorStyle = { '--tab-index': tabOrder.indexOf(active) } as CSSProperties
   return (
     <nav className="settings-tabs" aria-label={t('settings.tabsLabel')}>
+      <span className="settings-tabs__indicator" style={indicatorStyle} aria-hidden="true" />
       <TabLink path="/settings" isActive={active === 'profile'}>
         <UserIcon className="settings-tab__icon" />
         {t('settings.tab.profile')}

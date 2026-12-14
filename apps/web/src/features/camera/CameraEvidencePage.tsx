@@ -63,6 +63,8 @@ export function CameraEvidencePage() {
   }, [data, loading, onPage, page])
 
   const items = loading ? null : (data?.evidence ?? null)
+  // A first load that failed has no answer to show; the error and Try again sit above the layout.
+  const failed = items === null && !loading && error !== null
   // Keep the chosen item while it is visible; otherwise inspect the first visible one.
   const selected = items?.find((item) => item.id === selectedId) ?? items?.[0] ?? null
   const summary = data?.summary
@@ -114,26 +116,18 @@ export function CameraEvidencePage() {
         <SelectField
           label={t('filters.dateRange')}
           value={filters.range}
+          options={rangeOptions.map((range) => ({ value: range.id, label: t(range.label) }))}
           onChange={(value) => updateFilters({ range: value as RangeKey })}
-        >
-          {rangeOptions.map((range) => (
-            <option key={range.id} value={range.id}>
-              {t(range.label)}
-            </option>
-          ))}
-        </SelectField>
+        />
         <SelectField
           label={t('evidence.trigger')}
           value={filters.reason}
+          options={[
+            { value: 'all', label: t('evidence.allTriggers') },
+            ...reasons.map((reason) => ({ value: reason, label: t(reasonLabels[reason]) })),
+          ]}
           onChange={(value) => updateFilters({ reason: value as AlarmReason | 'all' })}
-        >
-          <option value="all">{t('evidence.allTriggers')}</option>
-          {reasons.map((reason) => (
-            <option key={reason} value={reason}>
-              {t(reasonLabels[reason])}
-            </option>
-          ))}
-        </SelectField>
+        />
         <ClearFiltersButton disabled={isDefault} onClick={clearFilters} />
       </section>
 
@@ -146,7 +140,7 @@ export function CameraEvidencePage() {
       {error ? (
         <p className="live-error" role="alert">
           {errorMessage(error, t)}{' '}
-          <button type="button" className="button button--ghost" onClick={reload}>
+          <button type="button" className="button button--secondary" onClick={reload}>
             {t('common.tryAgain')}
           </button>
         </p>
@@ -156,24 +150,16 @@ export function CameraEvidencePage() {
       </p>
 
       <div className="camera-layout">
-        {/* The heading sits outside the section so the detail panel lines up with the cards. */}
-        <div className="gallery-head">
-          <h2 className="gallery__title" id="gallery-title">
-            {t('evidence.galleryTitle')}
-          </h2>
-          <p className="gallery__subtitle">{t('evidence.gallerySubtitle')}</p>
-        </div>
-
-        <section className="gallery" aria-labelledby="gallery-title" aria-busy={items === null}>
+        <section className="gallery" aria-label={t('evidence.galleryTitle')} aria-busy={items === null && !failed}>
           {items === null ? (
             <div className="gallery-empty">
-              <p className="gallery-empty__text">{t('common.loading')}</p>
+              <p className="gallery-empty__text">{t(failed ? 'live.loadFailed' : 'common.loading')}</p>
             </div>
           ) : items.length === 0 ? (
             <div className="gallery-empty">
               <p className="gallery-empty__title">{t('evidence.emptyTitle')}</p>
               <p className="gallery-empty__text">{t('evidence.emptyText')}</p>
-              <button type="button" className="button button--ghost" onClick={clearFilters}>
+              <button type="button" className="button button--secondary" onClick={clearFilters}>
                 {t('filters.clear')}
               </button>
             </div>
@@ -192,7 +178,14 @@ export function CameraEvidencePage() {
           )}
         </section>
 
-        <EvidenceDetail item={selected} canDelete={user?.role === 'master'} onDelete={setDeleting} />
+        <EvidenceDetail
+          item={selected}
+          emptyText={t(
+            items === null ? (failed ? 'live.loadFailed' : 'common.loading') : items.length === 0 ? 'evidence.noneToInspect' : 'evidence.noneSelectedText',
+          )}
+          canDelete={user?.role === 'master'}
+          onDelete={setDeleting}
+        />
       </div>
 
       <div className="camera-bottom">
