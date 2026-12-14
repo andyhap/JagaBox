@@ -8,7 +8,7 @@
 // One or more cards, separated by commas, as printed in the Serial Monitor.
 #define RFID_VALID_UIDS "change-me"
 
-// Not used until the server connection (JB-008).
+// Not used until the server connection.
 #define WIFI_SSID       "your-wifi-name"
 #define WIFI_PASS       "your-wifi-password"
 #define API_BASE_URL    "https://your-domain/api/v1"

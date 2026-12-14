@@ -1,6 +1,6 @@
 import type { EventSeverity, EventSource, RangeKey } from '../../lib/api/endpoints'
 
-// The Alerts & Events filters (JB-020); the server applies them (api-contracts.md, section 3).
+// The Alerts & Events filters; the server applies them (api-contracts.md, section 3).
 
 export type EventFilters = {
   search: string

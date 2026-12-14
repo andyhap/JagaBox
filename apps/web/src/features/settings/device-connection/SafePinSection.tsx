@@ -16,12 +16,12 @@ type SafePinSectionProps = {
   onStale: () => void
 }
 
-// Master only; the page leaves this section out for a Member (handoff section 10).
+// Master only; the page leaves this section out for a Member.
 export function SafePinSection({ safePin, isRegistered, now, onSaved, onStale }: SafePinSectionProps) {
   const t = useT()
   const [isEditing, setIsEditing] = useState(false)
   const [isResetting, setIsResetting] = useState(false)
-  // Only a PIN set from the web can be taken back (JB-013 decisions).
+  // Only a PIN set from the web can be taken back.
   const canReset = isRegistered && safePin.mode === 'custom'
   const [notice, setNotice] = useState('')
   const view = safePinView(safePin, now, t)

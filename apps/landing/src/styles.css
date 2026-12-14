@@ -1,5 +1,5 @@
 /*
- * JagaBox landing page (docs/design/handoffs/landing-page-design-handoff.md).
+ * JagaBox landing page.
  * Light and dark themes. The tokens repeat the values of the SmartSafe Dashboard
  * (apps/web/src/index.css) so the two look like one product without sharing code.
  * Reference frames: Desktop 1440, Tablet 768, Mobile 390.
@@ -36,7 +36,7 @@
   --color-success-soft: #e6f0ea;
   --color-warning: #94713f;
   --color-warning-soft: #f6efe6;
-  /* Preview blue from the handoff (#6E9FB9), darkened for icons on its soft tint. */
+  /* Preview blue (#6E9FB9), darkened for icons on its soft tint. */
   --color-accent-blue: #4f86a3;
   --color-accent-blue-soft: #e5eff4;
   --color-dot-red: #d98c7f;

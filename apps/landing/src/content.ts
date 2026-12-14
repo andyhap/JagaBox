@@ -1,6 +1,4 @@
-// Every string on the page, in English and Indonesian, from
-// docs/design/handoffs/landing-page-design-handoff.md. Indonesian lines marked "proposed"
-// in the handoff may still be changed by the project owner.
+// Every string on the page, in English and Indonesian.
 
 export type Language = 'en' | 'id'
 
@@ -382,7 +380,7 @@ const id: Copy = {
 export const copy: Record<Language, Copy> = { en, id }
 
 // Icon and tile colour per component, in the order of about.components. The tones come
-// from the palette in the handoff: brand lavender, preview blue, warm, and status green.
+// from the landing palette: brand lavender, preview blue, warm, and status green.
 export const devices: { id: DeviceId; tone: 'brand' | 'blue' | 'warm' | 'green' }[] = [
   { id: 'esp32', tone: 'brand' },
   { id: 'esp32Cam', tone: 'blue' },

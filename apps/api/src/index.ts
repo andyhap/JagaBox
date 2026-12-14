@@ -1,7 +1,7 @@
 import { createApp } from './app'
 import { createPrismaClient } from './lib/db'
 import { describeError } from './lib/errors'
-import { readEnv, readEvidenceDir, readNotificationSecretKey, readResendApiKey } from './lib/env'
+import { readEmailFrom, readEnv, readEvidenceDir, readNotificationSecretKey, readResendApiKey } from './lib/env'
 import { EvidenceStore } from './lib/evidence-store'
 import { createResendMailer } from './lib/mailer'
 import { SAFE_PIN_PURPOSE } from './lib/safe-pin'
@@ -25,7 +25,7 @@ const NOTIFICATION_WORKER_INTERVAL_MS = 5000
 const CONNECTIVITY_SWEEP_INTERVAL_MS = 15_000
 
 const { databaseUrl, host, port, secureCookies, trustedProxyIpHeader } = readEnv()
-const mailer = createResendMailer(readResendApiKey())
+const mailer = createResendMailer(readResendApiKey(), readEmailFrom())
 const secretKey = readNotificationSecretKey()
 const secrets = createSecretBox(secretKey, 'telegram-bot-token')
 // The same key, bound to another purpose, so neither sealed value opens as the other.

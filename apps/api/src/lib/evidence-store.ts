@@ -3,7 +3,7 @@ import { access, mkdir, open, readdir, readFile, rename, rm, rmdir, stat, statfs
 import { join, resolve, sep } from 'node:path'
 import { ApiError } from './errors'
 
-// Alarm photos on the server's disk (ticket JB-005). The directory is private: never under a
+// Alarm photos on the server's disk. The directory is private: never under a
 // path the reverse proxy serves, and included in the backup. A file's name is made by the
 // server from the row id, never taken from the board.
 

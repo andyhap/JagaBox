@@ -750,7 +750,7 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
       expect((await call('GET', '/device/config', headers)).status).toBe(401)
     })
 
-    describe('reset to the firmware PIN (JB-013)', () => {
+    describe('reset to the firmware PIN', () => {
       const reset = (headers: Record<string, string>, currentPassword = password) =>
         call('POST', `${PAGE}/safe-pin/reset`, headers, { current_password: currentPassword })
 
@@ -943,7 +943,7 @@ describe.skipIf(!usableDatabase)('device connection routes', () => {
     })
   })
 
-  describe('deregister (JB-014)', () => {
+  describe('deregister', () => {
     const PIN = '432143'
     const deregister = (headers: Record<string, string>, deviceId = 'JB-SAFE-0001', currentPassword = password) =>
       call('POST', `${PAGE}/smart-safe/deregister`, headers, { device_id: deviceId, current_password: currentPassword })

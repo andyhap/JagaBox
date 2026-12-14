@@ -5,7 +5,7 @@ import { useT } from '../../../lib/i18n'
 
 type EvidencePhotoProps = { item: EvidenceItem }
 
-// The real photo from the authorized file route (JB-018). A file that is gone shows a notice.
+// The real photo from the authorized file route. A file that is gone shows a notice.
 export function EvidencePhoto({ item }: EvidencePhotoProps) {
   const t = useT()
   const [failedId, setFailedId] = useState<string | null>(null)

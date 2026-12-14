@@ -25,8 +25,8 @@ import { EvidencePhoto } from "./evidence-photo";
 
 type CopyResult = { id: string; ok: boolean };
 
-// One photo with its details (JB-022). No storage key and no upload status: a photo is stored
-// or it never arrived. Only the Master sees Delete, behind a confirmation (JB-009 decisions).
+// One photo with its details. No storage key and no upload status: a photo is stored
+// or it never arrived. Only the Master sees Delete, behind a confirmation.
 export function EvidenceSheet({
   item,
   canDelete,

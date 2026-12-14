@@ -16,7 +16,7 @@ type DeviceComponentsSectionProps = {
   now: number
 }
 
-// Connection status only; the Device Key state belongs to Device Provisioning (handoff section 6.2).
+// Connection status only; the Device Key state belongs to Device Provisioning.
 export function DeviceComponentsSection({ connection, now }: DeviceComponentsSectionProps) {
   const t = useT()
   return (

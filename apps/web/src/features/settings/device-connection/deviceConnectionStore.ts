@@ -5,7 +5,7 @@ import { getSession } from '../../../lib/session'
 import { POLL_INTERVAL_MS } from './deviceConnectionStatus'
 
 // The one 15 s poll of GET /api/v1/settings/device-connection, shared by the app shell
-// (sidebar card and header chip) and the Device Connection page (JB-012). It runs while at
+// (sidebar card and header chip) and the Device Connection page. It runs while at
 // least one component is subscribed and the user is signed in, and stops when the last one
 // unmounts, such as on sign-out. A failed request keeps the last answer.
 

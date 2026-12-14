@@ -65,11 +65,11 @@ This document defines reusable backend principles. It does not mandate a particu
 - Report checks that were not run and any remaining risks.
 
 
-## 8. Project-specific confirmed authentication decisions
+## 8. JagaBox authentication rules
 
-For SmartSafe / JagaBox, follow `docs/system-design/authentication.md` and `authorization.md`:
+For JagaBox, follow `docs/system-design/authentication.md` and `authorization.md`:
 
-- Database engine selected: PostgreSQL on the project VPS, accessed through Prisma.
+- Database: PostgreSQL, accessed through Prisma.
 - Web client uses HTTPS + HttpOnly Cookie carrying a server-managed session.
 - The Expo (React Native) client in `apps/mobile/` uses HTTPS + `Authorization: Bearer` with an opaque random session token.
 - Both clients share server-side sessions; store only token hashes in PostgreSQL.
@@ -79,11 +79,11 @@ For SmartSafe / JagaBox, follow `docs/system-design/authentication.md` and `auth
 - Member access is read-only.
 - Member removal is soft delete/deactivation; the sole Master is protected.
 - The first Master is created by a one-time protected CLI command.
-- Session lifetime, password policy, email uniqueness, and CSRF approach are recorded in `authentication.md` and `authorization.md`.
-- Recovery email is sent through the Resend HTTP API from `no-reply@malp.web.id`; `RESEND_API_KEY` stays server-side.
+- Session lifetime, password policy, email uniqueness, and the CSRF approach are described in `authentication.md` and `authorization.md`.
+- Recovery email is sent through the Resend HTTP API from the `EMAIL_FROM` address; `RESEND_API_KEY` stays server-side.
 - Recovery requests are limited to 5 per hour, per email and per IP. A completed reset revokes all sessions of that user.
 - The recovery grant lasts 10 minutes. An account with a temporary password cannot use recovery.
 - Login allows 5 attempts per 15 minutes per email and IP, and 20 per IP. Password changes allow 5 attempts per 15 minutes per user.
-- Token rotation remains an open decision.
+- Session tokens are not rotated.
 
 These project-specific choices supplement the general guidelines above; do not replace them with a generic JWT-only or cookie-only design.

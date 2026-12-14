@@ -86,7 +86,7 @@ export function deviceConnectionRoutes({ db, pinSecrets, now = Date.now }: Devic
       },
       { session: 'master' },
     )
-    // JB-014: the password and the Device ID typed again, for an action that cannot be undone.
+    // The password and the Device ID typed again, for an action that cannot be undone.
     .post(
       '/smart-safe/deregister',
       async ({ auth, body, set }) => {
@@ -139,7 +139,7 @@ export function deviceConnectionRoutes({ db, pinSecrets, now = Date.now }: Devic
       },
       { session: 'master', body: safePinBody },
     )
-    // JB-013: back to the firmware PIN, with the password asked again like a save.
+    // Back to the firmware PIN, with the password asked again like a save.
     .post(
       '/safe-pin/reset',
       async ({ auth, body, set }) => {

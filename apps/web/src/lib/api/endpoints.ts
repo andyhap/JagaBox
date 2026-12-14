@@ -137,7 +137,7 @@ export type DeviceDiagnostics = {
   pin_in_sync: boolean | null
 }
 
-// `mode` (JB-013): custom PIN from the web, or a reset to the firmware PIN; null before any save.
+// `mode`: custom PIN from the web, or a reset to the firmware PIN; null before any save.
 export type SafePinStatus = {
   status: SafePinSyncStatus
   mode: 'custom' | 'firmware_default' | null
@@ -175,14 +175,14 @@ export const resetSafePin = (currentPassword: string) =>
     current_password: currentPassword,
   })
 
-// JB-014: ends the registration; answers with the unregistered page.
+// Ends the registration; answers with the unregistered page.
 export const deregisterSmartSafe = (deviceId: string, currentPassword: string) =>
   apiRequest<DeviceConnection>('POST', `${DEVICE_CONNECTION_PATH}/smart-safe/deregister`, {
     device_id: deviceId,
     current_password: currentPassword,
   })
 
-// Dashboard read routes (docs/system-design/api-contracts.md, section 3; ticket JB-018).
+// Dashboard read routes (docs/system-design/api-contracts.md, section 3).
 
 export type EventSeverity = 'info' | 'warning' | 'critical'
 export type EventSource = 'esp32' | 'esp32_cam' | 'server'
@@ -199,7 +199,7 @@ export type Telemetry = {
   stale: boolean
 }
 
-/** The SmartSafe a row came from; `deregistered` marks history of an old one (JB-014). */
+/** The SmartSafe a row came from; `deregistered` marks history of an old one. */
 export type SafeOrigin = { device_id: string; deregistered: boolean }
 
 export type DeviceEventItem = {

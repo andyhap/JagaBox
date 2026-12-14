@@ -1,7 +1,7 @@
 import { wibDay } from "@/lib/dates";
 import { eventTime, type DeviceEventItem, type EventSeverity, type EventSource, type RangeKey } from "@/lib/smartsafe";
 
-// The Alerts & Events filters (JB-022). The server applies them (api-contracts.md, section 3);
+// The Alerts & Events filters. The server applies them (api-contracts.md, section 3);
 // the search box takes a reference ID only.
 
 export type EventFilters = {

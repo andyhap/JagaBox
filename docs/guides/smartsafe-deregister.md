@@ -1,8 +1,8 @@
 # Deregistering the SmartSafe: what it does and when to use it
 
-**Decided 3 Dec 2026:** JagaBox stays **one SmartSafe per installation**, with one Master account. Running several active safes at once, or several households on one server, is not planned.
+JagaBox supports **one SmartSafe per installation**, with one Master account. Several active safes at once, or several households on one server, are not supported.
 
-Technical details: `docs/system-design/api-contracts.md` section 8.5, `database.md` section 2.3, and ticket JB-014.
+Technical details: `docs/system-design/api-contracts.md` section 8.5 and `database.md` section 2.3.
 
 ## 1. What deregistering does
 

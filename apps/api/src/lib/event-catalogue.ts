@@ -4,7 +4,7 @@ import type { NotificationCategory } from './notification-catalogue'
 
 // Every event code the API stores, with its severity, its Telegram category, the payload
 // a board may send, and the message detail line (docs/system-design/device-communication.md,
-// sections 3.1 and 9). Decided by the project owner on 30 Nov 2026 (ticket JB-004).
+// sections 3.1 and 9). Decided by the project owner on 30 Nov 2026.
 // Detail lines are plain English and never hold an RFID identifier or PIN digits.
 
 /** Sent by the ESP32 Controller to `POST /api/v1/device/events`. */
@@ -25,7 +25,7 @@ export const SERVER_EVENT_CODES = [
   'device.online',
   'environment.temperature_high',
   'environment.humidity_high',
-  // No photo arrived within 60 s of a photo alarm (ticket JB-005).
+  // No photo arrived within 60 s of a photo alarm.
   'camera.upload_failed',
 ] as const
 

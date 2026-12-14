@@ -1,6 +1,6 @@
 # TLS guide for the boards
 
-How the ESP32 Controller and the ESP32-CAM connect to the JagaBox API over HTTPS. The decisions come from the project owner on 3 Dec 2026 and are recorded in `docs/system-design/device-communication.md` section 2. The firmware work is ticket JB-008.
+How the ESP32 Controller and the ESP32-CAM connect to the JagaBox API over HTTPS. The rules are also in `docs/system-design/device-communication.md` section 2.
 
 Nothing here has been tested on a board yet. Every measurement below is still pending.
 
@@ -14,7 +14,7 @@ Nothing here has been tested on a board yet. Every measurement below is still pe
 - Connect by hostname (the URL from `API_BASE_URL`), never by IP address.
 - Sync the clock with NTP before the first HTTPS request. Certificate dates and `occurred_at` both need it.
 - The host name, Wi-Fi details, and Device Key go only in `secrets.h`, which Git ignores. Never print the Device Key to Serial.
-- Firmware updates, including updates to the CA bundle, go through OTA. The OTA design is still part of JB-008.
+- Firmware updates, including updates to the CA bundle, are meant to go through OTA. The firmware has no OTA mechanism yet, so flash updates over USB.
 
 ## Setup
 
@@ -62,7 +62,7 @@ In the real firmware, HTTPS requests run in their own FreeRTOS task or a send qu
 
 ## Tests
 
-Run every test on both boards. Report the results in the JB-008 Log. Leave the host name and the Device Key out of the report.
+Run every test on both boards and record the results. Leave the host name and the Device Key out of any shared report.
 
 ### Must succeed
 
@@ -104,7 +104,7 @@ As information only, try one request without NTP and note what happens.
 
 ## Server side
 
-- The CDN zone must allow TLS 1.2 (its minimum TLS version must not be 1.3). The project owner set it to 1.2 on 3 Dec 2026.
+- The CDN zone must allow TLS 1.2 (its minimum TLS version must not be 1.3).
 - To compare from a computer outside the VPN:
 
   ```sh

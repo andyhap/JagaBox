@@ -16,7 +16,7 @@ type SafePinResetModalProps = {
 
 const PASSWORD_ID = 'safe-pin-reset-password'
 
-// JB-013: back to the firmware PIN, confirmed with the Master's password like a PIN save.
+// Back to the firmware PIN, confirmed with the Master's password like a PIN save.
 export function SafePinResetModal({ onClose, onReset, onStale }: SafePinResetModalProps) {
   const t = useT()
   const [password, setPassword] = useState('')

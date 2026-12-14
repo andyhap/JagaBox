@@ -26,7 +26,7 @@ const cursor = t.Optional(t.String({ maxLength: 200 }))
 const limit = t.Optional(t.Numeric({ minimum: 1, maximum: 50, multipleOf: 1 }))
 const photoId = t.Object({ id: t.String({ format: 'uuid' }) })
 
-// Dashboard, Monitoring, Alerts & Events, and Camera & Evidence (ticket JB-018; contract in
+// Dashboard, Monitoring, Alerts & Events, and Camera & Evidence (contract in
 // docs/system-design/api-contracts.md, section 3). Master and Member read everything; only the
 // Master deletes a photo (docs/system-design/authorization.md).
 export function smartSafeRoutes({ db, evidence, now = Date.now }: SmartSafeRoutesOptions) {

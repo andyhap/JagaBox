@@ -12,7 +12,7 @@ import type {
 import { formatNumber } from './formatNumber'
 import type { MessageKey, Translate } from './i18n'
 
-// Display rules for the live dashboard data (tickets JB-019 to JB-021, decisions in JB-009).
+// Display rules for the live dashboard data.
 // The API sends codes; this module turns them into the words on screen in the chosen language.
 
 /** The event catalog (device-communication.md, section 3.1), in filter order. */
@@ -73,7 +73,7 @@ export function eventDetail(event: DeviceEventItem, t: Translate): string {
 
 /**
  * "JB-SAFE-0001 (old safe)" for a row from a deregistered SmartSafe, otherwise null: rows of the
- * registered SmartSafe carry no label (JB-014 follow-up, decided 3 Dec 2026).
+ * registered SmartSafe carry no label (decided 3 Dec 2026).
  */
 export function oldSafeLabel(origin: SafeOrigin, t: Translate): string | null {
   return origin.deregistered ? t('origin.oldSafe', { id: origin.device_id }) : null

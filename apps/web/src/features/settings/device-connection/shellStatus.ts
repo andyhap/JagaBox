@@ -3,7 +3,7 @@ import type { Translate } from '../../../lib/i18n'
 import { componentView, controllerLastSync, deviceStatusLabels, EMPTY_VALUE, formatDeviceTime } from './deviceConnectionStatus'
 import type { Tone } from './deviceConnectionStatus'
 
-// The SmartSafe status in the app shell: the sidebar card and the header chip (JB-012).
+// The SmartSafe status in the app shell: the sidebar card and the header chip.
 // It shows the ESP32 Controller's Device Status with the Device Connection page's own labels,
 // and never Device Key or PIN details.
 

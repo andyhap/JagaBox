@@ -8,9 +8,9 @@ const SESSION_RETENTION_MS = 30 * DAY_MS
 const CHALLENGE_RETENTION_MS = DAY_MS
 // Decided by the project owner on 7 Nov 2026 (docs/system-design/database.md, section 2.10).
 const DELIVERY_RETENTION_MS = 90 * DAY_MS
-// Decided by the project owner on 30 Nov 2026 (JB-003).
+// Decided by the project owner on 30 Nov 2026.
 const TELEMETRY_RETENTION_MS = 90 * DAY_MS
-// Decided by the project owner on 30 Nov 2026 (JB-004).
+// Decided by the project owner on 30 Nov 2026.
 const EVENT_RETENTION_MS = 365 * DAY_MS
 // Decided by the project owner on 25 Nov 2026 (device-communication.md, section 6).
 const PHOTO_RETENTION_MS = 90 * DAY_MS

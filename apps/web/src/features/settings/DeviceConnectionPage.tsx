@@ -16,7 +16,7 @@ import { SafePinSection } from './device-connection/SafePinSection'
 import './Settings.css'
 import './device-connection/DeviceConnection.css'
 
-// Settings / Device Connection (docs/design/handoffs/settings-device-connection-design-handoff.md,
+// Settings / Device Connection (docs/system-design/device-communication.md section 4.3,
 // docs/system-design/api-contracts.md section 8). The Master also manages Device Keys and the
 // safe PIN; a Member sees the three status sections. Hiding sections is a usability choice:
 // the API enforces the same split and leaves the Master-only data out of a Member's response.

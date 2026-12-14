@@ -5,8 +5,8 @@ import { apiOrigin, apiRequest, currentAuthToken } from "./api/client";
 import type { DeviceKind } from "./device-connection";
 import type { MessageKey, Translate } from "./i18n";
 
-// The dashboard read routes (docs/system-design/api-contracts.md, section 3; ticket JB-018),
-// used by the four tabs (ticket JB-022, decisions in JB-009). Mobile counterpart of
+// The dashboard read routes (docs/system-design/api-contracts.md, section 3),
+// used by the four tabs. Mobile counterpart of
 // apps/web/src/lib/api/endpoints.ts and apps/web/src/lib/deviceData.ts.
 
 export type EventSeverity = "info" | "warning" | "critical";
@@ -24,7 +24,7 @@ export type Telemetry = {
   stale: boolean;
 };
 
-/** The SmartSafe a row came from; `deregistered` marks history of an old one (JB-014). */
+/** The SmartSafe a row came from; `deregistered` marks history of an old one. */
 export type SafeOrigin = { device_id: string; deregistered: boolean };
 
 export type DeviceEventItem = {
@@ -149,7 +149,7 @@ export function useLivePoll<T>(load: () => Promise<T>, key: string, intervalMs =
 }
 
 /**
- * A server list with "Load more" (JB-022 decision). The first page refreshes every 15 s while
+ * A server list with "Load more". The first page refreshes every 15 s while
  * only it is shown; once more pages are loaded, the list stays as it is until the filters change.
  */
 export function usePagedList<T extends { id: string }>(

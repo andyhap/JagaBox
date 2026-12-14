@@ -12,10 +12,9 @@ import { TelegramCard } from './notifications/TelegramCard'
 import './Settings.css'
 import './notifications/Notifications.css'
 
-// Settings / Notifications (docs/design/handoffs/settings-notifications-design-handoff.md,
-// docs/system-design/api-contracts.md section 7). The Master manages Telegram and routing;
-// a Member reads the delivery history only. Hiding the controls is a usability choice:
-// the API enforces the same split.
+// Settings / Notifications (docs/system-design/api-contracts.md section 7). The Master
+// manages Telegram and routing; a Member reads the delivery history only. Hiding the
+// controls is a usability choice: the API enforces the same split.
 export function NotificationSettingsPage() {
   const t = useT()
   const user = useCurrentUser()

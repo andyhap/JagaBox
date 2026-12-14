@@ -14,8 +14,8 @@ Image=ghcr.io/OWNER/jagabox-api:TAG
 Network=jagabox.network
 Volume=jagabox-evidence.volume:/var/lib/jagabox/evidence
 
-# DATABASE_URL (runtime role), RESEND_API_KEY, NOTIFICATION_SECRET_KEY, and
-# TRUSTED_PROXY_IP_HEADER. Mode 0600, owned by this user, never in the repository.
+# DATABASE_URL (runtime role), RESEND_API_KEY, EMAIL_FROM, NOTIFICATION_SECRET_KEY,
+# and TRUSTED_PROXY_IP_HEADER. Mode 0600, owned by this user, never in the repository.
 # Format: KEY=value, no quotes. Never put MIGRATION_DATABASE_URL here.
 EnvironmentFile=%h/.config/jagabox/api.env
 

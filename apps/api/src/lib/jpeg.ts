@@ -1,4 +1,4 @@
-// A small structural check of an uploaded JPEG (ticket JB-005). It does not decode the image:
+// A small structural check of an uploaded JPEG. It does not decode the image:
 // it checks the start and end markers and walks the marker segments to the frame header, which
 // holds the size. The Content-Type header alone is never trusted.
 

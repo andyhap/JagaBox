@@ -63,6 +63,7 @@ chmod 0600 deploy/jagabox.env
 Edit `deploy/jagabox.env` on the server with an editor, so no value lands in shell history. `deploy/*.env` is ignored by Git. Things to know:
 
 - **`DATABASE_URL`** uses the restricted application role. **`MIGRATION_DATABASE_URL`** uses the migration role, and only the migration run reads it.
+- **`EMAIL_FROM`** is the sender of recovery email, as `no-reply@example.com` or `SmartSafe <no-reply@example.com>`. Its domain must be verified in your Resend account.
 - **`NOTIFICATION_SECRET_KEY`** is 32 random bytes in base64 (`openssl rand -base64 32`). Keep a copy somewhere safe. Losing it means entering the Telegram Bot Token again.
 - **`TRUSTED_PROXY_IP_HEADER`** names the header that the proxy in front **overwrites** with the client IP. The API uses it for rate limits and the audit log. See [Client IP](#client-ip).
 - **`NODE_ENV`** stays unset. The session cookie then keeps its `Secure` attribute, so sign-in works only over HTTPS. That is intended.
@@ -96,7 +97,7 @@ $C exec api bun run master:create --name "Full Name" --email you@example.com
 `deploy/quadlet/` holds generic units for a dedicated Linux user. This setup expects **your own PostgreSQL**, with the three roles from `database.md` section 1.1 (or from `deploy/postgres/init-roles.sh`). It is not part of these units.
 
 1. **Install the units.** Copy `jagabox.network`, `jagabox-evidence.volume`, `jagabox-api.container`, and `jagabox-web.container` to `~/.config/containers/systemd/`. In the copies, replace `OWNER`, `TAG`, and `PORT` (the loopback port for the reverse proxy).
-2. **Write the API environment file.** Create `~/.config/jagabox/api.env` (mode `0600`) with only these four variables: `DATABASE_URL`, `RESEND_API_KEY`, `NOTIFICATION_SECRET_KEY`, and `TRUSTED_PROXY_IP_HEADER`. Never put the migration URL in it.
+2. **Write the API environment file.** Create `~/.config/jagabox/api.env` (mode `0600`) with only these five variables: `DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `NOTIFICATION_SECRET_KEY`, and `TRUSTED_PROXY_IP_HEADER`. Never put the migration URL in it.
 3. **Run the migration once.** Keep the migration URL in a separate `0600` file:
 
    ```sh
@@ -208,4 +209,4 @@ Give the root CA names (the last certificate's issuer) to whoever builds the fir
 
 ## 7. Before real data: backups
 
-Backups are not set up by these files. Before real users or real data, decide where backups go and how often they run. Back up the PostgreSQL dump and the evidence volume together, at about the same time (`docs/system-design/deployment.md` section 5). This is an open item in `CHECKLIST.md`.
+Backups are not set up by these files. Before real users or real data, decide where backups go and how often they run. Back up the PostgreSQL dump and the evidence volume together, at about the same time (`docs/system-design/deployment.md` section 5).

@@ -2,7 +2,7 @@
  * The public GitHub repository of JagaBox. Leave it empty while the repository is private:
  * every GitHub button and the MIT License link then show as disabled with "Repository
  * coming soon". Fill it in, for example 'https://github.com/<owner>/JagaBox', once the
- * repository is public (docs/design/handoffs/landing-page-design-handoff.md, section 2).
+ * repository is public.
  */
 export const REPOSITORY_URL = ''
 

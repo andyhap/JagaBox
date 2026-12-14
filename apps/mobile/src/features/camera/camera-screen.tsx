@@ -34,7 +34,7 @@ import { EvidenceSheet } from "./components/evidence-sheet";
 const PAGE_SIZE = 20;
 const DEFAULT_RANGE: RangeKey = "30d";
 
-// Alarm photos from the ESP32-CAM, two to a row, newest first (JB-022). Photos are taken only
+// Alarm photos from the ESP32-CAM, two to a row, newest first. Photos are taken only
 // on alarm; a missing photo is an "Alarm photo not received" event, counted at the top.
 export function CameraScreen() {
   const colors = useColors();

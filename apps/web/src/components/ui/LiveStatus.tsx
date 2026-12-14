@@ -69,7 +69,7 @@ export function LiveBanner({ overview, error, now }: LiveProps) {
 
 type Metric = { id: string; label: MessageKey; value: string | null; unit?: string; caption: string }
 
-/** Door, temperature, humidity, and lock. The lock card replaces Movement (JB-009 decisions). */
+/** Door, temperature, humidity, and lock. The lock card replaces Movement. */
 export function LiveMetricGrid({ overview, now }: Omit<LiveProps, 'error'>) {
   const t = useT()
   const telemetry = overview?.telemetry ?? null
