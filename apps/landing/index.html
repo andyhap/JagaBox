@@ -48,11 +48,15 @@
       .boot__button { width: 13.75rem; height: 2.875rem; margin-top: 1.75rem; border-radius: 999px; }
       .boot__preview { aspect-ratio: 16 / 10; border-radius: 0.875rem; }
       @media (min-width: 640px) { .boot { width: min(67.5rem, 100% - 5.5rem); } }
+      /* Below 1024px the navbar starts as a plain full-width bar (src/styles.css). */
+      @media (max-width: 1023px) { .boot { padding-top: 0.75rem; } .boot__nav { margin: -0.75rem -1rem -0.5rem; height: 4.5rem; border-radius: 0; box-shadow: 0 1px 0 rgba(81, 71, 95, 0.12); } }
+      @media (min-width: 640px) and (max-width: 1023px) { .boot__nav { margin-inline: -2.75rem; } }
       @media (min-width: 720px) { .boot__hero { grid-template-columns: 1fr minmax(0, 32.5rem); gap: 4rem; } }
       @keyframes boot-shimmer { from { background-position: 100% 0; } to { background-position: -120% 0; } }
       @media (prefers-reduced-motion: reduce) { .boot__bone { animation: none; } }
       [data-theme='dark'] body { background: #16141a; }
       [data-theme='dark'] .boot__nav { background: #211e27; box-shadow: 0 3px 7px rgba(0, 0, 0, 0.3); }
+      @media (max-width: 1023px) { [data-theme='dark'] .boot__nav { box-shadow: 0 1px 0 rgba(236, 232, 241, 0.1); } }
       [data-theme='dark'] .boot__bone { background-image: linear-gradient(100deg, #2c2834 20%, rgba(255, 255, 255, 0.08) 40%, #2c2834 60%); }
     </style>
     <!-- Inter is served from this site (public/fonts), one variable file for weights 400 to
