@@ -6,7 +6,7 @@ import { EvidenceStore } from './lib/evidence-store'
 import { createResendMailer } from './lib/mailer'
 import { SAFE_PIN_PURPOSE } from './lib/safe-pin'
 import { createSecretBox } from './lib/secret-box'
-import { createShutdown } from './lib/shutdown'
+import { createShutdown, type PendingTask } from './lib/shutdown'
 import { createTelegramClient } from './lib/telegram'
 import { accountRoutes } from './routes/accounts'
 import { authRoutes } from './routes/auth'
@@ -52,13 +52,13 @@ const app = createApp()
 console.log(`SmartSafe API listening at http://${app.server?.hostname}:${app.server?.port}`)
 
 // Passes of the timers below that are still running, so a shutdown can wait for them.
-const backgroundTasks = new Set<Promise<unknown>>()
+const backgroundTasks = new Set<PendingTask>()
 const timers: ReturnType<typeof setInterval>[] = []
 let stopping = false
 
-function track(task: () => Promise<unknown>) {
+function track(name: string, task: () => Promise<unknown>) {
   if (stopping) return
-  const running = task().finally(() => backgroundTasks.delete(running))
+  const running: PendingTask = { name, done: task().finally(() => backgroundTasks.delete(running)) }
   backgroundTasks.add(running)
 }
 
@@ -67,7 +67,7 @@ function every(ms: number, run: () => void) {
 }
 
 function runCleanup() {
-  track(() =>
+  track('cleanup', () =>
     deleteExpiredRecords(db, new Date(), evidence).catch((error: unknown) => {
       console.error(`Cleanup failed: ${describeError(error)}`)
     }),
@@ -79,7 +79,7 @@ every(CLEANUP_INTERVAL_MS, runCleanup)
 
 // Sends queued Telegram messages, including ones left from before a restart.
 function runNotificationWorker() {
-  track(() =>
+  track('notification worker', () =>
     notifications.processDue().catch((error: unknown) => {
       console.error(`Notification worker failed: ${describeError(error)}`)
     }),
@@ -91,7 +91,7 @@ every(NOTIFICATION_WORKER_INTERVAL_MS, runNotificationWorker)
 
 // Marks boards Offline after 90 s without a heartbeat. It skips its first 90 s after a start.
 function runConnectivitySweep() {
-  track(() =>
+  track('connectivity sweep', () =>
     connectivity.sweep().catch((error: unknown) => {
       console.error(`Connectivity sweep failed: ${describeError(error)}`)
     }),
@@ -102,7 +102,7 @@ every(CONNECTIVITY_SWEEP_INTERVAL_MS, runConnectivitySweep)
 
 // Raises camera.upload_failed for photo alarms that got no photo within 60 s.
 function runEvidenceSweep() {
-  track(() =>
+  track('evidence sweep', () =>
     evidenceMonitor.sweep().catch((error: unknown) => {
       console.error(`Evidence sweep failed: ${describeError(error)}`)
     }),
@@ -124,6 +124,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   process.on(signal, () => {
     stopping = true
     for (const timer of timers) clearInterval(timer)
+    notifications.stop()
     void shutdown(signal)
   })
 }

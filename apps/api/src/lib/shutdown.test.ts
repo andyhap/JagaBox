@@ -39,7 +39,7 @@ describe('createShutdown', () => {
 
   test('waits for running background work before disconnecting', async () => {
     const work = deferred()
-    const { steps, calls } = setup({ pendingTasks: () => [work.promise.then(() => calls.push('work done'))] })
+    const { steps, calls } = setup({ pendingTasks: () => [{ name: 'worker', done: work.promise.then(() => calls.push('work done')) }] })
     const done = createShutdown(steps)('SIGTERM')
     await Bun.sleep(10)
     expect(calls).toEqual(['stop:false'])
@@ -59,10 +59,15 @@ describe('createShutdown', () => {
     expect(calls).toEqual(['stop:false', 'stop:true', 'disconnect', 'exit:0'])
   })
 
-  test('does not wait for background work past the drain time', async () => {
-    const { steps, calls } = setup({ pendingTasks: () => [new Promise(() => {})] })
+  test('does not wait for background work past the drain time, and names it', async () => {
+    const logs: string[] = []
+    const { steps, calls } = setup({
+      pendingTasks: () => [{ name: 'notification worker', done: new Promise(() => {}) }],
+      log: (message) => logs.push(message),
+    })
     await createShutdown(steps, { drainMs: 20 })('SIGTERM')
     expect(calls).toEqual(['stop:false', 'disconnect', 'exit:0'])
+    expect(logs).toContain('Background work still running at the deadline (notification worker), stopping without it')
   })
 
   test('exits 1 when disconnecting fails', async () => {
@@ -82,7 +87,7 @@ describe('createShutdown', () => {
 
   test('a second signal exits at once', async () => {
     const work = deferred()
-    const { steps, exitCodes } = setup({ pendingTasks: () => [work.promise] })
+    const { steps, exitCodes } = setup({ pendingTasks: () => [{ name: 'worker', done: work.promise }] })
     const shutdown = createShutdown(steps)
     const first = shutdown('SIGTERM')
     await shutdown('SIGINT')
