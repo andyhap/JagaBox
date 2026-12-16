@@ -54,12 +54,27 @@
 }
 
 .safe3d__loading {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  height: 100%;
   margin: 0;
   font-size: var(--type-11);
   color: var(--color-text-tertiary);
+  transition: opacity 0.3s ease;
+}
+
+.safe3d__stage.is-shown .safe3d__loading {
+  opacity: 0;
+}
+
+.safe3d__canvas {
+  opacity: 0;
+  transition: opacity 0.7s var(--ease-out);
+}
+
+.safe3d__stage.is-shown .safe3d__canvas {
+  opacity: 1;
 }
 
 .safe3d__legend {
