@@ -52,7 +52,7 @@
 // VERSI & PENGATURAN
 // =====================================================
 
-#define FIRMWARE_VERSION        "1.0.0"
+#define FIRMWARE_VERSION        "1.0.1"
 
 // Pin UART ke ESP32 Controller (device-communication.md bagian 6)
 #define CAM_UART_RX             14   // Terima dari ESP32 D17 (TX2)
@@ -74,6 +74,7 @@
 
 #define HEARTBEAT_INTERVAL_MS   30000UL       // Setiap 30 detik
 #define WIFI_RETRY_INTERVAL_MS  5000UL
+#define WHOAMI_RETRY_INTERVAL_MS 30000UL      // Jeda ulang GET /device/whoami saat gagal
 #define HTTP_CONNECT_TIMEOUT_MS 10000
 #define HTTP_READ_TIMEOUT_MS    20000
 
@@ -152,6 +153,7 @@ m+kXQ99b21/+jh5Xos1AnX5iItreGCc=
 
 struct PhotoJob {
   bool inUse;
+  bool uploading;        // true selama buffer sedang dikirim; slot ini tidak boleh dibuang
   uint8_t *data;
   size_t len;
   char reason[12];       // "PINTU", "GUNCANG", atau "AKSES"
@@ -356,6 +358,7 @@ void freePhotoSlot(int idx) {
   }
   photoQueue[idx].len = 0;
   photoQueue[idx].inUse = false;
+  photoQueue[idx].uploading = false;
 }
 
 int countQueuedPhotos() {
@@ -403,13 +406,21 @@ bool enqueuePhoto(
     }
   }
 
-  // Jika antrean penuh karena offline lama, ganti foto tertua agar alarm baru tetap tersimpan
+  // Jika antrean penuh karena offline lama, ganti foto tertua agar alarm baru tetap tersimpan.
+  // Slot yang sedang diupload di Core 0 dilewati: buffer-nya masih dibaca oleh http.POST().
   if (slot < 0) {
-    int oldest = 0;
-    for (int i = 1; i < PHOTO_QUEUE_CAPACITY; i++) {
-      if ((long)(photoQueue[i].queuedAtMs - photoQueue[oldest].queuedAtMs) < 0) {
+    int oldest = -1;
+    for (int i = 0; i < PHOTO_QUEUE_CAPACITY; i++) {
+      if (photoQueue[i].uploading) continue;
+      if (oldest < 0 || (long)(photoQueue[i].queuedAtMs - photoQueue[oldest].queuedAtMs) < 0) {
         oldest = i;
       }
+    }
+    if (oldest < 0) {
+      xSemaphoreGive(queueMutex);
+      free(copy);
+      logError("Antrean penuh dan semua slot sedang diupload, foto baru dilewati");
+      return false;
     }
     logWarn("Antrean penuh, membuang foto tertua yang belum terkirim");
     freePhotoSlot(oldest);
@@ -418,6 +429,7 @@ bool enqueuePhoto(
 
   PhotoJob &job = photoQueue[slot];
   job.inUse = true;
+  job.uploading = false;
   job.data = copy;
   job.len = len;
   strncpy(job.reason, reason, sizeof(job.reason) - 1);
@@ -747,12 +759,20 @@ void processOneQueuedPhoto() {
       }
     }
     if (selectedSlot >= 0) {
+      // Kunci slot selama upload agar enqueuePhoto() di Core 1 tidak mem-free buffer ini
+      photoQueue[selectedSlot].uploading = true;
       snapshot = photoQueue[selectedSlot];
     }
     xSemaphoreGive(queueMutex);
   }
 
-  if (selectedSlot < 0 || snapshot.data == nullptr) {
+  if (selectedSlot < 0) {
+    return;
+  }
+  if (snapshot.data == nullptr) {
+    xSemaphoreTake(queueMutex, portMAX_DELAY);
+    photoQueue[selectedSlot].uploading = false;
+    xSemaphoreGive(queueMutex);
     return;
   }
 
@@ -763,15 +783,16 @@ void processOneQueuedPhoto() {
   const char *collectKeys[] = { "Retry-After" };
 
   if (!beginApiRequest(http, plainClient, secureClient, "/device/evidence")) {
-    if (xSemaphoreTake(queueMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
-      if (photoQueue[selectedSlot].inUse &&
-          strcmp(photoQueue[selectedSlot].captureId, snapshot.captureId) == 0 &&
-          photoQueue[selectedSlot].sequence == snapshot.sequence) {
-        photoQueue[selectedSlot].attempts++;
-        photoQueue[selectedSlot].nextAttemptMs = millis() + 30000UL;
-      }
-      xSemaphoreGive(queueMutex);
+    // Ditunggu sampai mutex didapat: flag uploading wajib dilepas, kalau tidak slot terkunci selamanya
+    xSemaphoreTake(queueMutex, portMAX_DELAY);
+    if (photoQueue[selectedSlot].inUse &&
+        strcmp(photoQueue[selectedSlot].captureId, snapshot.captureId) == 0 &&
+        photoQueue[selectedSlot].sequence == snapshot.sequence) {
+      photoQueue[selectedSlot].attempts++;
+      photoQueue[selectedSlot].nextAttemptMs = millis() + 30000UL;
     }
+    photoQueue[selectedSlot].uploading = false;
+    xSemaphoreGive(queueMutex);
     return;
   }
 
@@ -788,16 +809,16 @@ void processOneQueuedPhoto() {
   int retryAfterSec = http.header("Retry-After").toInt();
   http.end();
 
-  if (xSemaphoreTake(queueMutex, pdMS_TO_TICKS(200)) != pdTRUE) {
-    return;
-  }
+  // Ditunggu sampai mutex didapat: hasil upload dan flag uploading tidak boleh hilang
+  xSemaphoreTake(queueMutex, portMAX_DELAY);
 
-  // Pastikan slot belum diganti alarm baru selama proses upload berlangsung
+  // Pengaman tambahan: slot yang sedang diupload tidak pernah dibuang, jadi seharusnya selalu sama
   bool sameJob = photoQueue[selectedSlot].inUse &&
                  strcmp(photoQueue[selectedSlot].captureId, snapshot.captureId) == 0 &&
                  photoQueue[selectedSlot].sequence == snapshot.sequence;
 
   if (!sameJob) {
+    photoQueue[selectedSlot].uploading = false;
     xSemaphoreGive(queueMutex);
     return;
   }
@@ -828,6 +849,7 @@ void processOneQueuedPhoto() {
     freePhotoSlot(selectedSlot);
   } else {
     // 401, 429, 5xx (termasuk 503 storage_unavailable), atau error jaringan (< 0): simpan & ulangi
+    photoQueue[selectedSlot].uploading = false;
     photoQueue[selectedSlot].attempts++;
     unsigned long waitMs = backoffDelayMs(photoQueue[selectedSlot].attempts, retryAfterSec);
     photoQueue[selectedSlot].nextAttemptMs = millis() + waitMs;
@@ -853,6 +875,7 @@ void networkWorkerTask(void *param) {
   (void)param;
   unsigned long lastWifiAttemptMs = 0;
   unsigned long lastHeartbeatMs = millis() - HEARTBEAT_INTERVAL_MS;
+  unsigned long lastWhoamiMs = 0;
 
   for (;;) {
     if (isPlaceholderConfig()) {
@@ -877,8 +900,12 @@ void networkWorkerTask(void *param) {
       logInfo("Wi-Fi terhubung (" + WiFi.localIP().toString() + "), menyinkronkan NTP...");
     }
 
-    if (!whoamiChecked || triggerWhoamiNow) {
+    // Ulang whoami paling cepat tiap WHOAMI_RETRY_INTERVAL_MS saat gagal. Tanpa jeda, token salah
+    // menghabiskan batas 30 gagal-auth/IP/15 menit di server dan IP ikut terblokir (429).
+    if (triggerWhoamiNow ||
+        (!whoamiChecked && (lastWhoamiMs == 0 || millis() - lastWhoamiMs >= WHOAMI_RETRY_INTERVAL_MS))) {
       triggerWhoamiNow = false;
+      lastWhoamiMs = millis();
       sendWhoamiCheck();
     }
 
