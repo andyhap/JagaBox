@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { IconTile } from "@/components/icon";
 import { ListGroup, ListRow } from "@/components/list-group";
 import { Section } from "@/components/section";
+import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { apiRequest, ApiRequestError, errorMessage } from "@/lib/api/client";
 import { useColors } from "@/lib/colors";

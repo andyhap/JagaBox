@@ -1,9 +1,10 @@
 import { useEffect, type ReactNode } from "react";
-import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
+import { BackHandler, Pressable, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { OtpInput } from "@/components/otp-input";
+import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { MIN_PASSWORD_LENGTH } from "@/features/settings/forms";
 import { useColors } from "@/lib/colors";

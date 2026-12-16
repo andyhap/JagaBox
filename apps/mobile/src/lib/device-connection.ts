@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "./api/client";
 import { formatWibDateTime } from "./dates";
 import type { Translate } from "./i18n";
+import { SETTLE_MS } from "./smartsafe";
 
 // GET /api/v1/settings/device-connection (docs/system-design/api-contracts.md, section 8.1),
 // open to Master and Member. Only the fields the app shows are typed.
@@ -34,7 +35,7 @@ export type DeviceConnection = {
     pin_in_sync: boolean | null;
   };
   // Master only: the API leaves both out of a Member's answer.
-  provisioning?: { kind: DeviceKind; key_configured: boolean }[];
+  provisioning?: { kind: DeviceKind; key_configured: boolean; key_created_at: string | null }[];
   safe_pin?: {
     status: "not_set" | "pending" | "applied";
     set_at: string | null;
@@ -70,7 +71,8 @@ export function useDeviceConnection(version = 0) {
       timer = setTimeout(poll, POLL_INTERVAL_MS);
     }
 
-    void poll();
+    // Waits out the tab switch, so the answer does not redraw the screen mid-transition.
+    timer = setTimeout(poll, SETTLE_MS);
     return () => {
       active = false;
       clearTimeout(timer);
@@ -99,6 +101,44 @@ export function deviceStatus(connection: DeviceConnection | null, kind: DeviceKi
     rssi: shown?.rssi_dbm != null ? `${shown.rssi_dbm} dBm` : "—",
     icon: state === "online" ? "online" : "offline",
   } as const;
+}
+
+/**
+ * How much of the safe is connected, over both boards. Partial names the boards that are
+ * missing, so one online board never reads as the whole safe being online.
+ */
+export function connectionStage(connection: DeviceConnection | null, t: Translate) {
+  const boards = deviceKinds.map((kind) => ({
+    kind,
+    boardName: boardName(kind, t),
+    ...deviceStatus(connection, kind, t),
+  }));
+  const online = boards.filter((board) => board.state === "online");
+  const missing = boards.filter((board) => board.state !== "online");
+  const registered = Boolean(connection?.smart_safe);
+  const stage: DeviceState | "partial" = !registered
+    ? boards[0].state
+    : missing.length === 0
+      ? "online"
+      : online.length > 0
+        ? "partial"
+        : missing.some((board) => board.state === "offline")
+          ? "offline"
+          : "not_connected";
+  const count = t("stage.count", { n: online.length, total: boards.length });
+
+  return {
+    stage,
+    boards,
+    label: stage === "partial" ? t("stage.partial") : t(`mon.state.${stage}`),
+    count: registered ? count : null,
+    missing:
+      stage === "partial"
+        ? missing.map((board) => `${board.boardName}: ${board.label}`).join(" · ")
+        : null,
+    // Changes whenever an online board is heard from again.
+    heartbeat: online.map((board) => board.lastSeen).join("|"),
+  };
 }
 
 /** The health checks of the web's Device Diagnostics, with its rules. Never sensor values. */

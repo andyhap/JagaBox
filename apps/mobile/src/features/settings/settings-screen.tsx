@@ -1,14 +1,17 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { IconTile } from "@/components/icon";
 import { ListGroup, ListRow } from "@/components/list-group";
 import { Section } from "@/components/section";
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { languages, useLanguage, useT } from "@/lib/i18n";
 import { signOut as endSession, useCurrentUser } from "@/lib/session";
+import { useTabBarInset, useTabBarScroll } from "@/lib/tab-bar-inset";
+import { textSizes, useTextSize } from "@/lib/text-size";
 
 import { Avatar } from "./components/avatar";
 import { LanguageFlag } from "./components/language-flag";
@@ -18,6 +21,8 @@ import { LanguageFlag } from "./components/language-flag";
 // of its own.
 export function SettingsScreen() {
   const colors = useColors();
+  const tabBarInset = useTabBarInset();
+  const onTabScroll = useTabBarScroll();
   const t = useT();
   const { top } = useSafeAreaInsets();
   const router = useRouter();
@@ -25,6 +30,8 @@ export function SettingsScreen() {
   const [signingOut, setSigningOut] = useState(false);
   const currentLanguage = useLanguage();
   const language = languages.find(({ code }) => code === currentLanguage);
+  const currentTextSize = useTextSize();
+  const textSize = textSizes.find(({ code }) => code === currentTextSize);
 
   // Hiding a row is only a usability choice; the API enforces the role.
   const isMaster = user?.role === "master";
@@ -51,14 +58,17 @@ export function SettingsScreen() {
   }
 
   return (
-    // The tab bar sits below the screen, so only the top inset is applied here.
+    // The tab bar floats over the bottom, so the content is padded by it instead.
     <View
       collapsable={false}
       style={[styles.screen, { backgroundColor: colors.canvas, paddingTop: top }]}
     >
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: tabBarInset + 24 }]}
+        showsVerticalScrollIndicator={false}
+        onScroll={onTabScroll}
+        scrollEventThrottle={16}
       >
         <View style={styles.inner}>
           <Text
@@ -117,6 +127,12 @@ export function SettingsScreen() {
                 value={language?.name}
                 onPress={() => router.push("/settings/language")}
               />
+              <ListRow
+                leading={<IconTile name="textSize" tone="brand" />}
+                title={t("settings.textSize")}
+                value={textSize && t(textSize.label)}
+                onPress={() => router.push("/settings/text-size")}
+              />
             </ListGroup>
           </View>
 
@@ -171,7 +187,6 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexGrow: 1,
-    paddingBottom: 24,
   },
   inner: {
     alignSelf: "center",

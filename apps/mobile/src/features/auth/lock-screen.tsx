@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { IconTile } from "@/components/icon";
+import { Text } from "@/components/text";
 import type { BiometricFailure } from "@/lib/biometric";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
@@ -18,14 +19,16 @@ export function LockScreen() {
   const [failure, setFailure] = useState<BiometricFailure | null>(null);
   const prompted = useRef(false);
 
-  async function unlock() {
+  async function unlock(automatic = false) {
     if (busy) return;
     setBusy(true);
     setFailure(null);
     const result = await unlockWithBiometrics();
     // On success the root layout replaces this screen, so only a failure lands here.
     if (result) {
-      setFailure(result);
+      // The prompt that opens by itself is often dismissed by the system while the app
+      // is still starting, so a cancel there is not an error the user caused.
+      if (!(automatic && result === "cancelled")) setFailure(result);
       setBusy(false);
     }
   }
@@ -34,7 +37,7 @@ export function LockScreen() {
   useEffect(() => {
     if (prompted.current) return;
     prompted.current = true;
-    void unlock();
+    void unlock(true);
   });
 
   return (
@@ -90,7 +93,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   actions: {
-    alignSelf: "stretch",
+    alignSelf: "center",
     maxWidth: 320,
     width: "100%",
     gap: 10,

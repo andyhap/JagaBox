@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import type { DeviceState } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";

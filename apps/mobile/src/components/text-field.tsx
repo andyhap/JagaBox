@@ -2,13 +2,12 @@ import { useState } from "react";
 import {
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   type TextInputProps,
 } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
+import { Text, TextInput } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 

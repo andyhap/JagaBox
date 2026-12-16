@@ -105,6 +105,8 @@ export function photoSource(item: EvidenceItem) {
 // Polling
 
 export const LIVE_POLL_MS = 15_000;
+// How long a screen that just gained focus waits before its first request.
+export const SETTLE_MS = 250;
 
 /**
  * Loads now and every `intervalMs` while the tab is focused. A failed request keeps the last
@@ -132,7 +134,8 @@ export function useLivePoll<T>(load: () => Promise<T>, key: string, intervalMs =
           if (active && intervalMs > 0) timer = setTimeout(tick, intervalMs);
         });
     };
-    tick();
+    // Waits out the tab switch, so the answer does not redraw the screen mid-transition.
+    timer = setTimeout(tick, SETTLE_MS);
     return () => {
       active = false;
       clearTimeout(timer);

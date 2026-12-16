@@ -1,19 +1,22 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ActiveFilters, type ActiveFilter } from "@/components/active-filters";
 import { Button } from "@/components/button";
 import { FilterChipRow } from "@/components/filter-chip-row";
-import { IconTile } from "@/components/icon";
+import { FLOATING_CLEAR_SPACE, FLOATING_SEARCH_SPACE, FloatingSearchBar } from "@/components/floating-search-bar";
+import { Icon, IconTile } from "@/components/icon";
 import { ListGroup } from "@/components/list-group";
-import { SearchBar } from "@/components/search-bar";
 import { Section } from "@/components/section";
+import { SkeletonRows } from "@/components/skeleton";
+import { Text } from "@/components/text";
 import { EventSheet } from "@/features/dashboard/components/event-sheet";
 import { errorMessage } from "@/lib/api/client";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
+import { useTabBarInset, useTabBarScroll } from "@/lib/tab-bar-inset";
 import {
   eventCodes,
   eventTitle,
@@ -34,12 +37,17 @@ import { FilterSheet } from "./components/filter-sheet";
 import { defaultFilters, groupByDay, isDefaultFilters, sheetFilterCount, type EventFilters } from "./event-filters";
 import { dayLabel } from "./format";
 
-const PAGE_SIZE = 20;
+// The API's maximum, so a busy day still leaves room for the days before it.
+const PAGE_SIZE = 50;
+// Events shown per day before "Show all".
+const DAY_PREVIEW = 10;
 
 // The event history from the server, newest first and grouped by day. Filters run on
-// the server; "Load more" adds the next 20. Other tabs open it with ?ref=, ?code=, ?range=.
+// the server; "Load more" adds the next 50. Other tabs open it with ?ref=, ?code=, ?range=.
 export function AlertsScreen() {
   const colors = useColors();
+  const tabBarInset = useTabBarInset();
+  const onTabScroll = useTabBarScroll();
   const t = useT();
   const { top } = useSafeAreaInsets();
   const params = useLocalSearchParams<{ ref?: string; code?: string; range?: string }>();
@@ -92,6 +100,16 @@ export function AlertsScreen() {
   }, key);
   const events = list.items;
   const groups = events ? groupByDay(events, now) : [];
+  // Days opened past the first few events; new filters fold them up again.
+  const [expanded, setExpanded] = useState<{ key: string; days: number[] }>({ key, days: [] });
+  const openDays = expanded.key === key ? expanded.days : [];
+  const toggleDay = (daysAgo: number) =>
+    setExpanded({
+      key,
+      days: openDays.includes(daysAgo)
+        ? openDays.filter((day) => day !== daysAgo)
+        : [...openDays, daysAgo],
+    });
   const filtered = !isDefaultFilters(filters);
 
   const update = (patch: Partial<EventFilters>) => setFilters((previous) => ({ ...previous, ...patch }));
@@ -113,7 +131,7 @@ export function AlertsScreen() {
   }
 
   return (
-    // The tab bar sits below the screen, so only the top inset is applied here.
+    // The tab bar floats over the bottom, so the content is padded by it instead.
     <View
       collapsable={false}
       style={[styles.screen, { backgroundColor: colors.canvas, paddingTop: top }]}
@@ -122,31 +140,26 @@ export function AlertsScreen() {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: tabBarInset + FLOATING_SEARCH_SPACE + (filtered ? FLOATING_CLEAR_SPACE : 0) + 24 },
+        ]}
+        showsVerticalScrollIndicator={false}
+        onScroll={onTabScroll}
+        scrollEventThrottle={16}
       >
         <View style={styles.inner}>
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
             {t("screen.alertsEvents")}
           </Text>
 
+          {/* Search, the filter button and Clear filters float at the bottom; the chips stay up here as quick picks. */}
           <View style={styles.controls}>
-            <View style={styles.inset}>
-              <SearchBar
-                value={filters.search}
-                placeholder={t("alerts.search")}
-                onChangeText={(search) => update({ search })}
-              />
-              {parsed === undefined ? (
-                <Text style={[styles.hint, { color: colors.textSecondary }]}>{t("search.refHint")}</Text>
-              ) : null}
-            </View>
             <FilterChipRow
               options={severities.map((severity) => ({ value: severity, label: t(severityKey[severity]) }))}
               selected={filters.severity}
-              sheetFilters={sheetFilterCount(filters)}
               countLabel={(label, n) => t("alerts.chipA11y", { label, n })}
               onSelect={(severity) => update({ severity })}
-              onOpenFilters={() => setFiltersOpen(true)}
             />
             {active.length > 0 ? (
               <View style={styles.inset}>
@@ -157,23 +170,17 @@ export function AlertsScreen() {
               <Text accessibilityLiveRegion="polite" style={[styles.summaryText, { color: colors.textSecondary }]}>
                 {events ? t("alerts.shown", { n: events.length }) : t("common.loading")}
               </Text>
-              {filtered ? (
-                <Pressable
-                  accessibilityRole="button"
-                  hitSlop={10}
-                  onPress={clear}
-                  style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-                >
-                  <Text style={[styles.clear, { color: colors.brandDeep }]}>{t("common.clearFilters")}</Text>
-                </Pressable>
-              ) : null}
             </View>
             {list.error ? (
               <Text style={[styles.inset, styles.hint, { color: colors.textSecondary }]}>{errorMessage(list.error)}</Text>
             ) : null}
           </View>
 
-          {events && groups.length === 0 ? (
+          {!events && !list.error ? (
+            <View style={styles.inset}>
+              <SkeletonRows count={6} />
+            </View>
+          ) : events && groups.length === 0 ? (
             <View style={styles.inset}>
               <View style={[styles.empty, { backgroundColor: colors.surface }]}>
                 <IconTile name="search" tone="neutral" size={44} />
@@ -187,17 +194,42 @@ export function AlertsScreen() {
               </View>
             </View>
           ) : (
-            groups.map((group) => (
-              <Section key={group.daysAgo} title={dayLabel(t, group)}>
-                <View style={styles.inset}>
-                  <ListGroup>
-                    {group.events.map((event, index) => (
-                      <EventRow key={event.id} event={event} first={index === 0} onPress={() => setSelected(event)} />
-                    ))}
-                  </ListGroup>
-                </View>
-              </Section>
-            ))
+            groups.map((group) => {
+              const open = openDays.includes(group.daysAgo);
+              const hidden = group.events.length - DAY_PREVIEW;
+              const shown = open ? group.events : group.events.slice(0, DAY_PREVIEW);
+              return (
+                <Section key={group.daysAgo} title={dayLabel(t, group)}>
+                  <View style={styles.inset}>
+                    <ListGroup>
+                      {shown.map((event, index) => (
+                        <EventRow key={event.id} event={event} first={index === 0} onPress={() => setSelected(event)} />
+                      ))}
+                      {hidden > 0 ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: open }}
+                          accessibilityLabel={
+                            open ? t("alerts.showLess") : t("alerts.showAll", { n: group.events.length })
+                          }
+                          android_ripple={{ color: colors.softStrong }}
+                          onPress={() => toggleDay(group.daysAgo)}
+                          style={({ pressed }) => [
+                            styles.more,
+                            { borderTopColor: colors.softStrong },
+                            pressed && Platform.OS === "ios" && { backgroundColor: colors.soft },
+                          ]}
+                        >
+                          <View style={open && styles.flipped}>
+                            <Icon name="chevronDown" color={colors.brandDeep} size={22} />
+                          </View>
+                        </Pressable>
+                      ) : null}
+                    </ListGroup>
+                  </View>
+                </Section>
+              );
+            })
           )}
 
           {list.hasMore ? (
@@ -213,6 +245,15 @@ export function AlertsScreen() {
         </View>
       </ScrollView>
 
+      <FloatingSearchBar
+        value={filters.search}
+        placeholder={t("alerts.search")}
+        hint={parsed === undefined ? t("search.refHint") : undefined}
+        onChangeText={(search) => update({ search })}
+        filterCount={sheetFilterCount(filters)}
+        onOpenFilters={() => setFiltersOpen(true)}
+        onClear={filtered ? clear : undefined}
+      />
       <FilterSheet visible={filtersOpen} filters={filters} onChange={update} onClose={() => setFiltersOpen(false)} />
       <EventSheet event={selected} showOpenAlerts={false} onClose={() => setSelected(null)} />
     </View>
@@ -220,12 +261,20 @@ export function AlertsScreen() {
 }
 
 const styles = StyleSheet.create({
+  more: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 48,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  flipped: {
+    transform: [{ rotate: "180deg" }],
+  },
   screen: {
     flex: 1,
   },
   scroll: {
     flexGrow: 1,
-    paddingBottom: 24,
   },
   inner: {
     alignSelf: "center",
@@ -260,10 +309,6 @@ const styles = StyleSheet.create({
   summaryText: {
     flex: 1,
     fontSize: 13,
-  },
-  clear: {
-    fontSize: 14,
-    fontWeight: "600",
   },
   empty: {
     alignItems: "center",

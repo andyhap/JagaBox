@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { Text } from "@/components/text";
 import type { Gate } from "@/lib/auth-gate";
 import { useColors } from "@/lib/colors";
 import { translate, useT } from "@/lib/i18n";
@@ -114,7 +115,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   action: {
-    alignSelf: "stretch",
+    alignSelf: "center",
     maxWidth: 320,
     width: "100%",
     marginTop: 8,

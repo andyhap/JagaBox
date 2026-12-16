@@ -20,6 +20,8 @@ export function LanguageFlag({ flag, size = 32 }: { flag: string; size?: number 
         },
       ]}
     >
+      {/* React Native's own Text: the glyph is sized to fit the tile, like an icon, so the
+          text size chosen in Settings does not apply. */}
       <Text style={{ fontSize: size * 0.62 }}>{flag}</Text>
     </View>
   );

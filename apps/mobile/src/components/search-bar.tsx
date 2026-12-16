@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { Icon } from "@/components/icon";
+import { TextInput } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 
@@ -8,17 +9,19 @@ export function SearchBar({
   value,
   placeholder,
   onChangeText,
+  style,
 }: {
   value: string;
   // Also the field's accessible name, so it says what can be searched.
   placeholder: string;
   onChangeText: (value: string) => void;
+  style?: StyleProp<ViewStyle>;
 }) {
   const colors = useColors();
   const t = useT();
 
   return (
-    <View style={[styles.bar, { backgroundColor: colors.surface }]}>
+    <View style={[styles.bar, { backgroundColor: colors.surface }, style]}>
       <Icon name="search" color={colors.neutral} size={18} />
       <TextInput
         accessibilityLabel={placeholder}

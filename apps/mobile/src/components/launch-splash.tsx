@@ -6,10 +6,10 @@ import {
   Animated,
   Easing,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 
+import { BrandLogo } from "@/components/brand-logo";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 
@@ -101,24 +101,19 @@ export function LaunchSplash({ ready }: { ready: boolean }) {
     >
       <Animated.View style={[styles.brand, { transform: [{ scale: growOnLeave }] }]}>
         <Animated.View
-          style={[
-            styles.logo,
-            {
-              backgroundColor: colors.brand,
-              boxShadow: colors.shadowPanel,
-              opacity: mark,
-              transform: [
-                {
-                  scale: mark.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0.6, 1],
-                  }),
-                },
-              ],
-            },
-          ]}
+          style={{
+            opacity: mark,
+            transform: [
+              {
+                scale: mark.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0.6, 1],
+                }),
+              },
+            ],
+          }}
         >
-          <Text style={[styles.logoLetter, { color: colors.onBrand }]}>S</Text>
+          <BrandLogo size={128} />
         </Animated.View>
 
         <Animated.Text
@@ -158,18 +153,6 @@ const styles = StyleSheet.create({
   brand: {
     alignItems: "center",
     gap: 16,
-  },
-  logo: {
-    alignItems: "center",
-    justifyContent: "center",
-    width: 76,
-    height: 76,
-    borderRadius: 22,
-    borderCurve: "continuous",
-  },
-  logoLetter: {
-    fontSize: 38,
-    fontWeight: "700",
   },
   name: {
     fontSize: 24,

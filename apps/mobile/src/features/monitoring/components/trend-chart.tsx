@@ -3,13 +3,13 @@ import { useMemo, useState } from "react";
 import {
   Platform,
   StyleSheet,
-  Text,
   View,
   type AccessibilityActionEvent,
   type GestureResponderEvent,
 } from "react-native";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 

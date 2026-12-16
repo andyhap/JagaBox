@@ -1,14 +1,17 @@
 import { router, type Href } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
+import { Text } from "@/components/text";
 import { nameInitial } from "@/features/settings/forms";
 import { useColors } from "@/lib/colors";
-import { deviceStatus, type DeviceConnection } from "@/lib/device-connection";
+import { connectionStage, deviceStatus, type DeviceConnection } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";
 import { useCurrentUser } from "@/lib/session";
 import { liveState, type Overview } from "@/lib/smartsafe";
 import { wibParts } from "@/lib/dates";
+
+import { StatusEmblem } from "./status-emblem";
 
 // Leads with the connection state: no data must never read as safe or normal.
 export function Hero({
@@ -23,11 +26,12 @@ export function Hero({
   const colors = useColors();
   const t = useT();
   const user = useCurrentUser();
-  const { name, label, lastSeen, icon } = deviceStatus(connection, "esp32", t);
+  const { name, lastSeen } = deviceStatus(connection, "esp32", t);
+  const { stage, label, count, missing, heartbeat } = connectionStage(connection, t);
   // What the readings below are worth: live, stale, or the last ones kept while Offline.
   const state = liveState(overview);
   const readingAt = overview?.telemetry ? wibParts(overview.telemetry.received_at).time : null;
-  const pill = !overview
+  const readings = !overview
     ? t("hero.loading")
     : !readingAt
       ? t("hero.noReadings")
@@ -78,27 +82,29 @@ export function Hero({
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t("hero.statusA11y", { status: label, time: lastSeen })}
+        accessibilityLabel={t("hero.statusA11y", {
+          status: label,
+          time: lastSeen,
+          details: [count, missing, readings].filter(Boolean).join(". "),
+        })}
         onPress={onOpenDevice}
         style={({ pressed }) => [
           styles.status,
           { opacity: pressed ? 0.8 : 1 },
         ]}
       >
-        <View style={[styles.ring, { backgroundColor: colors.heroSurface }]}>
-          <Icon name={icon} color={colors.heroText} size={38} />
-        </View>
+        <StatusEmblem stage={stage} heartbeat={heartbeat} />
         <Text style={[styles.statusTitle, { color: colors.heroText }]}>
           {label}
         </Text>
+        {count && <Text style={[styles.count, { color: colors.heroText }]}>{count}</Text>}
+        {missing && (
+          <Text style={[styles.statusMeta, { color: colors.heroMuted }]}>{missing}</Text>
+        )}
         <Text style={[styles.statusMeta, { color: colors.heroMuted }]}>
           {t("hero.lastSync", { time: lastSeen })}
         </Text>
-        <View style={[styles.pill, { backgroundColor: colors.heroSurface }]}>
-          <Text style={[styles.pillText, { color: colors.heroText }]}>
-            {pill}
-          </Text>
-        </View>
+        <Text style={[styles.readings, { color: colors.heroMuted }]}>{readings}</Text>
       </Pressable>
     </View>
   );
@@ -108,7 +114,7 @@ const styles = StyleSheet.create({
   hero: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 28,
+    paddingBottom: 24,
   },
   topRow: {
     flexDirection: "row",
@@ -143,31 +149,27 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 12,
   },
-  ring: {
-    alignItems: "center",
-    justifyContent: "center",
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-  },
   statusTitle: {
     marginTop: 14,
     fontSize: 32,
     fontWeight: "700",
     letterSpacing: -0.3,
+    textAlign: "center",
   },
   statusMeta: {
     marginTop: 2,
     fontSize: 14,
+    textAlign: "center",
   },
-  pill: {
-    marginTop: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
-  pillText: {
-    fontSize: 12,
+  count: {
+    marginTop: 2,
+    fontSize: 16,
     fontWeight: "600",
+    textAlign: "center",
+  },
+  readings: {
+    marginTop: 12,
+    fontSize: 13,
+    textAlign: "center",
   },
 });

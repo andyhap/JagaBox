@@ -1,15 +1,28 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
+import { formatWibDateTime } from "@/lib/dates";
 import { useT } from "@/lib/i18n";
+import { useReduceMotion } from "@/lib/use-reduce-motion";
 
 import { formatSample, sampleTime, type Trend } from "../trend";
 import { TrendChart } from "./trend-chart";
 
+// Between the track and the sliding thumb.
+const PADDING = 3;
+
 // One chart at a time, picked with the segmented control, so the line gets the full
 // width of the phone instead of two cramped charts side by side.
-export function TrendCard({ trends }: { trends: Trend[] }) {
+export function TrendCard({
+  trends,
+  lastReadingAt,
+}: {
+  trends: Trend[];
+  // When the newest reading the API kept arrived, ISO. Null before the first one.
+  lastReadingAt: string | null;
+}) {
   const colors = useColors();
   const t = useT();
   const [activeId, setActiveId] = useState(trends[0].id);
@@ -20,14 +33,54 @@ export function TrendCard({ trends }: { trends: Trend[] }) {
   const count = trend.values.length;
   const index = picked ?? count - 1;
 
+  const reduceMotion = useReduceMotion();
+  const [slide] = useState(() => new Animated.Value(0));
+  const [thumbWidth, setThumbWidth] = useState(0);
+
   function showTrend(id: Trend["id"]) {
     setActiveId(id);
     setPicked(null);
+    const toValue = trends.findIndex((item) => item.id === id);
+    if (reduceMotion) slide.setValue(toValue);
+    else
+      Animated.spring(slide, { toValue, stiffness: 200, damping: 18, mass: 1, useNativeDriver: true }).start();
+  }
+
+  // With nothing to chart in either series, the switch would change nothing, so it is left
+  // out and the card says when the safe last reported instead.
+  if (trends.every(({ values }) => values.length === 0)) {
+    return (
+      <View style={[styles.card, { backgroundColor: colors.surface }]}>
+        <Text style={[styles.emptyTitle, { color: colors.text }]}>{t("mon.noTrend")}</Text>
+        <Text style={[styles.hint, { color: colors.textSecondary }]}>
+          {lastReadingAt
+            ? t("mon.lastReading", { time: formatWibDateTime(t, lastReadingAt) })
+            : t("mon.noReadingYet")}
+        </Text>
+      </View>
+    );
   }
 
   return (
     <View style={[styles.card, { backgroundColor: colors.surface }]}>
-      <View accessibilityRole="tablist" style={[styles.segments, { backgroundColor: colors.soft }]}>
+      <View
+        accessibilityRole="tablist"
+        onLayout={({ nativeEvent }) =>
+          setThumbWidth((nativeEvent.layout.width - PADDING * 2) / trends.length)
+        }
+        style={[styles.segments, { backgroundColor: colors.soft }]}
+      >
+        <Animated.View
+          style={[
+            styles.thumb,
+            {
+              width: thumbWidth,
+              backgroundColor: colors.surface,
+              boxShadow: colors.shadowSoft,
+              transform: [{ translateX: Animated.multiply(slide, thumbWidth) }],
+            },
+          ]}
+        />
         {trends.map(({ id, label }) => {
           const selected = id === trend.id;
           return (
@@ -36,10 +89,7 @@ export function TrendCard({ trends }: { trends: Trend[] }) {
               accessibilityRole="tab"
               accessibilityState={{ selected }}
               onPress={() => showTrend(id)}
-              style={[
-                styles.segment,
-                selected && { backgroundColor: colors.surface, boxShadow: colors.shadowSoft },
-              ]}
+              style={styles.segment}
             >
               <Text
                 style={[
@@ -112,8 +162,18 @@ const styles = StyleSheet.create({
   },
   segments: {
     flexDirection: "row",
-    padding: 3,
+    // Keeps the bounce inside the rounded track.
+    overflow: "hidden",
+    padding: PADDING,
     borderRadius: 12,
+    borderCurve: "continuous",
+  },
+  thumb: {
+    position: "absolute",
+    top: PADDING,
+    bottom: PADDING,
+    left: PADDING,
+    borderRadius: 9,
     borderCurve: "continuous",
   },
   segment: {
@@ -121,8 +181,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     minHeight: 44,
-    borderRadius: 9,
-    borderCurve: "continuous",
   },
   segmentText: {
     fontSize: 14,
@@ -158,6 +216,10 @@ const styles = StyleSheet.create({
   },
   latestText: {
     fontSize: 14,
+    fontWeight: "600",
+  },
+  emptyTitle: {
+    fontSize: 15,
     fontWeight: "600",
   },
   hint: {
