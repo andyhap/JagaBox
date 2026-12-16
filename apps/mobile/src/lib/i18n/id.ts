@@ -22,6 +22,8 @@ export const id: Record<MessageKey, string> = {
   // ---- errors from the app and the API ----
   "error.network": "Tidak dapat terhubung ke SmartSafe. Periksa koneksi Anda lalu coba lagi.",
   "error.server": "Terjadi kesalahan. Silakan coba lagi.",
+  "error.crashTitle": "Terjadi kesalahan",
+  "error.crashBody": "Layar ini berhenti tiba-tiba. Coba lagi, atau tutup lalu buka kembali aplikasi.",
   "error.notConfigured": "Aplikasi belum terhubung ke server SmartSafe.",
   "error.unsupportedPlatform": "Masuk hanya tersedia di aplikasi Android dan iOS.",
   "error.unauthenticated": "Masuk untuk melanjutkan.",
@@ -298,8 +300,6 @@ export const id: Record<MessageKey, string> = {
   "dash.openMonitoring": "Buka Pemantauan",
   "dash.recent": "Aktivitas terbaru",
   "dash.seeAll": "Lihat semua",
-  "alerts.showAll": "Lihat semua {n}",
-  "alerts.showLess": "Tampilkan lebih sedikit",
   "dash.seeAllA11y": "Lihat semua peringatan dan kejadian",
   "dash.device": "Perangkat",
   "dash.deviceMap": "Peta perangkat",

@@ -17,6 +17,9 @@ import { loadTextSize } from "@/lib/text-size";
 // The native splash stays up until LaunchSplash has drawn over it and hides it.
 void SplashScreen.preventAutoHideAsync();
 
+// A screen that throws while rendering shows this instead of closing the app.
+export { AppError as ErrorBoundary } from "@/components/app-error";
+
 export default function RootLayout() {
   const base = useColorScheme() === "dark" ? DarkTheme : DefaultTheme;
   const colors = useColors();

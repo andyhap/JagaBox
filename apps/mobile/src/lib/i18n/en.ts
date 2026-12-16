@@ -22,6 +22,8 @@ export const en = {
   // ---- errors from the app and the API ----
   "error.network": "Cannot reach SmartSafe. Check your connection and try again.",
   "error.server": "Something went wrong. Please try again.",
+  "error.crashTitle": "Something went wrong",
+  "error.crashBody": "This screen stopped unexpectedly. Try again, or close and reopen the app.",
   "error.notConfigured": "The app is not connected to a SmartSafe server.",
   "error.unsupportedPlatform": "Sign-in is available in the Android and iOS apps.",
   "error.unauthenticated": "Sign in to continue.",
@@ -299,8 +301,6 @@ export const en = {
   "dash.openMonitoring": "Open Monitoring",
   "dash.recent": "Recent activity",
   "dash.seeAll": "See all",
-  "alerts.showAll": "Show all {n}",
-  "alerts.showLess": "Show less",
   "dash.seeAllA11y": "See all alerts and events",
   "dash.device": "Device",
   "dash.deviceMap": "Device map",

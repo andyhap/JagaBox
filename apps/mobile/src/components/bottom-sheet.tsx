@@ -46,11 +46,14 @@ export function BottomSheet({
   onClose,
   dismissible = true,
   dragContent = true,
+  headerAccessory,
   footer,
   children,
 }: {
   visible: boolean;
   title: string;
+  // Shown beside the title, so it stays in view while the content scrolls.
+  headerAccessory?: ReactNode;
   onClose: () => void;
   // False while an action is in flight, so it cannot be dismissed mid-way.
   dismissible?: boolean;
@@ -164,12 +167,15 @@ export function BottomSheet({
           <View {...panResponder.panHandlers}>
             <View style={[styles.handle, { backgroundColor: colors.neutral }]} />
             <View style={styles.header}>
-              <Text
-                accessibilityRole="header"
-                style={[styles.title, { color: colors.text }]}
-              >
-                {title}
-              </Text>
+              <View style={styles.heading}>
+                <Text
+                  accessibilityRole="header"
+                  style={[styles.title, { color: colors.text }]}
+                >
+                  {title}
+                </Text>
+                {headerAccessory}
+              </View>
               {dismissible && (
                 <Pressable
                   accessibilityRole="button"
@@ -253,8 +259,14 @@ const styles = StyleSheet.create({
     paddingRight: 12,
     paddingVertical: 8,
   },
-  title: {
+  heading: {
     flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  title: {
+    flexShrink: 1,
     fontSize: 20,
     fontWeight: "700",
   },

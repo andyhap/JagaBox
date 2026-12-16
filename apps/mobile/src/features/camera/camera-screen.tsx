@@ -4,7 +4,9 @@ import { FlatList, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ActiveFilters, type ActiveFilter } from "@/components/active-filters";
+import { Appear, useStagger } from "@/components/appear";
 import { Button } from "@/components/button";
+import { LoadMoreButton } from "@/components/load-more-button";
 import { FilterChipRow } from "@/components/filter-chip-row";
 import { FLOATING_CLEAR_SPACE, FLOATING_SEARCH_SPACE, FloatingSearchBar } from "@/components/floating-search-bar";
 import { IconTile } from "@/components/icon";
@@ -85,6 +87,8 @@ export function CameraScreen() {
   }, key);
   const items = list.items;
   const rows = pairs(items ?? []);
+  // New photos, such as the page Load more adds, rise in one after another.
+  const entranceDelay = useStagger(items?.map((item) => item.id) ?? []);
   const filtered = search !== "" || range !== DEFAULT_RANGE || reason !== "all";
 
   const clear = () => {
@@ -112,9 +116,13 @@ export function CameraScreen() {
         keyExtractor={([left]) => left.id}
         renderItem={({ item: [left, right] }) => (
           <View style={[styles.inset, styles.gridRow]}>
-            <EvidenceCard item={left} onPress={() => setSelected(left)} />
+            <Appear delay={entranceDelay(left.id)} style={styles.spacer}>
+              <EvidenceCard item={left} onPress={() => setSelected(left)} />
+            </Appear>
             {right ? (
-              <EvidenceCard item={right} onPress={() => setSelected(right)} />
+              <Appear delay={entranceDelay(right.id)} style={styles.spacer}>
+                <EvidenceCard item={right} onPress={() => setSelected(right)} />
+              </Appear>
             ) : (
               <View style={styles.spacer} />
             )}
@@ -156,12 +164,7 @@ export function CameraScreen() {
         ListFooterComponent={
           list.hasMore ? (
             <View style={[styles.inset, styles.footer]}>
-              <Button
-                variant="secondary"
-                label={t("notifications.loadMore")}
-                loading={list.loadingMore}
-                onPress={() => void list.loadMore()}
-              />
+              <LoadMoreButton loading={list.loadingMore} onPress={() => void list.loadMore()} />
             </View>
           ) : undefined
         }

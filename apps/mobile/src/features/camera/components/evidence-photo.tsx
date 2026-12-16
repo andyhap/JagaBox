@@ -14,8 +14,9 @@ export function EvidencePhoto({ item, height }: { item: EvidenceItem; height: nu
   const t = useT();
   const [failedId, setFailedId] = useState<string | null>(null);
   const [loadedId, setLoadedId] = useState<string | null>(null);
+  const source = photoSource(item);
 
-  if (failedId === item.id) {
+  if (!source || failedId === item.id) {
     return (
       <View style={[styles.frame, styles.center, { height, backgroundColor: colors.softStrong }]}>
         <Text style={[styles.missingText, { color: colors.textSecondary }]}>{t("camera.photoMissing")}</Text>
@@ -26,7 +27,7 @@ export function EvidencePhoto({ item, height }: { item: EvidenceItem; height: nu
   return (
     <View style={[styles.frame, { height, backgroundColor: colors.softStrong }]}>
       <Image
-        source={photoSource(item)}
+        source={source}
         cachePolicy="memory"
         contentFit="cover"
         transition={200}

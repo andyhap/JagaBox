@@ -74,10 +74,19 @@ export function FloatingSearchBar({
   }, [rest, restLift]);
 
   // Slides from its place over the tab bar to just above the keyboard as the keyboard comes up.
-  const liftStyle = useAnimatedStyle(() => {
-    const gap = interpolate(keyboard.progress.value, [0, 1], [restLift.value, ABOVE_KEYBOARD]);
-    return { transform: [{ translateY: keyboard.height.value - gap }] };
-  });
+  // Driven by progress, so with the keyboard closed the height is ignored: some Android phones
+  // report a leftover height while progress is 0, which lifted the bar far above the tab bar.
+  const liftStyle = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateY: interpolate(
+          keyboard.progress.value,
+          [0, 1],
+          [-restLift.value, keyboard.height.value - ABOVE_KEYBOARD],
+        ),
+      },
+    ],
+  }));
 
   const Surface = liquidGlass ? GlassView : View;
   const surface = [

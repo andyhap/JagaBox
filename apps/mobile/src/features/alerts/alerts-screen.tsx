@@ -1,13 +1,15 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ActiveFilters, type ActiveFilter } from "@/components/active-filters";
+import { Appear, useStagger } from "@/components/appear";
 import { Button } from "@/components/button";
+import { LoadMoreButton } from "@/components/load-more-button";
 import { FilterChipRow } from "@/components/filter-chip-row";
 import { FLOATING_CLEAR_SPACE, FLOATING_SEARCH_SPACE, FloatingSearchBar } from "@/components/floating-search-bar";
-import { Icon, IconTile } from "@/components/icon";
+import { IconTile } from "@/components/icon";
 import { ListGroup } from "@/components/list-group";
 import { Section } from "@/components/section";
 import { SkeletonRows } from "@/components/skeleton";
@@ -39,8 +41,6 @@ import { dayLabel } from "./format";
 
 // The API's maximum, so a busy day still leaves room for the days before it.
 const PAGE_SIZE = 50;
-// Events shown per day before "Show all".
-const DAY_PREVIEW = 10;
 
 // The event history from the server, newest first and grouped by day. Filters run on
 // the server; "Load more" adds the next 50. Other tabs open it with ?ref=, ?code=, ?range=.
@@ -100,16 +100,8 @@ export function AlertsScreen() {
   }, key);
   const events = list.items;
   const groups = events ? groupByDay(events, now) : [];
-  // Days opened past the first few events; new filters fold them up again.
-  const [expanded, setExpanded] = useState<{ key: string; days: number[] }>({ key, days: [] });
-  const openDays = expanded.key === key ? expanded.days : [];
-  const toggleDay = (daysAgo: number) =>
-    setExpanded({
-      key,
-      days: openDays.includes(daysAgo)
-        ? openDays.filter((day) => day !== daysAgo)
-        : [...openDays, daysAgo],
-    });
+  // New rows, such as the page Load more adds, rise in one after another.
+  const entranceDelay = useStagger(events?.map((event) => event.id) ?? []);
   const filtered = !isDefaultFilters(filters);
 
   const update = (patch: Partial<EventFilters>) => setFilters((previous) => ({ ...previous, ...patch }));
@@ -194,52 +186,24 @@ export function AlertsScreen() {
               </View>
             </View>
           ) : (
-            groups.map((group) => {
-              const open = openDays.includes(group.daysAgo);
-              const hidden = group.events.length - DAY_PREVIEW;
-              const shown = open ? group.events : group.events.slice(0, DAY_PREVIEW);
-              return (
-                <Section key={group.daysAgo} title={dayLabel(t, group)}>
-                  <View style={styles.inset}>
-                    <ListGroup>
-                      {shown.map((event, index) => (
-                        <EventRow key={event.id} event={event} first={index === 0} onPress={() => setSelected(event)} />
-                      ))}
-                      {hidden > 0 ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityState={{ expanded: open }}
-                          accessibilityLabel={
-                            open ? t("alerts.showLess") : t("alerts.showAll", { n: group.events.length })
-                          }
-                          android_ripple={{ color: colors.softStrong }}
-                          onPress={() => toggleDay(group.daysAgo)}
-                          style={({ pressed }) => [
-                            styles.more,
-                            { borderTopColor: colors.softStrong },
-                            pressed && Platform.OS === "ios" && { backgroundColor: colors.soft },
-                          ]}
-                        >
-                          <View style={open && styles.flipped}>
-                            <Icon name="chevronDown" color={colors.brandDeep} size={22} />
-                          </View>
-                        </Pressable>
-                      ) : null}
-                    </ListGroup>
-                  </View>
-                </Section>
-              );
-            })
+            groups.map((group) => (
+              <Section key={group.daysAgo} title={dayLabel(t, group)}>
+                <View style={styles.inset}>
+                  <ListGroup>
+                    {group.events.map((event, index) => (
+                      <Appear key={event.id} delay={entranceDelay(event.id)}>
+                        <EventRow event={event} first={index === 0} onPress={() => setSelected(event)} />
+                      </Appear>
+                    ))}
+                  </ListGroup>
+                </View>
+              </Section>
+            ))
           )}
 
           {list.hasMore ? (
             <View style={styles.inset}>
-              <Button
-                variant="secondary"
-                label={t("notifications.loadMore")}
-                loading={list.loadingMore}
-                onPress={() => void list.loadMore()}
-              />
+              <LoadMoreButton loading={list.loadingMore} onPress={() => void list.loadMore()} />
             </View>
           ) : null}
         </View>
@@ -261,15 +225,6 @@ export function AlertsScreen() {
 }
 
 const styles = StyleSheet.create({
-  more: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 48,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  flipped: {
-    transform: [{ rotate: "180deg" }],
-  },
   screen: {
     flex: 1,
   },

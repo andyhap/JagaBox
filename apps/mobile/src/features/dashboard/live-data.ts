@@ -5,7 +5,7 @@
 import type { IconName } from "@/components/icon";
 import { deviceStatus, type DeviceConnection, type DeviceState } from "@/lib/device-connection";
 import type { Translate } from "@/lib/i18n";
-import type { Overview } from "@/lib/smartsafe";
+import { readingsAreOld, type Overview } from "@/lib/smartsafe";
 
 export type Sensor = { id: string; label: string; description: string; status: string };
 // Where the server hears about a part: in telemetry, through events, or not at all.
@@ -15,16 +15,21 @@ export type InventoryItem = Sensor & { icon: IconName; group: InventoryGroup };
 function statuses(overview: Overview | null, t: Translate) {
   const telemetry = overview?.telemetry ?? null;
   const noData = t("state.noData");
+  // A door or lock state kept from before the board went quiet must not read as current.
+  const old = readingsAreOld(overview);
+  const reading = (value: string) => (old ? `${value} · ${t("mon.state.stale")}` : value);
   return {
     rfid: t("inv.viaEvents"),
-    reed: telemetry ? t(telemetry.door === "open" ? "metric.open" : "metric.closed") : noData,
+    reed: telemetry ? reading(t(telemetry.door === "open" ? "metric.open" : "metric.closed")) : noData,
     mpu: t("inv.alarmOnly"),
     sht: !telemetry
       ? noData
       : telemetry.temperature_c === null || telemetry.humidity_pct === null
         ? t("metric.noValid")
-        : t("inv.reporting"),
-    lock: telemetry ? t(telemetry.lock === "locked" ? "metric.locked" : "metric.unlocked") : noData,
+        : old
+          ? t("mon.state.stale")
+          : t("inv.reporting"),
+    lock: telemetry ? reading(t(telemetry.lock === "locked" ? "metric.locked" : "metric.unlocked")) : noData,
     notReported: t("inv.notReported"),
   };
 }

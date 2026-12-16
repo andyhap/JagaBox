@@ -89,15 +89,23 @@ export function EvidenceSheet({
   }
 
   return (
-    <BottomSheet visible={item !== null} title={item ? t(reasonKey[item.reason]) : ""} onClose={onClose}>
-      {item && (
-        <View style={styles.content}>
+    <BottomSheet
+      visible={item !== null}
+      title={item ? t(reasonKey[item.reason]) : ""}
+      // Beside the title, so the reference stays in view while the details scroll.
+      headerAccessory={
+        item ? (
           <View style={[styles.referencePill, { backgroundColor: colors.softStrong }]}>
             <Text selectable style={[styles.reference, { color: colors.textSecondary }]}>
               {reference}
             </Text>
           </View>
-
+        ) : null
+      }
+      onClose={onClose}
+    >
+      {item && (
+        <View style={styles.content}>
           <EvidencePhoto item={item} height={220} />
 
           <ListGroup>
@@ -163,10 +171,9 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingTop: 4,
   },
-  // A negative top margin used to pull this under the sheet header and clip it.
+  // Keeps its full width; a long title wraps instead.
   referencePill: {
-    alignSelf: "flex-start",
-    marginHorizontal: 4,
+    flexShrink: 0,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
