@@ -7,6 +7,8 @@ export const LIVE_POLL_MS = 15_000
 
 export type PollState<T> = {
   data: T | null
+  /** The key `data` was loaded for; differs from the current key while the next answer loads. */
+  dataKey: string | null
   /** The last request's error, cleared by the next success. */
   error: unknown
   /** True until the first answer for the current inputs arrives. */
@@ -20,9 +22,10 @@ export type PollState<T> = {
  * changes, the request starts again at once (filters, page). `intervalMs` 0 loads only once per key.
  */
 export function usePolling<T>(load: () => Promise<T>, key: string, intervalMs = LIVE_POLL_MS): PollState<T> {
-  const [state, setState] = useState<{ key: string; data: T | null; error: unknown }>({
+  const [state, setState] = useState<{ key: string; data: T | null; dataKey: string | null; error: unknown }>({
     key,
     data: null,
+    dataKey: null,
     error: null,
   })
   // Bumped by reload() to start the loop again at once.
@@ -35,7 +38,7 @@ export function usePolling<T>(load: () => Promise<T>, key: string, intervalMs = 
     const tick = () => {
       request()
         .then((data) => {
-          if (!cancelled) setState({ key, data, error: null })
+          if (!cancelled) setState({ key, data, dataKey: key, error: null })
         })
         .catch((error: unknown) => {
           if (!cancelled) setState((previous) => ({ ...previous, key, error }))
@@ -55,6 +58,7 @@ export function usePolling<T>(load: () => Promise<T>, key: string, intervalMs = 
   const fresh = state.key === key
   return {
     data: state.data,
+    dataKey: state.dataKey,
     error: fresh ? state.error : null,
     loading: !fresh || (state.data === null && state.error === null),
     reload,

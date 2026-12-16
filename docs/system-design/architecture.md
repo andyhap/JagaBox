@@ -220,7 +220,7 @@ The Figma file's main page is `04 Dashboard Desktop`, with `01 Foundations`, `02
 | `Forgot Password / Desktop — 1440` | Name, email, and a verification code field with `Send verification code` inside it | `/forgot-password` |
 | `Dashboard / Desktop — 1440` | Door and security overview, key readings, recent events, latest photos | `/` |
 | `Monitoring / Desktop — 1440` | Readings, the 24-hour trend, device health | `/monitoring` |
-| `Alerts & Events / Desktop — 1440` | Event log with severity and source, search, filters, cursor pages | `/alerts-events` |
+| `Alerts & Events / Desktop — 1440` | Event log with severity and source, search, filters, numbered pages | `/alerts-events` |
 | `Camera & Evidence / Desktop — 1440` | Photo gallery with trigger, time, and related event; the Master can delete | `/camera-evidence` |
 | `Settings / Profile / Desktop - 1440` | Profile, account security, account list, Add account, Remove member | `/settings` |
 | `Settings / Notifications / Desktop - 1440` | Telegram bot and group, delivery history, routing; a Member sees the history only | `/settings/notifications` |

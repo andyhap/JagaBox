@@ -22,6 +22,12 @@
   margin-top: var(--space-gap);
   border-collapse: separate;
   text-align: left;
+  transition: opacity 0.2s ease;
+}
+
+.events-table.is-stale {
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 /* Only thead is reset here; tbody is a flex column below so its row gap applies. */

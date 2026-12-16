@@ -365,6 +365,12 @@
   margin-top: 0;
 }
 
+.history-modal__pages {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
 .history-table th {
   font-size: var(--type-9);
 }

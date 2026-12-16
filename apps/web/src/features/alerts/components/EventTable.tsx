@@ -6,21 +6,27 @@ import { useT } from '../../../lib/i18n'
 import { followLink } from '../../../lib/router'
 
 type EventTableProps = {
-  /** Null while loading. */
+  /** Null until the first answer arrives. */
   events: DeviceEventItem[] | null
   /** The first load failed, so there is nothing to show yet. */
   failed: boolean
+  /** These rows belong to the previous page or filters while the next answer loads. */
+  isStale: boolean
   now: number
   // Changing this remounts the rows so their entrance animation replays.
   viewKey: string
   onClearFilters: () => void
 }
 
-export function EventTable({ events, failed, viewKey, onClearFilters }: EventTableProps) {
+export function EventTable({ events, failed, isStale, viewKey, onClearFilters }: EventTableProps) {
   const t = useT()
   return (
     // Rows are styled as cards with CSS grid, so table roles are set explicitly.
-    <table className="events-table" role="table" aria-busy={events === null && !failed}>
+    <table
+      className={`events-table${isStale ? ' is-stale' : ''}`}
+      role="table"
+      aria-busy={(events === null && !failed) || isStale}
+    >
       <caption className="visually-hidden">{t('events.caption')}</caption>
       <thead role="rowgroup">
         <tr className="events-table__head" role="row">
