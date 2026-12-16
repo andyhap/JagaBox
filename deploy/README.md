@@ -130,6 +130,8 @@ The order for an update is always pull, then migrate, then restart:
    - Quadlet: `systemctl --user daemon-reload && systemctl --user restart jagabox-api jagabox-web`
 6. Check `/health`.
 
+A clean restart of the API takes about a second, and its log shows `Received SIGTERM, shutting down`. `Shutdown took too long` or a warning that the container had to be killed means something held up the stop; see `docs/system-design/deployment.md` section 7.
+
 **Roll back** by setting the previous `sha-` tag and restarting. Migrations only move forward, so a rollback across a migration needs the older code to accept the newer schema. Check the release notes, or restore the backup taken before the update.
 
 ## 5. Reverse proxy rules
@@ -209,4 +211,4 @@ Give the root CA names (the last certificate's issuer) to whoever builds the fir
 
 ## 7. Before real data: backups
 
-Backups are not set up by these files. Before real users or real data, decide where backups go and how often they run. Back up the PostgreSQL dump and the evidence volume together, at about the same time (`docs/system-design/deployment.md` section 5).
+Backups are not set up by these files. Before real users or real data, decide where backups go and how often they run. Back up the PostgreSQL dump and the evidence volume together, at about the same time (`docs/system-design/deployment.md` section 6).
