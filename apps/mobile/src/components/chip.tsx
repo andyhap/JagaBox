@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 
 // A filter chip. Filled when active; the optional count says how many items it leaves.

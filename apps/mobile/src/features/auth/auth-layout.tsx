@@ -1,14 +1,12 @@
 import type { ReactNode } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+// The library's own: under its KeyboardProvider the Android window no longer shrinks for
+// the keyboard, so this has to move the content on both platforms.
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BrandLogo } from "@/components/brand-logo";
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 
@@ -29,7 +27,7 @@ export function AuthLayout({
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
       style={[styles.screen, { backgroundColor: colors.canvas }]}
     >
       {/* The gradient only separates the card from the page, so it stays very light. */}
@@ -44,6 +42,7 @@ export function AuthLayout({
       />
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scroll,
           { paddingTop: top + (header ? 8 : 28), paddingBottom: bottom + 28 },
@@ -66,12 +65,7 @@ export function AuthBrand({ headline = false }: { headline?: boolean }) {
   return (
     <View style={styles.brand}>
       <View style={styles.identity}>
-        <View
-          aria-hidden
-          style={[styles.logo, { backgroundColor: colors.brand }]}
-        >
-          <Text style={[styles.logoLetter, { color: colors.onBrand }]}>S</Text>
-        </View>
+        <BrandLogo size={72} />
         <View>
           <Text style={[styles.name, { color: colors.text }]}>SmartSafe</Text>
           <Text style={[styles.descriptor, { color: colors.authMuted }]}>
@@ -128,18 +122,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-  },
-  logo: {
-    alignItems: "center",
-    justifyContent: "center",
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    borderCurve: "continuous",
-  },
-  logoLetter: {
-    fontSize: 24,
-    fontWeight: "700",
   },
   name: {
     fontSize: 20,

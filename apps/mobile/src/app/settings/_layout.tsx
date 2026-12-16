@@ -19,8 +19,9 @@ export default function SettingsLayout() {
         contentStyle: { backgroundColor: colors.canvas },
       }}
     >
-      {/* The list draws its own large title. */}
-      <Stack.Screen name="index" options={{ headerShown: false }} />
+      {/* The list draws its own large title. The title here is still what the back button
+          on the pages after it says, instead of the route name. */}
+      <Stack.Screen name="index" options={{ headerShown: false, title: t("settings.title") }} />
       <Stack.Screen name="profile" options={{ title: t("settings.profile") }} />
       <Stack.Screen name="accounts" options={{ title: t("settings.accounts") }} />
       <Stack.Screen name="security" options={{ title: t("settings.security") }} />
@@ -30,6 +31,7 @@ export default function SettingsLayout() {
       />
       <Stack.Screen name="device" options={{ title: t("settings.device") }} />
       <Stack.Screen name="language" options={{ title: t("language.title") }} />
+      <Stack.Screen name="text-size" options={{ title: t("settings.textSize") }} />
     </Stack>
   );
 }

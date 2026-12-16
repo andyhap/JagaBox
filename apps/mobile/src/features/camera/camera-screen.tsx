@@ -1,19 +1,24 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { FlatList, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ActiveFilters, type ActiveFilter } from "@/components/active-filters";
+import { Appear, useStagger } from "@/components/appear";
 import { Button } from "@/components/button";
+import { LoadMoreButton } from "@/components/load-more-button";
 import { FilterChipRow } from "@/components/filter-chip-row";
+import { FLOATING_CLEAR_SPACE, FLOATING_SEARCH_SPACE, FloatingSearchBar } from "@/components/floating-search-bar";
 import { IconTile } from "@/components/icon";
 import { ListGroup, ListRow } from "@/components/list-group";
-import { SearchBar } from "@/components/search-bar";
+import { Skeleton } from "@/components/skeleton";
+import { Text } from "@/components/text";
 import { errorMessage } from "@/lib/api/client";
 import { useColors } from "@/lib/colors";
 import { deviceStatus, useDeviceConnection } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";
 import { useCurrentUser } from "@/lib/session";
+import { useTabBarInset, useTabBarScroll } from "@/lib/tab-bar-inset";
 import {
   fetchEvidence,
   parseRef,
@@ -28,16 +33,17 @@ import {
 } from "@/lib/smartsafe";
 
 import { EvidenceCard } from "./components/evidence-card";
-import { EvidenceFilterSheet } from "./components/evidence-filter-sheet";
+import { DEFAULT_RANGE, EvidenceFilterSheet } from "./components/evidence-filter-sheet";
 import { EvidenceSheet } from "./components/evidence-sheet";
 
 const PAGE_SIZE = 20;
-const DEFAULT_RANGE: RangeKey = "30d";
 
 // Alarm photos from the ESP32-CAM, two to a row, newest first. Photos are taken only
 // on alarm; a missing photo is an "Alarm photo not received" event, counted at the top.
 export function CameraScreen() {
   const colors = useColors();
+  const tabBarInset = useTabBarInset();
+  const onTabScroll = useTabBarScroll();
   const t = useT();
   const { top } = useSafeAreaInsets();
   const user = useCurrentUser();
@@ -81,6 +87,8 @@ export function CameraScreen() {
   }, key);
   const items = list.items;
   const rows = pairs(items ?? []);
+  // New photos, such as the page Load more adds, rise in one after another.
+  const entranceDelay = useStagger(items?.map((item) => item.id) ?? []);
   const filtered = search !== "" || range !== DEFAULT_RANGE || reason !== "all";
 
   const clear = () => {
@@ -96,18 +104,72 @@ export function CameraScreen() {
   }
 
   return (
-    // The tab bar sits below the screen, so only the top inset is applied here.
+    // The tab bar floats over the bottom, so the content is padded by it instead.
     <View
       collapsable={false}
       style={[styles.screen, { backgroundColor: colors.canvas, paddingTop: top }]}
     >
-      <ScrollView
+      {/* A virtualized list: only the rows near the screen are mounted, so photos far
+          below are not fetched until the user scrolls to them. */}
+      <FlatList
+        data={items ? rows : []}
+        keyExtractor={([left]) => left.id}
+        renderItem={({ item: [left, right] }) => (
+          <View style={[styles.inset, styles.gridRow]}>
+            <Appear delay={entranceDelay(left.id)} style={styles.spacer}>
+              <EvidenceCard item={left} onPress={() => setSelected(left)} />
+            </Appear>
+            {right ? (
+              <Appear delay={entranceDelay(right.id)} style={styles.spacer}>
+                <EvidenceCard item={right} onPress={() => setSelected(right)} />
+              </Appear>
+            ) : (
+              <View style={styles.spacer} />
+            )}
+          </View>
+        )}
+        ItemSeparatorComponent={RowGap}
+        initialNumToRender={3}
+        maxToRenderPerBatch={3}
+        windowSize={5}
+        removeClippedSubviews={Platform.OS === "android"}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.scroll}
-      >
-        <View style={styles.inner}>
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: tabBarInset + FLOATING_SEARCH_SPACE + (filtered ? FLOATING_CLEAR_SPACE : 0) + 24 },
+        ]}
+        showsVerticalScrollIndicator={false}
+        onScroll={onTabScroll}
+        scrollEventThrottle={16}
+        ListEmptyComponent={
+          !items ? (
+            list.error ? undefined : <EvidenceSkeleton />
+          ) : (
+            <View style={styles.inset}>
+              <View style={[styles.empty, { backgroundColor: colors.surface }]}>
+                <IconTile name="camera" tone="neutral" size={44} />
+                <Text style={[styles.emptyTitle, { color: colors.text }]}>{t("camera.emptyTitle")}</Text>
+                <Text style={[styles.emptySub, { color: colors.textSecondary }]}>{t("camera.emptySub")}</Text>
+                {filtered ? (
+                  <View style={styles.emptyAction}>
+                    <Button variant="secondary" label={t("common.clearFilters")} onPress={clear} />
+                  </View>
+                ) : null}
+              </View>
+            </View>
+          )
+        }
+        ListFooterComponent={
+          list.hasMore ? (
+            <View style={[styles.inset, styles.footer]}>
+              <LoadMoreButton loading={list.loadingMore} onPress={() => void list.loadMore()} />
+            </View>
+          ) : undefined
+        }
+        ListHeaderComponent={
+        <View style={styles.header}>
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
             {t("screen.cameraEvidence")}
           </Text>
@@ -137,20 +199,13 @@ export function CameraScreen() {
             </ListGroup>
           </View>
 
+          {/* Search, the filter button and Clear filters float at the bottom; the chips stay up here as quick picks. */}
           <View style={styles.controls}>
-            <View style={styles.inset}>
-              <SearchBar value={search} placeholder={t("camera.search")} onChangeText={setSearch} />
-              {parsed === undefined ? (
-                <Text style={[styles.hint, { color: colors.textSecondary }]}>{t("search.refHint")}</Text>
-              ) : null}
-            </View>
             <FilterChipRow
               options={reasons.map((value) => ({ value, label: t(reasonKey[value]) }))}
               selected={reason}
-              sheetFilters={range !== DEFAULT_RANGE ? 1 : 0}
               countLabel={(label, n) => t("camera.chipA11y", { label, n })}
               onSelect={setReason}
-              onOpenFilters={() => setFiltersOpen(true)}
             />
             {active.length > 0 ? (
               <View style={styles.inset}>
@@ -161,67 +216,31 @@ export function CameraScreen() {
               <Text accessibilityLiveRegion="polite" style={[styles.summaryText, { color: colors.textSecondary }]}>
                 {items ? t("camera.shown", { n: items.length }) : t("common.loading")}
               </Text>
-              {filtered ? (
-                <Pressable
-                  accessibilityRole="button"
-                  hitSlop={10}
-                  onPress={clear}
-                  style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-                >
-                  <Text style={[styles.clear, { color: colors.brandDeep }]}>{t("common.clearFilters")}</Text>
-                </Pressable>
-              ) : null}
             </View>
             {list.error ? (
               <Text style={[styles.inset, styles.hint, { color: colors.textSecondary }]}>{errorMessage(list.error)}</Text>
             ) : null}
           </View>
-
-          <View style={styles.inset}>
-            {items && rows.length === 0 ? (
-              <View style={[styles.empty, { backgroundColor: colors.surface }]}>
-                <IconTile name="camera" tone="neutral" size={44} />
-                <Text style={[styles.emptyTitle, { color: colors.text }]}>{t("camera.emptyTitle")}</Text>
-                <Text style={[styles.emptySub, { color: colors.textSecondary }]}>{t("camera.emptySub")}</Text>
-                {filtered ? (
-                  <View style={styles.emptyAction}>
-                    <Button variant="secondary" label={t("common.clearFilters")} onPress={clear} />
-                  </View>
-                ) : null}
-              </View>
-            ) : (
-              <View style={styles.grid}>
-                {rows.map(([left, right]) => (
-                  <View key={left.id} style={styles.gridRow}>
-                    <EvidenceCard item={left} onPress={() => setSelected(left)} />
-                    {right ? (
-                      <EvidenceCard item={right} onPress={() => setSelected(right)} />
-                    ) : (
-                      <View style={styles.spacer} />
-                    )}
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-
-          {list.hasMore ? (
-            <View style={styles.inset}>
-              <Button
-                variant="secondary"
-                label={t("notifications.loadMore")}
-                loading={list.loadingMore}
-                onPress={() => void list.loadMore()}
-              />
-            </View>
-          ) : null}
         </View>
-      </ScrollView>
+        }
+      />
+
+      <FloatingSearchBar
+        value={search}
+        placeholder={t("camera.search")}
+        hint={parsed === undefined ? t("search.refHint") : undefined}
+        onChangeText={setSearch}
+        filterCount={(range !== DEFAULT_RANGE ? 1 : 0) + (reason !== "all" ? 1 : 0)}
+        onOpenFilters={() => setFiltersOpen(true)}
+        onClear={filtered ? clear : undefined}
+      />
 
       <EvidenceFilterSheet
         visible={filtersOpen}
         range={range}
-        onChange={setRange}
+        reason={reason}
+        onRangeChange={setRange}
+        onReasonChange={setReason}
         onClose={() => setFiltersOpen(false)}
       />
       <EvidenceSheet
@@ -233,6 +252,31 @@ export function CameraScreen() {
         }}
         onClose={() => setSelected(null)}
       />
+    </View>
+  );
+}
+
+function RowGap() {
+  return <View style={styles.rowGap} />;
+}
+
+// Stands in for the first two rows of photo cards while the list loads.
+function EvidenceSkeleton() {
+  const colors = useColors();
+  const t = useT();
+  return (
+    <View accessible accessibilityLabel={t("common.loading")} style={[styles.inset, styles.skeletonGrid]}>
+      {[0, 1].map((row) => (
+        <View key={row} style={styles.gridRow}>
+          {[0, 1].map((cell) => (
+            <View key={cell} style={[styles.skeletonCard, { backgroundColor: colors.surface }]}>
+              <Skeleton height={112} radius={12} />
+              <Skeleton width="80%" height={12} radius={6} style={styles.skeletonLine} />
+              <Skeleton width="55%" height={10} radius={5} />
+            </View>
+          ))}
+        </View>
+      ))}
     </View>
   );
 }
@@ -250,14 +294,33 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexGrow: 1,
-    paddingBottom: 24,
-  },
-  inner: {
     alignSelf: "center",
     width: "100%",
     maxWidth: 720,
-    gap: 22,
     paddingTop: 8,
+  },
+  header: {
+    gap: 22,
+    marginBottom: 22,
+  },
+  rowGap: {
+    height: 12,
+  },
+  footer: {
+    marginTop: 22,
+  },
+  skeletonGrid: {
+    gap: 12,
+  },
+  skeletonCard: {
+    flex: 1,
+    gap: 8,
+    padding: 8,
+    borderRadius: 16,
+    borderCurve: "continuous",
+  },
+  skeletonLine: {
+    marginTop: 6,
   },
   title: {
     paddingHorizontal: 16,
@@ -285,13 +348,6 @@ const styles = StyleSheet.create({
   summaryText: {
     flex: 1,
     fontSize: 13,
-  },
-  clear: {
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  grid: {
-    gap: 12,
   },
   gridRow: {
     flexDirection: "row",

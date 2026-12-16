@@ -1,12 +1,13 @@
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 
 import { BottomSheet } from "@/components/bottom-sheet";
 import { Button } from "@/components/button";
 import { DetailRow } from "@/components/detail-row";
 import { ListGroup } from "@/components/list-group";
+import { Text } from "@/components/text";
 import { ApiRequestError, errorMessage } from "@/lib/api/client";
 import { useColors } from "@/lib/colors";
 import { formatWibDateTime } from "@/lib/dates";
@@ -88,11 +89,23 @@ export function EvidenceSheet({
   }
 
   return (
-    <BottomSheet visible={item !== null} title={item ? t(reasonKey[item.reason]) : ""} onClose={onClose}>
+    <BottomSheet
+      visible={item !== null}
+      title={item ? t(reasonKey[item.reason]) : ""}
+      // Beside the title, so the reference stays in view while the details scroll.
+      headerAccessory={
+        item ? (
+          <View style={[styles.referencePill, { backgroundColor: colors.softStrong }]}>
+            <Text selectable style={[styles.reference, { color: colors.textSecondary }]}>
+              {reference}
+            </Text>
+          </View>
+        ) : null
+      }
+      onClose={onClose}
+    >
       {item && (
         <View style={styles.content}>
-          <Text style={[styles.reference, { color: colors.textSecondary }]}>{reference}</Text>
-
           <EvidencePhoto item={item} height={220} />
 
           <ListGroup>
@@ -156,11 +169,19 @@ export function EvidenceSheet({
 const styles = StyleSheet.create({
   content: {
     gap: 14,
+    paddingTop: 4,
+  },
+  // Keeps its full width; a long title wraps instead.
+  referencePill: {
+    flexShrink: 0,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   reference: {
-    marginHorizontal: 4,
-    marginTop: -6,
     fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
   actions: {

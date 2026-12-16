@@ -4,13 +4,14 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 
 import { Button } from "@/components/button";
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
+import { useTabBarInset, useTabBarScroll } from "@/lib/tab-bar-inset";
 
 // Shared frame of the Settings sub-pages. The native stack header above it already
 // carries the title and the back button, so only the content scrolls here.
@@ -24,12 +25,17 @@ export function SettingsPage({
   onRefresh?: () => void;
 }) {
   const colors = useColors();
+  const tabBarInset = useTabBarInset();
+  const onTabScroll = useTabBarScroll();
 
   return (
     <ScrollView
       style={{ backgroundColor: colors.canvas }}
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={styles.scroll}
+      contentContainerStyle={[styles.scroll, { paddingBottom: tabBarInset + 24 }]}
+      showsVerticalScrollIndicator={false}
+      onScroll={onTabScroll}
+      scrollEventThrottle={16}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
       refreshControl={
@@ -75,7 +81,6 @@ const styles = StyleSheet.create({
   scroll: {
     flexGrow: 1,
     paddingTop: 8,
-    paddingBottom: 24,
   },
   inner: {
     alignSelf: "center",

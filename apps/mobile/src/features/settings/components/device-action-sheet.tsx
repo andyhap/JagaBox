@@ -1,9 +1,10 @@
 import * as Clipboard from "expo-clipboard";
 import { useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { BottomSheet } from "@/components/bottom-sheet";
 import { Button } from "@/components/button";
+import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { apiRequest, ApiRequestError, errorMessage } from "@/lib/api/client";
 import { useColors } from "@/lib/colors";

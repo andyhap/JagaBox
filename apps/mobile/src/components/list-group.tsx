@@ -1,14 +1,28 @@
 import type { ReactNode } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
 import { Chevron } from "@/components/icon";
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 
-export function ListGroup({ children }: { children: ReactNode }) {
+export function ListGroup({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
   const colors = useColors();
 
   return (
-    <View style={[styles.group, { backgroundColor: colors.surface }]}>
+    <View style={[styles.group, { backgroundColor: colors.surface }, style]}>
       {children}
     </View>
   );

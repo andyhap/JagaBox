@@ -4,8 +4,8 @@ import { ScrollView, StyleSheet } from "react-native";
 import { Chip } from "@/components/chip";
 import { useT } from "@/lib/i18n";
 
-// One row that scrolls sideways: a chip that opens the sheet with the other filters,
-// then "All" and one chip per option. Each option shows how many items it would leave,
+// One row that scrolls sideways: a chip that opens the sheet with the other filters, when the
+// screen has no other way to open it, then "All" and one chip per option. Each option shows how many items it would leave,
 // so an empty pick is visible before it is made.
 export function FilterChipRow<T extends string>({
   options,
@@ -21,11 +21,12 @@ export function FilterChipRow<T extends string>({
   selected: T | "all";
   total?: number;
   // How many of the sheet's filters are not on their default.
-  sheetFilters: number;
+  sheetFilters?: number;
   // The chip's accessible name, such as "Critical, 1 event".
   countLabel: (label: string, count: number) => string;
   onSelect: (value: T | "all") => void;
-  onOpenFilters: () => void;
+  // Left out when the screen opens the sheet elsewhere, such as from its floating search bar.
+  onOpenFilters?: () => void;
 }) {
   const t = useT();
 
@@ -41,13 +42,15 @@ export function FilterChipRow<T extends string>({
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.row}
     >
-      <Chip
-        icon="filter"
-        label={sheetFilters ? t("common.filterCount", { n: sheetFilters }) : t("common.filter")}
-        accessibilityLabel={t("common.filterA11y", { n: sheetFilters })}
-        active={sheetFilters > 0}
-        onPress={onOpenFilters}
-      />
+      {onOpenFilters ? (
+        <Chip
+          icon="filter"
+          label={sheetFilters ? t("common.filterCount", { n: sheetFilters }) : t("common.filter")}
+          accessibilityLabel={t("common.filterA11y", { n: sheetFilters ?? 0 })}
+          active={Boolean(sheetFilters)}
+          onPress={onOpenFilters}
+        />
+      ) : null}
       <Chip
         label={t("common.all")}
         count={total}

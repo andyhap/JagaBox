@@ -8,11 +8,12 @@ import { ListGroup, ListRow } from "@/components/list-group";
 import { Section } from "@/components/section";
 import { apiRequest, errorMessage } from "@/lib/api/client";
 import { formatWibDateTime } from "@/lib/dates";
-import { boardName, deviceKinds, useDeviceConnection } from "@/lib/device-connection";
+import { useDeviceConnection } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";
 import { useCurrentUser } from "@/lib/session";
 
 import { DeviceActionSheet, type DeviceAction } from "./components/device-action-sheet";
+import { DeviceKeyCards } from "./components/device-key-cards";
 import { PageLoading, SettingsPage } from "./components/settings-page";
 
 // Same rules as the web's Device Connection page. The Master sections are only hidden for
@@ -51,26 +52,10 @@ export function DeviceScreen() {
 
       {isMaster && connection?.smart_safe && (
         <Section title={t("device.provisioning")}>
-          <ListGroup>
-            {deviceKinds.flatMap((kind) => {
-              const hasKey = connection.provisioning?.some(
-                (board) => board.kind === kind && board.key_configured,
-              );
-              return (hasKey ? (["rotate", "revoke"] as const) : (["create"] as const)).map(
-                (type) => (
-                  <ListRow
-                    key={`${kind}-${type}`}
-                    first={kind === "esp32" && type !== "revoke"}
-                    destructive={type === "revoke"}
-                    leading={<IconTile name="key" tone={type === "revoke" ? "critical" : "brand"} />}
-                    title={t(`device.key.${type}`)}
-                    subtitle={`${boardName(kind, t)} · ${t(hasKey ? "device.key.configured" : "device.key.missing")}`}
-                    onPress={() => setAction({ type, kind })}
-                  />
-                ),
-              );
-            })}
-          </ListGroup>
+          <DeviceKeyCards
+            provisioning={connection.provisioning}
+            onAction={(type, kind) => setAction({ type, kind })}
+          />
         </Section>
       )}
 

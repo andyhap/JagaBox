@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { Text } from "@/components/text";
 import { errorMessage } from "@/lib/api/client";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";

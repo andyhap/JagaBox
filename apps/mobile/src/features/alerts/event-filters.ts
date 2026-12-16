@@ -20,9 +20,12 @@ export const defaultFilters: EventFilters = {
   source: "all",
 };
 
-// The filters kept in the sheet, as opposed to the search field and severity chips.
+// The filters in the sheet, as opposed to the search field. Severity is there too, though
+// its chips also sit at the top of the list.
 export function sheetFilterCount(filters: EventFilters) {
-  return (["range", "code", "source"] as const).filter((key) => filters[key] !== defaultFilters[key]).length;
+  return (["range", "severity", "code", "source"] as const).filter(
+    (key) => filters[key] !== defaultFilters[key],
+  ).length;
 }
 
 export function isDefaultFilters(filters: EventFilters) {

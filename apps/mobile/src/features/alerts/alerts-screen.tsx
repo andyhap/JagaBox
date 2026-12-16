@@ -1,19 +1,24 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ActiveFilters, type ActiveFilter } from "@/components/active-filters";
+import { Appear, useStagger } from "@/components/appear";
 import { Button } from "@/components/button";
+import { LoadMoreButton } from "@/components/load-more-button";
 import { FilterChipRow } from "@/components/filter-chip-row";
+import { FLOATING_CLEAR_SPACE, FLOATING_SEARCH_SPACE, FloatingSearchBar } from "@/components/floating-search-bar";
 import { IconTile } from "@/components/icon";
 import { ListGroup } from "@/components/list-group";
-import { SearchBar } from "@/components/search-bar";
 import { Section } from "@/components/section";
+import { SkeletonRows } from "@/components/skeleton";
+import { Text } from "@/components/text";
 import { EventSheet } from "@/features/dashboard/components/event-sheet";
 import { errorMessage } from "@/lib/api/client";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
+import { useTabBarInset, useTabBarScroll } from "@/lib/tab-bar-inset";
 import {
   eventCodes,
   eventTitle,
@@ -34,12 +39,15 @@ import { FilterSheet } from "./components/filter-sheet";
 import { defaultFilters, groupByDay, isDefaultFilters, sheetFilterCount, type EventFilters } from "./event-filters";
 import { dayLabel } from "./format";
 
-const PAGE_SIZE = 20;
+// The API's maximum, so a busy day still leaves room for the days before it.
+const PAGE_SIZE = 50;
 
 // The event history from the server, newest first and grouped by day. Filters run on
-// the server; "Load more" adds the next 20. Other tabs open it with ?ref=, ?code=, ?range=.
+// the server; "Load more" adds the next 50. Other tabs open it with ?ref=, ?code=, ?range=.
 export function AlertsScreen() {
   const colors = useColors();
+  const tabBarInset = useTabBarInset();
+  const onTabScroll = useTabBarScroll();
   const t = useT();
   const { top } = useSafeAreaInsets();
   const params = useLocalSearchParams<{ ref?: string; code?: string; range?: string }>();
@@ -92,6 +100,8 @@ export function AlertsScreen() {
   }, key);
   const events = list.items;
   const groups = events ? groupByDay(events, now) : [];
+  // New rows, such as the page Load more adds, rise in one after another.
+  const entranceDelay = useStagger(events?.map((event) => event.id) ?? []);
   const filtered = !isDefaultFilters(filters);
 
   const update = (patch: Partial<EventFilters>) => setFilters((previous) => ({ ...previous, ...patch }));
@@ -113,7 +123,7 @@ export function AlertsScreen() {
   }
 
   return (
-    // The tab bar sits below the screen, so only the top inset is applied here.
+    // The tab bar floats over the bottom, so the content is padded by it instead.
     <View
       collapsable={false}
       style={[styles.screen, { backgroundColor: colors.canvas, paddingTop: top }]}
@@ -122,31 +132,26 @@ export function AlertsScreen() {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: tabBarInset + FLOATING_SEARCH_SPACE + (filtered ? FLOATING_CLEAR_SPACE : 0) + 24 },
+        ]}
+        showsVerticalScrollIndicator={false}
+        onScroll={onTabScroll}
+        scrollEventThrottle={16}
       >
         <View style={styles.inner}>
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
             {t("screen.alertsEvents")}
           </Text>
 
+          {/* Search, the filter button and Clear filters float at the bottom; the chips stay up here as quick picks. */}
           <View style={styles.controls}>
-            <View style={styles.inset}>
-              <SearchBar
-                value={filters.search}
-                placeholder={t("alerts.search")}
-                onChangeText={(search) => update({ search })}
-              />
-              {parsed === undefined ? (
-                <Text style={[styles.hint, { color: colors.textSecondary }]}>{t("search.refHint")}</Text>
-              ) : null}
-            </View>
             <FilterChipRow
               options={severities.map((severity) => ({ value: severity, label: t(severityKey[severity]) }))}
               selected={filters.severity}
-              sheetFilters={sheetFilterCount(filters)}
               countLabel={(label, n) => t("alerts.chipA11y", { label, n })}
               onSelect={(severity) => update({ severity })}
-              onOpenFilters={() => setFiltersOpen(true)}
             />
             {active.length > 0 ? (
               <View style={styles.inset}>
@@ -157,23 +162,17 @@ export function AlertsScreen() {
               <Text accessibilityLiveRegion="polite" style={[styles.summaryText, { color: colors.textSecondary }]}>
                 {events ? t("alerts.shown", { n: events.length }) : t("common.loading")}
               </Text>
-              {filtered ? (
-                <Pressable
-                  accessibilityRole="button"
-                  hitSlop={10}
-                  onPress={clear}
-                  style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-                >
-                  <Text style={[styles.clear, { color: colors.brandDeep }]}>{t("common.clearFilters")}</Text>
-                </Pressable>
-              ) : null}
             </View>
             {list.error ? (
               <Text style={[styles.inset, styles.hint, { color: colors.textSecondary }]}>{errorMessage(list.error)}</Text>
             ) : null}
           </View>
 
-          {events && groups.length === 0 ? (
+          {!events && !list.error ? (
+            <View style={styles.inset}>
+              <SkeletonRows count={6} />
+            </View>
+          ) : events && groups.length === 0 ? (
             <View style={styles.inset}>
               <View style={[styles.empty, { backgroundColor: colors.surface }]}>
                 <IconTile name="search" tone="neutral" size={44} />
@@ -192,7 +191,9 @@ export function AlertsScreen() {
                 <View style={styles.inset}>
                   <ListGroup>
                     {group.events.map((event, index) => (
-                      <EventRow key={event.id} event={event} first={index === 0} onPress={() => setSelected(event)} />
+                      <Appear key={event.id} delay={entranceDelay(event.id)}>
+                        <EventRow event={event} first={index === 0} onPress={() => setSelected(event)} />
+                      </Appear>
                     ))}
                   </ListGroup>
                 </View>
@@ -202,17 +203,21 @@ export function AlertsScreen() {
 
           {list.hasMore ? (
             <View style={styles.inset}>
-              <Button
-                variant="secondary"
-                label={t("notifications.loadMore")}
-                loading={list.loadingMore}
-                onPress={() => void list.loadMore()}
-              />
+              <LoadMoreButton loading={list.loadingMore} onPress={() => void list.loadMore()} />
             </View>
           ) : null}
         </View>
       </ScrollView>
 
+      <FloatingSearchBar
+        value={filters.search}
+        placeholder={t("alerts.search")}
+        hint={parsed === undefined ? t("search.refHint") : undefined}
+        onChangeText={(search) => update({ search })}
+        filterCount={sheetFilterCount(filters)}
+        onOpenFilters={() => setFiltersOpen(true)}
+        onClear={filtered ? clear : undefined}
+      />
       <FilterSheet visible={filtersOpen} filters={filters} onChange={update} onClose={() => setFiltersOpen(false)} />
       <EventSheet event={selected} showOpenAlerts={false} onClose={() => setSelected(null)} />
     </View>
@@ -225,7 +230,6 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexGrow: 1,
-    paddingBottom: 24,
   },
   inner: {
     alignSelf: "center",
@@ -260,10 +264,6 @@ const styles = StyleSheet.create({
   summaryText: {
     flex: 1,
     fontSize: 13,
-  },
-  clear: {
-    fontSize: 14,
-    fontWeight: "600",
   },
   empty: {
     alignItems: "center",

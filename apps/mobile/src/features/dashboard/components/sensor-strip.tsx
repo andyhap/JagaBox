@@ -1,19 +1,30 @@
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 
-import { IconTile, type IconName } from "@/components/icon";
+import { Icon, type IconName } from "@/components/icon";
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { wibParts } from "@/lib/dates";
 import { useT } from "@/lib/i18n";
 import { readingsAreOld, type Overview } from "@/lib/smartsafe";
+import { useReduceMotion } from "@/lib/use-reduce-motion";
 
-const TILE_WIDTH = 148;
-const TILE_GAP = 10;
+import { RollingText } from "@/components/rolling-text";
 
 type Metric = { id: string; icon: IconName; label: string; value: string | null; unit?: string; caption: string };
 
-// Door, temperature, humidity, and lock. The lock tile replaces Movement.
-// Old values (Stale, Offline) are dimmed and the caption says so.
+// Door, temperature, humidity, and lock in one slim row. The lock replaces Movement.
+// Old values (Stale, Offline) are dimmed and one line under the row says why; each
+// cell's full caption is still read out to screen readers.
 export function SensorStrip({ overview }: { overview: Overview | null }) {
   const colors = useColors();
   const t = useT();
@@ -57,72 +68,148 @@ export function SensorStrip({ overview }: { overview: Overview | null }) {
       caption: caption(t("metric.lockSource")),
     },
   ];
+  const footnote = !telemetry ? t("metric.noReading") : old ? t("metric.stale", { time }) : null;
 
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      decelerationRate="fast"
-      snapToInterval={TILE_WIDTH + TILE_GAP}
-      contentContainerStyle={styles.strip}
-    >
-      {metrics.map((metric) => (
-        <Pressable
-          key={metric.id}
-          accessibilityRole="button"
-          accessibilityLabel={`${metric.label}: ${metric.value ?? t("state.noData")}${
-            metric.value !== null && metric.unit ? ` ${metric.unit}` : ""
-          }. ${metric.caption}. ${t("dash.openMonitoring")}`}
-          onPress={() => router.navigate("/monitoring")}
-          style={({ pressed }) => [
-            styles.tile,
-            { backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 },
-          ]}
-        >
-          <IconTile name={metric.icon} tone="brand" size={34} />
-          <Text style={[styles.value, { color: colors.text, opacity: old ? 0.5 : 1 }]}>
-            {metric.value ?? "—"}
-            {metric.value !== null && metric.unit && (
-              <Text style={[styles.unit, { color: colors.textSecondary }]}>{` ${metric.unit}`}</Text>
-            )}
+    <View style={styles.wrap}>
+      <View style={[styles.card, { backgroundColor: colors.surface }]}>
+        <View style={styles.row}>
+          {metrics.map((metric, i) => (
+            <Pressable
+              key={metric.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${metric.label}: ${metric.value ?? t("state.noData")}${
+                metric.value !== null && metric.unit ? ` ${metric.unit}` : ""
+              }. ${metric.caption}. ${t("dash.openMonitoring")}`}
+              // `at` changes on every tap, so tapping the same cell again blinks it again.
+              onPress={() =>
+                router.navigate({ pathname: "/monitoring", params: { metric: metric.id, at: String(Date.now()) } })
+              }
+              style={({ pressed }) => [
+                styles.cell,
+                i > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.softStrong },
+                pressed && { backgroundColor: colors.softStrong },
+              ]}
+            >
+              {metric.id === "door" ? (
+                <DoorIcon
+                  open={telemetry?.door === "open"}
+                  color={!telemetry || old ? colors.textSecondary : telemetry.door === "open" ? colors.tile.warning : colors.brand}
+                />
+              ) : (
+                <Icon name={metric.icon} color={telemetry && !old ? colors.brand : colors.textSecondary} size={18} />
+              )}
+              <View style={styles.valueRow}>
+                <RollingText
+                  text={metric.value ?? "—"}
+                  style={[styles.value, { color: old ? colors.textSecondary : colors.text }]}
+                />
+                {metric.value !== null && metric.unit ? (
+                  <Text style={[styles.unit, { color: colors.textSecondary }]}>{metric.unit}</Text>
+                ) : null}
+              </View>
+              <Text numberOfLines={1} style={[styles.label, { color: colors.textSecondary }]}>
+                {metric.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        {footnote ? (
+          <Text
+            aria-hidden
+            style={[styles.footnote, { color: colors.textSecondary, borderTopColor: colors.softStrong }]}
+          >
+            {footnote}
           </Text>
-          <Text style={[styles.label, { color: colors.text }]}>{metric.label}</Text>
-          <Text style={[styles.caption, { color: colors.textSecondary }]}>{metric.caption}</Text>
-        </Pressable>
-      ))}
-    </ScrollView>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+// The door symbol swings open on its hinge when the door opens, and back when it closes.
+// Nothing moves on the first render; Reduce Motion swaps the symbol without the swing.
+function DoorIcon({ open, color }: { open: boolean; color: string }) {
+  const reduceMotion = useReduceMotion();
+  const swing = useSharedValue(0);
+  const shown = useRef(open);
+  const [name, setName] = useState<IconName>(open ? "doorOpen" : "door");
+
+  useEffect(() => {
+    if (shown.current === open) return;
+    shown.current = open;
+    if (reduceMotion) {
+      // No swing: the symbol is swapped at once.
+      swing.set(
+        withTiming(0, { duration: 0 }, () => scheduleOnRN(setName, open ? "doorOpen" : "door")),
+      );
+      return;
+    }
+    // Turn edge-on, swap the symbol while it is hidden, then turn back with a small overshoot.
+    swing.set(
+      withSequence(
+        withTiming(open ? -80 : 80, { duration: 180, easing: Easing.in(Easing.quad) }, (done) => {
+          if (done) scheduleOnRN(setName, open ? "doorOpen" : "door");
+        }),
+        withTiming(open ? 12 : -8, { duration: 220, easing: Easing.out(Easing.quad) }),
+        withTiming(0, { duration: 180 }),
+      ),
+    );
+  }, [open, reduceMotion, swing]);
+
+  const style = useAnimatedStyle(() => ({
+    transform: [{ perspective: 200 }, { rotateY: `${swing.value}deg` }],
+  }));
+
+  return (
+    <Animated.View style={style}>
+      <Icon name={name} color={color} size={18} />
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  strip: {
-    gap: TILE_GAP,
+  wrap: {
     paddingHorizontal: 16,
   },
-  tile: {
-    width: TILE_WIDTH,
-    padding: 14,
+  card: {
+    overflow: "hidden",
     borderRadius: 18,
+    borderCurve: "continuous",
+  },
+  row: {
+    flexDirection: "row",
+  },
+  cell: {
+    flex: 1,
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 12,
+  },
+  valueRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
   },
   value: {
-    marginTop: 12,
-    fontSize: 26,
+    fontSize: 16,
+    lineHeight: 21,
     fontWeight: "700",
-    letterSpacing: -0.25,
+    fontVariant: ["tabular-nums"],
   },
   unit: {
-    fontSize: 14,
+    fontSize: 12,
+    lineHeight: 18,
     fontWeight: "500",
-    letterSpacing: 0,
   },
   label: {
-    marginTop: 2,
-    fontSize: 14,
+    fontSize: 11,
     fontWeight: "500",
   },
-  caption: {
-    marginTop: 2,
-    fontSize: 12,
-    lineHeight: 16,
+  footnote: {
+    paddingVertical: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    textAlign: "center",
+    fontSize: 11,
   },
 });

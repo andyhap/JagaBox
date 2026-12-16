@@ -1,7 +1,8 @@
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { ListGroup, ListRow } from "@/components/list-group";
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { languages, setLanguage, useLanguage, useT } from "@/lib/i18n";
 

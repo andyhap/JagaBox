@@ -93,11 +93,22 @@ export const fetchEvidence = (query: Record<string, string | number | undefined>
 export const deleteEvidence = (id: string) =>
   apiRequest<void>("DELETE", `/smartsafe/evidence/${encodeURIComponent(id)}`);
 
-/** The photo for <Image>: the file route with the session token, never cached by the app. */
+/**
+ * The photo for <Image>: the file route with the session token, never cached by the app.
+ * Null when the API address is not set, or the path does not stay on the API's own host,
+ * so the token never goes anywhere else. Called while rendering, so it must not throw.
+ */
 export function photoSource(item: EvidenceItem) {
+  if (!item.file_url.startsWith("/") || item.file_url.startsWith("//")) return null;
+  let origin: string;
+  try {
+    origin = apiOrigin();
+  } catch {
+    return null;
+  }
   const token = currentAuthToken();
   return {
-    uri: `${apiOrigin()}${item.file_url}`,
+    uri: `${origin}${item.file_url}`,
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   };
 }
@@ -105,6 +116,8 @@ export function photoSource(item: EvidenceItem) {
 // Polling
 
 export const LIVE_POLL_MS = 15_000;
+// How long a screen that just gained focus waits before its first request.
+export const SETTLE_MS = 250;
 
 /**
  * Loads now and every `intervalMs` while the tab is focused. A failed request keeps the last
@@ -132,7 +145,8 @@ export function useLivePoll<T>(load: () => Promise<T>, key: string, intervalMs =
           if (active && intervalMs > 0) timer = setTimeout(tick, intervalMs);
         });
     };
-    tick();
+    // Waits out the tab switch, so the answer does not redraw the screen mid-transition.
+    timer = setTimeout(tick, SETTLE_MS);
     return () => {
       active = false;
       clearTimeout(timer);

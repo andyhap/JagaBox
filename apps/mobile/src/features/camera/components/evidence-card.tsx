@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { shortMonth, wibParts } from "@/lib/dates";
 import { useT } from "@/lib/i18n";

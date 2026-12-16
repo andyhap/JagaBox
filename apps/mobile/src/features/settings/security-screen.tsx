@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { StyleSheet, Switch, Text } from "react-native";
+import { StyleSheet, Switch } from "react-native";
 
 import { IconTile } from "@/components/icon";
 import { ListGroup, ListRow } from "@/components/list-group";
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 import { useCurrentUser } from "@/lib/session";

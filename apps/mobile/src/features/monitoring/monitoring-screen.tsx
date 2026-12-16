@@ -1,9 +1,13 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { IconTile } from "@/components/icon";
 import { ListGroup, ListRow } from "@/components/list-group";
 import { Section } from "@/components/section";
+import { Skeleton } from "@/components/skeleton";
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { deviceStatus, useDeviceConnection } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";
@@ -12,8 +16,10 @@ import type { IconName } from "@/components/icon";
 import { errorMessage } from "@/lib/api/client";
 import { wibParts } from "@/lib/dates";
 import { fetchOverview, fetchTrend, readingsAreOld, useLivePoll } from "@/lib/smartsafe";
+import { useTabBarInset, useTabBarScroll } from "@/lib/tab-bar-inset";
 
-import { StateBadge } from "./components/state-badge";
+import { ReadingGrid, type Reading } from "./components/reading-grid";
+import { StatusHero } from "./components/status-hero";
 import { TrendCard } from "./components/trend-card";
 import { trendsFrom, type SensorState } from "./trend";
 
@@ -31,23 +37,39 @@ const boards = [
 // only as alarm events. Old values (Stale, Offline) say so in their state badge.
 export function MonitoringScreen() {
   const colors = useColors();
+  const tabBarInset = useTabBarInset();
+  const onTabScroll = useTabBarScroll();
   const t = useT();
   const { top } = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ metric?: string; at?: string }>();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [readingsY, setReadingsY] = useState<number | null>(null);
+  const highlight = params.metric ? { id: params.metric, key: params.at ?? params.metric } : null;
+  const highlightKey = highlight?.key;
+
+  // Coming from a dashboard tile: bring the readings into view so the blink is seen.
+  useEffect(() => {
+    if (highlightKey && readingsY !== null) {
+      scrollRef.current?.scrollTo({ y: Math.max(0, readingsY - 12), animated: true });
+    }
+  }, [highlightKey, readingsY]);
+
   const connection = useDeviceConnection();
   const controller = deviceStatus(connection, "esp32", t);
-  const { data: overview, error } = useLivePoll(fetchOverview, "overview");
-  const { data: trend } = useLivePoll(fetchTrend, "trend", TREND_POLL_MS);
+  const { data: overview } = useLivePoll(fetchOverview, "overview");
+  const { data: trend, error: trendError } = useLivePoll(fetchTrend, "trend", TREND_POLL_MS);
   const telemetry = overview?.telemetry ?? null;
   const old = readingsAreOld(overview);
-  const readingState = (value: string | null): SensorState =>
-    !telemetry || value === null ? "unknown" : old ? "stale" : "normal";
+  // One telemetry message carries all four readings, so they share one state.
+  const readingState: SensorState = !telemetry ? "unknown" : old ? "stale" : "normal";
   const sht = (value: number | null | undefined, digits: number) =>
     value === null || value === undefined ? null : value.toFixed(digits);
-  const readings: (Row & { value: string | null; unit?: string })[] = [
+  const trends = trend ? trendsFrom(trend) : null;
+  const readings: (Row & Pick<Reading, "value" | "unit" | "alert">)[] = [
     { id: "temperature", icon: "temperature", name: "mon.reading.temperature", detail: "mon.reading.temperatureDetail", value: sht(telemetry?.temperature_c, 1), unit: "°C" },
     { id: "humidity", icon: "humidity", name: "mon.reading.humidity", detail: "mon.reading.humidityDetail", value: sht(telemetry?.humidity_pct, 0), unit: "%" },
-    { id: "door", icon: "door", name: "sensor.reedSwitch", detail: "mon.reading.doorDetail", value: telemetry ? t(telemetry.door === "open" ? "metric.open" : "metric.closed") : null },
-    { id: "lock", icon: "lock", name: "mon.reading.lock", detail: "mon.reading.lockDetail", value: telemetry ? t(telemetry.lock === "locked" ? "metric.locked" : "metric.unlocked") : null },
+    { id: "door", icon: "door", name: "sensor.reedSwitch", detail: "mon.reading.doorDetail", value: telemetry ? t(telemetry.door === "open" ? "metric.open" : "metric.closed") : null, alert: telemetry?.door === "open" },
+    { id: "lock", icon: "lock", name: "mon.reading.lock", detail: "mon.reading.lockDetail", value: telemetry ? t(telemetry.lock === "locked" ? "metric.locked" : "metric.unlocked") : null, alert: !!telemetry && telemetry.lock !== "locked" },
   ];
   const notReported = t("inv.notReported");
   const actuators: (Row & { status: string })[] = [
@@ -58,14 +80,18 @@ export function MonitoringScreen() {
   ];
 
   return (
-    // The tab bar sits below the screen, so only the top inset is applied here.
+    // The tab bar floats over the bottom, so the content is padded by it instead.
     <View
       collapsable={false}
       style={[styles.screen, { backgroundColor: colors.canvas, paddingTop: top }]}
     >
       <ScrollView
+        ref={scrollRef}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: tabBarInset + 24 }]}
+        showsVerticalScrollIndicator={false}
+        onScroll={onTabScroll}
+        scrollEventThrottle={16}
       >
         <View style={styles.inner}>
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
@@ -73,82 +99,61 @@ export function MonitoringScreen() {
           </Text>
 
           <View style={styles.inset}>
-            <ListGroup>
-              <ListRow
-                first
-                showChevron={false}
-                leading={<IconTile name={controller.icon} tone="neutral" />}
-                title={`SmartSafe · ${controller.label}`}
-                subtitle={
-                  telemetry
-                    ? t(old ? "mon.deviceSubOld" : "mon.deviceSub", {
-                        time: controller.lastSeen,
-                        reading: wibParts(telemetry.received_at).time,
-                      })
-                    : t("mon.deviceSubNone", { time: controller.lastSeen })
-                }
+            <StatusHero
+              deviceName={controller.name}
+              state={controller.state}
+              stateLabel={controller.label}
+              summary={
+                telemetry
+                  ? t(old ? "mon.deviceSubOld" : "mon.deviceSub", {
+                      time: controller.lastSeen,
+                      reading: wibParts(telemetry.received_at).time,
+                    })
+                  : t("mon.deviceSubNone", { time: controller.lastSeen })
+              }
+              boards={boards.map(({ kind, icon, name }) => {
+                const { state, lastSeen } = deviceStatus(connection, kind, t);
+                return { kind, icon, name: t.text(name), state, lastSeen };
+              })}
+              note={t("mon.healthNote")}
+            />
+          </View>
+
+          <View onLayout={(event) => setReadingsY(event.nativeEvent.layout.y)}>
+          <Section title={t("mon.readings")}>
+            <View style={styles.inset}>
+              <ReadingGrid
+                highlight={highlight}
+                readings={readings.map((reading) => ({
+                  ...reading,
+                  name: t.text(reading.name),
+                  detail: t.text(reading.detail),
+                }))}
+                state={readingState}
+                note={t("mon.readingsNote")}
+                readingAt={telemetry ? wibParts(telemetry.received_at).time : null}
+                trends={trends}
               />
-            </ListGroup>
+            </View>
+          </Section>
           </View>
 
           <Section title={t("mon.trends")}>
             <View style={styles.inset}>
-              {trend ? (
-                <TrendCard trends={trendsFrom(trend)} />
-              ) : (
+              {trends ? (
+                <TrendCard
+                  trends={trends}
+                  lastReadingAt={telemetry?.received_at ?? null}
+                />
+              ) : trendError ? (
                 <Text style={[styles.loading, { color: colors.textSecondary }]}>
-                  {error ? errorMessage(error) : t("common.loading")}
+                  {errorMessage(trendError)}
                 </Text>
+              ) : (
+                <View accessible accessibilityLabel={t("common.loading")}>
+                  <Skeleton height={220} radius={16} />
+                </View>
               )}
-            </View>
-          </Section>
-
-          <Section title={t("mon.readings")}>
-            <View style={styles.inset}>
-              <ListGroup>
-                {readings.map((reading, i) => (
-                  <ListRow
-                    key={reading.id}
-                    first={i === 0}
-                    showChevron={false}
-                    leading={<IconTile name={reading.icon} tone="brand" />}
-                    title={t.text(reading.name)}
-                    subtitle={t.text(reading.detail)}
-                    trailing={
-                      <View style={styles.trailing}>
-                        <Text style={[styles.value, { color: colors.text }]}>
-                          {reading.value ?? "—"}
-                          {reading.value !== null && reading.unit ? ` ${reading.unit}` : ""}
-                        </Text>
-                        <StateBadge state={readingState(reading.value)} />
-                      </View>
-                    }
-                  />
-                ))}
-                <GroupNote text={t("mon.readingsNote")} />
-              </ListGroup>
-            </View>
-          </Section>
-
-          <Section title={t("mon.health")}>
-            <View style={styles.inset}>
-              <ListGroup>
-                {boards.map(({ kind, icon, name }, i) => {
-                  const { state, lastSeen } = deviceStatus(connection, kind, t);
-                  return (
-                    <ListRow
-                      key={kind}
-                      first={i === 0}
-                      showChevron={false}
-                      leading={<IconTile name={icon} tone="info" />}
-                      title={t.text(name)}
-                      subtitle={t("mon.lastSeen", { time: lastSeen })}
-                      trailing={<StateBadge state={state} />}
-                    />
-                  );
-                })}
-                <GroupNote text={t("mon.healthNote")} />
-              </ListGroup>
             </View>
           </Section>
 
@@ -199,7 +204,6 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexGrow: 1,
-    paddingBottom: 24,
   },
   inner: {
     alignSelf: "center",
@@ -216,14 +220,6 @@ const styles = StyleSheet.create({
   },
   inset: {
     paddingHorizontal: 16,
-  },
-  trailing: {
-    alignItems: "flex-end",
-    gap: 4,
-  },
-  value: {
-    fontSize: 15,
-    fontWeight: "600",
   },
   loading: {
     fontSize: 14,

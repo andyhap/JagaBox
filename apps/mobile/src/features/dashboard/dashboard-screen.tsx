@@ -1,10 +1,11 @@
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { IconTile } from "@/components/icon";
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { useDeviceConnection } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";
@@ -17,15 +18,19 @@ import { Hero } from "./components/hero";
 import { InventorySheet } from "./components/inventory-sheet";
 import { ListGroup, ListRow } from "@/components/list-group";
 import { Section } from "@/components/section";
+import { SkeletonRows } from "@/components/skeleton";
 import { SensorStrip } from "./components/sensor-strip";
 import { inventoryItems } from "./live-data";
 import { fetchOverview, useLivePoll, type DeviceEventItem } from "@/lib/smartsafe";
 import { errorMessage } from "@/lib/api/client";
+import { useTabBarInset, useTabBarScroll } from "@/lib/tab-bar-inset";
 
 type DeviceSheetName = "device" | "map" | "inventory";
 
 export function DashboardScreen() {
   const colors = useColors();
+  const tabBarInset = useTabBarInset();
+  const onTabScroll = useTabBarScroll();
   const t = useT();
   const { top } = useSafeAreaInsets();
   // Tabs render eagerly, so only claim the status bar while this tab is showing.
@@ -42,7 +47,7 @@ export function DashboardScreen() {
   }
 
   return (
-    // The tab bar sits below the screen, so only the top inset is applied here.
+    // The tab bar floats over the bottom, so the content is padded by it instead.
     <View
       collapsable={false}
       style={[styles.screen, { backgroundColor: colors.hero, paddingTop: top }]}
@@ -54,10 +59,18 @@ export function DashboardScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        onScroll={onTabScroll}
+        scrollEventThrottle={16}
       >
         <Hero connection={connection} overview={overview} onOpenDevice={() => setOpenSheet("device")} />
 
-        <View style={[styles.content, { backgroundColor: colors.canvas }]}>
+        <View
+          style={[
+            styles.content,
+            { backgroundColor: colors.canvas, paddingBottom: tabBarInset + 24 },
+          ]}
+        >
           <View style={styles.inner}>
             {error ? (
               <Text style={[styles.error, { color: colors.textSecondary }]}>
@@ -84,7 +97,9 @@ export function DashboardScreen() {
               }}
             >
               <View style={styles.inset}>
-                {overview && events.length === 0 ? (
+                {!overview && !error ? (
+                  <SkeletonRows count={3} />
+                ) : overview && events.length === 0 ? (
                   <ListGroup>
                     <ListRow
                       first
@@ -135,7 +150,12 @@ export function DashboardScreen() {
         connection={connection}
         onClose={closeSheet}
       />
-      <DeviceMapSheet visible={openSheet === "map"} overview={overview} onClose={closeSheet} />
+      <DeviceMapSheet
+        visible={openSheet === "map"}
+        overview={overview}
+        connection={connection}
+        onClose={closeSheet}
+      />
       <InventorySheet
         visible={openSheet === "inventory"}
         items={inventory}
@@ -166,7 +186,6 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingTop: 20,
-    paddingBottom: 24,
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
   },

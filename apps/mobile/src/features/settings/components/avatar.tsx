@@ -20,6 +20,8 @@ export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
         },
       ]}
     >
+      {/* React Native's own Text: the glyph is sized to fit the tile, like an icon, so the
+          text size chosen in Settings does not apply. */}
       <Text
         style={[
           styles.initial,

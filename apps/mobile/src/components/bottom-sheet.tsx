@@ -9,14 +9,17 @@ import {
   PanResponder,
   Pressable,
   ScrollView,
+  type ScrollViewProps,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { DragScrollView } from "@/components/drag-scroll-view";
 import { Icon } from "@/components/icon";
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
 
@@ -42,14 +45,21 @@ export function BottomSheet({
   title,
   onClose,
   dismissible = true,
+  dragContent = true,
+  headerAccessory,
   footer,
   children,
 }: {
   visible: boolean;
   title: string;
+  // Shown beside the title, so it stays in view while the content scrolls.
+  headerAccessory?: ReactNode;
   onClose: () => void;
   // False while an action is in flight, so it cannot be dismissed mid-way.
   dismissible?: boolean;
+  // A downward swipe on the content, once it is scrolled to the top, closes the sheet too.
+  // On by default; pass false for a sheet that must only close from its header or button.
+  dragContent?: boolean;
   // Stays pinned under the scrolling content, for the sheet's main actions.
   footer?: ReactNode;
   children: ReactNode;
@@ -73,7 +83,7 @@ export function BottomSheet({
     }
   }
 
-  // Only the handle and header drag the sheet, so its content can still scroll.
+  // The handle and header drag the sheet; its content does so too unless dragContent is false.
   const panResponder = useMemo(
     () =>
       PanResponder.create({
@@ -98,6 +108,16 @@ export function BottomSheet({
     [dismissible, height, onClose, translateY],
   );
 
+  const contentProps: ScrollViewProps = {
+    keyboardShouldPersistTaps: "handled",
+    showsVerticalScrollIndicator: false,
+    style: styles.content,
+    contentContainerStyle: {
+      paddingHorizontal: 16,
+      paddingBottom: footer ? 16 : bottom + 20,
+    },
+  };
+
   return (
     <Modal
       visible={visible}
@@ -107,6 +127,8 @@ export function BottomSheet({
       navigationBarTranslucent
       onRequestClose={dismiss}
     >
+      {/* A Modal is outside the app's view tree, so gestures in it need their own root. */}
+      <GestureHandlerRootView>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.root}
@@ -145,12 +167,15 @@ export function BottomSheet({
           <View {...panResponder.panHandlers}>
             <View style={[styles.handle, { backgroundColor: colors.neutral }]} />
             <View style={styles.header}>
-              <Text
-                accessibilityRole="header"
-                style={[styles.title, { color: colors.text }]}
-              >
-                {title}
-              </Text>
+              <View style={styles.heading}>
+                <Text
+                  accessibilityRole="header"
+                  style={[styles.title, { color: colors.text }]}
+                >
+                  {title}
+                </Text>
+                {headerAccessory}
+              </View>
               {dismissible && (
                 <Pressable
                   accessibilityRole="button"
@@ -170,16 +195,20 @@ export function BottomSheet({
             </View>
           </View>
 
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            style={styles.content}
-            contentContainerStyle={{
-              paddingHorizontal: 16,
-              paddingBottom: footer ? 16 : bottom + 20,
-            }}
-          >
-            {children}
-          </ScrollView>
+          {dragContent && dismissible ? (
+            <DragScrollView
+              {...contentProps}
+              onDrag={(distance) => translateY.setValue(distance)}
+              onRelease={(distance, velocity) => {
+                if (distance > DISMISS_DISTANCE || velocity > DISMISS_VELOCITY) dismiss();
+                else slide(translateY, 0);
+              }}
+            >
+              {children}
+            </DragScrollView>
+          ) : (
+            <ScrollView {...contentProps}>{children}</ScrollView>
+          )}
           {footer ? (
             <View
               style={[
@@ -192,6 +221,7 @@ export function BottomSheet({
           ) : null}
         </Animated.View>
       </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -229,8 +259,14 @@ const styles = StyleSheet.create({
     paddingRight: 12,
     paddingVertical: 8,
   },
-  title: {
+  heading: {
     flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  title: {
+    flexShrink: 1,
     fontSize: 20,
     fontWeight: "700",
   },
