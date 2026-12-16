@@ -1049,12 +1049,6 @@ a {
   margin-top: 1.75rem;
 }
 
-.hero__status {
-  margin-top: 1rem;
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-}
-
 .hero__caption {
   margin-top: 0.75rem;
   font-size: 0.6875rem;
@@ -1074,8 +1068,9 @@ a {
     padding-block: 4.5rem 6rem;
   }
 
+  /* Line the preview's top up with the cap height of the title's first line, below the eyebrow. */
   .hero__visual {
-    margin-top: 1.625rem;
+    margin-top: 4rem;
   }
 
   .hero__cta {
@@ -1092,7 +1087,7 @@ a {
   }
 
   .hero__visual {
-    margin-top: 0.5rem;
+    margin-top: 4.25rem;
   }
 
   .hero__title {

@@ -2,13 +2,11 @@ import { GitHubLink } from '../components/GitHubLink'
 import { CompareSlider } from '../components/CompareSlider'
 import { GitHubIcon } from '../components/icons'
 import { Preview } from '../components/Preview'
-import { publicRepositoryUrl, REPOSITORY_URL } from '../config'
 import type { Copy } from '../content'
 import { revealOrder } from '../motion'
 import { comparePair, screenshots } from '../screens'
 
 export function Hero({ copy }: { copy: Copy }) {
-  const hasRepository = publicRepositoryUrl(REPOSITORY_URL) !== undefined
   // The slider needs both Dashboard files; until then the hero shows the normal preview.
   const pair = comparePair(screenshots.dashboard)
 
@@ -24,10 +22,6 @@ export function Hero({ copy }: { copy: Copy }) {
           <GitHubIcon className="button__icon" />
           {copy.hero.cta}
         </GitHubLink>
-        <p className="hero__status">
-          {copy.hero.status}
-          {!hasRepository && ` · ${copy.github.soon}`}
-        </p>
       </div>
 
       <div className="hero__visual" data-reveal style={revealOrder(2)}>
