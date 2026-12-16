@@ -5,11 +5,16 @@
 export interface ShutdownSteps {
   // Stops accepting connections. false: wait for in-flight requests; true: drop them.
   stopServer: (closeActiveConnections: boolean) => Promise<void>
-  // Background work still running (worker passes, sweeps).
-  pendingTasks: () => Promise<unknown>[]
+  // Background work still running (worker passes, sweeps), by name for the log.
+  pendingTasks: () => PendingTask[]
   disconnect: () => Promise<void>
   exit: (code: number) => void
   log?: (message: string) => void
+}
+
+export interface PendingTask {
+  name: string
+  done: Promise<unknown>
 }
 
 export interface ShutdownOptions {
@@ -63,8 +68,10 @@ export function createShutdown(steps: ShutdownSteps, options: ShutdownOptions = 
         await steps.stopServer(true)
       }
       const pending = steps.pendingTasks()
-      if (pending.length > 0 && (await within(Promise.allSettled(pending), deadline - Date.now())) === TIMED_OUT) {
-        log('Background work still running at the deadline, stopping without it')
+      const settled = Promise.allSettled(pending.map((task) => task.done))
+      if (pending.length > 0 && (await within(settled, deadline - Date.now())) === TIMED_OUT) {
+        const names = steps.pendingTasks().map((task) => task.name)
+        log(`Background work still running at the deadline (${names.join(', ')}), stopping without it`)
       }
     } catch (error) {
       code = 1

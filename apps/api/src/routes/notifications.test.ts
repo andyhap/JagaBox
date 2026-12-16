@@ -520,5 +520,34 @@ describe.skipIf(!usableDatabase)('notification routes', () => {
       })
       expect(sent).toHaveLength(0)
     })
+
+    test('a stop during the gap between messages leaves the rest pending and unclaimed', async () => {
+      const { headers } = await signInAs('master@example.com', 'master')
+      await configure(headers)
+      // The gap never ends on its own, so only the stop can end the run.
+      const service = new NotificationService({
+        db,
+        secrets: createSecretBox(key, 'telegram-bot-token'),
+        telegram,
+        now: () => clock,
+        minGapMs: 3000,
+        sleep: () => new Promise(() => {}),
+      })
+      await service.enqueueEvent({ category: 'motion.unexpected', occurredAt })
+      const second = (await service.enqueueEvent({ category: 'motion.unexpected', occurredAt })) ?? ''
+
+      const run = service.processDue()
+      while (sent.length === 0) await Bun.sleep(5)
+      service.stop()
+
+      expect(await run).toBe(1)
+      expect(await db.notificationDelivery.findUniqueOrThrow({ where: { id: second } })).toMatchObject({
+        status: 'pending',
+        attemptCount: 0,
+        nextAttemptAt: new Date(clock),
+      })
+      expect(await service.processDue()).toBe(0)
+      expect(sent).toHaveLength(1)
+    })
   })
 })
