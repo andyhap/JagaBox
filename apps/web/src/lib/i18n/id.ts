@@ -334,7 +334,7 @@ export const id: Record<MessageKey, string> = {
   'delivery.viewAll': 'Lihat riwayat lengkap',
   'delivery.modalText': 'Semua pesan Telegram dari 90 hari terakhir, terbaru di atas. Waktu dalam WIB.',
   'delivery.modalCaption': 'Pengiriman Telegram, terbaru di atas',
-  'delivery.loadMore': 'Muat lagi',
+  'delivery.pagesLabel': 'Halaman riwayat pengiriman',
 
   // ---- settings: device connection tab (status texts from the Figma design) ----
   'dc.subtitleMaster': 'Kelola SmartSafe, device key, dan PIN brankas Anda.',

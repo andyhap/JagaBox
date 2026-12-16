@@ -83,6 +83,7 @@ export function notificationRoutes({ db, notifications, now }: NotificationRoute
       session: 'active',
       query: t.Object({
         limit: t.Optional(t.Numeric({ minimum: 1, maximum: 50, multipleOf: 1 })),
+        page: t.Optional(t.Numeric({ minimum: 1, maximum: 100_000, multipleOf: 1 })),
         cursor: t.Optional(t.String({ maxLength: 200 })),
       }),
     })

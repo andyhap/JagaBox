@@ -233,20 +233,23 @@ export class NotificationService {
 
   // History
 
-  async listDeliveries({ limit = 20, cursor }: { limit?: number; cursor?: string } = {}) {
+  /** `cursor` (mobile) wins over `page` (web) when both are sent. */
+  async listDeliveries({ limit = 20, page = 1, cursor }: { limit?: number; page?: number; cursor?: string } = {}) {
     const position = cursor === undefined ? undefined : decodeCursor(cursor)
     if (cursor !== undefined && !position) throw validationError({ cursor: 'Start again from the first page.' })
 
     const since = new Date(this.now() - DAY_MS)
-    const [rows, counts] = await Promise.all([
+    const [rows, total, counts] = await Promise.all([
       this.db.notificationDelivery.findMany({
         where: position && {
           OR: [{ createdAt: { lt: position.createdAt } }, { createdAt: position.createdAt, id: { lt: position.id } }],
         },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: position ? 0 : (page - 1) * limit,
         take: limit + 1,
         select: DELIVERY_FIELDS,
       }),
+      this.db.notificationDelivery.count(),
       this.db.notificationDelivery.groupBy({
         by: ['status'],
         where: { createdAt: { gte: since } },
@@ -255,8 +258,8 @@ export class NotificationService {
     ])
 
     const countOf = (status: string) => counts.find((count) => count.status === status)?._count._all ?? 0
-    const page = rows.slice(0, limit)
-    const last = page.at(-1)
+    const rowsOnPage = rows.slice(0, limit)
+    const last = rowsOnPage.at(-1)
 
     return {
       summary: {
@@ -265,8 +268,10 @@ export class NotificationService {
         delivered: countOf('delivered'),
         failed: countOf('failed'),
       },
-      deliveries: page.map(deliveryView),
+      deliveries: rowsOnPage.map(deliveryView),
       next_cursor: rows.length > limit && last ? encodeCursor(last) : null,
+      page: position ? null : page,
+      total,
     }
   }
 

@@ -330,7 +330,7 @@ export const en = {
   'delivery.viewAll': 'View full history',
   'delivery.modalText': 'Every Telegram message from the last 90 days, newest first. Times are in WIB.',
   'delivery.modalCaption': 'Telegram deliveries, newest first',
-  'delivery.loadMore': 'Load more',
+  'delivery.pagesLabel': 'Delivery history pages',
 
   // ---- settings: device connection tab ----
   'dc.subtitleMaster': 'Manage your SmartSafe, device keys, and safe PIN.',

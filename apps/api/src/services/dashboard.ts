@@ -47,13 +47,19 @@ function positionOf(cursor: string | undefined) {
   return position
 }
 
-const afterPosition = (position: { createdAt: Date; id: string } | undefined) =>
-  position && {
-    OR: [
-      { receivedAt: { lt: position.createdAt } },
-      { receivedAt: position.createdAt, id: { lt: position.id } },
-    ],
-  }
+const afterPosition = (position: { createdAt: Date; id: string }) => ({
+  OR: [
+    { receivedAt: { lt: position.createdAt } },
+    { receivedAt: position.createdAt, id: { lt: position.id } },
+  ],
+})
+
+// The web numbers its pages (`page`); the mobile apps scroll on with `cursor`, which wins when both are sent.
+// One extra row tells either one whether a next page exists.
+const pageWindow = (byCursor: boolean, page: number, limit: number) => ({
+  skip: byCursor ? 0 : (page - 1) * limit,
+  take: limit + 1,
+})
 
 // Telemetry
 
@@ -223,37 +229,44 @@ export type EventQuery = {
   source?: EventSource
   ref?: string
   limit?: number
+  page?: number
   cursor?: string
 }
 
 export async function listEvents(db: PrismaClient, query: EventQuery, now: Date) {
-  const { range = DEFAULT_RANGE, severity, code, source, ref, limit = 20, cursor } = query
+  const { range = DEFAULT_RANGE, severity, code, source, ref, limit = 20, page = 1, cursor } = query
   if (code !== undefined && !(code in EVENT_CATALOGUE)) throw validationError({ code: 'Unknown event code.' })
   const position = positionOf(cursor)
   const since = sinceOf(range, now)
   const ids = ref === undefined ? undefined : await idsByRef(db, 'device_events', ref)
 
-  const rows = await db.deviceEvent.findMany({
-    where: {
-      AND: [
-        { receivedAt: { gte: since } },
-        ...(severity ? [{ severity }] : []),
-        ...(code ? [{ code }] : []),
-        ...(ids ? [{ id: { in: ids } }] : []),
-        ...[sourceFilter(source), afterPosition(position)].filter((part) => part !== undefined),
-      ],
-    },
-    orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
-    take: limit + 1,
-    select: EVENT_FIELDS,
-  })
+  const bySource = sourceFilter(source)
+  const filters: Prisma.DeviceEventWhereInput[] = [
+    { receivedAt: { gte: since } },
+    ...(severity ? [{ severity }] : []),
+    ...(code ? [{ code }] : []),
+    ...(ids ? [{ id: { in: ids } }] : []),
+    ...(bySource ? [bySource] : []),
+  ]
 
-  const page = rows.slice(0, limit)
-  const last = page.at(-1)
+  const [rows, total] = await Promise.all([
+    db.deviceEvent.findMany({
+      where: { AND: [...filters, ...(position ? [afterPosition(position)] : [])] },
+      orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
+      ...pageWindow(position !== undefined, page, limit),
+      select: EVENT_FIELDS,
+    }),
+    db.deviceEvent.count({ where: { AND: filters } }),
+  ])
+
+  const rowsOnPage = rows.slice(0, limit)
+  const last = rowsOnPage.at(-1)
   return {
     since: since.toISOString(),
-    events: page.map(eventView),
+    events: rowsOnPage.map(eventView),
     next_cursor: rows.length > limit && last ? encodeCursor({ createdAt: last.receivedAt, id: last.id }) : null,
+    page: position ? null : page,
+    total,
   }
 }
 
@@ -311,43 +324,46 @@ export type EvidenceQuery = {
   reason?: AlarmReason
   ref?: string
   limit?: number
+  page?: number
   cursor?: string
 }
 
 export async function listEvidence(db: PrismaClient, query: EvidenceQuery, now: Date) {
-  const { range = DEFAULT_RANGE, reason, ref, limit = 24, cursor } = query
+  const { range = DEFAULT_RANGE, reason, ref, limit = 24, page = 1, cursor } = query
   const position = positionOf(cursor)
   const since = sinceOf(range, now)
   const ids = ref === undefined ? undefined : await idsByRef(db, 'evidence_photos', ref)
   const inRange = { receivedAt: { gte: since } }
 
-  const [rows, photos, linked, uploadFailures] = await Promise.all([
+  const filters: Prisma.EvidencePhotoWhereInput[] = [
+    inRange,
+    ...(reason ? [{ reason }] : []),
+    ...(ids ? [{ id: { in: ids } }] : []),
+  ]
+
+  const [rows, total, photos, linked, uploadFailures] = await Promise.all([
     db.evidencePhoto.findMany({
-      where: {
-        AND: [
-          inRange,
-          ...(reason ? [{ reason }] : []),
-          ...(ids ? [{ id: { in: ids } }] : []),
-          ...[afterPosition(position)].filter((part) => part !== undefined),
-        ],
-      },
+      where: { AND: [...filters, ...(position ? [afterPosition(position)] : [])] },
       orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
-      take: limit + 1,
+      ...pageWindow(position !== undefined, page, limit),
       select: EVIDENCE_FIELDS,
     }),
+    db.evidencePhoto.count({ where: { AND: filters } }),
     db.evidencePhoto.count({ where: inRange }),
     db.evidencePhoto.count({ where: { ...inRange, eventId: { not: null } } }),
     uploadFailuresSince(db, new Date(now.getTime() - DAY_MS)),
   ])
 
-  const page = rows.slice(0, limit)
-  const last = page.at(-1)
+  const rowsOnPage = rows.slice(0, limit)
+  const last = rowsOnPage.at(-1)
   return {
     since: since.toISOString(),
     // The summary counts the whole range, not the reason or reference filter.
     summary: { photos, linked, upload_failures_24h: uploadFailures },
-    evidence: page.map(evidenceView),
+    evidence: rowsOnPage.map(evidenceView),
     next_cursor: rows.length > limit && last ? encodeCursor({ createdAt: last.receivedAt, id: last.id }) : null,
+    page: position ? null : page,
+    total,
   }
 }
 

@@ -382,6 +382,8 @@ describe.skipIf(!usableDatabase)('notification routes', () => {
       summary: { sent: number; delivered: number; failed: number }
       deliveries: Record<string, unknown>[]
       next_cursor: string | null
+      page: number | null
+      total: number
     }
 
     const seed = async (count: number, data: { status?: 'delivered' | 'failed'; hoursAgo?: number } = {}) => {
@@ -414,9 +416,21 @@ describe.skipIf(!usableDatabase)('notification routes', () => {
       expect(ids.size).toBe(9)
     })
 
+    test('pages by number with the total', async () => {
+      const { headers } = await signInAs('member@example.com', 'member')
+      await seed(9)
+      const page = async (number: number) =>
+        (await (await call('GET', `/settings/notifications/deliveries?limit=4&page=${number}`, headers)).json()) as History
+      const pages = await Promise.all([1, 2, 3].map(page))
+      expect(pages.map(({ deliveries }) => deliveries.length)).toEqual([4, 4, 1])
+      expect(pages[2]).toMatchObject({ page: 3, total: 9, next_cursor: null })
+      expect(new Set(pages.flatMap(({ deliveries }) => deliveries.map((row) => row.id))).size).toBe(9)
+    })
+
     test('rejects a malformed cursor or limit', async () => {
       const { headers } = await signInAs('member@example.com', 'member')
       expect((await call('GET', '/settings/notifications/deliveries?cursor=nope', headers)).status).toBe(422)
+      expect((await call('GET', '/settings/notifications/deliveries?page=0', headers)).status).toBe(422)
       expect((await call('GET', '/settings/notifications/deliveries?limit=500', headers)).status).toBe(422)
     })
 

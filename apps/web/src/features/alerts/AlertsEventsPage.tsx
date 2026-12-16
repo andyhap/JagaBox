@@ -5,7 +5,7 @@ import { errorMessage } from '../../lib/api/client'
 import { fetchEvents } from '../../lib/api/endpoints'
 import { eventCodes, isRange, parseRef } from '../../lib/deviceData'
 import { useT } from '../../lib/i18n'
-import { useCursorPages } from '../../lib/useCursorPages'
+import { usePage, usePageCount } from '../../lib/usePage'
 import { LIVE_POLL_MS, useNow, usePolling } from '../../lib/usePolling'
 import { EventTable } from './components/EventTable'
 import { EventToolbar } from './components/EventToolbar'
@@ -51,17 +51,14 @@ export function AlertsEventsPage() {
     ...(ref && { ref }),
   }
   const filterKey = JSON.stringify(query)
-  const pages = useCursorPages(filterKey)
-  const { data, error, loading, reload } = usePolling(
-    () => fetchEvents({ ...query, limit: PAGE_SIZE, ...(pages.cursor && { cursor: pages.cursor }) }),
-    `${filterKey}:${pages.page}:${pages.cursor ?? ''}`,
+  const pages = usePage(filterKey)
+  const { data, dataKey, error, loading, reload } = usePolling(
+    () => fetchEvents({ ...query, limit: PAGE_SIZE, page: pages.page }),
+    `${filterKey}:${pages.page}`,
     // Only the newest page refreshes by itself.
     pages.page === 1 ? LIVE_POLL_MS : 0,
   )
-  const { onPage, page } = pages
-  useEffect(() => {
-    if (data && !loading) onPage(page, data.next_cursor)
-  }, [data, loading, onPage, page])
+  const pageCount = usePageCount(pages, data?.total, PAGE_SIZE, !loading)
 
   const updateFilters = (patch: Partial<EventFilters>) => setFilters((previous) => ({ ...previous, ...patch }))
   const clearFilters = () => {
@@ -69,7 +66,9 @@ export function AlertsEventsPage() {
     setRef('')
   }
   const isDefault = JSON.stringify(filters) === JSON.stringify(defaultFilters)
-  const events = loading ? null : (data?.events ?? null)
+  // The last page stays on screen, dimmed, while the next one loads, so the page keeps its height.
+  const events = data?.events ?? null
+  const isStale = loading && events !== null
 
   return (
     <div className="page events">
@@ -98,14 +97,21 @@ export function AlertsEventsPage() {
       ) : null}
 
       <p className="visually-hidden" aria-live="polite">
-        {events ? t('events.liveSummary', { shown: events.length, page: pages.page }) : ''}
+        {events && !isStale ? t('events.liveSummary', { shown: events.length, page: pages.page }) : ''}
       </p>
 
-      <EventTable events={events} failed={events === null && !loading && error !== null} now={now} viewKey={`${filterKey}:${pages.page}`} onClearFilters={clearFilters} />
+      <EventTable
+        events={events}
+        failed={events === null && !loading && error !== null}
+        isStale={isStale}
+        now={now}
+        viewKey={dataKey ?? ''}
+        onClearFilters={clearFilters}
+      />
 
       <div className="events-bottom">
         <footer className="page-footer">{t('common.footer')}</footer>
-        <Pagination page={pages.page} pageCount={pages.pageCount} onChange={pages.setPage} label={t('events.pagesLabel')} />
+        <Pagination page={pages.page} pageCount={pageCount} onChange={pages.setPage} label={t('events.pagesLabel')} />
       </div>
     </div>
   )

@@ -9,7 +9,7 @@ import { evidenceRef, parseRef, rangeOptions, reasonLabels, reasons } from '../.
 import { useT } from '../../lib/i18n'
 import { followLink } from '../../lib/router'
 import { useCurrentUser } from '../../lib/session'
-import { useCursorPages } from '../../lib/useCursorPages'
+import { usePage, usePageCount } from '../../lib/usePage'
 import { LIVE_POLL_MS, usePolling } from '../../lib/usePolling'
 import { DeleteEvidenceModal } from './components/DeleteEvidenceModal'
 import { EvidenceCard } from './components/EvidenceCard'
@@ -51,18 +51,18 @@ export function CameraEvidencePage() {
     ...(ref && { ref }),
   }
   const filterKey = JSON.stringify(query)
-  const pages = useCursorPages(filterKey)
-  const { data, error, loading, reload } = usePolling(
-    () => fetchEvidence({ ...query, limit: PAGE_SIZE, ...(pages.cursor && { cursor: pages.cursor }) }),
-    `${filterKey}:${pages.page}:${pages.cursor ?? ''}`,
+  const pages = usePage(filterKey)
+  const { data, dataKey, error, loading, reload } = usePolling(
+    () => fetchEvidence({ ...query, limit: PAGE_SIZE, page: pages.page }),
+    `${filterKey}:${pages.page}`,
     pages.page === 1 ? LIVE_POLL_MS : 0,
   )
-  const { onPage, page } = pages
-  useEffect(() => {
-    if (data && !loading) onPage(page, data.next_cursor)
-  }, [data, loading, onPage, page])
+  const pageCount = usePageCount(pages, data?.total, PAGE_SIZE, !loading)
 
-  const items = loading ? null : (data?.evidence ?? null)
+  // The last page stays on screen, dimmed, while the next one loads, so the page keeps its
+  // height and the scroll position near the pagination.
+  const items = data?.evidence ?? null
+  const isStale = loading && items !== null
   // A first load that failed has no answer to show; the error and Try again sit above the layout.
   const failed = items === null && !loading && error !== null
   // Keep the chosen item while it is visible; otherwise inspect the first visible one.
@@ -156,11 +156,15 @@ export function CameraEvidencePage() {
         </p>
       ) : null}
       <p className="visually-hidden" aria-live="polite">
-        {notice || (items ? t('evidence.liveSummary', { shown: items.length, page: pages.page }) : '')}
+        {notice || (items && !isStale ? t('evidence.liveSummary', { shown: items.length, page: pages.page }) : '')}
       </p>
 
       <div className="camera-layout">
-        <section className="gallery" aria-label={t('evidence.galleryTitle')} aria-busy={items === null && !failed}>
+        <section
+          className={`gallery${isStale ? ' is-stale' : ''}`}
+          aria-label={t('evidence.galleryTitle')}
+          aria-busy={loading && !failed}
+        >
           {items === null ? (
             <div className="gallery-empty">
               <p className="gallery-empty__text">{t(failed ? 'live.loadFailed' : 'common.loading')}</p>
@@ -174,7 +178,7 @@ export function CameraEvidencePage() {
               </button>
             </div>
           ) : (
-            <ul className="gallery__grid" key={`${filterKey}:${pages.page}`}>
+            <ul className="gallery__grid" key={dataKey ?? ''}>
               {items.map((item, index) => (
                 <EvidenceCard
                   key={item.id}
@@ -202,7 +206,7 @@ export function CameraEvidencePage() {
         <footer className="page-footer">{t('evidence.footer')}</footer>
         <Pagination
           page={pages.page}
-          pageCount={pages.pageCount}
+          pageCount={pageCount}
           onChange={pages.setPage}
           label={t('evidence.pagesLabel')}
           meta={t('pagination.perPage', { n: PAGE_SIZE })}

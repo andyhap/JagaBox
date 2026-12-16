@@ -23,6 +23,7 @@ export type SmartSafeRoutesOptions = {
 const range = t.Optional(t.Union([t.Literal('24h'), t.Literal('7d'), t.Literal('30d'), t.Literal('90d')]))
 const ref = t.Optional(t.String({ pattern: REF_PATTERN }))
 const cursor = t.Optional(t.String({ maxLength: 200 }))
+const page = t.Optional(t.Numeric({ minimum: 1, maximum: 100_000, multipleOf: 1 }))
 const limit = t.Optional(t.Numeric({ minimum: 1, maximum: 50, multipleOf: 1 }))
 const photoId = t.Object({ id: t.String({ format: 'uuid' }) })
 
@@ -50,6 +51,7 @@ export function smartSafeRoutes({ db, evidence, now = Date.now }: SmartSafeRoute
         source: t.Optional(t.Union([t.Literal('esp32'), t.Literal('esp32_cam'), t.Literal('server')])),
         ref,
         limit,
+        page,
         cursor,
       }),
     })
@@ -60,6 +62,7 @@ export function smartSafeRoutes({ db, evidence, now = Date.now }: SmartSafeRoute
         reason: t.Optional(t.Union([t.Literal('door_forced'), t.Literal('shock'), t.Literal('access_failed')])),
         ref,
         limit,
+        page,
         cursor,
       }),
     })
