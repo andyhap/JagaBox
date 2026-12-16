@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
+  css,
   interpolate,
   useAnimatedStyle,
   useDerivedValue,
@@ -190,7 +191,7 @@ export function TrendSwitch({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = css.create({
   track: {
     flexDirection: "row",
     padding: PADDING,
