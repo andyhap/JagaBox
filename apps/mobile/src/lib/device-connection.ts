@@ -1,5 +1,5 @@
 import { useIsFocused } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { apiRequest } from "./api/client";
 import { formatWibDateTime } from "./dates";
@@ -56,6 +56,8 @@ export function useDeviceConnection(version = 0) {
   const focused = useIsFocused();
   const [connection, setConnection] = useState<DeviceConnection | null>(null);
 
+  const firstDelay = useEffectEvent(() => (connection === null ? 0 : SETTLE_MS));
+
   useEffect(() => {
     if (!focused) return;
     let active = true;
@@ -71,8 +73,9 @@ export function useDeviceConnection(version = 0) {
       timer = setTimeout(poll, POLL_INTERVAL_MS);
     }
 
-    // Waits out the tab switch, so the answer does not redraw the screen mid-transition.
-    timer = setTimeout(poll, SETTLE_MS);
+    // Asks at once the first time; later, waits out the tab switch so the answer does not
+    // redraw the screen mid-transition.
+    timer = setTimeout(poll, firstDelay());
     return () => {
       active = false;
       clearTimeout(timer);

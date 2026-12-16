@@ -329,8 +329,9 @@ export const id: Record<MessageKey, string> = {
   "map.summary": "{n} dari {total} komponen online",
   "map.note": "Ilustrasi penempatan sensor · bukan pin fisik",
   "map.diagram":
-    "Diagram konseptual brankas, bukan pengkabelan: RFID dan reed switch di kiri, ESP32-CAM di atas, SHT31 dan MPU6050 di kanan.",
-  "map.caption": "ESP32 · Akses pintar",
+    "Sketsa 3D konseptual brankas, bukan pengkabelan: di panel depan layar di kiri, RFID di tengah dan ESP32-CAM di kanan; ESP32, SHT31 dan MPU6050 di dasar kompartemen atas; reed switch di tepi pintu.",
+  "map.rotateHint": "Geser ke samping untuk memutar · cubit untuk zoom · ketuk titik",
+  "map.pickHint": "Ketuk komponen untuk melihat statusnya dan memutarnya ke depan. Ketuk lagi untuk melihat seluruh brankas.",
   "map.controller": "Pengendali utama",
   "map.stateNote":
     "RFID dan MPU6050 tidak mengirim status sendiri, jadi mengikuti status Pengendali ESP32.",

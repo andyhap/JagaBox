@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Platform,
   StyleSheet,
@@ -7,13 +7,51 @@ import {
   type AccessibilityActionEvent,
   type GestureResponderEvent,
 } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedProps,
+  useDerivedValue,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 
 import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { useT } from "@/lib/i18n";
+import { useReduceMotion } from "@/lib/use-reduce-motion";
 
 import { formatSample, sampleTime, type Trend } from "../trend";
+import { COUNT_DURATION } from "../use-count-up";
+import { CountUp } from "./count-up";
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const morphTiming = { duration: COUNT_DURATION, easing: Easing.out(Easing.cubic) };
+
+// The y of a polyline at x, between its points and held flat past its ends.
+function yAt(xs: number[], ys: number[], x: number) {
+  if (xs.length === 0) return null;
+  if (x <= xs[0]) return ys[0];
+  for (let i = 1; i < xs.length; i += 1) {
+    if (x <= xs[i]) {
+      const t = (x - xs[i - 1]) / (xs[i] - xs[i - 1] || 1);
+      return ys[i - 1] + (ys[i] - ys[i - 1]) * t;
+    }
+  }
+  return ys[ys.length - 1];
+}
+
+// The line part way from one shape to the next; both have a y for every x.
+function morphLine(xs: number[], from: number[], to: number[], progress: number) {
+  "worklet";
+  let d = "";
+  for (let i = 0; i < xs.length; i += 1) {
+    const y = from[i] + (to[i] - from[i]) * progress;
+    d += `${i ? "L" : "M"}${xs[i].toFixed(1)},${y.toFixed(1)}`;
+  }
+  return d;
+}
 
 const HEIGHT = 176;
 // The left gutter holds the highest and lowest sample beside their gridlines.
@@ -33,11 +71,7 @@ function geometry(values: number[], width: number) {
     x: PAD.left + index * step,
     y: PAD.top + (1 - (value - min) / span) * plotHeight,
   }));
-  const line = points.map((p, i) => `${i ? "L" : "M"}${p.x},${p.y}`).join(" ");
-  const bottom = HEIGHT - PAD.bottom;
-  const area = `${line} L${points[points.length - 1].x},${bottom} L${PAD.left},${bottom} Z`;
-
-  return { min, max, step, points, line, area };
+  return { min, max, step, points };
 }
 
 /**
@@ -66,6 +100,56 @@ export function TrendChart({
     () => (width > 0 ? geometry(trend.values, width) : null),
     [trend.values, width],
   );
+
+  // Switching series morphs the line from what it shows now into the new one. New readings
+  // and size changes redraw it at once.
+  const reduceMotion = useReduceMotion();
+  const xs = useSharedValue<number[]>([]);
+  const fromY = useSharedValue<number[]>([]);
+  const toY = useSharedValue<number[]>([]);
+  const progress = useSharedValue(1);
+  const shownId = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    if (!plot) return;
+    const nextXs = plot.points.map((point) => point.x);
+    const nextYs = plot.points.map((point) => point.y);
+    const switching = shownId.current !== null && shownId.current !== trend.id && !reduceMotion;
+    shownId.current = trend.id;
+
+    if (switching) {
+      const p = progress.get();
+      const before = fromY.get();
+      const now = toY.get().map((y, i) => before[i] + (y - before[i]) * p);
+      const oldXs = xs.get();
+      fromY.set(nextXs.map((x, i) => yAt(oldXs, now, x) ?? nextYs[i]));
+    } else {
+      fromY.set(nextYs);
+    }
+    xs.set(nextXs);
+    toY.set(nextYs);
+    if (switching) {
+      progress.set(0);
+      progress.set(withTiming(1, morphTiming));
+    } else {
+      progress.set(1);
+    }
+  }, [plot, trend.id, reduceMotion, xs, fromY, toY, progress]);
+
+  const bottom = HEIGHT - PAD.bottom;
+  // Built once a frame and shared by the line and the area under it.
+  const line = useDerivedValue(() => morphLine(xs.value, fromY.value, toY.value, progress.value));
+  const lineProps = useAnimatedProps(() => ({ d: line.value }));
+  const areaProps = useAnimatedProps(() => {
+    const last = xs.value[xs.value.length - 1] ?? PAD.left;
+    return { d: line.value ? `${line.value}L${last},${bottom}L${PAD.left},${bottom}Z` : "" };
+  });
+  const markerProps = useAnimatedProps(() => {
+    const from = fromY.value[index] ?? 0;
+    const to = toY.value[index] ?? 0;
+    return { cx: xs.value[index] ?? 0, cy: from + (to - from) * progress.value };
+  });
+
 
   function select(next: number) {
     const clamped = Math.min(count - 1, Math.max(0, next));
@@ -126,9 +210,9 @@ export function TrendChart({
                   strokeWidth={1}
                 />
               ))}
-              <Path d={plot.area} fill={colors.brand} fillOpacity={0.1} />
-              <Path
-                d={plot.line}
+              <AnimatedPath animatedProps={areaProps} fill={colors.brand} fillOpacity={0.1} />
+              <AnimatedPath
+                animatedProps={lineProps}
                 fill="none"
                 stroke={colors.brand}
                 strokeWidth={2}
@@ -146,9 +230,8 @@ export function TrendChart({
                 />
               )}
               {/* The surface ring keeps the marker readable where it crosses the line. */}
-              <Circle
-                cx={marker.x}
-                cy={marker.y}
+              <AnimatedCircle
+                animatedProps={markerProps}
                 r={5}
                 fill={colors.brand}
                 stroke={colors.surface}
@@ -156,13 +239,13 @@ export function TrendChart({
               />
             </Svg>
             <Text style={[styles.extreme, { top: PAD.top - 8, color: colors.textSecondary }]}>
-              {formatSample(trend, plot.max)}
+              <CountUp value={plot.max} animateKey={trend.id} format={(value) => formatSample(trend, value)} />
               {trend.axisUnit}
             </Text>
             <Text
               style={[styles.extreme, { bottom: PAD.bottom - 8, color: colors.textSecondary }]}
             >
-              {formatSample(trend, plot.min)}
+              <CountUp value={plot.min} animateKey={trend.id} format={(value) => formatSample(trend, value)} />
               {trend.axisUnit}
             </Text>
           </>
