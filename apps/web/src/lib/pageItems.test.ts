@@ -15,6 +15,15 @@ describe('pageItems', () => {
     expect(pageItems(13, 16)).toEqual([1, 'gap-start', 12, 13, 14, 15, 16])
     expect(pageItems(16, 16)).toEqual([1, 'gap-start', 12, 13, 14, 15, 16])
   })
+
+  test('fits five slots on narrow screens', () => {
+    expect(pageItems(2, 5, 5)).toEqual([1, 2, 3, 4, 5])
+    expect(pageItems(1, 67, 5)).toEqual([1, 2, 3, 'gap-end', 67])
+    expect(pageItems(2, 67, 5)).toEqual([1, 2, 3, 'gap-end', 67])
+    expect(pageItems(3, 67, 5)).toEqual([1, 'gap-start', 3, 'gap-end', 67])
+    expect(pageItems(65, 67, 5)).toEqual([1, 'gap-start', 65, 'gap-end', 67])
+    expect(pageItems(66, 67, 5)).toEqual([1, 'gap-start', 65, 66, 67])
+  })
 })
 
 describe('pageCountOf', () => {

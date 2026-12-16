@@ -210,15 +210,24 @@ export default function SafeModel3D({
   labels,
   health,
   onSelect,
+  onShown,
 }: {
   active: HotspotId | null
   labels: Record<HotspotId, string>
   health: Record<HotspotId, HotspotHealth>
   onSelect: (id: HotspotId) => void
+  // Called after the first frame is drawn, so the panel can fade the canvas in.
+  onShown: () => void
 }) {
   const palette = usePalette()
   return (
-    <Canvas className="safe3d__canvas" frameloop="demand" dpr={[1, 2]} camera={{ position: [2.3, 1.2, 3.3], fov: 38 }}>
+    <Canvas
+      className="safe3d__canvas"
+      frameloop="demand"
+      dpr={[1, 2]}
+      camera={{ position: [2.3, 1.2, 3.3], fov: 38 }}
+      onCreated={() => requestAnimationFrame(onShown)}
+    >
       <SafeScene palette={palette} active={active} labels={labels} health={health} onSelect={onSelect} />
       <OrbitControls makeDefault enablePan={false} minDistance={2} maxDistance={7} target={[0, 0, 0]} />
     </Canvas>

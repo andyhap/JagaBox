@@ -1,5 +1,6 @@
 import { useT } from '../../lib/i18n'
 import { pageItems } from '../../lib/pageItems'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 import { ChevronIcon } from './icons'
 import './Pagination.css'
 
@@ -14,6 +15,8 @@ type PaginationProps = {
 
 export function Pagination({ page, pageCount, onChange, label, meta }: PaginationProps) {
   const t = useT()
+  // Seven slots need about 28rem; narrower screens get five so the bar stays on one row.
+  const slots = useMediaQuery('(max-width: 640px)') ? 5 : 7
 
   return (
     <nav className="pagination" aria-label={label}>
@@ -26,7 +29,7 @@ export function Pagination({ page, pageCount, onChange, label, meta }: Paginatio
       >
         <ChevronIcon className="pagination__chevron" />
       </button>
-      {pageItems(page, pageCount).map((item) =>
+      {pageItems(page, pageCount, slots).map((item) =>
         typeof item === 'number' ? (
           <button
             key={item}
