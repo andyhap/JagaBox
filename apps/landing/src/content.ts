@@ -79,7 +79,6 @@ const en = {
     description:
       'JagaBox watches the door, movement, temperature, and access attempts of a smart safe, records evidence photos, and alerts your Telegram group.',
     cta: 'View project on GitHub',
-    status: 'In development · sample data shown',
     caption: 'Dashboard preview / sample data',
   },
   about: {
@@ -102,10 +101,10 @@ const en = {
       { name: 'Solenoid', role: 'Lock' },
       { name: 'Buzzer', role: 'Local alarm' },
     ],
-    note: 'Alarm rules are fixed by the project team and cannot be changed from the dashboard.',
+    note: 'Alarm rules are built into the ESP32 firmware and the server, so the dashboard cannot change them. To adjust them, edit the code in the repository.',
     buildTitle: 'Build it yourself',
     buildText:
-      'JagaBox is software for a do-it-yourself smart safe, not a product you can buy. To use it, build the safe with the sensors and actuators above, or compatible parts. The ESP32 firmware is still in development.',
+      'JagaBox is software for a do-it-yourself smart safe, not a product you can buy. To use it, build the safe with the sensors and actuators above, or compatible parts. The ESP32 firmware is available in the GitHub repository.',
   },
   how: {
     label: 'How it works',
@@ -185,7 +184,8 @@ const en = {
         question: 'Is the data on the dashboard real?',
         answer: 'Not yet. The screens show sample data until the device is connected.',
       },
-      { question: 'Is there a mobile app?', answer: 'Yes, for Android and iOS. It is still in development.' },
+      { question: 'Is there a mobile app?', answer:
+          'Yes, built with Expo for Android and iOS, and still in development. JagaBox is self-hosted, so the app is not on the Play Store or App Store: you build it yourself from the repository and connect it to your own API. Installing it on an iPhone for longer than a test run needs a paid Apple Developer account.' },
     ],
   },
   footer: {
@@ -260,7 +260,6 @@ const id: Copy = {
     description:
       'JagaBox memantau pintu, guncangan, suhu, dan percobaan akses pada brankas pintar, merekam foto bukti, dan memberi kabar ke grup Telegram.',
     cta: 'Lihat proyek di GitHub',
-    status: 'Dalam pengembangan · menampilkan data contoh',
     caption: 'Pratinjau dashboard / data contoh',
   },
   about: {
@@ -283,10 +282,10 @@ const id: Copy = {
       { name: 'Solenoid', role: 'Kunci' },
       { name: 'Buzzer', role: 'Alarm di tempat' },
     ],
-    note: 'Aturan alarm ditetapkan tim proyek dan tidak bisa diubah dari dashboard.',
+    note: 'Aturan alarm tertanam di firmware ESP32 dan server, jadi tidak bisa diubah dari dashboard. Untuk mengubahnya, sunting kodenya di repositori.',
     buildTitle: 'Rakit sendiri',
     buildText:
-      'JagaBox adalah perangkat lunak untuk brankas pintar rakitan sendiri, bukan produk siap beli. Untuk memakainya, rakit brankasnya dengan sensor dan aktuator di atas, atau komponen yang setara. Firmware ESP32 masih dalam pengembangan.',
+      'JagaBox adalah perangkat lunak untuk brankas pintar rakitan sendiri, bukan produk siap beli. Untuk memakainya, rakit brankasnya dengan sensor dan aktuator di atas, atau komponen yang setara. Firmware ESP32 tersedia di repositori GitHub.',
   },
   how: {
     label: 'Cara kerja',
@@ -366,7 +365,8 @@ const id: Copy = {
         question: 'Apakah data di dashboard sudah asli?',
         answer: 'Belum. Layar menampilkan data contoh sampai perangkat terhubung.',
       },
-      { question: 'Ada aplikasi mobile?', answer: 'Ada, untuk Android dan iOS. Masih dalam pengembangan.' },
+      { question: 'Ada aplikasi mobile?', answer:
+          'Ada, dibuat dengan Expo untuk Android dan iOS, dan masih dalam pengembangan. Karena JagaBox self-hosted, aplikasinya tidak tersedia di Play Store atau App Store: build sendiri dari repositori dan hubungkan ke API milikmu. Untuk memasangnya di iPhone lebih dari sekadar uji coba, dibutuhkan akun Apple Developer berbayar.' },
     ],
   },
   footer: {

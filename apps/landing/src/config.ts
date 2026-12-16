@@ -1,10 +1,8 @@
 /*
- * The public GitHub repository of JagaBox. Leave it empty while the repository is private:
- * every GitHub button and the MIT License link then show as disabled with "Repository
- * coming soon". Fill it in, for example 'https://github.com/<owner>/JagaBox', once the
- * repository is public.
+ * The public GitHub repository of JagaBox. Setting it to '' turns every GitHub button and
+ * the MIT License link back into disabled "Repository coming soon" placeholders.
  */
-export const REPOSITORY_URL = ''
+export const REPOSITORY_URL = 'https://github.com/andyhap/JagaBox'
 
 /** Only an https link to a github.com repository is used, so a typo cannot point elsewhere. */
 export function publicRepositoryUrl(repositoryUrl: string): string | undefined {

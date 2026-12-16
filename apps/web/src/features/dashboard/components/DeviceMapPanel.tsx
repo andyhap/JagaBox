@@ -1,27 +1,23 @@
+import { lazy, Suspense, useState } from 'react'
 import { CardHeader } from '../../../components/layout/CardHeader'
 import { CubeIcon } from '../../../components/ui/icons'
+import type { Overview } from '../../../lib/api/endpoints'
 import { useT } from '../../../lib/i18n'
+import { hotspotHealth, hotspotIds, type HotspotId } from './safeHotspots'
 
-type MarkerProps = {
-  label: string
-  area: string
-  connector?: boolean
-}
+// three.js is heavy; load it only when the panel renders.
+const SafeModel3D = lazy(() => import('./SafeModel3D'))
 
-function SensorMarker({ label, area, connector = false }: MarkerProps) {
-  return (
-    <li className={`map-marker map-marker--${area}`}>
-      <span className="map-marker__pill">
-        <span className="map-marker__dot" aria-hidden="true" />
-        {label}
-      </span>
-      {connector && <span className="map-marker__line" aria-hidden="true" />}
-    </li>
-  )
-}
-
-export function DeviceMapPanel() {
+export function DeviceMapPanel({ overview }: { overview: Overview | null }) {
   const t = useT()
+  const health = hotspotHealth(overview)
+  const [active, setActive] = useState<HotspotId | null>(null)
+  const select = (id: HotspotId) => setActive((current) => (current === id ? null : id))
+  const labels = Object.fromEntries(hotspotIds.map((id) => [id, t(`dashboard.map.label.${id}`)])) as Record<
+    HotspotId,
+    string
+  >
+
   return (
     <section className="panel device-map" aria-labelledby="device-map-title">
       <CardHeader
@@ -29,34 +25,41 @@ export function DeviceMapPanel() {
         Icon={CubeIcon}
         title={t('dashboard.map.title')}
         subtitle={t('dashboard.map.subtitle')}
-        aside={
-          <span className="tag">{t('dashboard.map.tag')}</span>
-        }
+        aside={<span className="tag">{t('dashboard.map.tag')}</span>}
       />
 
-      <figure className="device-map__figure">
+      <figure className="device-map__figure safe3d">
         <figcaption className="visually-hidden">{t('dashboard.map.diagram')}</figcaption>
-        <ul className="device-map__canvas">
-          <SensorMarker label="ESP32-CAM" area="cam" />
-          <SensorMarker label="RFID" area="rfid" connector />
-          <SensorMarker label={t('component.reedSwitch')} area="reed" connector />
-          <SensorMarker label="SHT31" area="sht" />
-          <SensorMarker label="MPU6050" area="mpu" />
-          <li className="safe" aria-hidden="true">
-            <div className="safe__body">
-              <div className="safe__door">
-                <span className="safe__keypad">
-                  {Array.from({ length: 6 }, (_, index) => (
-                    <span key={index} className="safe__key" />
-                  ))}
-                </span>
-                <span className="safe__handle" />
-                <span className="safe__label">SmartSafe</span>
-                <span className="safe__caption">{t('dashboard.map.caption')}</span>
-              </div>
-            </div>
-          </li>
+        <div className="safe3d__stage">
+          <Suspense fallback={<p className="safe3d__loading">{t('dashboard.map.loading')}</p>}>
+            <SafeModel3D active={active} labels={labels} health={health} onSelect={select} />
+          </Suspense>
+        </div>
+        <ul className="safe3d__legend">
+          {hotspotIds.map((id) => (
+            <li key={id}>
+              <button
+                type="button"
+                className={`safe3d__label safe3d__label--${health[id]}${active === id ? ' safe3d__label--active' : ''}`}
+                aria-pressed={active === id}
+                onClick={() => select(id)}
+              >
+                {health[id] === 'down' && <span className="safe3d__dot" aria-hidden="true" />}
+                {labels[id]}
+                {health[id] === 'down' && <span className="visually-hidden">, {t('dashboard.map.status.down')}</span>}
+              </button>
+            </li>
+          ))}
         </ul>
+        <p className="safe3d__detail" aria-live="polite">
+          {active ? t(`dashboard.map.detail.${active}`) : t('dashboard.map.hint')}
+          {active && health[active] !== 'unknown' && (
+            <span className={`safe3d__status safe3d__status--${health[active]}`}>
+              {' '}
+              {t(health[active] === 'ok' ? 'dashboard.map.status.ok' : 'dashboard.map.status.down')}
+            </span>
+          )}
+        </p>
       </figure>
     </section>
   )
