@@ -286,14 +286,6 @@ export const id: Record<MessageKey, string> = {
   "screen.alertsEvents": "Peringatan & Kejadian",
   "screen.cameraEvidence": "Kamera & Bukti",
 
-  // ---- test notification ----
-  "notification.testTitle": "Uji notifikasi SmartSafe",
-  "notification.testBody": "Notifikasi sudah berjalan.",
-  "notification.testButton": "Tes notifikasi",
-  "notification.testSent": "Tes notifikasi terkirim.",
-  "notification.testDenied": "Izin notifikasi nonaktif. Izinkan di pengaturan ponsel Anda.",
-  "notification.testError": "Tidak dapat mengirim notifikasi uji.",
-
   // ---- dashboard ----
   "dash.sensors": "Sensor",
   "dash.monitoring": "Pemantauan",

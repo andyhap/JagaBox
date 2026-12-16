@@ -1,6 +1,5 @@
 import { StyleSheet, View } from "react-native";
 
-import { TestNotificationButton } from "@/components/test-notification-button";
 import { deviceStatus, type DeviceConnection } from "@/lib/device-connection";
 import { useT } from "@/lib/i18n";
 
@@ -26,7 +25,6 @@ export function DeviceSheet({
     >
       <View style={styles.content}>
         <DeviceDetails connection={connection} />
-        <TestNotificationButton />
       </View>
     </BottomSheet>
   );

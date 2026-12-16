@@ -286,15 +286,6 @@ export const en = {
   "screen.alertsEvents": "Alerts & Events",
   "screen.cameraEvidence": "Camera & Evidence",
 
-  // ---- test notification ----
-  "notification.testTitle": "Testing SmartSafe notifications",
-  "notification.testBody": "Notifications are working.",
-  "notification.testButton": "Test notification",
-  "notification.testSent": "Test notification sent.",
-  "notification.testDenied":
-    "Notification permission is off. Allow it in your phone settings.",
-  "notification.testError": "Could not send the test notification.",
-
   // ---- dashboard ----
   "dash.sensors": "Sensors",
   "dash.monitoring": "Monitoring",
