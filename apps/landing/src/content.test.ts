@@ -60,10 +60,14 @@ describe('screens', () => {
 })
 
 describe('repository links', () => {
+  test('point at the public repository', () => {
+    expect(publicRepositoryUrl(REPOSITORY_URL)).toBe('https://github.com/andyhap/JagaBox')
+    expect(licenseUrl(REPOSITORY_URL)).toBe('https://github.com/andyhap/JagaBox/blob/main/LICENSE')
+  })
+
   test('stay disabled while the repository URL is empty', () => {
-    expect(REPOSITORY_URL).toBe('')
-    expect(publicRepositoryUrl(REPOSITORY_URL)).toBeUndefined()
-    expect(licenseUrl(REPOSITORY_URL)).toBeUndefined()
+    expect(publicRepositoryUrl('')).toBeUndefined()
+    expect(licenseUrl('')).toBeUndefined()
   })
 
   test('accept only an https GitHub repository URL', () => {

@@ -82,6 +82,12 @@
 .gallery {
   grid-area: cards;
   min-width: 0;
+  transition: opacity 0.2s ease;
+}
+
+.gallery.is-stale {
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 .gallery__grid {

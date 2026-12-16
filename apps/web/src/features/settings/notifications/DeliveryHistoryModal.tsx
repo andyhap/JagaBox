@@ -1,33 +1,42 @@
 import { useEffect, useState } from 'react'
 import { Modal } from '../../../components/ui/Modal'
+import { Pagination } from '../../../components/ui/Pagination'
 import { errorMessage } from '../../../lib/api/client'
 import { fetchDeliveries } from '../../../lib/api/endpoints'
 import type { NotificationDelivery } from '../../../lib/api/endpoints'
 import { formatWibDateTime } from '../../../lib/formatTime'
 import { getT, useT } from '../../../lib/i18n'
+import { pageCountOf } from '../../../lib/pageItems'
 import { categoryText, deliveryStatusLabel, failureReason } from './notificationLabels'
 
-const PAGE_SIZE = 20
+// Ten rows keep the modal short enough to page through instead of scrolling.
+const PAGE_SIZE = 10
 
 // Read-only, so the Master and a Member see the same list. The full-history screen has no
 // Figma frame, so it reuses the modal (project owner, 7 Nov 2026).
 export function DeliveryHistoryModal({ onClose }: { onClose: () => void }) {
   const t = useT()
   const [entries, setEntries] = useState<NotificationDelivery[] | null>(null)
-  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [total, setTotal] = useState(0)
   const [loadError, setLoadError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
-  // The page to load; a new object, even with the same cursor, loads it again.
-  const [request, setRequest] = useState<{ cursor?: string }>({})
+  // The page to load; a new object, even with the same page, loads it again.
+  const [request, setRequest] = useState({ page: 1 })
+  const pageCount = pageCountOf(total, PAGE_SIZE)
 
   useEffect(() => {
     let isCurrent = true
-    const { cursor } = request
-    fetchDeliveries({ limit: PAGE_SIZE, cursor })
-      .then((page) => {
+    fetchDeliveries({ limit: PAGE_SIZE, page: request.page })
+      .then((result) => {
         if (!isCurrent) return
-        setEntries((current) => (cursor && current ? [...current, ...page.deliveries] : page.deliveries))
-        setNextCursor(page.next_cursor)
+        // Rows deleted since the last count can leave this page empty; go back to the last one.
+        const lastPage = pageCountOf(result.total, PAGE_SIZE)
+        if (result.deliveries.length === 0 && request.page > lastPage) {
+          setRequest({ page: lastPage })
+          return
+        }
+        setEntries(result.deliveries)
+        setTotal(result.total)
       })
       .catch((error: unknown) => {
         if (isCurrent) setLoadError(errorMessage(error, getT()))
@@ -40,10 +49,10 @@ export function DeliveryHistoryModal({ onClose }: { onClose: () => void }) {
     }
   }, [request])
 
-  function load(next: { cursor?: string }) {
+  function load(page: number) {
     setIsLoading(true)
     setLoadError('')
-    setRequest(next)
+    setRequest({ page })
   }
 
   return (
@@ -103,16 +112,16 @@ export function DeliveryHistoryModal({ onClose }: { onClose: () => void }) {
         )}
       </div>
 
+      {pageCount > 1 && (
+        <div className="history-modal__pages">
+          <Pagination page={request.page} pageCount={pageCount} onChange={load} label={t('delivery.pagesLabel')} />
+        </div>
+      )}
+
       <div className="modal__actions">
-        {(nextCursor || loadError) && (
-          <button
-            type="button"
-            className="button button--secondary"
-            // After an error, the same page is asked for again.
-            onClick={() => load(loadError ? { ...request } : { cursor: nextCursor ?? undefined })}
-            disabled={isLoading}
-          >
-            {t(isLoading ? 'common.loading' : loadError ? 'common.tryAgain' : 'delivery.loadMore')}
+        {loadError && (
+          <button type="button" className="button button--secondary" onClick={() => load(request.page)} disabled={isLoading}>
+            {t(isLoading ? 'common.loading' : 'common.tryAgain')}
           </button>
         )}
         <button type="button" className="button button--primary" onClick={onClose}>

@@ -23,7 +23,7 @@ export function DashboardPage() {
       <LiveMetricGrid overview={overview} now={now} />
 
       <div className="page-grid dashboard-grid">
-        <DeviceMapPanel />
+        <DeviceMapPanel overview={overview} />
         <AlertsPanel overview={overview} now={now} />
         <InventoryPanel overview={overview} />
         <EvidencePanel overview={overview} now={now} />

@@ -46,6 +46,14 @@
   cursor: not-allowed;
 }
 
+.pagination__gap {
+  min-width: 1.75rem;
+  text-align: center;
+  font-size: var(--type-9-5);
+  color: var(--color-text-secondary);
+  user-select: none;
+}
+
 .pagination__meta {
   margin: 0 0.5rem 0 1.25rem;
   font-size: var(--type-8-5);
@@ -76,5 +84,9 @@
   .pagination__button {
     min-width: 44px;
     height: 44px;
+  }
+
+  .pagination__gap {
+    min-width: 1.25rem;
   }
 }

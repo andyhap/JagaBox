@@ -382,6 +382,8 @@ describe.skipIf(!usableDatabase)('notification routes', () => {
       summary: { sent: number; delivered: number; failed: number }
       deliveries: Record<string, unknown>[]
       next_cursor: string | null
+      page: number | null
+      total: number
     }
 
     const seed = async (count: number, data: { status?: 'delivered' | 'failed'; hoursAgo?: number } = {}) => {
@@ -414,9 +416,21 @@ describe.skipIf(!usableDatabase)('notification routes', () => {
       expect(ids.size).toBe(9)
     })
 
+    test('pages by number with the total', async () => {
+      const { headers } = await signInAs('member@example.com', 'member')
+      await seed(9)
+      const page = async (number: number) =>
+        (await (await call('GET', `/settings/notifications/deliveries?limit=4&page=${number}`, headers)).json()) as History
+      const pages = await Promise.all([1, 2, 3].map(page))
+      expect(pages.map(({ deliveries }) => deliveries.length)).toEqual([4, 4, 1])
+      expect(pages[2]).toMatchObject({ page: 3, total: 9, next_cursor: null })
+      expect(new Set(pages.flatMap(({ deliveries }) => deliveries.map((row) => row.id))).size).toBe(9)
+    })
+
     test('rejects a malformed cursor or limit', async () => {
       const { headers } = await signInAs('member@example.com', 'member')
       expect((await call('GET', '/settings/notifications/deliveries?cursor=nope', headers)).status).toBe(422)
+      expect((await call('GET', '/settings/notifications/deliveries?page=0', headers)).status).toBe(422)
       expect((await call('GET', '/settings/notifications/deliveries?limit=500', headers)).status).toBe(422)
     })
 
@@ -505,6 +519,35 @@ describe.skipIf(!usableDatabase)('notification routes', () => {
         errorCode: 'telegram_disabled',
       })
       expect(sent).toHaveLength(0)
+    })
+
+    test('a stop during the gap between messages leaves the rest pending and unclaimed', async () => {
+      const { headers } = await signInAs('master@example.com', 'master')
+      await configure(headers)
+      // The gap never ends on its own, so only the stop can end the run.
+      const service = new NotificationService({
+        db,
+        secrets: createSecretBox(key, 'telegram-bot-token'),
+        telegram,
+        now: () => clock,
+        minGapMs: 3000,
+        sleep: () => new Promise(() => {}),
+      })
+      await service.enqueueEvent({ category: 'motion.unexpected', occurredAt })
+      const second = (await service.enqueueEvent({ category: 'motion.unexpected', occurredAt })) ?? ''
+
+      const run = service.processDue()
+      while (sent.length === 0) await Bun.sleep(5)
+      service.stop()
+
+      expect(await run).toBe(1)
+      expect(await db.notificationDelivery.findUniqueOrThrow({ where: { id: second } })).toMatchObject({
+        status: 'pending',
+        attemptCount: 0,
+        nextAttemptAt: new Date(clock),
+      })
+      expect(await service.processDue()).toBe(0)
+      expect(sent).toHaveLength(1)
     })
   })
 })

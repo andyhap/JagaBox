@@ -79,8 +79,8 @@ Code: `apps/api/src/routes/smartsafe.ts` and `apps/api/src/services/dashboard.ts
 | `GET` | `/api/v1/smartsafe/overview` | Master, Member | `smart_safe` and `components` (the same shape as Settings / Device Connection, without provisioning or diagnostics), `telemetry` (latest reading or `null`), `recent_events` (5 newest), `last_24h` (`events` by severity, `photos`, `upload_failures`), `latest_evidence` (or `null`) |
 | `GET` | `/api/v1/smartsafe/telemetry/latest` | Master, Member | `{ telemetry, stale_after_s: 180 }` |
 | `GET` | `/api/v1/smartsafe/telemetry/trend` | Master, Member | The last 24 hours in 5-minute buckets: `{ since, until, bucket_s: 300, points: [{ at, samples, temperature_c: { avg, min, max }, humidity_pct: { avg, min, max } }] }`. Buckets without readings are left out; values are rounded to 0.1 and are `null` when every reading in the bucket was `null`. |
-| `GET` | `/api/v1/smartsafe/events` | Master, Member | `{ since, events, next_cursor }`, newest first |
-| `GET` | `/api/v1/smartsafe/evidence` | Master, Member | `{ since, summary: { photos, linked, upload_failures_24h }, evidence, next_cursor }`, newest first. The summary counts the whole range and ignores the reason and reference filters. |
+| `GET` | `/api/v1/smartsafe/events` | Master, Member | `{ since, events, next_cursor, page, total }`, newest first |
+| `GET` | `/api/v1/smartsafe/evidence` | Master, Member | `{ since, summary: { photos, linked, upload_failures_24h }, evidence, next_cursor, page, total }`, newest first. The summary counts the whole range and ignores the reason and reference filters. |
 | `GET` | `/api/v1/smartsafe/evidence/{id}` | Master, Member | One photo, or `404 not_found` |
 | `GET` | `/api/v1/smartsafe/evidence/{id}/file` | Master, Member | The JPEG bytes (`Content-Type: image/jpeg`, `Cache-Control: private, no-cache`, `ETag` = the SHA-256 in quotes, `X-Content-Type-Options: nosniff`); `304` when `If-None-Match` matches; `404 not_found` when the row or the file is gone |
 | `DELETE` | `/api/v1/smartsafe/evidence/{id}` | Master | `204`. Permanent. Needs the CSRF header with a cookie session. Removes the file, then the row with an `evidence.deleted` audit entry. `404` when already gone. |
@@ -97,7 +97,7 @@ Code: `apps/api/src/routes/smartsafe.ts` and `apps/api/src/services/dashboard.ts
 - Events: `severity` (`info`, `warning`, `critical`), `code` (a catalog code, `422` otherwise), `source` (`esp32`, `esp32_cam`, `server`).
 - Evidence: `reason` (`door_forced`, `shock`, `access_failed`).
 - `ref`: 4 to 8 hex characters, any case; matches the start of the UUID. There is no free-text search, because event titles are made by the apps in each language.
-- `limit`: 1 to 50 (events default 20, evidence default 24); `cursor`: the `next_cursor` of the previous page. A bad cursor is `422` ("start again from the first page").
+- `limit`: 1 to 50 (events default 20, evidence default 24); `cursor`: the `next_cursor` of the previous page. A bad cursor is `422` ("start again from the first page"). `page`: 1 or more (default 1), for numbered pages; `cursor` wins when both are sent, and `page` is then `null`. `total` counts every row that matches the filters. A page past the end is an empty list with the same `total`. The web numbers its pages; the mobile apps scroll on with `cursor`.
 
 ## 4. Device routes
 
@@ -634,12 +634,14 @@ All responses use `Cache-Control: no-store`. A Member gets `403 forbidden` from 
   "deliveries": [
     { "id": "…", "category": "motion.unexpected", "status": "delivered", "error_code": null, "sent_at": "2026-11-07T07:32:00.000Z" }
   ],
-  "next_cursor": "…"
+  "next_cursor": "…",
+  "page": 1,
+  "total": 87
 }
 ```
 
 - `summary` covers the last 24 hours. `sent` counts every queued message, including pending and failed ones.
-- `deliveries` is newest first. `limit` is 1 to 50 (default 20). Pass `next_cursor` back as `cursor` for the next page; it is `null` on the last page. The card asks for 4 rows and the full-history modal pages by 20 with Load more. A malformed cursor is `422 validation_failed`.
+- `deliveries` is newest first. `limit` is 1 to 50 (default 20). Pass `next_cursor` back as `cursor` for the next page; it is `null` on the last page. Or ask for `page` (1 or more, default 1); `total` counts every stored delivery. The card asks for 4 rows; the web full-history modal shows numbered pages of 10. A malformed cursor is `422 validation_failed`.
 - `status` is `pending` (shown as Sending), `delivered`, or `failed`. **Delivered** means Telegram accepted the message, or the alarm photo (`sendPhoto`, section 7.4), into the group, not that anyone read it.
 - Each row carries only these fields. The Bot Token, chat ID, message text, photo, and raw Telegram errors never appear. A photo delivery is listed under its category like a text message; the response does not say which rows are photos, and the summary counts both.
 

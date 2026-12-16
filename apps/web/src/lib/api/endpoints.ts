@@ -79,7 +79,8 @@ export type NotificationRoute = { category: string; telegram_enabled: boolean }
 export type DeliveryHistory = {
   summary: { since: string; sent: number; delivered: number; failed: number }
   deliveries: NotificationDelivery[]
-  next_cursor: string | null
+  page: number | null
+  total: number
 }
 
 const NOTIFICATIONS_PATH = '/settings/notifications'
@@ -93,8 +94,8 @@ export const sendTelegramTest = () =>
   apiRequest<{ delivery: NotificationDelivery }>('POST', `${NOTIFICATIONS_PATH}/destinations/telegram/test`)
 export const saveNotificationRoutes = (routes: NotificationRoute[]) =>
   apiRequest<{ routes: NotificationRoute[] }>('PUT', `${NOTIFICATIONS_PATH}/routing`, { routes })
-export const fetchDeliveries = ({ limit, cursor }: { limit: number; cursor?: string }) => {
-  const query = new URLSearchParams({ limit: String(limit), ...(cursor && { cursor }) })
+export const fetchDeliveries = ({ limit, page = 1 }: { limit: number; page?: number }) => {
+  const query = new URLSearchParams({ limit: String(limit), page: String(page) })
   return apiRequest<DeliveryHistory>('GET', `${NOTIFICATIONS_PATH}/deliveries?${query}`)
 }
 
@@ -246,12 +247,13 @@ export type TelemetryTrend = {
   points: { at: string; samples: number; temperature_c: TrendStats; humidity_pct: TrendStats }[]
 }
 
-export type EventPage = { since: string; events: DeviceEventItem[]; next_cursor: string | null }
+export type EventPage = { since: string; events: DeviceEventItem[]; page: number | null; total: number }
 export type EvidencePage = {
   since: string
   summary: { photos: number; linked: number; upload_failures_24h: number }
   evidence: EvidenceItem[]
-  next_cursor: string | null
+  page: number | null
+  total: number
 }
 
 export type EventQuery = {
@@ -261,10 +263,10 @@ export type EventQuery = {
   source?: EventSource
   ref?: string
   limit: number
-  cursor?: string
+  page?: number
 }
 
-export type EvidenceQuery = { range: RangeKey; reason?: AlarmReason; ref?: string; limit: number; cursor?: string }
+export type EvidenceQuery = { range: RangeKey; reason?: AlarmReason; ref?: string; limit: number; page?: number }
 
 const SMARTSAFE_PATH = '/smartsafe'
 

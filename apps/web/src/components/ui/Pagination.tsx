@@ -1,4 +1,5 @@
 import { useT } from '../../lib/i18n'
+import { pageItems } from '../../lib/pageItems'
 import { ChevronIcon } from './icons'
 import './Pagination.css'
 
@@ -13,7 +14,6 @@ type PaginationProps = {
 
 export function Pagination({ page, pageCount, onChange, label, meta }: PaginationProps) {
   const t = useT()
-  const pages = Array.from({ length: pageCount }, (_, index) => index + 1)
 
   return (
     <nav className="pagination" aria-label={label}>
@@ -26,18 +26,24 @@ export function Pagination({ page, pageCount, onChange, label, meta }: Paginatio
       >
         <ChevronIcon className="pagination__chevron" />
       </button>
-      {pages.map((number) => (
-        <button
-          key={number}
-          type="button"
-          className={`pagination__button${number === page ? ' is-current' : ''}`}
-          onClick={() => onChange(number)}
-          aria-current={number === page ? 'page' : undefined}
-          aria-label={t('pagination.page', { n: number })}
-        >
-          {number}
-        </button>
-      ))}
+      {pageItems(page, pageCount).map((item) =>
+        typeof item === 'number' ? (
+          <button
+            key={item}
+            type="button"
+            className={`pagination__button${item === page ? ' is-current' : ''}`}
+            onClick={() => onChange(item)}
+            aria-current={item === page ? 'page' : undefined}
+            aria-label={t('pagination.page', { n: item })}
+          >
+            {item}
+          </button>
+        ) : (
+          <span key={item} className="pagination__gap" aria-hidden="true">
+            …
+          </span>
+        ),
+      )}
       <button
         type="button"
         className="pagination__button pagination__button--next"

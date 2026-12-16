@@ -63,3 +63,17 @@ The deploy files do not set up backups. Set them up before the installation hold
 - Test a restore.
 
 A restore tolerates missing photo files: a photo whose file is gone fails to send to Telegram as `photo_unavailable`, and the cleanup removes its row after 90 days.
+
+## 7. Stopping and restarting
+
+The API container has no init process: the API itself is PID 1 and handles `SIGTERM` (`podman stop`, `docker stop`, `systemctl restart`) and `SIGINT`. On either signal it:
+
+1. Stops its background timers and ends the Telegram queue run before the next message. Messages not yet sent stay pending and go out after the next start.
+2. Stops accepting connections and waits up to 6 seconds for running requests and background passes. Connections still open at that point are closed.
+3. Closes its database connections and exits with code 0.
+
+If these steps take longer than 9 seconds, the API exits with code 1; a second signal exits at once. Both limits stay under the 10-second stop timeout that Docker and Podman use by default, so do not lower that timeout.
+
+A clean stop takes about a second and logs `Received SIGTERM, shutting down`. When background work outlasts the 6 seconds, the log names it, for example `Background work still running at the deadline (notification worker), stopping without it`.
+
+A new database connection gives up after 5 seconds. A database that cannot be reached therefore fails the request or background pass with an error instead of holding it, and a stop, open.

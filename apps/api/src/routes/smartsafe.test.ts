@@ -30,7 +30,7 @@ const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
 type Session = { headers: Record<string, string>; userId: string }
-type EventPage = { since: string; events: EventView[]; next_cursor: string | null }
+type EventPage = { since: string; events: EventView[]; next_cursor: string | null; page: number | null; total: number }
 type EvidencePage = {
   since: string
   summary: { photos: number; linked: number; upload_failures_24h: number }
@@ -197,6 +197,7 @@ describe.skipIf(!usableDatabase)('smartsafe read routes', () => {
       expect((await get('/events?ref=xyz', member)).status).toBe(422)
       expect((await get('/events?code=door.unknown', member)).status).toBe(422)
       expect((await get('/events?cursor=bad', member)).status).toBe(422)
+      expect((await get('/events?page=0', member)).status).toBe(422)
       expect((await get('/evidence/not-a-uuid', member)).status).toBe(422)
     })
   })
@@ -376,6 +377,24 @@ describe.skipIf(!usableDatabase)('smartsafe read routes', () => {
       expect(second.events).toHaveLength(2)
       expect(second.next_cursor).toBeNull()
       const ids = [...first.events, ...second.events].map(({ id }) => id)
+      expect(new Set(ids).size).toBe(5)
+    })
+
+    test('pages by number with the filtered total', async () => {
+      const master = await signInAs('master@example.com', 'master')
+      await setUpSafe(master.userId)
+      for (let index = 0; index < 5; index += 1) {
+        await deviceEvent('door.opened')
+        clock += SECOND
+      }
+      await deviceEvent('access.denied')
+      const page = (query: string) => get(`/events?code=door.opened&limit=2&${query}`, master).then(json<EventPage>)
+      const [first, second, third, past] = await Promise.all([page('page=1'), page('page=2'), page('page=3'), page('page=4')])
+      expect([first, second, third].map(({ events }) => events.length)).toEqual([2, 2, 1])
+      expect(second).toMatchObject({ page: 2, total: 5 })
+      expect(third.next_cursor).toBeNull()
+      expect(past).toMatchObject({ events: [], total: 5 })
+      const ids = [first, second, third].flatMap(({ events }) => events.map(({ id }) => id))
       expect(new Set(ids).size).toBe(5)
     })
 

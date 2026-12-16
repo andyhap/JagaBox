@@ -127,6 +127,8 @@ export class NotificationService {
   private sendChain: Promise<unknown> = Promise.resolve()
   private lastSentAt = Number.NEGATIVE_INFINITY
   private processing = false
+  private stopping = false
+  private wakeUp: (() => void) | undefined
 
   constructor({ db, secrets, telegram, evidence, now, sleep, minGapMs, retryDelaysMs }: NotificationServiceOptions) {
     this.db = db
@@ -233,20 +235,23 @@ export class NotificationService {
 
   // History
 
-  async listDeliveries({ limit = 20, cursor }: { limit?: number; cursor?: string } = {}) {
+  /** `cursor` (mobile) wins over `page` (web) when both are sent. */
+  async listDeliveries({ limit = 20, page = 1, cursor }: { limit?: number; page?: number; cursor?: string } = {}) {
     const position = cursor === undefined ? undefined : decodeCursor(cursor)
     if (cursor !== undefined && !position) throw validationError({ cursor: 'Start again from the first page.' })
 
     const since = new Date(this.now() - DAY_MS)
-    const [rows, counts] = await Promise.all([
+    const [rows, total, counts] = await Promise.all([
       this.db.notificationDelivery.findMany({
         where: position && {
           OR: [{ createdAt: { lt: position.createdAt } }, { createdAt: position.createdAt, id: { lt: position.id } }],
         },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: position ? 0 : (page - 1) * limit,
         take: limit + 1,
         select: DELIVERY_FIELDS,
       }),
+      this.db.notificationDelivery.count(),
       this.db.notificationDelivery.groupBy({
         by: ['status'],
         where: { createdAt: { gte: since } },
@@ -255,8 +260,8 @@ export class NotificationService {
     ])
 
     const countOf = (status: string) => counts.find((count) => count.status === status)?._count._all ?? 0
-    const page = rows.slice(0, limit)
-    const last = page.at(-1)
+    const rowsOnPage = rows.slice(0, limit)
+    const last = rowsOnPage.at(-1)
 
     return {
       summary: {
@@ -265,8 +270,10 @@ export class NotificationService {
         delivered: countOf('delivered'),
         failed: countOf('failed'),
       },
-      deliveries: page.map(deliveryView),
+      deliveries: rowsOnPage.map(deliveryView),
       next_cursor: rows.length > limit && last ? encodeCursor(last) : null,
+      page: position ? null : page,
+      total,
     }
   }
 
@@ -352,19 +359,32 @@ export class NotificationService {
     return row.id
   }
 
+  /**
+   * Ends the queue run at the next message, for a shutdown. A message being sent finishes;
+   * the ones after it stay pending for the next start.
+   */
+  stop() {
+    this.stopping = true
+    this.wakeUp?.()
+  }
+
   /** Sends the queued messages that are due. A run already in progress makes this a no-op. */
   async processDue(): Promise<number> {
-    if (this.processing) return 0
+    if (this.processing || this.stopping) return 0
     this.processing = true
     let processed = 0
     try {
       while (processed < MAX_PER_RUN) {
-        const now = new Date(this.now())
         const due = await this.db.notificationDelivery.findFirst({
-          where: { status: 'pending', nextAttemptAt: { lte: now } },
+          where: { status: 'pending', nextAttemptAt: { lte: new Date(this.now()) } },
           orderBy: [{ nextAttemptAt: 'asc' }, { createdAt: 'asc' }],
         })
         if (!due) break
+
+        // Waits out the gap before claiming, so a stop during the wait leaves the row unclaimed.
+        await this.waitForGap()
+        if (this.stopping) break
+        const now = new Date(this.now())
 
         // The conditions repeat, so a second API process cannot send the same row.
         const claimed = await this.db.notificationDelivery.updateMany({
@@ -456,6 +476,13 @@ export class NotificationService {
       return 'unreadable'
     }
     return bytes ? { sequence: photo.sequence, bytes } : 'missing'
+  }
+
+  private async waitForGap() {
+    const wait = this.lastSentAt + this.minGapMs - this.now()
+    if (wait <= 0 || this.stopping) return
+    await Promise.race([this.sleep(wait), new Promise<void>((resolve) => (this.wakeUp = resolve))])
+    this.wakeUp = undefined
   }
 
   private send<T>(request: () => Promise<TelegramResult<T>>): Promise<TelegramResult<T>> {
