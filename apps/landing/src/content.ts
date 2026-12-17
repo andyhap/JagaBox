@@ -2,7 +2,7 @@
 
 export type Language = 'en' | 'id'
 
-export type Status = 'available' | 'sample' | 'partial' | 'development'
+export type Status = 'available' | 'sample'
 
 // Hardware in "Why JagaBox", in the order of about.components.
 export type DeviceId = 'esp32' | 'esp32Cam' | 'rfid' | 'reed' | 'mpu6050' | 'sht31' | 'solenoid' | 'buzzer'
@@ -46,8 +46,6 @@ const en = {
   status: {
     available: 'Available',
     sample: 'Available · sample data',
-    partial: 'Available (test messages) · device alerts in development',
-    development: 'In development',
   },
   preview: {
     sampleData: 'Sample data',
@@ -119,7 +117,6 @@ const en = {
       { title: 'Record', text: 'The server stores readings, events, and evidence photos.' },
       { title: 'Notify', text: 'The dashboard shows it, and Telegram tells your group.' },
     ],
-    note: 'Steps 3 and 4 for device data are in development.',
   },
   features: {
     label: 'Features',
@@ -182,16 +179,16 @@ const en = {
       { question: 'Where do the alerts go?', answer: 'To one Telegram group chosen by the Master.' },
       {
         question: 'Is the data on the dashboard real?',
-        answer: 'Not yet. The screens show sample data until the device is connected.',
+        answer: 'Yes, once your SmartSafe is connected to your server. The screenshots on this page use sample data.',
       },
       { question: 'Is there a mobile app?', answer:
-          'Yes, built with Expo for Android and iOS, and still in development. JagaBox is self-hosted, so the app is not on the Play Store or App Store: you build it yourself from the repository and connect it to your own API. Installing it on an iPhone for longer than a test run needs a paid Apple Developer account.' },
+          'Yes, built with Expo for Android and iOS. JagaBox is self-hosted, so the app is not on the Play Store or App Store: you build it yourself from the repository and connect it to your own API. Installing it on an iPhone for longer than a test run needs a paid Apple Developer account.' },
     ],
   },
   footer: {
     tagline: 'Smart safe monitoring with a web dashboard, a mobile app, and Telegram alerts.',
     license: 'MIT License',
-    status: 'In development',
+    status: 'Released',
     copyright: '© 2026 JagaBox · SmartSafe project',
   },
 } as const
@@ -227,8 +224,6 @@ const id: Copy = {
   status: {
     available: 'Tersedia',
     sample: 'Tersedia · data contoh',
-    partial: 'Tersedia (pesan uji) · notifikasi perangkat dalam pengembangan',
-    development: 'Dalam pengembangan',
   },
   preview: {
     sampleData: 'Data contoh',
@@ -300,7 +295,6 @@ const id: Copy = {
       { title: 'Catat', text: 'Server menyimpan pembacaan, event, dan foto bukti.' },
       { title: 'Kabari', text: 'Dashboard menampilkannya, dan Telegram memberi tahu grupmu.' },
     ],
-    note: 'Langkah 3 dan 4 untuk data perangkat masih dalam pengembangan.',
   },
   features: {
     label: 'Fitur',
@@ -363,16 +357,16 @@ const id: Copy = {
       { question: 'Ke mana notifikasinya dikirim?', answer: 'Ke satu grup Telegram yang dipilih Master.' },
       {
         question: 'Apakah data di dashboard sudah asli?',
-        answer: 'Belum. Layar menampilkan data contoh sampai perangkat terhubung.',
+        answer: 'Ya, setelah SmartSafe terhubung ke server milikmu. Tangkapan layar di halaman ini memakai data contoh.',
       },
       { question: 'Ada aplikasi mobile?', answer:
-          'Ada, dibuat dengan Expo untuk Android dan iOS, dan masih dalam pengembangan. Karena JagaBox self-hosted, aplikasinya tidak tersedia di Play Store atau App Store: build sendiri dari repositori dan hubungkan ke API milikmu. Untuk memasangnya di iPhone lebih dari sekadar uji coba, dibutuhkan akun Apple Developer berbayar.' },
+          'Ada, dibuat dengan Expo untuk Android dan iOS. Karena JagaBox self-hosted, aplikasinya tidak tersedia di Play Store atau App Store: build sendiri dari repositori dan hubungkan ke API milikmu. Untuk memasangnya di iPhone lebih dari sekadar uji coba, dibutuhkan akun Apple Developer berbayar.' },
     ],
   },
   footer: {
     tagline: 'Pemantauan brankas pintar dengan dashboard web, aplikasi mobile, dan notifikasi Telegram.',
     license: 'Lisensi MIT',
-    status: 'Dalam pengembangan',
+    status: 'Sudah rilis',
     copyright: '© 2026 JagaBox · Proyek SmartSafe',
   },
 }
@@ -398,14 +392,14 @@ export const mainFeatures: { screen: ScreenId; status: Status }[] = [
   { screen: 'monitoring', status: 'sample' },
   { screen: 'alerts', status: 'sample' },
   { screen: 'evidence', status: 'sample' },
-  { screen: 'notifications', status: 'partial' },
+  { screen: 'notifications', status: 'sample' },
 ]
 
 export const compactFeatures: { mark: string; status: Status }[] = [
   { mark: 'M', status: 'available' },
   { mark: 'S', status: 'available' },
   { mark: '◐', status: 'available' },
-  { mark: 'P', status: 'development' },
+  { mark: 'P', status: 'available' },
 ]
 
 export const demoScreens: ScreenId[] = ['login', 'dashboard', 'evidence', 'notifications']

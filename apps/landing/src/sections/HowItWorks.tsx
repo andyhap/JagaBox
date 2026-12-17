@@ -20,8 +20,6 @@ export function HowItWorks({ copy }: { copy: Copy }) {
           </li>
         ))}
       </ol>
-
-      <p className="section__note">{how.note}</p>
     </section>
   )
 }

@@ -429,7 +429,6 @@ a {
   color: var(--color-success);
 }
 
-.status--progress,
 .chip--sample {
   background: var(--color-warning-soft);
   color: var(--color-warning);

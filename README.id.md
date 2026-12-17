@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-887BA6?style=flat" alt="Lisensi: MIT"></a>
-  <img src="https://img.shields.io/badge/status-in%20development-887BA6?style=flat" alt="Status: dalam pengembangan">
+  <a href="https://github.com/andyhap/JagaBox/releases/latest"><img src="https://img.shields.io/github/v/release/andyhap/JagaBox?color=887BA6&style=flat&label=release" alt="Rilis terbaru"></a>
 </p>
 
 <p align="center">

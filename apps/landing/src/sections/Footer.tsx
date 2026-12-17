@@ -29,7 +29,7 @@ export function Footer({ copy }: { copy: Copy }) {
               {footer.license}
             </GitHubLink>
           </p>
-          <p className="status status--progress footer__status">{footer.status}</p>
+          <p className="status status--ready footer__status">{footer.status}</p>
         </div>
       </div>
 
