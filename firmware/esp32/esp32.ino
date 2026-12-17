@@ -260,8 +260,7 @@
 #endif
 
 #ifndef SAFE_PIN
-#define SAFE_PIN "1324"
-#define SAFE_PIN_DEFAULT 1
+#error "Isi #define SAFE_PIN di secrets.h (4-8 digit, angka 1-4)"
 #endif
 
 // UID kartu diatur di secrets.h.
@@ -1839,10 +1838,6 @@ void setupButton() {
       Serial.printf("[%lu ms] [BUTTON] %d (GPIO%d) OK\n", millis(), i + 1, BTN_PINS[i]);
     }
   }
-
-#ifdef SAFE_PIN_DEFAULT
-  logWarning("BUTTON: SAFE_PIN masih default (1324). Isi #define SAFE_PIN di secrets.h");
-#endif
 
   // SAFE_PIN harus 4-8 digit dan hanya berisi 1-4.
   PIN_PANJANG_LOKAL = PIN_BENAR.length();

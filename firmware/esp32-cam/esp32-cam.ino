@@ -4,6 +4,11 @@
   Partition : "Huge APP"
   ================================================
 
+  PERUBAHAN v1.0.3
+    - Guard slot "uploading" dari v1.0.1 dipasang lagi: saat antrean penuh,
+      slot yang sedang diupload tidak ikut dibuang (buffer-nya masih dipakai
+      http.POST()).
+
   PERUBAHAN v1.0.2
     - Opsi CAMERA_ROTATE_180: gambar diputar 180 derajat langsung di sensor
       (set_vflip + set_hmirror). Tanpa beban CPU/RAM, ukuran JPEG tidak berubah.
@@ -62,7 +67,7 @@
 // VERSI & PENGATURAN
 // =====================================================
 
-#define FIRMWARE_VERSION        "1.0.2"
+#define FIRMWARE_VERSION        "1.0.3"
 
 // 0 = UART ke DevKit di GPIO14/15, 1 = UART ke DevKit di GPIO1/3 (UART0)
 #define LINK_ON_UART0           0
@@ -140,6 +145,7 @@ struct PhotoJob {
   uint8_t attempts;
   unsigned long nextAttemptMs;
   unsigned long queuedAtMs;
+  bool uploading;        // true selama buffer sedang dikirim; slot ini tidak boleh dibuang
 };
 
 static PhotoJob photoQueue[PHOTO_QUEUE_CAPACITY];
@@ -332,6 +338,7 @@ void freePhotoSlot(int idx) {
   }
   photoQueue[idx].len = 0;
   photoQueue[idx].inUse = false;
+  photoQueue[idx].uploading = false;
 }
 
 int countQueuedPhotos() {
@@ -366,11 +373,19 @@ bool enqueuePhoto(const uint8_t *bytes, size_t len, const char *reason,
     if (!photoQueue[i].inUse) { slot = i; break; }
   }
 
-  // Antrean penuh: ganti foto tertua agar alarm baru tetap tersimpan
+  // Antrean penuh: ganti foto tertua agar alarm baru tetap tersimpan.
+  // Slot yang sedang diupload dilewati: buffer-nya masih dibaca oleh http.POST().
   if (slot < 0) {
-    int oldest = 0;
-    for (int i = 1; i < PHOTO_QUEUE_CAPACITY; i++) {
-      if ((long)(photoQueue[i].queuedAtMs - photoQueue[oldest].queuedAtMs) < 0) oldest = i;
+    int oldest = -1;
+    for (int i = 0; i < PHOTO_QUEUE_CAPACITY; i++) {
+      if (photoQueue[i].uploading) continue;
+      if (oldest < 0 || (long)(photoQueue[i].queuedAtMs - photoQueue[oldest].queuedAtMs) < 0) oldest = i;
+    }
+    if (oldest < 0) {
+      xSemaphoreGive(queueMutex);
+      free(copy);
+      logError("Antrean penuh dan semua slot sedang diupload, foto baru dilewati");
+      return false;
     }
     logWarn("Antrean penuh, membuang foto tertua yang belum terkirim");
     freePhotoSlot(oldest);
@@ -391,6 +406,7 @@ bool enqueuePhoto(const uint8_t *bytes, size_t len, const char *reason,
   job.attempts = 0;
   job.nextAttemptMs = millis();
   job.queuedAtMs = millis();
+  job.uploading = false;
 
   xSemaphoreGive(queueMutex);
   return true;
@@ -655,11 +671,21 @@ void processOneQueuedPhoto() {
         selectedSlot = i;
       }
     }
-    if (selectedSlot >= 0) snapshot = photoQueue[selectedSlot];
+    if (selectedSlot >= 0) {
+      snapshot = photoQueue[selectedSlot];
+      // Kunci slot selama upload agar enqueuePhoto() tidak mem-free buffer ini
+      photoQueue[selectedSlot].uploading = true;
+    }
     xSemaphoreGive(queueMutex);
   }
 
-  if (selectedSlot < 0 || snapshot.data == nullptr) return;
+  if (selectedSlot < 0) return;
+  if (snapshot.data == nullptr) {
+    xSemaphoreTake(queueMutex, portMAX_DELAY);
+    photoQueue[selectedSlot].uploading = false;
+    xSemaphoreGive(queueMutex);
+    return;
+  }
 
   HTTPClient http;
   WiFiClient plainClient;
@@ -667,15 +693,16 @@ void processOneQueuedPhoto() {
   const char *collectKeys[] = { "Retry-After" };
 
   if (!beginApiRequest(http, plainClient, secureClient, "/device/evidence")) {
-    if (xSemaphoreTake(queueMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
-      if (photoQueue[selectedSlot].inUse &&
-          strcmp(photoQueue[selectedSlot].captureId, snapshot.captureId) == 0 &&
-          photoQueue[selectedSlot].sequence == snapshot.sequence) {
-        photoQueue[selectedSlot].attempts++;
-        photoQueue[selectedSlot].nextAttemptMs = millis() + 30000UL;
-      }
-      xSemaphoreGive(queueMutex);
+    // Ditunggu sampai mutex didapat: flag uploading wajib dilepas, kalau tidak slot terkunci selamanya
+    xSemaphoreTake(queueMutex, portMAX_DELAY);
+    if (photoQueue[selectedSlot].inUse &&
+        strcmp(photoQueue[selectedSlot].captureId, snapshot.captureId) == 0 &&
+        photoQueue[selectedSlot].sequence == snapshot.sequence) {
+      photoQueue[selectedSlot].attempts++;
+      photoQueue[selectedSlot].nextAttemptMs = millis() + 30000UL;
     }
+    photoQueue[selectedSlot].uploading = false;
+    xSemaphoreGive(queueMutex);
     return;
   }
 
@@ -686,20 +713,21 @@ void processOneQueuedPhoto() {
   http.addHeader("X-Photo-Sequence", String(snapshot.sequence));
   if (snapshot.capturedAt[0] != '\0') http.addHeader("X-Captured-At", snapshot.capturedAt);
 
-  // Catatan: snapshot.data dipakai di luar mutex. Aman karena slot hanya
-  // dibebaskan oleh task ini, KECUALI antrean penuh dan enqueuePhoto() membuang
-  // slot tertua tepat saat slot itu sedang diupload (perlu 9+ foto baru selama satu upload).
+  // snapshot.data dipakai di luar mutex. Aman karena slot ini ditandai uploading,
+  // sehingga enqueuePhoto() tidak akan membuangnya selama upload berjalan.
   int status = http.POST(snapshot.data, snapshot.len);
   int retryAfterSec = http.header("Retry-After").toInt();
   if (status < 0) logTlsError(secureClient, "POST /device/evidence", status);
   http.end();
 
-  if (xSemaphoreTake(queueMutex, pdMS_TO_TICKS(200)) != pdTRUE) return;
+  // Ditunggu sampai mutex didapat: hasil upload dan flag uploading tidak boleh hilang
+  xSemaphoreTake(queueMutex, portMAX_DELAY);
 
   bool sameJob = photoQueue[selectedSlot].inUse &&
                  strcmp(photoQueue[selectedSlot].captureId, snapshot.captureId) == 0 &&
                  photoQueue[selectedSlot].sequence == snapshot.sequence;
   if (!sameJob) {
+    photoQueue[selectedSlot].uploading = false;
     xSemaphoreGive(queueMutex);
     return;
   }
@@ -723,6 +751,7 @@ void processOneQueuedPhoto() {
     LOGF("[%lu ms] [CAM-WARN] Upload tertunda (HTTP %d), percobaan ke-%u, ulang dalam %lu dtk | %s #%u\n",
          millis(), status, photoQueue[selectedSlot].attempts, waitMs / 1000UL,
          snapshot.captureId, snapshot.sequence);
+    photoQueue[selectedSlot].uploading = false;
   }
 
   xSemaphoreGive(queueMutex);
