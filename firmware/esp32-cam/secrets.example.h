@@ -14,6 +14,6 @@
 // Device Key khusus komponen ESP32-CAM dari menu Settings > Device Connection (jbx_dev_...)
 #define DEVICE_TOKEN       "paste-the-esp32-cam-token-shown-once-here"
 
-// 0 = Produksi/VPS: wajib HTTPS dengan verifikasi sertifikat Root CA (ISRG Root X1 bawaan).
+// 0 = Produksi/VPS: wajib HTTPS dengan verifikasi sertifikat (CA bundle bawaan core ESP32).
 // 1 = Khusus meja uji lokal sebelum VPS siap: mengizinkan HTTP lokal atau TLS tanpa cek CA.
 #define ALLOW_INSECURE_LAB 0
