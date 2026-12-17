@@ -14,8 +14,8 @@ const rise = css.keyframes({
 
 // The gap between rows of one batch, and the most any row waits, so a long page still
 // finishes quickly.
-const STEP = 40;
-const MAX_DELAY = 320;
+const STEP = 30;
+const MAX_DELAY = 180;
 
 /** Fades and lifts its content in when it first appears. */
 export function Appear({
@@ -35,7 +35,7 @@ export function Appear({
         style,
         {
           animationName: rise,
-          animationDuration: 320,
+          animationDuration: 240,
           animationDelay: delay,
           animationTimingFunction: "ease-out",
           // Holds the first frame during the delay, so a waiting row does not flash in.

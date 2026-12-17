@@ -286,15 +286,6 @@ export const en = {
   "screen.alertsEvents": "Alerts & Events",
   "screen.cameraEvidence": "Camera & Evidence",
 
-  // ---- test notification ----
-  "notification.testTitle": "Testing SmartSafe notifications",
-  "notification.testBody": "Notifications are working.",
-  "notification.testButton": "Test notification",
-  "notification.testSent": "Test notification sent.",
-  "notification.testDenied":
-    "Notification permission is off. Allow it in your phone settings.",
-  "notification.testError": "Could not send the test notification.",
-
   // ---- dashboard ----
   "dash.sensors": "Sensors",
   "dash.monitoring": "Monitoring",
@@ -330,8 +321,9 @@ export const en = {
   "map.summary": "{n} of {total} parts online",
   "map.note": "Illustrative sensor placement · not a physical pinout",
   "map.diagram":
-    "Conceptual diagram of the safe, not wiring: RFID and reed switch on the left, ESP32-CAM on top, SHT31 and MPU6050 on the right.",
-  "map.caption": "ESP32 · Smart access",
+    "Conceptual 3D sketch of the safe, not wiring: on the front panel the display on the left, the RFID reader in the middle and the ESP32-CAM on the right; ESP32, SHT31 and MPU6050 on the floor of the top compartment; reed switch at the door edge.",
+  "map.rotateHint": "Drag sideways to turn the safe · pinch to zoom · tap a dot",
+  "map.pickHint": "Tap a part to see its status and turn it to face you. Tap it again to see the whole safe.",
   "map.controller": "Main controller",
   "map.stateNote":
     "RFID and the MPU6050 do not report their own status, so they follow the ESP32 Controller.",

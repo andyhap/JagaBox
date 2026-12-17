@@ -1,17 +1,15 @@
 import { useState } from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
 import { useColors } from "@/lib/colors";
 import { formatWibDateTime } from "@/lib/dates";
 import { useT } from "@/lib/i18n";
-import { useReduceMotion } from "@/lib/use-reduce-motion";
 
 import { formatSample, sampleTime, type Trend } from "../trend";
+import { CountUp } from "./count-up";
 import { TrendChart } from "./trend-chart";
-
-// Between the track and the sliding thumb.
-const PADDING = 3;
+import { TrendSwitch } from "./trend-switch";
 
 // One chart at a time, picked with the segmented control, so the line gets the full
 // width of the phone instead of two cramped charts side by side.
@@ -33,17 +31,9 @@ export function TrendCard({
   const count = trend.values.length;
   const index = picked ?? count - 1;
 
-  const reduceMotion = useReduceMotion();
-  const [slide] = useState(() => new Animated.Value(0));
-  const [thumbWidth, setThumbWidth] = useState(0);
-
   function showTrend(id: Trend["id"]) {
     setActiveId(id);
     setPicked(null);
-    const toValue = trends.findIndex((item) => item.id === id);
-    if (reduceMotion) slide.setValue(toValue);
-    else
-      Animated.spring(slide, { toValue, stiffness: 200, damping: 18, mass: 1, useNativeDriver: true }).start();
   }
 
   // With nothing to chart in either series, the switch would change nothing, so it is left
@@ -63,46 +53,7 @@ export function TrendCard({
 
   return (
     <View style={[styles.card, { backgroundColor: colors.surface }]}>
-      <View
-        accessibilityRole="tablist"
-        onLayout={({ nativeEvent }) =>
-          setThumbWidth((nativeEvent.layout.width - PADDING * 2) / trends.length)
-        }
-        style={[styles.segments, { backgroundColor: colors.soft }]}
-      >
-        <Animated.View
-          style={[
-            styles.thumb,
-            {
-              width: thumbWidth,
-              backgroundColor: colors.surface,
-              boxShadow: colors.shadowSoft,
-              transform: [{ translateX: Animated.multiply(slide, thumbWidth) }],
-            },
-          ]}
-        />
-        {trends.map(({ id, label }) => {
-          const selected = id === trend.id;
-          return (
-            <Pressable
-              key={id}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              onPress={() => showTrend(id)}
-              style={styles.segment}
-            >
-              <Text
-                style={[
-                  styles.segmentText,
-                  { color: selected ? colors.text : colors.textSecondary },
-                ]}
-              >
-                {t.text(label)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <TrendSwitch trends={trends} activeId={trend.id} onChange={showTrend} />
 
       {count === 0 ? (
         <Text style={[styles.hint, { color: colors.textSecondary }]}>{t("mon.noTrend")}</Text>
@@ -117,7 +68,8 @@ export function TrendCard({
               : t("mon.sampleAt", { time: sampleTime(trend, index) })}
           </Text>
           <Text style={[styles.value, { color: colors.text }]}>
-            {formatSample(trend, trend.values[index])}
+            {/* Counts to the other series when the switch flips; follows the finger at once. */}
+            <CountUp value={trend.values[index]} animateKey={trend.id} format={(value) => formatSample(trend, value)} />
             <Text style={[styles.unit, { color: colors.textSecondary }]}>
               {` ${trend.unit}`}
             </Text>
@@ -159,32 +111,6 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 18,
     borderCurve: "continuous",
-  },
-  segments: {
-    flexDirection: "row",
-    // Keeps the bounce inside the rounded track.
-    overflow: "hidden",
-    padding: PADDING,
-    borderRadius: 12,
-    borderCurve: "continuous",
-  },
-  thumb: {
-    position: "absolute",
-    top: PADDING,
-    bottom: PADDING,
-    left: PADDING,
-    borderRadius: 9,
-    borderCurve: "continuous",
-  },
-  segment: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 44,
-  },
-  segmentText: {
-    fontSize: 14,
-    fontWeight: "600",
   },
   header: {
     flexDirection: "row",

@@ -10,6 +10,7 @@ import { useT } from "@/lib/i18n";
 import type { Overview } from "@/lib/smartsafe";
 
 import { mapSensors, type MapSensor, type MapState } from "../live-data";
+import { SafeModel3D, type SafePart } from "./safe-model-3d";
 
 const icons: Record<string, IconName> = {
   cam: "camera",
@@ -80,56 +81,6 @@ function SensorMarker({
   );
 }
 
-// A drawing of the safe's front, not its wiring. The light on the door follows the controller.
-function SafeIllustration({ controller }: { controller: MapState }) {
-  const colors = useColors();
-  const stateColor = useStateColor();
-  const t = useT();
-
-  return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={t("map.diagram")}
-      style={styles.safeWrap}
-    >
-      <View style={[styles.safe, { backgroundColor: colors.softStrong }]}>
-        <View style={[styles.door, { backgroundColor: colors.surface, borderColor: colors.frame }]}>
-          <View style={[styles.hinge, styles.hingeTop, { backgroundColor: colors.frame }]} />
-          <View style={[styles.hinge, styles.hingeBottom, { backgroundColor: colors.frame }]} />
-
-          <View style={[styles.keypad, { backgroundColor: colors.soft }]}>
-            {Array.from({ length: 6 }, (_, index) => (
-              <View key={index} style={[styles.key, { backgroundColor: colors.brand }]} />
-            ))}
-          </View>
-
-          <View style={[styles.dial, { borderColor: colors.brand, backgroundColor: colors.soft }]}>
-            <View style={[styles.spoke, { backgroundColor: colors.brand }]} />
-            <View
-              style={[styles.spoke, styles.spokeTurned, { backgroundColor: colors.brand }]}
-            />
-            <View style={[styles.hub, { backgroundColor: colors.brandFill }]} />
-          </View>
-
-          <View style={styles.safeText}>
-            <Text style={[styles.safeLabel, { color: colors.text }]}>SmartSafe</Text>
-            <Text style={[styles.safeCaption, { color: colors.textSecondary }]}>
-              {t("map.caption")}
-            </Text>
-          </View>
-
-          <View style={[styles.led, { backgroundColor: stateColor(controller) }]} />
-        </View>
-      </View>
-      <View style={styles.feet}>
-        <View style={[styles.foot, { backgroundColor: colors.softStrong }]} />
-        <View style={[styles.foot, { backgroundColor: colors.softStrong }]} />
-      </View>
-    </View>
-  );
-}
-
 export function DeviceMapSheet({
   visible,
   overview,
@@ -146,14 +97,18 @@ export function DeviceMapSheet({
   const t = useT();
   const { camera: cameraSensor, sides } = mapSensors(overview, connection, t);
   const all = [cameraSensor, ...sides];
-  const [selectedId, setSelectedId] = useState(cameraSensor.id);
-  const selected = all.find((sensor) => sensor.id === selectedId) ?? cameraSensor;
+  // Nothing chosen shows the whole safe; choosing the same part again clears the choice.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = all.find((sensor) => sensor.id === selectedId) ?? null;
+  const toggle = (id: string) => setSelectedId((current) => (current === id ? null : id));
   const controller = sides.find((sensor) => sensor.id === "esp32")?.state ?? "unknown";
   const online = all.filter((sensor) => sensor.state === "online").length;
   const summaryState: MapState =
     online === all.length ? "online" : controller === "online" ? "stale" : "offline";
   const reading =
-    selected.state === "online" && selected.status !== selected.stateLabel ? selected.status : null;
+    selected?.state === "online" && selected.status !== selected.stateLabel
+      ? selected.status
+      : null;
 
   return (
     <BottomSheet visible={visible} title={t("dash.deviceMap")} onClose={onClose}>
@@ -166,26 +121,27 @@ export function DeviceMapSheet({
       <Text style={[styles.note, { color: colors.textSecondary }]}>{t("map.note")}</Text>
 
       <View style={styles.figure}>
-        <View style={styles.camMarker}>
-          <SensorMarker
-            sensor={cameraSensor}
-            selected={selected.id === cameraSensor.id}
-            onPress={() => setSelectedId(cameraSensor.id)}
-          />
-        </View>
-        <SafeIllustration controller={controller} />
+        <SafeModel3D
+          selected={(selected?.id as SafePart | undefined) ?? null}
+          selectedLabel={selected ? t.text(selected.label) : ""}
+          colorOf={(part) =>
+            stateColor(all.find((sensor) => sensor.id === part)?.state ?? "unknown")
+          }
+          onSelect={toggle}
+          accessibilityLabel={t("map.diagram")}
+        />
+        <Text style={[styles.note, styles.hint, { color: colors.textSecondary }]}>
+          {t("map.rotateHint")}
+        </Text>
       </View>
 
       <View style={styles.markers}>
-        {sides.map((sensor) => (
-          <View
-            key={sensor.id}
-            style={[styles.markerCell, sensor.id === "esp32" && styles.markerWide]}
-          >
+        {all.map((sensor) => (
+          <View key={sensor.id} style={styles.markerCell}>
             <SensorMarker
               sensor={sensor}
-              selected={selected.id === sensor.id}
-              onPress={() => setSelectedId(sensor.id)}
+              selected={selected?.id === sensor.id}
+              onPress={() => toggle(sensor.id)}
             />
           </View>
         ))}
@@ -195,27 +151,33 @@ export function DeviceMapSheet({
         accessibilityLiveRegion="polite"
         style={[styles.detail, { backgroundColor: colors.surface }]}
       >
-        <View style={styles.detailHead}>
-          <IconTile
-            name={icons[selected.id] ?? "components"}
-            tone={selected.state === "online" ? "brand" : "neutral"}
-            size={36}
-          />
-          <View style={styles.detailTitle}>
-            <Text style={[styles.detailName, { color: colors.text }]}>
-              {t.text(selected.label)}
-            </Text>
-            <Text style={[styles.detailText, { color: colors.textSecondary }]}>
-              {t.text(selected.description)}
-            </Text>
+        {selected ? (
+          <View style={styles.detailHead}>
+            <IconTile
+              name={icons[selected.id] ?? "components"}
+              tone={selected.state === "online" ? "brand" : "neutral"}
+              size={36}
+            />
+            <View style={styles.detailTitle}>
+              <Text style={[styles.detailName, { color: colors.text }]}>
+                {t.text(selected.label)}
+              </Text>
+              <Text style={[styles.detailText, { color: colors.textSecondary }]}>
+                {t.text(selected.description)}
+              </Text>
+            </View>
+            <View style={[styles.pill, { backgroundColor: colors.soft }]}>
+              <View style={[styles.dot, { backgroundColor: stateColor(selected.state) }]} />
+              <Text numberOfLines={1} style={[styles.pillText, { color: colors.text }]}>
+                {selected.stateLabel}
+              </Text>
+            </View>
           </View>
-          <View style={[styles.pill, { backgroundColor: colors.soft }]}>
-            <View style={[styles.dot, { backgroundColor: stateColor(selected.state) }]} />
-            <Text numberOfLines={1} style={[styles.pillText, { color: colors.text }]}>
-              {selected.stateLabel}
-            </Text>
-          </View>
-        </View>
+        ) : (
+          <Text style={[styles.detailText, { color: colors.textSecondary }]}>
+            {t("map.pickHint")}
+          </Text>
+        )}
         {reading ? (
           <Text style={[styles.reading, { color: colors.text, borderTopColor: colors.softStrong }]}>
             {reading}
@@ -253,12 +215,10 @@ const styles = StyleSheet.create({
   },
   figure: {
     alignItems: "center",
-    marginTop: 16,
+    marginTop: 8,
   },
-  camMarker: {
-    zIndex: 1,
-    minWidth: 160,
-    marginBottom: -24,
+  hint: {
+    textAlign: "center",
   },
   marker: {
     flexDirection: "row",
@@ -301,9 +261,6 @@ const styles = StyleSheet.create({
   markerCell: {
     flexGrow: 1,
     flexBasis: "40%",
-  },
-  markerWide: {
-    flexBasis: "100%",
   },
   detail: {
     marginTop: 14,
@@ -350,109 +307,5 @@ const styles = StyleSheet.create({
   },
   stateNote: {
     marginTop: 10,
-  },
-  safeWrap: {
-    width: "100%",
-    maxWidth: 280,
-  },
-  safe: {
-    padding: 12,
-    borderRadius: 24,
-    borderCurve: "continuous",
-  },
-  door: {
-    height: 150,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderCurve: "continuous",
-  },
-  hinge: {
-    position: "absolute",
-    left: -4,
-    width: 6,
-    height: 22,
-    borderRadius: 3,
-  },
-  hingeTop: {
-    top: 22,
-  },
-  hingeBottom: {
-    bottom: 22,
-  },
-  keypad: {
-    position: "absolute",
-    top: 34,
-    right: 16,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    width: 36,
-    rowGap: 6,
-    columnGap: 8,
-    padding: 8,
-    borderRadius: 8,
-  },
-  key: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  dial: {
-    position: "absolute",
-    top: 38,
-    right: 72,
-    width: 54,
-    height: 54,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 27,
-    borderWidth: 3,
-  },
-  spoke: {
-    position: "absolute",
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-  },
-  spokeTurned: {
-    transform: [{ rotate: "90deg" }],
-  },
-  hub: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-  },
-  safeText: {
-    position: "absolute",
-    bottom: 14,
-    left: 16,
-  },
-  safeLabel: {
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
-  },
-  safeCaption: {
-    marginTop: 2,
-    fontSize: 11,
-  },
-  led: {
-    position: "absolute",
-    right: 16,
-    bottom: 18,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  feet: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 28,
-  },
-  foot: {
-    width: 34,
-    height: 8,
-    borderBottomLeftRadius: 4,
-    borderBottomRightRadius: 4,
   },
 });

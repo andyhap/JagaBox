@@ -132,6 +132,9 @@ export function useLivePoll<T>(load: () => Promise<T>, key: string, intervalMs =
   });
   const [round, setRound] = useState(0);
   const request = useEffectEvent(load);
+  // A screen with nothing to show asks at once; one that already shows data waits out the
+  // tab switch, so the refresh does not redraw it mid-transition.
+  const firstDelay = useEffectEvent(() => (state.data === null || state.key !== key ? 0 : SETTLE_MS));
 
   useEffect(() => {
     if (!focused) return;
@@ -145,8 +148,7 @@ export function useLivePoll<T>(load: () => Promise<T>, key: string, intervalMs =
           if (active && intervalMs > 0) timer = setTimeout(tick, intervalMs);
         });
     };
-    // Waits out the tab switch, so the answer does not redraw the screen mid-transition.
-    timer = setTimeout(tick, SETTLE_MS);
+    timer = setTimeout(tick, firstDelay());
     return () => {
       active = false;
       clearTimeout(timer);

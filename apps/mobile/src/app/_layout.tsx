@@ -47,9 +47,6 @@ export default function RootLayout() {
     },
   };
 
-  // Notification permission is not asked here, at launch, before the user has signed
-  // in or knows what it is for. The Test notification button asks when pressed.
-
   // KeyboardProvider reports the keyboard's movement frame by frame. On Android it also
   // stops the window shrinking for the keyboard, so screens move out of its way themselves.
   // The app draws edge to edge: without the two translucent flags
