@@ -389,7 +389,7 @@ The sync, end to end (`device-communication.md` section 4.2):
 - Never print PIN digits over Serial, not even while debugging.
 - Turn on flash encryption and NVS encryption on the ESP32 if possible, because the stored verifier is enough to find the PIN (below).
 
-**What the verifier protects, honestly.** A 6-digit PIN of digits 1–4 has 4,096 combinations. Whoever holds a verifier (the ESP32's flash, a database dump together with `NOTIFICATION_SECRET_KEY`, or the ESP32 Controller's Device Key, which can call this route) can try them all in well under a second. The salt and the hash do not stop that. The real controls are: the server never stores the PIN in plain text; the verifier goes only to the ESP32 Controller's key over TLS; a valid RFID card is needed before the PIN; and the third failed access raises the alarm (`architecture.md` section 6.1).
+**What the verifier protects, honestly.** A 6-digit PIN of digits 1–4 has 4,096 combinations. Whoever holds a verifier (the ESP32's flash, a database dump together with `NOTIFICATION_SECRET_KEY`, or the ESP32 Controller's Device Key, which can call this route) can try them all in well under a second. The salt and the hash do not stop that. The real controls are: the server never stores the PIN in plain text; the verifier goes only to the ESP32 Controller's key over TLS; and the third failed access raises the alarm, takes photos, and notifies Telegram. The PIN opens the safe without a card, so that alarm is the control against guessing at the safe (`architecture.md` section 6.1).
 
 ## 4.3 Profile and account-security operations
 

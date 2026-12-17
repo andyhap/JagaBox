@@ -175,7 +175,7 @@ const en = {
     items: [
       {
         question: 'Can I open the safe from the dashboard?',
-        answer: 'No. It only opens at the safe, with a valid RFID card followed by a PIN on the buttons. This is on purpose.',
+        answer: 'No. It only opens at the safe, with a valid RFID card or the PIN on the buttons. This is on purpose.',
       },
       { question: 'Does the alarm work without the internet?', answer: 'Yes. The alarm rules run on the device itself.' },
       { question: 'Who can change the settings?', answer: 'The Master account. Member accounts can only view.' },
@@ -356,7 +356,7 @@ const id: Copy = {
     items: [
       {
         question: 'Bisakah membuka brankas dari dashboard?',
-        answer: 'Tidak. Brankas hanya bisa dibuka di tempat, dengan kartu RFID yang valid lalu PIN lewat tombol. Ini disengaja.',
+        answer: 'Tidak. Brankas hanya bisa dibuka di tempat, dengan kartu RFID yang valid atau PIN lewat tombol. Ini disengaja.',
       },
       { question: 'Apakah alarm tetap jalan tanpa internet?', answer: 'Ya. Aturan alarm berjalan di perangkat itu sendiri.' },
       { question: 'Siapa yang bisa mengubah pengaturan?', answer: 'Akun Master. Akun Member hanya bisa melihat.' },

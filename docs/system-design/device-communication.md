@@ -104,7 +104,7 @@ From the rules in `architecture.md` section 6.1:
 
 | Code | When | Severity | Telegram category |
 |---|---|---|---|
-| `access.granted` | Correct card and PIN; the safe unlocks | Info | none |
+| `access.granted` | Valid card or correct PIN; the safe unlocks | Info | none |
 | `access.denied` | Each wrong card or wrong PIN; payload `method`: `rfid` or `pin` | Warning | none (only the third one notifies, below) |
 | `alarm.access_failed` | The third failed access | Critical | `access.denied` |
 | `alarm.door_forced` | Door opened while locked | Critical | `alarm.door_forced` (default On) |
@@ -151,7 +151,7 @@ Master changes the PIN on the web
   → the next heartbeat answer (within ~30 s) says the config changed
   → the ESP32 fetches the new PIN data (GET /api/v1/device/config) and stores it in NVS
   → its next heartbeats report the applied version; the web shows "applied"
-Opening: card + PIN are checked on the ESP32 against that data, no internet needed
+Opening: a card or the PIN is checked on the ESP32 (the PIN against that data), no internet needed
 ```
 
 - The heartbeat answer carries a config version; the ESP32 fetches its config only when the version differs. `config_version` in the heartbeat answer is the current Safe PIN version for the ESP32 Controller (`0` while no PIN was saved, `1` for the first PIN, one more on every save) and always `0` for the ESP32-CAM.
@@ -165,7 +165,7 @@ Details (contract in `api-contracts.md` sections 4.1, 4.2.3, 8.1, and 8.4; stora
 - **Setting it:** Master only, PIN typed twice, and the Master's password asked again, sharing the Device Key routes' limit of 5 wrong passwords per 15 minutes (`api-contracts.md` section 8.4). Each save writes `device.safe_pin_set` with only the version.
 - **Reset to the firmware PIN:** the Master can take a web PIN back, with the password asked again. The server deletes the verifier, bumps the config version, and answers the config route with `"pin_mode": "firmware_default"`. The board erases its PIN data, uses its firmware PIN, and reports the new version; only then does the page say "Using the firmware default PIN".
 - **Firmware rules**: always send `applied_config_version` (`0` when holding no PIN data), report the version from the config response, go back to the firmware PIN only on an explicit `"pin_mode": "firmware_default"`, never fall back to the firmware default PIN on `safe_pin: null` alone or `503`, never print PIN digits over Serial, and use flash and NVS encryption if possible (`api-contracts.md` section 4.2.3).
-- **Limits:** 6 digits from 1 to 4 are 4,096 combinations, so whoever holds a verifier (the ESP32's flash, a database dump with the key, or the ESP32 Controller's Device Key) can find the PIN quickly. The real controls are no plain-text PIN on the server, delivery only to the ESP32 Controller's key over TLS, the RFID card before the PIN, and the alarm after the third failed access.
+- **Limits:** 6 digits from 1 to 4 are 4,096 combinations, so whoever holds a verifier (the ESP32's flash, a database dump with the key, or the ESP32 Controller's Device Key) can find the PIN quickly. The real controls are no plain-text PIN on the server, delivery only to the ESP32 Controller's key over TLS, and the alarm after the third failed access, with photos and a Telegram message.
 
 ### 4.3 Settings / Device Connection page
 

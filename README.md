@@ -28,9 +28,6 @@ SmartSafe is an IoT safe system built around two ESP32 boards: an ESP32 main con
 
 This repository contains the web dashboard, backend API, Expo mobile app, static landing page, Arduino firmware, self-hosting deployment files, and system documentation.
 
-> [!NOTE]
-> The web dashboard, API, and mobile app are working. The ESP32-CAM already sends heartbeats and alarm photos to the API; the ESP32 Controller firmware is waiting on an update from the hardware team.
-
 ## Features
 
 - **Web dashboard (`apps/web/`):** Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings (Profile, Notifications, Device Connection), Login, and Forgot Password, with light and dark themes and an English/Indonesian switch.

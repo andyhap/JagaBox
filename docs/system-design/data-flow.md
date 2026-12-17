@@ -9,7 +9,7 @@ See [`architecture.md`](./architecture.md) for component responsibilities and [`
 ```mermaid
 flowchart TD
   INPUT[RFID / button / physical sensors] --> ESP[ESP32 main controller]
-  ESP --> LOCAL[Local outputs: solenoid, buzzer, RGB LED, TFT]
+  ESP --> LOCAL[Local outputs: solenoid, buzzer, status LED, TFT]
   ESP -. "HTTPS POST + device token" .-> ELYSIA[Bun + Elysia API]
   CAM[ESP32-CAM] -. "HTTPS POST photos; triggered by UART CAPTURE" .-> ELYSIA
   ELYSIA --> DB[(PostgreSQL)]
@@ -38,7 +38,7 @@ sequenceDiagram
   E->>E: Validate against approved access rules
   alt Credential valid
     E->>S: Trigger unlock/opening behavior
-    Note over E,S: Valid card, then the correct PIN, unlocks the solenoid
+    Note over E,S: A valid card alone unlocks the solenoid
   else Credential invalid
     E->>B: Behavior defined by official team rules
     Note over E,B: Third failed access (card or PIN) raises the alarm
@@ -46,11 +46,11 @@ sequenceDiagram
   E-->>API: Access event (POST /api/v1/device/events)
 ```
 
-A valid card is followed by a PIN on the push buttons (4 digits in the firmware today, 6 digits set by the Master) before the solenoid unlocks, and the third failed access (wrong card or wrong PIN) raises an alarm. See `architecture.md` section 6.1 for the full rules and `device-communication.md` for reporting to the API. Valid card UIDs are set in the firmware's `secrets.h` (`RFID_VALID_UIDS`); the apps cannot add or remove cards.
+A valid card alone unlocks the solenoid; the PIN on the push buttons is a separate way in (section 2.2). The third failed access (wrong card or wrong PIN, one shared counter) raises an alarm. See `architecture.md` section 6.1 for the full rules and `device-communication.md` for reporting to the API. Valid card UIDs are set in the firmware's `secrets.h` (`RFID_VALID_UIDS`); the apps cannot add or remove cards.
 
 ### 2.2 Physical button access
 
-The four push buttons are a PIN keypad (B1–B4 = digits 1–4) used after a valid card. They do not unlock the safe on their own, and there is no lock button: closing the door locks the safe. See `architecture.md` section 6.1.
+The four push buttons are a PIN keypad (B1–B4 = digits 1–4). A correct 6-digit PIN unlocks the safe on its own, without a card. There is no lock button: closing the door locks the safe. See `architecture.md` section 6.1.
 
 ### 2.3 No unlock from the app
 
