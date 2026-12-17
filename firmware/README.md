@@ -2,12 +2,9 @@
 
 Arduino sketches for the two SmartSafe boards.
 
-> [!WARNING]
-> `esp32/esp32.ino` is an older draft. The final ESP32 Controller firmware from the hardware team is not in this repository yet. It uses a solenoid instead of the servo, a 6-digit PIN, opens with a card **or** the PIN, locks when the door closes (no lock button), and already sends heartbeats, telemetry, and events over HTTPS. The pin table and library list below describe the draft.
-
 | Folder | Board | Status |
 |---|---|---|
-| `esp32/` | ESP32 DevKit V1 (ESP32 Controller) | Older draft in this repo (see the note above); the final firmware is connected to the API |
+| `esp32/` | ESP32 DevKit V1 (ESP32 Controller) | Connected to the API: `/device/whoami`, 30 s `/device/heartbeat`, 60 s `/device/telemetry`, `/device/events`, and Safe PIN sync through `/device/config` |
 | `esp32-cam/` | AI-Thinker ESP32-CAM (OV2640) | Connected to the API: `/device/whoami`, 30 s `/device/heartbeat`, and 3-shot JPEG `/device/evidence` upload with PSRAM retry queue |
 
 Each folder and sketch must keep the same name (`esp32/esp32.ino` and `esp32-cam/esp32-cam.ino`), because the Arduino IDE requires it.
@@ -19,15 +16,15 @@ Uses the **esp32** board package by Espressif (`3.3.x`, tested with `3.3.12`):
 - **ESP32 Controller (`esp32/`)** — board `ESP32 Dev Module` / `DOIT ESP32 DEVKIT V1`:
   - MFRC522 1.4.12
   - Adafruit SHT31 Library 2.2.2 (with Adafruit BusIO 1.17.4)
-  - GFX Library for Arduino 1.6.9
-  - ESP32Servo 3.2.1
+  - GFX Library for Arduino 1.5 or later (tested with 1.7.0)
+  - The sketch is about 93% of the default 1.2 MB app partition. If the upload fails on size, pick **Tools > Partition Scheme > Minimal SPIFFS (1.9MB APP...)**.
 - **ESP32-CAM (`esp32-cam/`)** — board `AI Thinker ESP32-CAM` (PSRAM enabled automatically; uses only libraries bundled with the Espressif ESP32 core: `esp_camera`, `WiFi`, `WiFiClientSecure`, `HTTPClient`, `Preferences`).
 
 ## TLS
 
 How the boards connect over HTTPS, and the tests to run: `TLS.md`. The board package must be 3.3.12 or later.
 
-**Known gap in `esp32-cam/esp32-cam.ino`:** the sketch trusts one root (`setCACert()` with ISRG Root X1) and has an `ALLOW_INSECURE_LAB` switch that allows plain HTTP and `setInsecure()`. `TLS.md` requires `NetworkClientSecure` with `useBuiltinCACertBundle()`, no single hand-picked root, never `setInsecure()`, and no plain HTTP. Behind Cloudflare the edge certificate can come from Google Trust Services, so ISRG Root X1 alone can break the uploads. Use the lab switch only on a local bench, never against the VPS.
+Both sketches verify the server with the core's built-in CA bundle (`useBuiltinCACertBundle()`). Each also has an `ALLOW_INSECURE_LAB` switch, off by default, that allows plain HTTP and TLS without a certificate check. Use it only on a local bench, never against the VPS.
 
 ## Create `secrets.h`
 
@@ -40,9 +37,10 @@ Replace every placeholder value. `secrets.h` is ignored by Git; never commit it,
 
 1. Open the web dashboard at **Settings > Device Connection** as the Master account.
 2. Click **Register** (once) to create the SmartSafe (`JB-SAFE-0001`).
-3. Under **Device Provisioning**, click **Create** on **ESP32-CAM**, copy the one-time `jbx_dev_...` token, and paste it into `DEVICE_TOKEN` in `firmware/esp32-cam/secrets.h`.
-4. Set `API_BASE_URL`:
-   - **VPS / Staging (HTTPS):** `"https://your-domain/api/v1"` with `ALLOW_INSECURE_LAB 0` (verifies TLS against Let's Encrypt `ISRG Root X1` by default, or a custom `API_ROOT_CA_PEM`).
+3. Under **Device Provisioning**, click **Create** on each board and copy its one-time `jbx_dev_...` token into `DEVICE_TOKEN`: the **ESP32 Controller** key into `firmware/esp32/secrets.h`, and the **ESP32-CAM** key into `firmware/esp32-cam/secrets.h`. Each board needs its own key.
+4. In `firmware/esp32/secrets.h`, set `SAFE_PIN` (6 digits from 1 to 4, used until a Safe PIN is set from the web app) and `RFID_VALID_UIDS` (card UIDs as printed in the Serial Monitor). The sketch does not build without `SAFE_PIN`.
+5. Set `API_BASE_URL` in both files:
+   - **VPS / Staging (HTTPS):** `"https://your-domain/api/v1"` with `ALLOW_INSECURE_LAB 0` (verifies TLS with the core's built-in CA bundle).
    - **Local laptop bench test (before VPS is set up):** `"http://<LAPTOP_LAN_IP>:3000/api/v1"` with `ALLOW_INSECURE_LAB 1`, while running the API with `HOST=0.0.0.0`.
 
 ## Flash
@@ -77,8 +75,8 @@ Replace every placeholder value. `secrets.h` is ignored by Git; never commit it,
 | TFT GC9A01 | CS D32, DC D33, RST D14 |
 | Reed switch | D4 |
 | Buzzer | D25 |
-| LEDs | green D13, white D2 |
-| Servo (lock) | D26, powered from a 5 V step-down, shared GND |
+| LEDs | green D13, white D2, red D12 (through a 220 Ω resistor to GND, never to 3V3: D12 is a strapping pin) |
+| Solenoid lock (12 V, fail-secure) | D26 to the MOSFET module's signal input, shared GND. HIGH opens, LOW locks |
 | Buttons 1 to 4 | D34, D35, D36 (VP), D39 (VN), each with an external 10k pull-up to 3V3 |
 | ESP32-CAM (UART) | D17 (TX2) → camera GPIO14, camera GPIO15 → D16 (RX2), shared GND |
 
