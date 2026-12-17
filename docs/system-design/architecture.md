@@ -31,7 +31,7 @@ General engineering guidance is separate: `docs/frontend.md`, `docs/backend.md`,
 
 - One installation serves **one SmartSafe**, not a fleet of safes.
 - The **ESP32** is the main controller; the **ESP32-CAM** is a separate camera board.
-- Access needs a valid RFID card followed by a PIN on four push buttons (section 6.1).
+- Access needs either a valid RFID card or the PIN on four push buttons; either one alone opens the safe (section 6.1).
 - Alarm thresholds and rules are fixed. The dashboard has no controls to edit them.
 - Settings has three areas: Profile (with account management), Notifications, and Device Connection.
 - Exactly one Master account per installation. The Master adds and removes Member accounts; Members are read-only ([`authorization.md`](./authorization.md)).
@@ -52,7 +52,7 @@ flowchart LR
     CAM[ESP32-CAM]
     SOL[Solenoid]
     BUZ[Buzzer]
-    LED[RGB LED]
+    LED[Status LED]
     TFT[TFT display]
     RFID --> ESP
     BTN --> ESP
@@ -82,7 +82,7 @@ A conceptual diagram, not a network topology or wiring diagram. The transport, t
 
 - Reads the RFID reader, push buttons, reed switch, MPU6050, and SHT31.
 - Applies the fixed access and alarm rules in section 6.1 on the device itself.
-- Drives the solenoid, buzzer, RGB LED, and TFT.
+- Drives the solenoid, buzzer, status LED, and TFT.
 - Sends heartbeats (30 s), telemetry (60 s), and events over HTTPS with its device token, and keeps about 50 unsent events in flash while offline (`device-communication.md` sections 3 and 5).
 - Physical access never depends on the internet or the dashboard. Access, alarm, buzzer, and display keep working when Wi-Fi or the server is down.
 
@@ -156,8 +156,8 @@ Bearer tokens are opaque random values, not JWTs. Cookie and Bearer are two tran
 
 | Component | Role | Notes |
 |---|---|---|
-| RFID reader and cards | First access step: a valid card | Valid card UIDs are set in the firmware's `secrets.h` |
-| Four push buttons (B1–B4) | PIN after a valid card | Debounce matters: missed presses look like wrong digits |
+| RFID reader and cards | One way to open: a valid card | Valid card UIDs are set in the firmware's `secrets.h` |
+| Four push buttons (B1–B4) | The other way to open: the 6-digit PIN, no card needed | Debounce matters: missed presses look like wrong digits |
 | MPU6050 | Shock sensing: alarm above 0.35 g | Starting value, to tune on the real safe |
 | Reed switch | Door open or closed; closing the door locks the safe | The only physical lock-related sensor |
 | SHT31 | Temperature and humidity, shown on the TFT and sent every 60 s | No local alarm; the server checks the limits (`device-communication.md` section 9) |
@@ -165,7 +165,7 @@ Bearer tokens are opaque random values, not JWTs. Cookie and Bearer are two tran
 | TFT | Local status display, including temperature and humidity | |
 | Solenoid | Physical lock | The lock state is a software variable |
 | Buzzer | Sounds on the three alarm conditions until a correct card or PIN | |
-| RGB LED | Red = locked, green = unlocked, blinking red = alarm, alternating red/green = offline | |
+| Status LED | Off while the safe is locked | Other patterns follow the firmware |
 
 `SHT31 125°C` in the hardware notes is the upper end of the sensor's operating range (−40 to 125 °C, per Sensirion), not an alarm rule.
 
@@ -175,10 +175,12 @@ These rules are fixed in the firmware; dashboard users cannot change them.
 
 **Access**
 
-1. Tap a valid RFID card.
-2. Enter the PIN on the four push buttons (B1 = 1, B2 = 2, B3 = 3, B4 = 4): the firmware's default PIN, or the 6-digit PIN the Master set (below).
-3. On a correct PIN the solenoid unlocks and the safe is **unlocked**.
-4. Closing the door locks the safe again automatically (reed switch). There is no lock button.
+The safe opens in either of two ways; each works on its own:
+
+- **RFID:** tap a valid card.
+- **PIN:** enter the 6-digit PIN on the four push buttons (B1 = 1, B2 = 2, B3 = 3, B4 = 4): the firmware's default PIN, or the PIN the Master set (below). No card is needed.
+
+On a valid card or a correct PIN the solenoid unlocks and the safe is **unlocked**. Closing the door locks the safe again automatically (reed switch). There is no lock button.
 
 Each wrong card and each wrong PIN counts as a failed access; both share one counter, which resets after a correct access.
 
@@ -192,7 +194,7 @@ Each wrong card and each wrong PIN counts as a failed access; both share one cou
 
 There is no local temperature or humidity alarm; those values are shown on the TFT and sent as telemetry. The server sends a Telegram notification above 45 °C for 2 readings in a row, or above 80 % RH for 1 hour (`device-communication.md` section 9). A single wrong card or PIN does not take a photo. The alarm keeps sounding until a correct card or a correct PIN is entered.
 
-**RGB LED:** red = locked, green = unlocked, blinking red = alarm, alternating red and green = offline.
+**Status LED:** off while the safe is locked. Other patterns follow the firmware.
 
 **Limits**
 
@@ -208,7 +210,7 @@ There is no local temperature or humidity alarm; those values are shown on the T
 - Until the Master sets a PIN, or after the Master resets it, the ESP32 uses the PIN from its firmware.
 - Saving the PIN asks for the Master's password again, with the same limit as the Device Key actions (5 wrong passwords per 15 minutes). Each save writes `device.safe_pin_set` with only the version, and the page shows whether the safe has applied it.
 - The verifier is a new random 16-byte salt and SHA-256 of the salt bytes followed by the 6 ASCII digits, delivered by `GET /api/v1/device/config` to the ESP32 Controller's key only and checked with mbedtls. The server keeps it in `safe_pins`, sealed with `NOTIFICATION_SECRET_KEY` (purpose `safe-pin-verifier`); after that key changes, the Master saves the PIN again and the ESP32 keeps its last PIN meanwhile. Details: `device-communication.md` section 4.2, `api-contracts.md` sections 4.2.3 and 8.4, `database.md` section 2.12.
-- Limit: 4,096 combinations can be tried in moments by whoever holds a verifier (the ESP32's flash, a database dump with the key, or the ESP32 Controller's Device Key). The real controls are no plain-text PIN on the server, delivery only to the ESP32 Controller over TLS, the RFID card before the PIN, and the alarm after the third failed access.
+- Limit: 4,096 combinations can be tried in moments by whoever holds a verifier (the ESP32's flash, a database dump with the key, or the ESP32 Controller's Device Key). The real controls are no plain-text PIN on the server, delivery only to the ESP32 Controller over TLS, and the alarm after the third failed access, with photos and a Telegram message. Because the PIN opens the safe without a card, the alarm is what stops someone guessing it at the safe: the third wrong try is reported at once.
 
 ## 7. UI design
 

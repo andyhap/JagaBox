@@ -28,9 +28,6 @@ SmartSafe adalah sistem brankas IoT berbasis dua board ESP32: ESP32 Controller s
 
 Repositori ini berisi dashboard web, backend API, aplikasi mobile Expo, landing page statis, firmware Arduino, file deployment self-hosting, dan dokumentasi sistem.
 
-> [!NOTE]
-> Dashboard web, API, dan aplikasi mobile sudah berjalan. ESP32-CAM sudah mengirim heartbeat dan foto alarm ke API; firmware ESP32 Controller masih menunggu pembaruan dari tim hardware.
-
 ## Fitur
 
 - **Dashboard web (`apps/web/`):** Dashboard, Monitoring, Alerts & Events, Camera & Evidence, Settings (Profile, Notifications, Device Connection), Login, dan Forgot Password, dengan tema terang dan gelap serta pilihan bahasa Inggris/Indonesia.

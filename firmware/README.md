@@ -2,9 +2,12 @@
 
 Arduino sketches for the two SmartSafe boards.
 
+> [!WARNING]
+> `esp32/esp32.ino` is an older draft. The final ESP32 Controller firmware from the hardware team is not in this repository yet. It uses a solenoid instead of the servo, a 6-digit PIN, opens with a card **or** the PIN, locks when the door closes (no lock button), and already sends heartbeats, telemetry, and events over HTTPS. The pin table and library list below describe the draft.
+
 | Folder | Board | Status |
 |---|---|---|
-| `esp32/` | ESP32 DevKit V1 (ESP32 Controller) | Works locally, no server connection yet |
+| `esp32/` | ESP32 DevKit V1 (ESP32 Controller) | Older draft in this repo (see the note above); the final firmware is connected to the API |
 | `esp32-cam/` | AI-Thinker ESP32-CAM (OV2640) | Connected to the API: `/device/whoami`, 30 s `/device/heartbeat`, and 3-shot JPEG `/device/evidence` upload with PSRAM retry queue |
 
 Each folder and sketch must keep the same name (`esp32/esp32.ino` and `esp32-cam/esp32-cam.ino`), because the Arduino IDE requires it.
